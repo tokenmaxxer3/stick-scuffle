@@ -4,7 +4,7 @@
 import { step } from '../sim/sim';
 import { checksum } from '../sim/checksum';
 import type { GameState, SimEvent } from '../sim/types';
-import { MAX_INPUTS_PER_MESSAGE } from '@stick/shared';
+import { MAX_INPUT, MAX_INPUTS_PER_MESSAGE } from '@stick/shared';
 
 export const MAX_ROLLBACK = 8;
 const RING = 16; // snapshots kept; must exceed MAX_ROLLBACK + 1
@@ -78,7 +78,7 @@ export class RollbackSession {
       const inp = this.inputs[from];
       for (let k = 0; k < msg.b.length; k++) {
         const f = msg.f + k;
-        if (f > this.confirmedUpTo[from] && inp[f] === undefined) inp[f] = msg.b[k] & 0xff;
+        if (f > this.confirmedUpTo[from] && inp[f] === undefined) inp[f] = msg.b[k] & MAX_INPUT;
       }
       // Confirm in order, even if messages arrived out of order.
       while (inp[this.confirmedUpTo[from] + 1] !== undefined) {

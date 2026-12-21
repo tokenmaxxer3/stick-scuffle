@@ -1,7 +1,7 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
-  ST, LAUNCH_SCALE, HITSTUN_PER_KB, MAX_CHARGE, CHARGE_BONUS, MAX_PERCENT,
-  COMBO_DMG, COMBO_STUN, STALE_MULT, WEAPON_MULT,
+  ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, MAX_PERCENT,
+  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
@@ -16,9 +16,10 @@ interface HitParams {
   angle: number;
   dirX: number; // 1 / -1: which way "forward" is for the launch angle
   moveId: number; // attacker slot * 64 + move index, for repeat-move staleness
-  mult: number; // charge * weapon damage multiplier
+  mult: number; // weapon damage multiplier
   kbMult: number;
   push: number;
+  carry: boolean; // multi-hits drag the victim along until the last one
   melee: boolean;
   x: number; // where the hit landed (for effects)
   y: number;
@@ -35,10 +36,6 @@ function touches(cx: number, cy: number, r: number, v: Fighter): boolean {
 
 function canBeHit(v: Fighter): boolean {
   return v.state !== ST.RESPAWN && !isInvulnerable(v);
-}
-
-export function chargeMult(f: Fighter): number {
-  return 1 + (CHARGE_BONUS * f.charge) / MAX_CHARGE;
 }
 
 export function resolveCombat(s: GameState, emit: Emit) {
@@ -64,8 +61,8 @@ export function resolveCombat(s: GameState, emit: Emit) {
         hits.push({
           a, v, p: {
             dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
-            moveId: a.slot * 64 + a.move, mult: chargeMult(a) * w.dmg, kbMult: chargeMult(a) * w.kb,
-            push: hb.push ?? 1, melee: true, x: hitX, y: hitY,
+            moveId: a.slot * 64 + a.move, mult: w.dmg, kbMult: w.kb,
+            push: hb.push ?? 1, carry: !!hb.every, melee: true, x: hitX, y: hitY,
           },
         });
       }
@@ -98,25 +95,38 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   v.lastHitBy = a.slot;
   v.lastHitFrame = s.frame;
   a.damageDealt += dmg;
-  if (p.melee) a.moveHit = true;
+  // A projectile counts as its move landing while its owner is still in that move.
+  if (p.melee || (a.state === ST.ATTACK && a.move === p.moveId % 64)) {
+    a.moveHit = true;
+    a.target = v.slot;
+    a.recoveryUsed = false; // chasing someone off the stage leaves a way back
+  }
   const hitstop = Math.min(20, Math.floor(3 + dmg * 0.5));
 
-  // Armor: while charging a heavy, weak hits only deal damage.
-  if (vm?.armor && v.charging && dmg < vm.armor) {
+  // Armor: while winding up, weak hits only deal damage.
+  if (vm?.armor && v.state === ST.ATTACK && v.moveFrame <= vm.startup && dmg < vm.armor) {
     v.hitstop = hitstop;
     if (p.melee) a.hitstop = hitstop;
     emit({ kind: 'armor', slot: a.slot, x: p.x, y: p.y, char: a.char, victim: v.slot, dmg, tag: `${p.moveId}-${v.slot}` });
     return;
   }
 
-  const weight = ROSTER[v.char].stats.weight;
+  const weight = 1 + (ROSTER[v.char].stats.weight - 1) * WEIGHT_EFFECT;
   const staleMult = stale ? STALE_MULT : 1;
-  const kb = ((p.base + (p.growth * (before + dmg)) / 100) / weight) * p.kbMult * staleMult;
-  const stun = Math.max(1, Math.round(kb * HITSTUN_PER_KB * COMBO_STUN[n] * staleMult));
+  const kb = ((p.base + (p.growth * (before + dmg)) / 100) / weight) * p.kbMult * staleMult * COMBO_KB[n];
+  const stun = Math.max(1, Math.round(kb * HITSTUN_PER_KB * staleMult));
   const [dx, dy] = dir(p.angle);
   const speed = kb * LAUNCH_SCALE * p.push;
   v.lvx = dx * p.dirX * speed;
   v.lvy = -dy * speed;
+  if (p.carry) {
+    v.lvx = a.vx;
+    v.lvy = a.vy;
+  } else if (p.melee && !a.grounded) {
+    // The swing takes the attacker's speed, so a chase doesn't carry him out with the victim.
+    a.vx *= 0.4;
+    a.vy *= 0.4;
+  }
   v.vx = 0;
   v.vy = 0;
   if (v.grounded) {
@@ -124,7 +134,6 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     if (v.lvy < -1.5) leaveGround(v);
   }
   v.move = -1;
-  v.charging = false;
   v.fastFall = false;
   v.recoveryUsed = false;
   v.wallJumpUsed = false;
@@ -154,8 +163,7 @@ export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, emit: Emi
   let mine = 0;
   for (const p of s.projectiles) if (p.owner === f.slot && p.kind === 0) mine++;
   if (mine >= pd.max) return;
-  const c = pd.chargeGrow ? f.charge / MAX_CHARGE : 0;
-  const mult = chargeMult(f) * WEAPON_MULT[f.weapon].dmg;
+  const mult = WEAPON_MULT[f.weapon].dmg;
   const st = ROSTER[f.char].stats;
   s.projectiles.push({
     id: s.nextId++,
@@ -163,9 +171,9 @@ export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, emit: Emi
     kind: 0,
     x: f.x + f.facing * (st.width / 2 + 8),
     y: f.y - st.height * 0.55,
-    vx: f.facing * pd.speed * (1 - 0.45 * c),
+    vx: f.facing * pd.speed,
     vy: 0,
-    r: pd.r * (1 + c),
+    r: pd.r,
     dmg: pd.dmg * mult,
     base: pd.base * mult,
     growth: pd.growth,
@@ -209,7 +217,7 @@ export function updateProjectiles(s: GameState, emit: Emit) {
       const a = s.fighters[p.owner];
       applyHit(s, a, v, {
         dmg: p.dmg, base: p.base, growth: p.growth, angle: p.angle, dirX: p.vx >= 0 ? 1 : -1,
-        moveId: p.owner * 64 + p.move, mult: 1, kbMult: 1, push: 1, melee: false, x: p.x, y: p.y,
+        moveId: p.owner * 64 + p.move, mult: 1, kbMult: 1, push: 1, carry: false, melee: false, x: p.x, y: p.y,
       }, emit);
       p.life = 0;
       break;

@@ -1,12 +1,12 @@
-// Input bitmask: one byte per player per frame.
+// Input bitmask per player per frame. MAX_INPUT in shared is the largest value the server accepts.
 export const IN_LEFT = 1;
 export const IN_RIGHT = 2;
-export const IN_UP = 4;
-export const IN_DOWN = 8;
-export const IN_JUMP = 16;
-export const IN_LIGHT = 32;
-export const IN_HEAVY = 64;
-export const IN_DODGE = 128;
+export const IN_DOWN = 4;
+export const IN_JUMP = 8;
+export const IN_DODGE = 16;
+export const IN_GRAB = 32;
+/** Moves 1-5. */
+export const IN_MOVES = [64, 128, 256, 512, 1024];
 
 export const ST = {
   IDLE: 0,
@@ -30,6 +30,12 @@ export const COUNTDOWN_FRAMES = 90;
 export const TIMER_FRAMES = 3 * 60 * FPS;
 
 export const BUFFER_FRAMES = 6;
+export const MOVE_BUFFER_FRAMES = 10; // longer, so combos don't need exact timing
+export const MOVE_QUEUE = 8; // presses remembered in order while a combo lands, so mashing works too
+export const STRING_FRAMES = 24; // pressing 1 this long after a hit of the string ended still continues it
+export const CHASE_RANGE = 170; // a target farther away than this has to be reached on foot
+export const CHASE_SPEED = 30; // px/frame cap while a combo pulls the attacker to the target
+export const CHASE_DRIFT = 10;
 export const JUMPSQUAT_FRAMES = 4;
 export const LAND_LAG = 4;
 export const DROP_HOLD_FRAMES = 4;
@@ -51,20 +57,20 @@ export const RESPAWN_HEIGHT = 170;
 export const LAUNCH_SCALE = 0.32; // px/frame of launch speed per unit of kb
 export const LAUNCH_DECAY = 0.955;
 export const HITSTUN_GRAVITY = 0.45; // launched fighters fall slower so launches carry
-export const HITSTUN_PER_KB = 0.4;
-export const MAX_CHARGE = 60;
-export const CHARGE_BONUS = 0.5; // 1.5x at full charge
+export const HITSTUN_PER_KB = 0.5;
+/** At full strength, combos kill light fighters early and never finish heavy ones. */
+export const WEIGHT_EFFECT = 0.35;
 export const MAX_PERCENT = 999;
 export const KO_CREDIT_FRAMES = 300;
 
 export const SQRT1_2 = 0.7071067811865476;
 
-/** COMBO_DMG[n] = 0.9^n, COMBO_STUN[n] = 0.85^n, built by multiplication (no Math.pow in the sim). */
+/** COMBO_DMG[n] = 0.9^n, COMBO_KB[n] = 0.95^n but at least 0.7 (long combos can still finish), built by multiplication (no Math.pow in the sim). */
 export const COMBO_DMG: number[] = [];
-export const COMBO_STUN: number[] = [];
-for (let i = 0, d = 1, s = 1; i < 64; i++, d *= 0.9, s *= 0.85) {
+export const COMBO_KB: number[] = [];
+for (let i = 0, d = 1, s = 1; i < 64; i++, d *= 0.9, s *= 0.95) {
   COMBO_DMG.push(d);
-  COMBO_STUN.push(s);
+  COMBO_KB.push(Math.max(0.7, s));
 }
 export const STALE_MULT = 0.7;
 

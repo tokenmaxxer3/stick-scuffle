@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { PHASE, IN_LIGHT, IN_HEAVY, CRATE_EVERY, MAX_CRATES } from './constants';
+import { PHASE, IN_GRAB, CRATE_EVERY, MAX_CRATES } from './constants';
 import type { SimEvent } from './types';
 
 function game(weapons: boolean) {
@@ -28,31 +28,26 @@ describe('weapons', () => {
     }
   });
 
-  it('Light picks up a crate you touch; touching alone does not', () => {
+  it('Grab picks up a crate you touch; touching alone does not', () => {
     const s = game(true);
     const [a] = s.fighters;
     s.crates.push({ id: 99, x: a.x, y: a.y, vy: 0, kind: 2, grounded: true, plat: 0, life: 600 });
     step(s, [0, 0], null);
     expect(a.weapon).toBe(0);
-    step(s, [IN_LIGHT, 0], null);
+    step(s, [IN_GRAB, 0], null);
     expect(a.weapon).toBe(2);
-    expect(a.move).toBe(-1); // the press is spent on the pickup, not on a jab
+    expect(s.projectiles.length).toBe(0); // the press is spent on the pickup, not on a throw
     expect(s.crates.length).toBe(0);
   });
 
-  for (const [name, inputs] of [
-    ['together', [IN_LIGHT | IN_HEAVY]],
-    ['one frame apart', [IN_LIGHT, IN_LIGHT | IN_HEAVY]],
-  ] as const) {
-    it(`Light and Heavy pressed ${name} throws the weapon for 8%`, () => {
-      const s = game(true);
-      const [a, v] = s.fighters;
-      a.x = -100; v.x = 60; a.facing = 1; a.weapon = 1;
-      const ev: SimEvent[] = [];
-      for (let f = 0; f < 60; f++) step(s, [inputs[f] ?? 0, 0], ev);
-      expect(a.weapon).toBe(0);
-      expect(ev.filter((e) => e.kind === 'throw').length).toBe(1);
-      expect(v.percent).toBeCloseTo(8);
-    });
-  }
+  it('Grab with a weapon in hand throws it for 8%', () => {
+    const s = game(true);
+    const [a, v] = s.fighters;
+    a.x = -100; v.x = 60; a.facing = 1; a.weapon = 1;
+    const ev: SimEvent[] = [];
+    for (let f = 0; f < 60; f++) step(s, [f ? 0 : IN_GRAB, 0], ev);
+    expect(a.weapon).toBe(0);
+    expect(ev.filter((e) => e.kind === 'throw').length).toBe(1);
+    expect(v.percent).toBeCloseTo(8);
+  });
 });

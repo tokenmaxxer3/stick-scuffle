@@ -1,7 +1,7 @@
 // Every client message is checked here and rebuilt from known fields only, so nothing extra is ever relayed.
 import {
   CHARACTER_IDS, STAGE_IDS, COLORS, MAX_PLAYERS, MAX_NAME_LENGTH, MAX_INPUTS_PER_MESSAGE,
-  MIN_STOCKS, MAX_STOCKS, ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET, type ClientMsg, type CharacterPick, type MatchSettings,
+  MIN_STOCKS, MAX_STOCKS, MAX_INPUT, ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET, type ClientMsg, type CharacterPick, type MatchSettings,
 } from '@stick/shared';
 
 const MAX_FRAME = 10_000_000;
@@ -62,7 +62,7 @@ export function parseMessage(raw: string): ClientMsg | null {
       return s ? { t: 'settings', settings: s } : null;
     }
     case 'in':
-      return int(o.f, 0, MAX_FRAME) && intArray(o.b, 1, MAX_INPUTS_PER_MESSAGE, 0, 255) && int(o.fr, 0, MAX_FRAME) && intArray(o.d, 0, MAX_PLAYERS, -MAX_FRAME, MAX_FRAME)
+      return int(o.f, 0, MAX_FRAME) && intArray(o.b, 1, MAX_INPUTS_PER_MESSAGE, 0, MAX_INPUT) && int(o.fr, 0, MAX_FRAME) && intArray(o.d, 0, MAX_PLAYERS, -MAX_FRAME, MAX_FRAME)
         ? { t: 'in', f: o.f, b: o.b, fr: o.fr, d: o.d }
         : null;
     case 'ck':

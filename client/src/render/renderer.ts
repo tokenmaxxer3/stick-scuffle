@@ -299,7 +299,8 @@ export class Renderer {
     }
     let alpha = 1;
     if (f.invuln > 0 || (f.state === ST.DODGE && f.stateFrame >= 3 && f.stateFrame <= 14)) alpha = 0.45 + 0.25 * Math.sin(this.time * 0.9);
-    const glow = f.charging ? 0.4 + 0.6 * (f.charge / 60) : 0;
+    const mv = f.move >= 0 ? ROSTER[f.char].moveList[f.move] : null;
+    const glow = mv?.armor && f.moveFrame <= mv.startup ? 0.8 : 0; // armored
     // Shudder while frozen in hitstop after being hit.
     const jitter = f.hitstop > 0 && f.state === ST.HITSTUN ? (Math.random() - 0.5) * 6 : 0;
     ctx.save();

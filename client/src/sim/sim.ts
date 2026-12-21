@@ -1,17 +1,17 @@
 // Deterministic simulation. Reads only the state, constant data and this frame's inputs.
 // No Date/performance/Math.random/DOM/audio here, and no trig or pow (see dirs.ts).
 import {
-  IN_LEFT, IN_RIGHT, IN_UP, IN_DOWN, IN_JUMP, IN_LIGHT, IN_HEAVY, IN_DODGE,
-  ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, JUMPSQUAT_FRAMES, LAND_LAG,
+  IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES,
+  ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, JUMPSQUAT_FRAMES, LAND_LAG,
   DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
-  RESPAWN_HEIGHT, LAUNCH_DECAY, MAX_CHARGE, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
+  RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
   CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW,
 } from './constants';
 import { resolveCombat, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
 import { ROSTER } from './characters';
-import type { Crate, Fighter, GameState, SimEvent, FighterCtx, MoveDef } from './types';
+import type { Crate, Fighter, GameState, SimEvent, MoveDef } from './types';
 import { seedRng, rand } from './prng';
 
 export interface MatchConfig {
@@ -56,13 +56,13 @@ function newFighter(slot: number, char: number, color: number, x: number, y: num
   return {
     slot, char, color, x, y, vx: 0, vy: 0, lvx: 0, lvy: 0,
     facing: x <= 0 ? 1 : -1, grounded: true, ground: 0, state: ST.IDLE, stateFrame: 0, timer: 0,
-    move: -1, moveFrame: 0, moveHold: 0, charge: 0, charging: false, moveHit: false, hitMask: 0,
+    move: -1, moveFrame: 0, moveHold: 0, moveHit: false, hitMask: 0, target: -1, chase: -1, cds: [0, 0, 0, 0, 0],
     percent: 0, stocks: stocks || 1,
     jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, recoveryUsed: false, wallJumpUsed: false,
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, invuln: 0, hitstun: 0, hitstop: 0,
-    prevInput: 0, bufJump: 0, bufLight: 0, bufHeavy: 0, bufDodge: 0,
+    prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0,
     comboCount: 0, comboDmg: 0, comboBy: -1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000,
-    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, mech: [0, 0, 0, 0],
+    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0,
   };
 }
 
@@ -116,14 +116,12 @@ export function setState(f: Fighter, state: number) {
 function horiz(input: number) {
   return (input & IN_RIGHT ? 1 : 0) - (input & IN_LEFT ? 1 : 0);
 }
-function vert(input: number) {
-  return (input & IN_DOWN ? 1 : 0) - (input & IN_UP ? 1 : 0); // +1 = down
-}
 
 function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
   const pressed = input & ~f.prevInput;
   f.prevInput = input;
   if (f.state === ST.OUT) return;
+  const ch = ROSTER[f.char];
 
   // Hitstop freezes the fighter; presses are still buffered and the buffer doesn't run down.
   if (f.hitstop > 0) {
@@ -132,20 +130,23 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
     return;
   }
   if (f.bufJump > 0) f.bufJump--;
-  if (f.bufLight > 0) f.bufLight--;
-  if (f.bufHeavy > 0) f.bufHeavy--;
+  // Queued numbers wait while the current move can still hit or has hit; they expire once it misses.
+  const mv = f.state === ST.ATTACK ? ch.moveList[f.move] : null;
+  const waiting = mv && (f.moveHit || f.moveFrame <= mv.startup + mv.active);
+  if (f.bufMove > 0 && !waiting && --f.bufMove === 0) f.queue.length = 0;
+  if (f.stringTimer > 0) f.stringTimer--;
+  if (f.bufGrab > 0) f.bufGrab--;
   if (f.bufDodge > 0) f.bufDodge--;
   bufferPresses(f, pressed);
   if (f.invuln > 0) f.invuln--;
   if (f.dodgeCd > 0) f.dodgeCd--;
+  for (let i = 0; i < f.cds.length; i++) if (f.cds[i] > 0) f.cds[i]--;
   if (f.dropTimer > 0) f.dropTimer--;
   f.stateFrame++;
 
-  const ch = ROSTER[f.char];
   const st = ch.stats;
   const hx = horiz(input);
-  const hy = vert(input);
-  const ctx: FighterCtx = { startMove: (ff, key) => startMove(s, ff, key, emit), emit, input, pressed };
+  const down = (input & IN_DOWN) !== 0;
 
   if (f.state === ST.DEAD) {
     if (--f.timer <= 0) respawn(s, f, emit);
@@ -156,15 +157,13 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
     else return;
   }
 
-  ch.hooks.onUpdate?.(f, s, ctx);
-
   switch (f.state) {
     case ST.IDLE:
     case ST.RUN:
-      if (!tryActions(s, f, input, hx, hy, emit)) groundMove(s, f, hx, hy, emit);
+      if (!tryActions(s, f, hx, down, emit)) groundMove(s, f, hx, down, emit);
       break;
     case ST.AIR:
-      if (!tryActions(s, f, input, hx, hy, emit)) airMove(f, hx, pressed, st.airAccel);
+      if (!tryActions(s, f, hx, down, emit)) airMove(f, hx, pressed, st.airAccel);
       break;
     case ST.JUMPSQUAT:
       friction(f, st.friction);
@@ -177,7 +176,7 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
       }
       break;
     case ST.ATTACK:
-      updateAttack(s, f, input, hx, hy, pressed, emit);
+      updateAttack(s, f, hx, down, pressed, emit);
       break;
     case ST.HITSTUN:
       if (f.grounded) friction(f, st.friction * 0.5);
@@ -205,8 +204,16 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
 
 function bufferPresses(f: Fighter, pressed: number) {
   if (pressed & IN_JUMP) f.bufJump = BUFFER_FRAMES;
-  if (pressed & IN_LIGHT) f.bufLight = BUFFER_FRAMES;
-  if (pressed & IN_HEAVY) f.bufHeavy = BUFFER_FRAMES;
+  if (pressed & IN_GRAB) f.bufGrab = BUFFER_FRAMES;
+  for (let i = 0; i < IN_MOVES.length; i++) {
+    // A number that is still cooling down must not replace one that would work.
+    const soon = f.cds[i] <= MOVE_BUFFER_FRAMES || (i === 1 && !f.grounded);
+    if (pressed & IN_MOVES[i] && soon) {
+      f.bufMove = MOVE_BUFFER_FRAMES;
+      if (f.queue.length === MOVE_QUEUE) f.queue.pop();
+      f.queue.push(i);
+    }
+  }
   if (pressed & IN_DODGE) f.bufDodge = BUFFER_FRAMES;
 }
 
@@ -223,7 +230,7 @@ function friction(f: Fighter, amount: number) {
   else f.vx = 0;
 }
 
-function groundMove(s: GameState, f: Fighter, hx: number, hy: number, emit: Emit) {
+function groundMove(s: GameState, f: Fighter, hx: number, down: boolean, emit: Emit) {
   const st = ROSTER[f.char].stats;
   if (hx !== 0) {
     if (hx !== f.facing) {
@@ -240,7 +247,7 @@ function groundMove(s: GameState, f: Fighter, hx: number, hy: number, emit: Emit
   }
   // Hold down on a soft platform to drop through it.
   const plat = f.ground >= 0 ? STAGES[s.stage].platforms[f.ground] : null;
-  if (hy > 0 && hx === 0 && plat && plat.soft) {
+  if (down && hx === 0 && plat && plat.soft) {
     if (++f.downHeld >= DROP_HOLD_FRAMES) {
       f.dropTimer = DROP_FRAMES;
       f.vy = 1;
@@ -267,19 +274,18 @@ export function leaveGround(f: Fighter) {
 }
 
 /** Buffered actions in priority order. Returns true if one started. */
-function tryActions(s: GameState, f: Fighter, input: number, hx: number, hy: number, emit: Emit): boolean {
-  const ch = ROSTER[f.char];
-  const st = ch.stats;
+function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: Emit): boolean {
+  const st = ROSTER[f.char].stats;
 
-  if (f.weapon && (f.bufLight || f.bufHeavy) && (input & BOTH_ATTACKS) === BOTH_ATTACKS) {
-    f.bufLight = f.bufHeavy = 0;
-    throwWeapon(s, f, emit);
-    return true;
-  }
-  if (f.bufLight && !f.weapon) {
+  if (f.bufGrab) {
+    if (f.weapon) {
+      f.bufGrab = 0;
+      throwWeapon(s, f, emit);
+      return true;
+    }
     const c = s.crates.find((k) => k.life > 0 && touchesCrate(f, k));
     if (c) {
-      f.bufLight = 0;
+      f.bufGrab = 0;
       f.weapon = c.kind;
       c.life = 0;
       emit({ kind: 'pickup', slot: f.slot, x: c.x, y: c.y - CRATE_SIZE / 2, char: f.char, tag: `${c.id}` });
@@ -288,23 +294,10 @@ function tryActions(s: GameState, f: Fighter, input: number, hx: number, hy: num
   }
   if (f.bufDodge && f.dodgeCd === 0 && (f.grounded || !f.airDodgeUsed)) {
     f.bufDodge = 0;
-    startDodge(f, hx, hy, emit);
+    startDodge(f, hx, down, emit);
     return true;
   }
-  if (f.bufHeavy || f.bufLight) {
-    const heavy = f.bufHeavy > 0;
-    const key = pickMove(f, heavy, hx, hy);
-    if (key && ch.moveIndex[key] !== undefined) {
-      if (heavy) f.bufHeavy = 0;
-      else f.bufLight = 0;
-      // Side attacks and the up-heavy recovery turn toward the held direction.
-      if (key === 'sL' || key === 'sH' || key === 'asL' || key === 'asH' || key === 'auH') {
-        if (hx !== 0) f.facing = hx;
-      }
-      startMove(s, f, key, emit);
-      return true;
-    }
-  }
+  if (f.queue.length && useMove(s, f, hx, null, emit)) return true;
   if (f.bufJump) {
     if (f.grounded) {
       f.bufJump = 0;
@@ -337,18 +330,44 @@ function tryActions(s: GameState, f: Fighter, input: number, hx: number, hy: num
   return false;
 }
 
-function pickMove(f: Fighter, heavy: boolean, hx: number, hy: number): string | null {
-  const d = hy < 0 ? 'u' : hy > 0 ? 'd' : hx !== 0 ? 's' : 'n';
-  const st = ROSTER[f.char].stats;
-  if (f.grounded) {
-    if (!heavy && d === 's' && f.state === ST.RUN && Math.abs(f.vx) > st.runSpeed * 0.75) return 'dash';
-    return d + (heavy ? 'H' : 'L');
+/** Starts the next queued move if it is ready. `prey` is who a combo carries on against. */
+function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emit: Emit): boolean {
+  const ch = ROSTER[f.char];
+  const slot = f.queue[0];
+  let key = `m${slot + 1}`;
+  if (slot === 0 && f.stringTimer > 0) key = ch.moveKeys[f.stringNext];
+  const mv = ch.moves[key];
+  // In the air the recovery move works once whatever its cooldown, so nobody falls because of a timer.
+  const free = mv.recoveryMove && !f.grounded && f.state !== ST.ATTACK;
+  if (free ? f.recoveryUsed : f.cds[slot] > 0) {
+    if (free || f.cds[slot] > MOVE_BUFFER_FRAMES) f.queue.shift(); // it won't be ready in time, so don't hold up the rest
+    return false;
   }
-  if (heavy && d === 'u' && f.recoveryUsed) return null;
-  return 'a' + d + (heavy ? 'H' : 'L');
+  f.queue.shift();
+  if (f.queue.length) f.bufMove = MOVE_BUFFER_FRAMES;
+  f.cds[slot] = mv.cd ?? 0;
+  f.stringTimer = 0;
+  if (!prey && hx !== 0) f.facing = hx;
+  else faceFoe(f, prey ?? nearbyFoe(s, f));
+  startMove(s, f, key, emit, prey ? prey.slot : -1);
+  return true;
 }
 
-function startDodge(f: Fighter, hx: number, hy: number, emit: Emit) {
+function faceFoe(f: Fighter, v: Fighter | null) {
+  if (v && Math.abs(v.x - f.x) > 4) f.facing = v.x > f.x ? 1 : -1;
+}
+
+function nearbyFoe(s: GameState, f: Fighter): Fighter | null {
+  let best: Fighter | null = null;
+  for (const v of s.fighters) {
+    if (v === f || v.state === ST.DEAD || v.state === ST.OUT) continue;
+    const d = Math.abs(v.x - f.x);
+    if (d < 150 && Math.abs(v.y - f.y) < 110 && (!best || d < Math.abs(best.x - f.x))) best = v;
+  }
+  return best;
+}
+
+function startDodge(f: Fighter, hx: number, down: boolean, emit: Emit) {
   setState(f, ST.DODGE);
   f.dodgeCd = DODGE_COOLDOWN;
   f.move = -1;
@@ -359,14 +378,14 @@ function startDodge(f: Fighter, hx: number, hy: number, emit: Emit) {
     f.timer = AIR_DODGE_FRAMES;
     f.airDodgeUsed = true;
     f.fastFall = false;
-    const diag = hx !== 0 && hy !== 0 ? SQRT1_2 : 1;
+    const diag = hx !== 0 && down ? SQRT1_2 : 1;
     f.vx = hx * AIR_DODGE_SPEED * diag;
-    f.vy = hy * AIR_DODGE_SPEED * diag;
+    f.vy = down ? AIR_DODGE_SPEED * diag : 0;
   }
   emit({ kind: 'dodge', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'd' });
 }
 
-export function startMove(s: GameState, f: Fighter, key: string, emit: Emit) {
+export function startMove(s: GameState, f: Fighter, key: string, emit: Emit, chase = -1) {
   const ch = ROSTER[f.char];
   const idx = ch.moveIndex[key];
   if (idx === undefined) return;
@@ -375,8 +394,7 @@ export function startMove(s: GameState, f: Fighter, key: string, emit: Emit) {
   f.move = idx;
   f.moveFrame = 1;
   f.moveHold = WEAPON_MULT[f.weapon].slow;
-  f.charge = 0;
-  f.charging = false;
+  f.chase = chase;
   f.moveHit = false;
   f.hitMask = 0;
   f.downHeld = 0;
@@ -385,47 +403,27 @@ export function startMove(s: GameState, f: Fighter, key: string, emit: Emit) {
   onMoveFrame(s, f, mv, emit);
 }
 
-function updateAttack(s: GameState, f: Fighter, input: number, hx: number, hy: number, pressed: number, emit: Emit) {
+function updateAttack(s: GameState, f: Fighter, hx: number, down: boolean, pressed: number, emit: Emit) {
   const ch = ROSTER[f.char];
   const st = ch.stats;
   const mv = ch.moveList[f.move];
-  const total = mv.startup + mv.active + mv.recovery;
   const inRecovery = f.moveFrame > mv.startup + mv.active;
+  // Once a move has landed (all of it, for multi-hits) it can go straight into another.
+  const last = mv.hitboxes[mv.hitboxes.length - 1];
+  const linked = f.moveHit && f.moveFrame >= (last?.start ?? last?.end ?? 0);
+  const hit = f.moveHit ? s.fighters[f.target] : null;
+  const prey = hit && Math.abs(hit.x - f.x) < CHASE_RANGE ? hit : null;
 
-  if (f.weapon && f.moveFrame <= 3 && (input & BOTH_ATTACKS) === BOTH_ATTACKS && pressed & BOTH_ATTACKS) {
+  if (mv.next) {
+    f.stringNext = ch.moveIndex[mv.next];
+    f.stringTimer = STRING_FRAMES;
+  }
+  if (f.queue.length && (linked || (mv.next && inRecovery && f.queue[0] === 0)) && useMove(s, f, 0, prey, emit)) return;
+  if (f.moveHit && inRecovery && f.bufJump && (f.grounded || f.jumpsLeft > 0)) {
     f.move = -1;
-    f.charging = false;
-    f.bufLight = f.bufHeavy = 0;
     setState(f, f.grounded ? ST.IDLE : ST.AIR);
-    throwWeapon(s, f, emit);
+    tryActions(s, f, hx, down, emit);
     return;
-  }
-
-  // Jab chain: light continues the string once the jab connects, or during recovery on whiff.
-  if (mv.next && f.bufLight && f.grounded && (inRecovery || (f.moveHit && f.moveFrame > mv.startup))) {
-    f.bufLight = 0;
-    startMove(s, f, mv.next, emit);
-    return;
-  }
-  if (inRecovery) {
-    if (f.moveHit) {
-      // On hit: lights cancel into heavies, and anything can jump-cancel.
-      if (!mv.heavy && f.bufHeavy) {
-        const key = pickMove(f, true, hx, hy);
-        if (key && ch.moveIndex[key] !== undefined) {
-          f.bufHeavy = 0;
-          if (hx !== 0 && (key === 'sH' || key === 'asH')) f.facing = hx;
-          startMove(s, f, key, emit);
-          return;
-        }
-      }
-      if (f.bufJump && (f.grounded || f.jumpsLeft > 0)) {
-        f.move = -1;
-        setState(f, f.grounded ? ST.IDLE : ST.AIR);
-        tryActions(s, f, input, hx, hy, emit);
-        return;
-      }
-    }
   }
 
   if (f.grounded) friction(f, st.friction);
@@ -433,17 +431,37 @@ function updateAttack(s: GameState, f: Fighter, input: number, hx: number, hy: n
 
   if (f.moveHold > 0) {
     f.moveHold--;
-  } else if (f.charging) {
-    if (input & IN_HEAVY && f.charge < MAX_CHARGE) f.charge++;
-    else f.charging = false;
   } else {
     f.moveFrame++;
-    if (f.moveFrame > total) {
+    if (f.moveFrame > mv.startup + mv.active + mv.recovery) {
       f.move = -1;
       setState(f, f.grounded ? ST.IDLE : ST.AIR);
       return;
     }
+    if (f.chase >= 0) chase(s, f, mv);
     onMoveFrame(s, f, mv, emit);
+  }
+}
+
+/** Combo assist: through the startup, glide so that the move's first hitbox meets the launched opponent. */
+function chase(s: GameState, f: Fighter, mv: MoveDef) {
+  const v = s.fighters[f.chase];
+  const cap = (n: number, max: number) => Math.max(-max, Math.min(max, n));
+  if (v.state !== ST.HITSTUN || f.moveFrame >= mv.startup) {
+    // Arrived: drift along with them through the hit, but never fast enough to fly off.
+    f.chase = -1;
+    f.vx = cap(v.vx + v.lvx, CHASE_DRIFT);
+    if (!f.grounded) f.vy = cap(v.vy + v.lvy, CHASE_DRIFT);
+    return;
+  }
+  const hb = mv.hitboxes[0];
+  const half = ROSTER[v.char].stats.height / 2;
+  const frames = mv.startup - f.moveFrame;
+  const dy = v.y - half + (hb ? hb.y : half) - f.y;
+  f.vx = cap((v.x - f.facing * (hb ? hb.x : 50) - f.x) / frames + v.vx + v.lvx, CHASE_SPEED);
+  if (!f.grounded || !v.grounded || dy < -30) {
+    f.vy = cap(dy / frames + v.vy + v.lvy, CHASE_SPEED);
+    if (f.grounded && f.vy < 0) leaveGround(f);
   }
 }
 
@@ -458,10 +476,9 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
     if (hb.every && fr > start && (fr - start) % hb.every === 0 && fr <= (hb.end ?? mv.startup + mv.active)) f.hitMask = 0;
     if (multi && !hb.every && hb.start === fr) f.hitMask = 0;
   }
-  if (mv.chargeable && f.grounded && fr === (mv.chargeAt ?? 2) && f.prevInput & IN_HEAVY) f.charging = true;
   if (mv.lunge) {
     for (const l of mv.lunge) {
-      if (l.frame !== fr) continue;
+      if (l.frame !== fr || f.chase >= 0) continue; // a chase already steers
       if (l.add) {
         f.vx += l.vx * f.facing;
         f.vy += l.vy;
@@ -481,10 +498,9 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
 
 function teleport(s: GameState, f: Fighter, dist: number) {
   const input = f.prevInput;
-  let dx = horiz(input);
-  let dy = vert(input);
-  if (dx === 0 && dy === 0) dy = -1;
-  const diag = dx !== 0 && dy !== 0 ? SQRT1_2 : 1;
+  const dx = horiz(input);
+  const dy = -1;
+  const diag = dx !== 0 ? SQRT1_2 : 1;
   const st = ROSTER[f.char].stats;
   const stepLen = 8;
   const steps = Math.floor(dist / stepLen);
@@ -499,7 +515,7 @@ function teleport(s: GameState, f: Fighter, dist: number) {
   if (dx !== 0) f.facing = dx;
   f.vx = dx * diag * 2;
   f.vy = dy * diag * 2;
-  if (f.grounded && dy < 0) leaveGround(f);
+  if (f.grounded) leaveGround(f);
 }
 
 function overlapsSolid(s: GameState, x: number, y: number, w: number, h: number): boolean {
@@ -625,19 +641,10 @@ function land(s: GameState, f: Fighter, plat: number, impact: number, emit: Emit
   if (f.state === ST.AIR) {
     setState(f, ST.LAND);
     f.timer = LAND_LAG;
-  } else if (f.state === ST.ATTACK) {
-    const key = ch.moveKeys[f.move];
-    if (key.startsWith('a')) {
-      const mv = ch.moveList[f.move];
-      f.move = -1;
-      setState(f, ST.LAND);
-      f.timer = mv.landLag ?? 8;
-    }
   } else if (f.state === ST.DODGE) {
     setState(f, ST.LAND);
     f.timer = 8;
   }
-  ch.hooks.onLand?.(f, s);
 }
 
 function carryOnMovingPlatforms(s: GameState) {
@@ -651,9 +658,7 @@ function carryOnMovingPlatforms(s: GameState) {
 
 // ---------- weapons ----------
 
-const BOTH_ATTACKS = IN_LIGHT | IN_HEAVY;
-
-/** Light + Heavy together: the held weapon flies forward in an arc. */
+/** The held weapon flies forward in an arc. */
 function throwWeapon(s: GameState, f: Fighter, emit: Emit) {
   const st = ROSTER[f.char].stats;
   s.projectiles.push({
@@ -681,7 +686,7 @@ export function touchesCrate(f: Fighter, c: Crate): boolean {
   return Math.abs(f.x - c.x) < (st.width + CRATE_SIZE) / 2 && f.y > c.y - CRATE_SIZE && f.y - st.height < c.y;
 }
 
-/** Crates drop every ~15 s at a PRNG-chosen spot. Light picks up the one a fighter is touching (see tryActions). */
+/** Crates drop every ~15 s at a PRNG-chosen spot. Grab picks up the one a fighter is touching (see tryActions). */
 function updateCrates(s: GameState, emit: Emit) {
   const stage = STAGES[s.stage];
   if (s.nextCrate === 0) s.nextCrate = s.frame + (CRATE_EVERY >> 1);
@@ -728,7 +733,8 @@ function updateCrates(s: GameState, emit: Emit) {
 function checkBlastZone(s: GameState, f: Fighter, emit: Emit) {
   if (f.state === ST.DEAD || f.state === ST.OUT) return;
   const b = STAGES[s.stage].blast;
-  if (f.x > b.l && f.x < b.r && f.y > b.t && f.y < b.b) return;
+  // Only a launched fighter goes out through the top; anyone else falls back down.
+  if (f.x > b.l && f.x < b.r && (f.y > b.t || f.state !== ST.HITSTUN) && f.y < b.b) return;
   const credit = f.lastHitBy >= 0 && s.frame - f.lastHitFrame <= KO_CREDIT_FRAMES ? f.lastHitBy : -1;
   if (credit >= 0 && credit !== f.slot) s.fighters[credit].kos++;
   f.falls++;
@@ -742,7 +748,6 @@ function checkBlastZone(s: GameState, f: Fighter, emit: Emit) {
   f.hitstun = 0;
   f.hitstop = 0;
   f.move = -1;
-  f.charging = false;
   f.weapon = 0;
   f.lastHitBy = -1;
   endCombo(f);
@@ -758,6 +763,7 @@ function respawn(s: GameState, f: Fighter, emit: Emit) {
   f.timer = RESPAWN_INVULN;
   f.invuln = RESPAWN_INVULN;
   f.percent = 0;
+  f.cds.fill(0);
   f.jumpsLeft = ROSTER[f.char].stats.airJumps;
   f.airDodgeUsed = f.recoveryUsed = f.wallJumpUsed = f.fastFall = false;
   leaveGround(f);

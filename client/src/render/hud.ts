@@ -11,6 +11,9 @@ export const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Na
 export interface HudInfo {
   names: string[];
   pings: (number | null)[];
+  /** The fighter whose moves are shown, and the keys bound to them. */
+  me: number;
+  keys: string[];
 }
 
 export function percentColor(p: number): string {
@@ -106,6 +109,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
     ctx.globalAlpha = 1;
   });
 
+  drawMoves(ctx, r, s.fighters[info.me], info.keys);
+
   // Timer
   if (s.timer) {
     const secs = Math.ceil(s.timeLeft / FPS);
@@ -121,6 +126,32 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
     text(ctx, label, W / 2, H * 0.42, 88 * u * pop, '#ffffff', 'center', 800);
   }
   ctx.restore();
+}
+
+/** The local player's five moves in the lower left corner; a cooling-down one refills from the left. */
+function drawMoves(ctx: CanvasRenderingContext2D, r: Renderer, f: Fighter | undefined, keys: string[]) {
+  if (!f || f.state === ST.OUT) return;
+  const u = r.scale;
+  const ch = ROSTER[f.char];
+  const [x, w, h, gap] = [14 * u, 168 * u, 30 * u, 5 * u];
+  const top = r.H - 96 * u - 5 * h - 4 * gap; // above the player plates
+  keys.forEach((key, i) => {
+    const mv = ch.moves[`m${i + 1}`];
+    const y = top + i * (h + gap);
+    const left = f.cds[i];
+    ctx.fillStyle = 'rgba(8,10,24,0.6)';
+    ctx.fillRect(x, y, w, h);
+    if (left > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillRect(x, y, w * Math.max(0, 1 - left / (mv.cd ?? 60)), h);
+    }
+    const color = left > 0 ? '#8b91b8' : '#ffffff';
+    ctx.fillStyle = left > 0 ? '#5a6088' : COLORS[f.color % COLORS.length];
+    ctx.fillRect(x, y, 4 * u, h);
+    text(ctx, key, x + 18 * u, y + 21 * u, 17 * u, color, 'center', 800);
+    text(ctx, mv.name, x + 34 * u, y + 20.5 * u, 14 * u, color, 'left', 600);
+    if (left > 0) text(ctx, (left / FPS).toFixed(1), x + w - 6 * u, y + 20.5 * u, 14 * u, '#ffd23f', 'right', 700);
+  });
 }
 
 /** Fighters outside the camera view appear as bubbles at the screen edge. */

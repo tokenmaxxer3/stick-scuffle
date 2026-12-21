@@ -77,7 +77,7 @@ export function drawDebugText(ctx: CanvasRenderingContext2D, r: Renderer, s: Gam
   const lines: string[] = [`frame ${s.frame}`];
   for (const f of s.fighters) {
     const ch = ROSTER[f.char];
-    const mv = f.move >= 0 ? `${ch.moveKeys[f.move]} f${f.moveFrame}${f.charging ? ` charge ${f.charge}` : ''}` : '';
+    const mv = f.move >= 0 ? `${ch.moveKeys[f.move]} f${f.moveFrame}` : '';
     lines.push(`P${f.slot + 1} ${ch.name}  ${STATE_NAMES[f.state]} ${mv}  stun ${f.hitstun} stop ${f.hitstop}  ${f.percent.toFixed(1)}%`);
   }
   lines.push(`frame advantage ${adv === null ? '-' : (adv > 0 ? '+' : '') + adv}`);

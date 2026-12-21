@@ -3,8 +3,8 @@ import { createGame, step, type MatchConfig } from './sim';
 import { checksum } from './checksum';
 import { ROSTER } from './characters';
 import { RollbackSession, CHECK_EVERY, type NetMsg } from '../net/rollback';
-import type { SimEvent } from './types';
-import { IN_LEFT, IN_RIGHT, IN_JUMP, IN_UP, IN_HEAVY, IN_LIGHT } from './constants';
+import type { GameState, SimEvent } from './types';
+import { IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES } from './constants';
 
 function mulberry(seed: number) {
   let a = seed >>> 0;
@@ -16,31 +16,35 @@ function mulberry(seed: number) {
   };
 }
 
-/** Record inputs[frame][player] from seeded bots that chase each other, attack, jump, dodge and mash. */
-function recordInputs(players: number, frames: number, seed: number, cfg?: MatchConfig): number[][] {
+/** Seeded players that chase each other, attack, jump, dodge and mash. */
+function bots(players: number, seed: number) {
   const r = mulberry(seed);
-  const s = createGame(cfg ?? cfgFor(Array.from({ length: players }, () => 0), seed));
   const cur = new Array(players).fill(0);
   const hold = new Array(players).fill(0);
-  const out: number[][] = [];
-  for (let f = 0; f < frames; f++) {
-    for (let p = 0; p < players; p++) {
-      if (hold[p]-- > 0) continue;
-      const me = s.fighters[p];
-      const foe = s.fighters[(p + 1) % players];
-      const dx = foe.x - me.x;
-      const toward = dx > 0 ? IN_RIGHT : IN_LEFT;
-      const x = r();
-      if (Math.abs(me.x) > 330 || me.y > 10) cur[p] = (me.x < 0 ? IN_RIGHT : IN_LEFT) | (x < 0.4 ? IN_JUMP : 0) | (x > 0.8 ? IN_UP | IN_HEAVY : 0);
-      else if (Math.abs(dx) > 80) cur[p] = toward | (x < 0.1 ? IN_JUMP : 0);
-      else if (x < 0.75) cur[p] = Math.floor(r() * 256) | IN_LIGHT; // mash near the foe
-      else cur[p] = toward | IN_HEAVY;
-      hold[p] = 1 + Math.floor(r() * 8);
-    }
-    out.push([...cur]);
-    step(s, cur, null);
-  }
-  return out;
+  return (s: GameState, p: number): number => {
+    if (hold[p]-- > 0) return cur[p];
+    const me = s.fighters[p];
+    const dx = s.fighters[(p + 1) % players].x - me.x;
+    const toward = dx > 0 ? IN_RIGHT : IN_LEFT;
+    const x = r();
+    if (Math.abs(me.x) > 330 || me.y > 10) cur[p] = (me.x < 0 ? IN_RIGHT : IN_LEFT) | (x < 0.4 ? IN_JUMP : 0) | (x > 0.8 ? IN_MOVES[1] : 0);
+    else if (Math.abs(dx) > 80) cur[p] = toward | (x < 0.1 ? IN_JUMP : 0);
+    else if (x < 0.75) cur[p] = Math.floor(r() * 2048) | IN_MOVES[0]; // mash near the foe
+    else cur[p] = toward | IN_MOVES[4];
+    hold[p] = 1 + Math.floor(r() * 8);
+    return cur[p];
+  };
+}
+
+/** inputs[frame][player] of the bots playing a match. */
+function recordInputs(players: number, frames: number, seed: number, cfg: MatchConfig): number[][] {
+  const bot = bots(players, seed);
+  const s = createGame(cfg);
+  return Array.from({ length: frames }, () => {
+    const row = s.fighters.map((_, p) => bot(s, p));
+    step(s, row, null);
+    return row;
+  });
 }
 
 function cfgFor(chars: number[], seed: number): MatchConfig {
@@ -67,7 +71,7 @@ const FRAMES = 1500;
 /** n clients, each message 1-7 frames late (in order per link); all must agree with a plain run of the confirmed inputs. */
 function laggyMatch(cfg: MatchConfig, inputSeed: number, lagSeed: number) {
   const n = cfg.players.length;
-  const script = recordInputs(n, FRAMES + 200, inputSeed, cfg);
+  const bot = bots(n, inputSeed);
   const r = mulberry(lagSeed);
   const queue: { at: number; to: number; from: number; msg: NetMsg }[] = [];
   const lastAt = new Map<string, number>();
@@ -85,8 +89,7 @@ function laggyMatch(cfg: MatchConfig, inputSeed: number, lagSeed: number) {
   while (Math.min(...sessions.map((x) => x.frame)) < FRAMES) {
     for (const q of queue.filter((q) => q.at <= tickNo)) sessions[q.to].receive(q.msg, q.from);
     queue.splice(0, queue.length, ...queue.filter((q) => q.at > tickNo));
-    const row = script[Math.min(tickNo, script.length - 1)];
-    sessions.forEach((x, i) => x.tick(row[i]));
+    sessions.forEach((x, i) => x.tick(bot(x.state, i)));
     tickNo++;
     expect(tickNo).toBeLessThan(FRAMES * 3);
   }
@@ -105,8 +108,7 @@ function laggyMatch(cfg: MatchConfig, inputSeed: number, lagSeed: number) {
   }
   expect(compared).toBeGreaterThan(10);
   expect(Math.max(...sessions.map((x) => x.stats.rollbackMax))).toBeGreaterThan(0);
-  // Stalls and skips shift the recorded inputs in time, so fewer land here than in the plain runs.
-  expect(plain.hits).toBeGreaterThan(0);
+  expect(plain.hits).toBeGreaterThan(2);
 }
 
 describe('determinism', () => {

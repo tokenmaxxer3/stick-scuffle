@@ -17,6 +17,7 @@ export const RECONNECT_GRACE_MS = 10_000;
 export const MIN_STOCKS = 1;
 export const MAX_STOCKS = 5;
 export const MAX_INPUTS_PER_MESSAGE = 16;
+export const MAX_INPUT = 2047; // 11 input bits, see client/src/sim/constants.ts
 
 /** Player colors; each player in a room has a different one. */
 export const COLORS = ['#ff4d5e', '#3fa9ff', '#ffd23f', '#3ee07a', '#b77dff', '#ff8f3a', '#3fe0d0', '#ff6ec7'] as const;

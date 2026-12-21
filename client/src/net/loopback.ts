@@ -1,5 +1,5 @@
 // Loopback testing: two rollback clients in one page, joined by a fake link with lag and jitter.
-import { IN_LEFT, IN_RIGHT, IN_JUMP, IN_LIGHT, IN_HEAVY, IN_UP, IN_DOWN, IN_DODGE } from '../sim/constants';
+import { IN_LEFT, IN_RIGHT, IN_JUMP, IN_DODGE, IN_MOVES } from '../sim/constants';
 import type { GameState } from '../sim/types';
 import type { NetMsg } from './rollback';
 
@@ -31,9 +31,9 @@ export function simpleBot(): (s: GameState, slot: number) => number {
     const dx = foe.x - me.x;
     const toward = dx > 0 ? IN_RIGHT : IN_LEFT;
     const r = Math.random();
-    if (me.x < -360 || me.x > 360 || me.y > 20) current = (me.x < 0 ? IN_RIGHT : IN_LEFT) | (r < 0.3 ? IN_JUMP : 0) | (r > 0.85 ? IN_UP | IN_HEAVY : 0);
+    if (me.x < -360 || me.x > 360 || me.y > 20) current = (me.x < 0 ? IN_RIGHT : IN_LEFT) | (r < 0.3 ? IN_JUMP : 0) | (r > 0.85 ? IN_MOVES[1] : 0);
     else if (Math.abs(dx) > 90) current = toward | (r < 0.05 ? IN_JUMP : 0);
-    else if (r < 0.35) current = [IN_LIGHT, IN_HEAVY, IN_UP | IN_LIGHT, IN_DOWN | IN_LIGHT, toward | IN_HEAVY][Math.floor(Math.random() * 5)];
+    else if (r < 0.35) current = IN_MOVES[Math.floor(Math.random() * 5)];
     else if (r < 0.42) current = IN_DODGE;
     else if (r < 0.5) current = IN_JUMP | toward;
     else current = 0;

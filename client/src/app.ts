@@ -4,7 +4,7 @@ import { PHASE, ST, IN_JUMP } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
-import { InputReader, ACTIONS, ACTION_LABELS, DEFAULT_BINDINGS, keyLabel, padLabel, saveBindings, type Action } from './input/input';
+import { InputReader, ACTIONS, ACTION_LABELS, MOVE_ACTIONS, DEFAULT_BINDINGS, keyLabel, padLabel, saveBindings, type Action } from './input/input';
 import { Renderer } from './render/renderer';
 import { Effects } from './render/effects';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
@@ -234,14 +234,16 @@ export class App {
   private draw() {
     const m = this.match;
     const s = m ? m.state : this.menuState;
+    const keys = MOVE_ACTIONS.map((a) => keyLabel(this.input.bindings.keys[a][0] ?? ''));
+    const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys });
     this.renderer.draw(s, {
       fx: this.fx,
-      hud: m ? { names: m.names, pings: m.pings() } : null,
+      hud: m ? hud(m.localSlot) : null,
       debug: m && this.debug ? { net: m.net(), adv: this.adv.value } : null,
     });
     const mir = m?.mirror?.();
     if (mir && this.renderer2) {
-      this.renderer2.draw(mir.state, { fx: this.fx2, hud: { names: m!.names, pings: m!.pings() }, debug: this.debug ? { net: mir.net, adv: null } : null });
+      this.renderer2.draw(mir.state, { fx: this.fx2, hud: hud(1), debug: this.debug ? { net: mir.net, adv: null } : null });
     }
   }
 
@@ -579,8 +581,9 @@ export class App {
           h('h1', {}, `${ch.name} moves`),
           h('p', {}, ch.playstyle),
           moveListTable(ch),
+          h('p', {}, 'When a move hits, press another number right away to link it: you glide to the target on your own. 5 hits hardest, so save it for last.'),
           ch.combos.length ? h('h2', {}, 'Combos') : null,
-          ...ch.combos.map((c) => h('p', {}, `${c.name} (${c.from}–${c.to}%): ${c.inputs}`)),
+          ...ch.combos.map((c) => h('p', {}, `${c.name} (${c.from}–${c.to}%): ${c.keys.join(' ')}`)),
           h('div', { class: 'actions' }, btn('Back', back)),
         )),
       back,
@@ -710,7 +713,7 @@ export class App {
       h('div', { class: 'row' }, 'Dummy %', tiny('−10', () => setPct(t.percent - 10)), pct, tiny('+10', () => setPct(t.percent + 10))),
       h('div', { class: 'row' }, tiny('Reset %', () => setPct(0)), tiny('Reset positions', () => this.trainingReset())),
       h('div', { class: 'row' }, modeBtn),
-      h('p', { class: 'hint' }, 'F1 shows hitboxes and frame data. R resets positions. Esc pauses and opens the move list.'),
+      h('p', { class: 'hint' }, 'Hit with 1 1 1, then try 2, 3, 4 and 5. F1 shows hitboxes and frame data. R resets positions. Esc pauses and opens the move list.'),
     );
     side.replaceChildren(t.panel);
     this.training = t;
@@ -778,11 +781,11 @@ export class App {
       el: h('div', { class: 'screen dim' },
         h('div', { class: 'panel', style: `--accent:${COLORS[3]}` },
           h('h1', {}, 'Controls'),
-          h('p', {}, 'Direction + attack picks the move. Every character uses the same buttons. Click a binding, then press the new key or button. Esc cancels.'),
+          h('p', {}, 'Every fighter has five moves, one per button. When one hits, press another to combo. Click a binding, then press the new key or button. Esc cancels.'),
           h('table', { class: 'moves' },
             h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
             h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),
-          h('p', {}, 'The left stick always moves too. Hold a heavy on the ground to charge it. Light picks up a weapon crate you are touching; Light + Heavy together throws it. F1 toggles the debug overlay.'),
+          h('p', {}, 'The left stick always moves too. Each move except 1 has a cooldown, shown in the lower left corner. Move 2 also gets you back to the stage. F1 toggles the debug overlay.'),
           h('div', { class: 'actions' },
             btn('Back', back),
             btn('Reset to defaults', () => {

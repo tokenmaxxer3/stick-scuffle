@@ -20,10 +20,11 @@ export interface Fighter {
   move: number; // index into the character's move list, -1 if none
   moveFrame: number; // 1-based frame of the current move
   moveHold: number; // frames left of a startup hold (weapon slowdown)
-  charge: number; // frames a heavy was charged
-  charging: boolean;
   moveHit: boolean; // current move connected
   hitMask: number; // bit per victim slot already hit by the current move
+  target: number; // slot last hit, who a combo carries on against
+  chase: number; // slot being chased during this move's startup, -1 if none
+  cds: number[]; // frames until moves 1-5 are ready
   percent: number;
   stocks: number;
   jumpsLeft: number;
@@ -40,8 +41,11 @@ export interface Fighter {
   hitstop: number;
   prevInput: number;
   bufJump: number;
-  bufLight: number;
-  bufHeavy: number;
+  bufMove: number; // how long the queue lives
+  queue: number[]; // numbers pressed (0-4), played in order
+  stringNext: number; // move that pressing 1 continues with, -1 if none
+  stringTimer: number;
+  bufGrab: number;
   bufDodge: number;
   comboCount: number; // hits taken in the current combo
   comboDmg: number;
@@ -54,7 +58,6 @@ export interface Fighter {
   damageDealt: number;
   longestCombo: number;
   weapon: number; // 0 none, 1 sword, 2 hammer
-  mech: number[]; // character-specific mechanic values
 }
 
 export interface Projectile {
@@ -166,15 +169,13 @@ export interface MoveDef {
   hitboxes: Hitbox[];
   pose: string; // key into the character's attack poses
   heavy?: boolean;
-  chargeable?: boolean; // ground heavies: hold up to 60 frames
-  chargeAt?: number; // move frame at which charging holds
-  armor?: number; // while charging: hits below this damage cause no hitstun
+  cd?: number; // cooldown in frames
+  armor?: number; // during startup: hits below this damage cause no hitstun
   counter?: { from: number; to: number; strike: string };
   lunge?: { frame: number; vx: number; vy: number; add?: boolean }[];
-  projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number; chargeGrow?: boolean };
+  projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number };
   teleport?: { frame: number; dist: number };
-  next?: string; // jab chain: pressing light during recovery continues here
-  landLag?: number;
+  next?: string; // string: pressing 1 again continues here
   recoveryMove?: boolean; // usable once per time in the air
   gravity?: number; // gravity multiplier while the move runs
   noDrift?: boolean;
@@ -208,21 +209,13 @@ export interface CpuProfile {
   preferredDist: number;
   aggression: number; // 0..1, how often it attacks when in range
   dodgeChance: number; // 0..1, chance to dodge an incoming attack
-  favorites: { move: string; range: number; height?: number }[];
+  /** Moves (1-5) it opens with, by distance; `height` is for targets above. */
+  favorites: { move: number; range: number; height?: number }[];
   shoots?: boolean;
 }
 
-export interface FighterCtx {
-  startMove(f: Fighter, key: string): void;
-  emit(e: Omit<SimEvent, 'id' | 'frame'> & { tag: string }): void;
-  input: number;
-  pressed: number;
-}
-
 export interface Hooks {
-  onUpdate?(f: Fighter, s: GameState, ctx: FighterCtx): void;
   onHit?(f: Fighter, victim: Fighter, s: GameState, moveKey: string): void;
-  onLand?(f: Fighter, s: GameState): void;
 }
 
 export interface CharacterDef {
@@ -234,6 +227,7 @@ export interface CharacterDef {
   stats: Stats;
   body: Body;
   poses: { idle: Pose; run: Pose[]; attacks: Record<string, AttackPose> };
+  /** m1..m5 are the five moves; other keys are string continuations and counter strikes. */
   moves: Record<string, MoveDef>;
   hooks: Hooks;
   cpu: CpuProfile;
@@ -244,13 +238,11 @@ export interface CharacterDef {
 
 export interface ComboDef {
   name: string;
-  inputs: string;
+  keys: number[]; // moves 1-5 in order
   /** Victim % range where it works. */
   from: number;
   to: number;
   hits: number;
-  /** [frame, input mask, frames held], starting from standing next to the opponent. */
-  script: [number, number, number][];
 }
 
 /** A character with its moves indexed for fast lookup by number. */
