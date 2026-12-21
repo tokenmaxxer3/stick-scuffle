@@ -1,0 +1,16 @@
+# Render Blueprint for the game server (relay only, no database).
+services:
+  - type: web
+    name: stick-scuffle-server
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start -w server
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ALLOWED_ORIGINS
+        value: https://tokenmaxxer3.github.io
