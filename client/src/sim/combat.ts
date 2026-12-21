@@ -1,12 +1,12 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
-  ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, MAX_PERCENT,
+  ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
   COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
 import { STAGES, platformX } from './stages';
-import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, type Emit } from './sim';
+import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, type Emit } from './sim';
 import type { Fighter, GameState, MoveDef } from './types';
 
 interface HitParams {
@@ -21,6 +21,10 @@ interface HitParams {
   push: number;
   carry: boolean; // multi-hits drag the victim along until the last one
   melee: boolean;
+  grab?: string; // catch the victim and go on with this throw
+  held?: boolean; // a hit on someone already held, which doesn't let go
+  pull?: boolean;
+  breaks?: boolean;
   x: number; // where the hit landed (for effects)
   y: number;
 }
@@ -44,13 +48,28 @@ export function resolveCombat(s: GameState, emit: Emit) {
     if (a.state !== ST.ATTACK || a.hitstop > 0) continue;
     const mv = ROSTER[a.char].moveList[a.move];
     const w = WEAPON_MULT[a.weapon];
+    const held = heldBy(s, a);
+    const last = mv.hitboxes[mv.hitboxes.length - 1];
     for (const hb of mv.hitboxes) {
       const start = hb.start ?? mv.startup + 1;
       const end = hb.end ?? mv.startup + mv.active;
+      if (mv.hold) {
+        if (!held || a.moveFrame !== start || a.hitMask) continue;
+        a.hitMask |= 1 << held.slot;
+        hits.push({
+          a, v: held, p: {
+            dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
+            moveId: a.slot * 64 + a.move, mult: w.dmg, kbMult: w.kb, push: 1, carry: false, melee: true,
+            held: hb !== last, x: held.x, y: held.y - ROSTER[held.char].stats.height / 2,
+          },
+        });
+        continue;
+      }
       if (a.moveFrame < start || a.moveFrame > end) continue;
-      const cx = a.x + a.facing * hb.x * w.range;
+      const range = mv.grab ? 1 : w.range; // a weapon doesn't lengthen the arms
+      const cx = a.x + a.facing * hb.x * range;
       const cy = a.y - hb.y;
-      const r = hb.r * w.range;
+      const r = hb.r * range;
       for (const v of s.fighters) {
         if (v === a || a.hitMask & (1 << v.slot) || !canBeHit(v)) continue;
         if (!touches(cx, cy, r, v)) continue;
@@ -63,18 +82,42 @@ export function resolveCombat(s: GameState, emit: Emit) {
             dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
             moveId: a.slot * 64 + a.move, mult: w.dmg, kbMult: w.kb,
             push: hb.push ?? 1, carry: !!hb.every, melee: true, x: hitX, y: hitY,
+            grab: mv.grab, pull: hb.pull, breaks: mv.breaks,
           },
         });
       }
     }
   }
   // Applied after detection so simultaneous hits trade.
-  for (const h of hits) applyHit(s, h.a, h.v, h.p, emit);
+  for (const h of hits) {
+    if (!h.p.grab) applyHit(s, h.a, h.v, h.p, emit);
+    // Two grabs at once push both away.
+    else if (hits.some((g) => g.p.grab && g.a === h.v && g.v === h.a)) h.v.vx = h.a.facing * 7;
+    // Skipped if he was just hit himself, or already caught someone else.
+    else if (h.a.state === ST.ATTACK && moveOf(h.a)!.grab === h.p.grab) catchVictim(s, h.a, h.v, h.p.grab, emit);
+  }
+}
+
+function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emit: Emit) {
+  if (v.state !== ST.HITSTUN && v.state !== ST.GRABBED) endCombo(v);
+  for (const h of s.fighters) if (h.grab === v.slot) h.grab = -1;
+  startMove(s, a, throwKey, emit);
+  a.grab = v.slot;
+  a.vx *= 0.2;
+  a.vy *= 0.2;
+  v.vx = v.vy = v.lvx = v.lvy = 0;
+  v.move = -1;
+  v.fastFall = false;
+  v.facing = -a.facing;
+  if (v.grounded) leaveGround(v);
+  setState(v, ST.GRABBED);
+  a.hitstop = v.hitstop = 4;
+  emit({ kind: 'grab', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, tag: `${v.slot}` });
 }
 
 function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit) {
   const vm = moveOf(v);
-  // Counter: the defender slips past and strikes back instead of getting hit.
+  // Counter (not against grabs, which never get here): the defender slips past and strikes back instead of getting hit.
   if (vm?.counter && v.state === ST.ATTACK && v.moveFrame >= vm.counter.from && v.moveFrame <= vm.counter.to) {
     v.facing = a.x >= v.x ? 1 : -1;
     if (p.melee) a.hitstop = 14;
@@ -84,7 +127,24 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     return;
   }
 
-  const comboing = v.state === ST.HITSTUN;
+  if (v.state === ST.BLOCK) {
+    const dmg = p.dmg * p.mult;
+    v.posture = p.breaks ? 0 : v.posture - dmg;
+    v.hitstop = Math.floor(3 + dmg * 0.4);
+    if (p.melee) {
+      a.hitstop = v.hitstop;
+      a.vx = -p.dirX * 2;
+    }
+    v.vx = p.dirX * (2 + dmg * 0.25);
+    if (v.posture <= 0) breakPosture(v, emit);
+    else {
+      v.timer = Math.floor(4 + dmg * 0.6);
+      emit({ kind: 'block', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, tag: `${p.moveId}-${v.slot}` });
+    }
+    return;
+  }
+
+  const comboing = v.state === ST.HITSTUN || v.state === ST.GRABBED;
   if (!comboing) endCombo(v);
   const n = Math.min(v.comboCount, 63); // hits before this one
   // A move used again in the same combo is stale, but later hits of one swing (multi-hits, launch finishers) are not.
@@ -111,14 +171,24 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     return;
   }
 
+  if (p.held) {
+    a.hitstop = v.hitstop = hitstop + 3;
+    v.comboCount = n + 1;
+    v.comboDmg += dmg;
+    v.comboBy = a.slot;
+    emit({ kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, kb: 30, dx: p.dirX, dy: 0, tag: `${p.moveId}-${v.slot}` });
+    return;
+  }
+
   const weight = 1 + (ROSTER[v.char].stats.weight - 1) * WEIGHT_EFFECT;
   const staleMult = stale ? STALE_MULT : 1;
   const kb = ((p.base + (p.growth * (before + dmg)) / 100) / weight) * p.kbMult * staleMult * COMBO_KB[n];
-  const stun = Math.max(1, Math.round(kb * HITSTUN_PER_KB * staleMult));
+  const stun = Math.max(1, Math.round(kb * HITSTUN_PER_KB));
   const [dx, dy] = dir(p.angle);
   const speed = kb * LAUNCH_SCALE * p.push;
   v.lvx = dx * p.dirX * speed;
-  v.lvy = -dy * speed;
+  // Someone already in the air is lifted less, or a long combo would carry them out through the top.
+  v.lvy = -dy * speed * (comboing && !v.grounded ? JUGGLE_LIFT : 1);
   if (p.carry) {
     v.lvx = a.vx;
     v.lvy = a.vy;
@@ -132,6 +202,13 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   if (v.grounded) {
     if (v.lvy > 0) v.lvy = -v.lvy * 0.5; // spiked on the ground: pop up instead
     if (v.lvy < -1.5) leaveGround(v);
+  }
+  if (p.pull) {
+    // Uptilt: the attacker goes up with them.
+    if (a.grounded) leaveGround(a);
+    a.fastFall = false;
+    a.vx = 0;
+    a.vy = v.lvy * 0.85;
   }
   v.move = -1;
   v.fastFall = false;

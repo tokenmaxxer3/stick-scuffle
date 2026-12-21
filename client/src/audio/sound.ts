@@ -161,6 +161,18 @@ export class Sound {
         this.tone('square', 320, 260, 0.09, 0.12);
         this.noise('bandpass', 2600, 1800, 0.08, 0.2, 4);
         break;
+      case 'block':
+        this.tone('square', 210, 170, 0.07, 0.1);
+        this.noise('bandpass', 1500, 900, 0.07, 0.18, 3);
+        break;
+      case 'break':
+        this.noise('highpass', 2500, 900, 0.35, 0.3);
+        this.tone('square', 900, 120, 0.4, 0.14);
+        break;
+      case 'grab':
+        this.noise('lowpass', 900, 250, 0.09, 0.22);
+        this.tone('triangle', 160, 120, 0.1, 0.16);
+        break;
       case 'shoot':
         this.buzz(700, 0.18, 0.12);
         this.tone('sawtooth', 1200, 300, 0.18, 0.06);

@@ -1,14 +1,15 @@
-import { IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES } from '../sim/constants';
+import { IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK } from '../sim/constants';
 
-export const ACTIONS = ['left', 'right', 'down', 'jump', 'm1', 'm2', 'm3', 'm4', 'm5', 'dodge', 'grab'] as const;
+export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'm1', 'm2', 'm3', 'm4', 'm5', 'block', 'dodge', 'grab'] as const;
 export type Action = (typeof ACTIONS)[number];
 export const ACTION_BITS: Record<Action, number> = {
   left: IN_LEFT, right: IN_RIGHT, down: IN_DOWN, jump: IN_JUMP, dodge: IN_DODGE, grab: IN_GRAB,
+  up: IN_UP, attack: IN_ATTACK, block: IN_BLOCK,
   m1: IN_MOVES[0], m2: IN_MOVES[1], m3: IN_MOVES[2], m4: IN_MOVES[3], m5: IN_MOVES[4],
 };
 export const ACTION_LABELS: Record<Action, string> = {
-  left: 'Left', right: 'Right', down: 'Drop / fall faster', jump: 'Jump', dodge: 'Dodge', grab: 'Grab / throw weapon',
-  m1: 'Move 1: string', m2: 'Move 2: launcher', m3: 'Move 3: approach', m4: 'Move 4: special', m5: 'Move 5: finisher',
+  left: 'Left', right: 'Right', up: 'Up (hold and attack: uptilt)', down: 'Drop / fall faster', jump: 'Jump', attack: 'Basic attack',
+  m1: 'Move 1', m2: 'Move 2', m3: 'Move 3', m4: 'Move 4', m5: 'Weapon ability', block: 'Block (hold)', dodge: 'Dodge', grab: 'Pick up / throw weapon',
 };
 export const MOVE_ACTIONS = ['m1', 'm2', 'm3', 'm4', 'm5'] as const;
 
@@ -19,11 +20,11 @@ export interface Bindings {
 
 export const DEFAULT_BINDINGS: Bindings = {
   keys: {
-    left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], down: ['KeyS', 'ArrowDown'], jump: ['Space', 'KeyW', 'ArrowUp'],
+    left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], jump: ['Space'], attack: ['KeyJ'], block: ['KeyF'],
     m1: ['Digit1', 'Numpad1'], m2: ['Digit2', 'Numpad2'], m3: ['Digit3', 'Numpad3'], m4: ['Digit4', 'Numpad4'], m5: ['Digit5', 'Numpad5'],
     dodge: ['KeyQ', 'ShiftLeft', 'ShiftRight'], grab: ['KeyE'],
   },
-  pad: { left: [14], right: [15], down: [13], jump: [0], m1: [2], m2: [3], m3: [1], m4: [5], m5: [7], dodge: [6], grab: [4] },
+  pad: { left: [14], right: [15], up: [12], down: [13], jump: [0], attack: [2], m1: [3], m2: [1], m3: [5], m4: [7], m5: [11], block: [6], dodge: [4], grab: [10] },
 };
 
 const STORAGE_KEY = 'stick-scuffle.bindings';
@@ -90,6 +91,7 @@ export class InputReader {
       if (ax < -0.5) bits |= IN_LEFT;
       if (ax > 0.5) bits |= IN_RIGHT;
       if (ay > 0.5) bits |= IN_DOWN;
+      if (ay < -0.5) bits |= IN_UP;
     }
     // Opposite directions cancel out.
     if ((bits & (IN_LEFT | IN_RIGHT)) === (IN_LEFT | IN_RIGHT)) bits &= ~(IN_LEFT | IN_RIGHT);

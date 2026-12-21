@@ -1,9 +1,9 @@
 // Deterministic simulation. Reads only the state, constant data and this frame's inputs.
 // No Date/performance/Math.random/DOM/audio here, and no trig or pow (see dirs.ts).
 import {
-  IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES,
+  IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, BASIC, UPTILT,
   ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, JUMPSQUAT_FRAMES, LAND_LAG,
-  DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
+  POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
   CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW,
@@ -56,7 +56,7 @@ function newFighter(slot: number, char: number, color: number, x: number, y: num
   return {
     slot, char, color, x, y, vx: 0, vy: 0, lvx: 0, lvy: 0,
     facing: x <= 0 ? 1 : -1, grounded: true, ground: 0, state: ST.IDLE, stateFrame: 0, timer: 0,
-    move: -1, moveFrame: 0, moveHold: 0, moveHit: false, hitMask: 0, target: -1, chase: -1, cds: [0, 0, 0, 0, 0],
+    move: -1, moveFrame: 0, moveHold: 0, moveHit: false, hitMask: 0, target: -1, chase: -1, cds: [0, 0, 0, 0, 0, 0, 0], grab: -1, posture: POSTURE,
     percent: 0, stocks: stocks || 1,
     jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, recoveryUsed: false, wallJumpUsed: false,
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, invuln: 0, hitstun: 0, hitstop: 0,
@@ -84,6 +84,7 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
 
   carryOnMovingPlatforms(s);
   for (const f of s.fighters) updateFighter(s, f, inputs[f.slot] ?? 0, emit);
+  holdVictims(s);
   resolveCombat(s, emit);
   updateProjectiles(s, emit);
   if (s.weapons) updateCrates(s, emit);
@@ -126,7 +127,7 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
   // Hitstop freezes the fighter; presses are still buffered and the buffer doesn't run down.
   if (f.hitstop > 0) {
     f.hitstop--;
-    bufferPresses(f, pressed);
+    bufferPresses(f, input, pressed);
     return;
   }
   if (f.bufJump > 0) f.bufJump--;
@@ -137,11 +138,12 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
   if (f.stringTimer > 0) f.stringTimer--;
   if (f.bufGrab > 0) f.bufGrab--;
   if (f.bufDodge > 0) f.bufDodge--;
-  bufferPresses(f, pressed);
+  bufferPresses(f, input, pressed);
   if (f.invuln > 0) f.invuln--;
   if (f.dodgeCd > 0) f.dodgeCd--;
   for (let i = 0; i < f.cds.length; i++) if (f.cds[i] > 0) f.cds[i]--;
   if (f.dropTimer > 0) f.dropTimer--;
+  if (f.state !== ST.BLOCK) f.posture = Math.min(POSTURE, f.posture + POSTURE_REGEN);
   f.stateFrame++;
 
   const st = ch.stats;
@@ -160,7 +162,11 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
   switch (f.state) {
     case ST.IDLE:
     case ST.RUN:
-      if (!tryActions(s, f, hx, down, emit)) groundMove(s, f, hx, down, emit);
+      if (tryActions(s, f, hx, down, emit)) break;
+      if (input & IN_BLOCK) {
+        setState(f, ST.BLOCK);
+        f.timer = 0;
+      } else groundMove(s, f, hx, down, emit);
       break;
     case ST.AIR:
       if (!tryActions(s, f, hx, down, emit)) airMove(f, hx, pressed, st.airAccel);
@@ -185,6 +191,23 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
         endCombo(f);
       }
       break;
+    case ST.BLOCK:
+      friction(f, st.friction);
+      if (f.timer > 0) f.timer--; // shaking off a blocked hit
+      else if (tryActions(s, f, hx, down, emit, true)) break;
+      else if (!(input & IN_BLOCK)) {
+        setState(f, ST.LAND);
+        f.timer = BLOCK_DROP;
+      } else if ((f.posture -= POSTURE_DRAIN) <= 0) breakPosture(f, emit);
+      break;
+    case ST.BREAK:
+      if (f.grounded) friction(f, st.friction);
+      if (--f.timer <= 0) setState(f, f.grounded ? ST.IDLE : ST.AIR);
+      break;
+    case ST.GRABBED:
+      if (s.fighters.some((h) => heldBy(s, h) === f)) return; // holdVictims moves him
+      setState(f, ST.AIR);
+      break;
     case ST.DODGE:
       if (f.grounded) friction(f, st.friction);
       else {
@@ -202,19 +225,24 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
   physics(s, f, emit);
 }
 
-function bufferPresses(f: Fighter, pressed: number) {
+function bufferPresses(f: Fighter, input: number, pressed: number) {
   if (pressed & IN_JUMP) f.bufJump = BUFFER_FRAMES;
   if (pressed & IN_GRAB) f.bufGrab = BUFFER_FRAMES;
   for (let i = 0; i < IN_MOVES.length; i++) {
     // A number that is still cooling down must not replace one that would work.
-    const soon = f.cds[i] <= MOVE_BUFFER_FRAMES || (i === 1 && !f.grounded);
-    if (pressed & IN_MOVES[i] && soon) {
-      f.bufMove = MOVE_BUFFER_FRAMES;
-      if (f.queue.length === MOVE_QUEUE) f.queue.pop();
-      f.queue.push(i);
-    }
+    if (pressed & IN_MOVES[i] && (f.cds[i] <= MOVE_BUFFER_FRAMES || (i === 0 && !f.grounded))) enqueue(f, i);
+  }
+  if (pressed & IN_ATTACK) {
+    const slot = input & IN_UP && f.cds[UPTILT] === 0 ? UPTILT : BASIC;
+    if (f.cds[slot] <= MOVE_BUFFER_FRAMES) enqueue(f, slot);
   }
   if (pressed & IN_DODGE) f.bufDodge = BUFFER_FRAMES;
+}
+
+function enqueue(f: Fighter, slot: number) {
+  f.bufMove = MOVE_BUFFER_FRAMES;
+  if (f.queue.length === MOVE_QUEUE) f.queue.pop();
+  f.queue.push(slot);
 }
 
 export function endCombo(f: Fighter) {
@@ -273,11 +301,11 @@ export function leaveGround(f: Fighter) {
   f.downHeld = 0;
 }
 
-/** Buffered actions in priority order. Returns true if one started. */
-function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: Emit): boolean {
+/** Buffered actions in priority order. Returns true if one started. A blocking fighter can only dodge or jump. */
+function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: Emit, blocking = false): boolean {
   const st = ROSTER[f.char].stats;
 
-  if (f.bufGrab) {
+  if (f.bufGrab && !blocking) {
     if (f.weapon) {
       f.bufGrab = 0;
       throwWeapon(s, f, emit);
@@ -297,7 +325,7 @@ function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: E
     startDodge(f, hx, down, emit);
     return true;
   }
-  if (f.queue.length && useMove(s, f, hx, null, emit)) return true;
+  if (f.queue.length && !blocking && useMove(s, f, hx, null, emit)) return true;
   if (f.bufJump) {
     if (f.grounded) {
       f.bufJump = 0;
@@ -333,10 +361,14 @@ function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: E
 /** Starts the next queued move if it is ready. `prey` is who a combo carries on against. */
 function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emit: Emit): boolean {
   const ch = ROSTER[f.char];
-  const slot = f.queue[0];
-  let key = `m${slot + 1}`;
-  if (slot === 0 && f.stringTimer > 0) key = ch.moveKeys[f.stringNext];
+  let slot = f.queue[0];
+  if (slot === UPTILT && f.cds[UPTILT] > 0) slot = BASIC; // mashed with W held
+  const key = slot === UPTILT ? 'up' : slot === BASIC ? (f.stringTimer > 0 ? ch.moveKeys[f.stringNext] : 'a1') : slot === 4 ? `w${f.weapon}` : `m${slot + 1}`;
   const mv = ch.moves[key];
+  if (!mv) { // 5 without a weapon
+    f.queue.shift();
+    return false;
+  }
   // In the air the recovery move works once whatever its cooldown, so nobody falls because of a timer.
   const free = mv.recoveryMove && !f.grounded && f.state !== ST.ATTACK;
   if (free ? f.recoveryUsed : f.cds[slot] > 0) {
@@ -365,6 +397,36 @@ function nearbyFoe(s: GameState, f: Fighter): Fighter | null {
     if (d < 150 && Math.abs(v.y - f.y) < 110 && (!best || d < Math.abs(best.x - f.x))) best = v;
   }
   return best;
+}
+
+/** Who `h` is holding right now, if anyone. */
+export function heldBy(s: GameState, h: Fighter): Fighter | null {
+  if (h.grab < 0 || h.state !== ST.ATTACK || !moveOf(h)?.hold) return null;
+  const v = s.fighters[h.grab];
+  return v.state === ST.GRABBED ? v : null;
+}
+
+/** Keeps held victims at the throw's current hold point. */
+function holdVictims(s: GameState) {
+  for (const f of s.fighters) {
+    const v = heldBy(s, f);
+    if (!v) continue;
+    const keys = moveOf(f)!.hold!;
+    let i = 0;
+    while (i < keys.length - 1 && keys[i + 1][0] <= f.moveFrame) i++;
+    const [at, x, y] = keys[i];
+    const [to, nx, ny] = keys[Math.min(i + 1, keys.length - 1)];
+    const t = to > at ? Math.max(0, f.moveFrame - at) / (to - at) : 0;
+    v.x = f.x + f.facing * (x + (nx - x) * t);
+    v.y = f.y - (y + (ny - y) * t);
+  }
+}
+
+export function breakPosture(f: Fighter, emit: Emit) {
+  f.posture = POSTURE / 2;
+  setState(f, ST.BREAK);
+  f.timer = BREAK_FRAMES;
+  emit({ kind: 'break', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'b' });
 }
 
 function startDodge(f: Fighter, hx: number, down: boolean, emit: Emit) {
@@ -397,6 +459,7 @@ export function startMove(s: GameState, f: Fighter, key: string, emit: Emit, cha
   f.chase = chase;
   f.moveHit = false;
   f.hitMask = 0;
+  f.grab = -1;
   f.downHeld = 0;
   if (mv.recoveryMove) f.recoveryUsed = true;
   if (!f.grounded) f.fastFall = false;
@@ -418,7 +481,7 @@ function updateAttack(s: GameState, f: Fighter, hx: number, down: boolean, press
     f.stringNext = ch.moveIndex[mv.next];
     f.stringTimer = STRING_FRAMES;
   }
-  if (f.queue.length && (linked || (mv.next && inRecovery && f.queue[0] === 0)) && useMove(s, f, 0, prey, emit)) return;
+  if (f.queue.length && (linked || (mv.next && inRecovery && f.queue[0] === BASIC)) && useMove(s, f, 0, prey, emit)) return;
   if (f.moveHit && inRecovery && f.bufJump && (f.grounded || f.jumpsLeft > 0)) {
     f.move = -1;
     setState(f, f.grounded ? ST.IDLE : ST.AIR);
@@ -440,6 +503,9 @@ function updateAttack(s: GameState, f: Fighter, hx: number, down: boolean, press
     }
     if (f.chase >= 0) chase(s, f, mv);
     onMoveFrame(s, f, mv, emit);
+    // A lunging grab stops at the first one it reaches instead of sliding past.
+    const near = mv.grab && !inRecovery ? nearbyFoe(s, f) : null;
+    if (near && Math.abs(near.x - f.x) < mv.hitboxes[0].x) f.vx = 0;
   }
 }
 
@@ -471,6 +537,7 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
   // Multi-hit boxes re-arm every `every` move frames (once per frame advance, so hitstop can't re-trigger them),
   // and in a multi-hit move a later hitbox (the launch finisher) re-arms when it starts.
   const multi = mv.hitboxes.some((hb) => hb.every);
+  if (mv.hold) f.hitMask = 0;
   for (const hb of mv.hitboxes) {
     const start = hb.start ?? mv.startup + 1;
     if (hb.every && fr > start && (fr - start) % hb.every === 0 && fr <= (hb.end ?? mv.startup + mv.active)) f.hitMask = 0;
@@ -543,7 +610,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
     const px = platformX(p, s.frame);
     if (f.vy < 0 || f.x < px - edge || f.x > px + p.w + edge) {
       leaveGround(f);
-      if (f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.LAND) setState(f, ST.AIR);
+      if (f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.LAND || f.state === ST.BLOCK) setState(f, ST.AIR);
     } else {
       f.y = p.y;
       f.vy = 0;
@@ -764,6 +831,7 @@ function respawn(s: GameState, f: Fighter, emit: Emit) {
   f.invuln = RESPAWN_INVULN;
   f.percent = 0;
   f.cds.fill(0);
+  f.posture = POSTURE;
   f.jumpsLeft = ROSTER[f.char].stats.airJumps;
   f.airDodgeUsed = f.recoveryUsed = f.wallJumpUsed = f.fastFall = false;
   leaveGround(f);

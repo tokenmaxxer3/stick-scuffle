@@ -63,6 +63,25 @@ export class Effects {
         }
         r.shake = Math.min(20, r.shake + 4);
         break;
+      case 'block':
+        this.add({ x: e.x, y: e.y, life: 10, max: 10, kind: 'ring', color: '#ffffff', size: 18, eff: id });
+        for (let i = 0; i < 5; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.add({ x: e.x, y: e.y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, life: 9, max: 9, color: '#d6dcff', size: 2.5, ang: a, eff: id });
+        }
+        r.shake = Math.min(20, r.shake + 3);
+        break;
+      case 'break':
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          this.add({ x: e.x, y: e.y - 36, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, life: 18, max: 18, color: i % 2 ? '#ff6b6b' : '#ffffff', size: 4, ang: a, eff: id });
+        }
+        this.add({ x: e.x, y: e.y - 36, life: 18, max: 18, kind: 'ring', color: '#ff6b6b', size: 70, eff: id });
+        r.shake = Math.min(26, r.shake + 14);
+        break;
+      case 'grab':
+        this.add({ x: e.x, y: e.y, life: 12, max: 12, kind: 'ring', color, size: 34, eff: id });
+        break;
       case 'counter':
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2;

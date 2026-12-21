@@ -4,7 +4,7 @@
 import { ROSTER } from '../sim/characters';
 import { STAGES } from '../sim/stages';
 import { touchesCrate } from '../sim/sim';
-import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES } from '../sim/constants';
+import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, BASIC, UPTILT, POSTURE } from '../sim/constants';
 import type { GameState, Fighter } from '../sim/types';
 
 export const CPU_LEVELS = [
@@ -33,6 +33,10 @@ const viewOf = (f: Fighter): View => {
     percent: f.percent,
   };
 };
+
+/** Moves as the profiles number them: 0 basic attack, 1-5 the number keys, 6 uptilt. */
+const press = (n: number) => (n === 0 ? IN_ATTACK : n === 6 ? IN_ATTACK | IN_UP : IN_MOVES[n - 1]);
+const slotOf = (n: number) => (n === 0 ? BASIC : n === 6 ? UPTILT : n - 1);
 
 export class Cpu {
   private plan: number[] = [];
@@ -82,7 +86,7 @@ export class Cpu {
       this.respawnWait = -1;
       return toCenter;
     }
-    if (me.state === ST.HITSTUN) {
+    if (me.state === ST.HITSTUN || me.state === ST.GRABBED || me.state === ST.BREAK) {
       this.plan = [];
       return toCenter;
     }
@@ -111,22 +115,22 @@ export class Cpu {
       if (me.jumpsLeft > 0 && spend) return me.prevInput & IN_JUMP ? steer : steer | IN_JUMP;
       if (!me.recoveryUsed && me.jumpsLeft === 0 && spend) {
         // A teleport from below the stage's top goes straight up: sideways it would end up under the stage.
-        const side = ch.moves.m2.teleport && (hugging || me.y > main.y - 40) ? 0 : toCenter; // it falls during startup
+        const side = ch.moves.m1.teleport && (hugging || me.y > main.y - 40) ? 0 : toCenter; // it falls during startup
         this.recoverDir = side;
-        return me.prevInput & IN_MOVES[1] ? side : side | IN_MOVES[1];
+        return me.prevInput & IN_MOVES[0] ? side : side | IN_MOVES[0];
       }
       return steer;
     }
 
-    const ready = (n: number) => me.cds[n - 1] === 0;
-    // A move landed: carry on the combo, saving 5 for last. Weaker CPUs drop it more often.
+    const ready = (n: number) => me.cds[slotOf(n)] === 0 && (n !== 5 || me.weapon > 0);
+    // A move landed: carry on the combo, saving 4 for last. Weaker CPUs drop it more often.
     if (me.state === ST.ATTACK && me.moveHit) {
       this.plan = [];
       if (me.queue.length || this.rand() > 0.02 + 0.2 * this.skill * this.skill) return 0;
-      if (ch.moveList[me.move].next) return IN_MOVES[0];
-      const links = [2, 3, 4].filter(ready);
-      const kill = ready(5) && (!links.length || (s.fighters[me.target].percent > 80 && this.rand() < this.skill));
-      return kill ? IN_MOVES[4] : links.length ? IN_MOVES[links[Math.floor(this.rand() * links.length)] - 1] : 0;
+      if (ch.moveList[me.move].next) return press(ready(6) && this.rand() < 0.3 ? 6 : 0);
+      const links = [0, 1, 2, 3, 5, 6].filter(ready);
+      const kill = ready(4) && (!links.length || (s.fighters[me.target].percent > 80 && this.rand() < this.skill));
+      return kill ? press(4) : links.length ? press(links[Math.floor(this.rand() * links.length)]) : 0;
     }
     if (this.plan.length) return this.plan.shift()!;
     if (me.state === ST.ATTACK || me.state === ST.JUMPSQUAT || me.state === ST.DODGE) return 0;
@@ -154,18 +158,29 @@ export class Cpu {
     // ----- defense: dodge attacks and incoming projectiles -----
     const shot = s.projectiles.some((pr) => pr.owner !== this.slot && Math.abs(pr.y - (me.y - 30)) < 50 && Math.sign(me.x - pr.x) === Math.sign(pr.vx) && Math.abs(me.x - pr.x) < 110);
     // Zip's Dart passes through projectiles.
-    if (shot && ch.moves.m3.shotProof && ready(3) && this.rand() < 0.5 * this.skill) return this.queue([toward | IN_MOVES[2], 0]);
+    if (shot && ch.moves.m2.shotProof && ready(2) && this.rand() < 0.5 * this.skill) return this.queue([toward | press(2), 0]);
     if (shot && me.grounded && this.rand() < 0.25 + 0.35 * this.skill) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward]);
     if (me.dodgeCd === 0 && ((t.attacking && adx < 95 && Math.abs(dy) < 90) || shot) && this.rand() < p.dodgeChance * this.skill) {
       return this.queue([me.grounded ? IN_DODGE : IN_DODGE | away, 0]);
     }
 
+    // Block while the guard can still take something. Most hits come too fast to react to, so up close it also guesses.
+    const guess = adx < 90 && Math.abs(dy) < 60 && t.state !== ST.HITSTUN && t.state !== ST.BLOCK && this.rand() < 0.2 * p.dodgeChance;
+    if (me.grounded && me.posture > POSTURE * 0.5 && (guess || (((t.attacking && adx < 95 && Math.abs(dy) < 90) || shot) && this.rand() < p.dodgeChance)) && this.rand() < this.skill) {
+      return this.queue(Array(10 + Math.floor(this.rand() * 10)).fill(IN_BLOCK));
+    }
+
     // ----- offense -----
+    // Only a grab gets through a block.
+    if (t.state === ST.BLOCK && adx < 110 && Math.abs(dy) < 40 && this.rand() < 0.3 * this.skill) {
+      const grab = [1, 2, 3, 4].find((n) => ch.moves[`m${n}`].grab && ready(n));
+      if (grab) return this.attack(grab, toward, dy, me.grounded);
+    }
     const stunned = t.state === ST.HITSTUN;
     if (stunned && adx < 130 && this.rand() < 0.55 + 0.4 * this.skill) {
       // Follow up while they are still in hitstun.
       if (adx > 60 || (dy > 60 && me.grounded)) return this.queue([toward, toward, toward | (dy > 40 ? IN_JUMP : 0)]);
-      return this.attack([1, 2, 4, 5].filter(ready)[0] ?? 1, toward, dy, me.grounded);
+      return this.attack([0, 1, 2, 4].filter(ready)[0] ?? 0, toward, dy, me.grounded);
     }
 
     if (!me.weapon && s.crates.some((c) => touchesCrate(me, c))) return this.queue([IN_GRAB, 0]);
@@ -178,18 +193,19 @@ export class Cpu {
     if (p.shoots && adx > 170) {
       let mine = 0;
       for (const pr of s.projectiles) if (pr.owner === this.slot) mine++;
-      if (mine < 2 && ready(4) && this.rand() < p.aggression * 0.35) return this.queue([toward | IN_MOVES[3], 0]);
+      if (mine < 2 && ready(3) && this.rand() < p.aggression * 0.35) return this.queue([toward | press(3), 0]);
     }
 
     // Rushing off the stage with no way back is a self-destruct.
     const risky = !me.grounded && me.recoveryUsed && (toward === IN_RIGHT ? right - me.x : me.x - left) < 250;
-    const opts = p.favorites.filter((fv) => ready(fv.move) && !(risky && fv.move === 3) && adx <= fv.range + 10
+    const favorites = me.weapon ? [...p.favorites, { move: 5, range: me.weapon === 1 ? 130 : 80, height: 0 }] : p.favorites;
+    const opts = favorites.filter((fv) => ready(fv.move) && !(risky && (fv.move === 2 || fv.move === 5)) && adx <= fv.range + 10
       && (fv.height ? dy > fv.height - 45 && dy < fv.height + 35 : dy > -40 && dy < 90));
     if (opts.length && this.rand() < p.aggression * (0.4 + 0.6 * this.skill)) {
       // Once the target is at KO percent, smarter CPUs go for the finisher.
-      const killing = t.percent > 95 && opts.some((fv) => fv.move === 5) && this.rand() < 0.6 * this.skill;
+      const killing = t.percent > 95 && opts.some((fv) => fv.move === 4) && this.rand() < 0.6 * this.skill;
       const fv = opts[Math.floor(this.rand() * opts.length)];
-      return this.attack(killing ? 5 : fv.move, toward, dy, me.grounded);
+      return this.attack(killing ? 4 : fv.move, toward, dy, me.grounded);
     }
 
     // ----- movement -----
@@ -209,10 +225,10 @@ export class Cpu {
     return seq[0];
   }
 
-  /** Inputs that perform move 1-5, jumping first if the target is above. */
+  /** Inputs that perform a move, jumping first if the target is above. */
   private attack(move: number, toward: number, dy: number, grounded: boolean): number {
-    const press = toward | IN_MOVES[move - 1];
-    if (grounded && dy > 40 && move !== 2) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward, press, 0]);
-    return this.queue([press, 0]);
+    const input = toward | press(move);
+    if (grounded && dy > 40 && move !== 1) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward, input, 0]);
+    return this.queue([input, 0]);
   }
 }

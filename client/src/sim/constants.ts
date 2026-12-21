@@ -5,8 +5,14 @@ export const IN_DOWN = 4;
 export const IN_JUMP = 8;
 export const IN_DODGE = 16;
 export const IN_GRAB = 32;
-/** Moves 1-5. */
+/** Moves 1-5; 5 is the held weapon's ability. */
 export const IN_MOVES = [64, 128, 256, 512, 1024];
+export const IN_UP = 2048; // only turns the basic attack into the uptilt
+export const IN_ATTACK = 4096;
+export const IN_BLOCK = 8192;
+/** Queue and cooldown slots after moves 1-5 (0-4): the basic string and the uptilt. */
+export const BASIC = 5;
+export const UPTILT = 6;
 
 export const ST = {
   IDLE: 0,
@@ -20,8 +26,11 @@ export const ST = {
   DEAD: 8,
   RESPAWN: 9,
   OUT: 10,
+  BLOCK: 11,
+  BREAK: 12, // posture broken: helpless for a moment
+  GRABBED: 13,
 } as const;
-export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstun', 'dodge', 'land', 'dead', 'respawn', 'out'];
+export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstun', 'dodge', 'land', 'dead', 'respawn', 'out', 'block', 'broken', 'grabbed'];
 
 export const PHASE = { COUNTDOWN: 0, PLAY: 1, OVER: 2 } as const;
 
@@ -32,7 +41,7 @@ export const TIMER_FRAMES = 3 * 60 * FPS;
 export const BUFFER_FRAMES = 6;
 export const MOVE_BUFFER_FRAMES = 10; // longer, so combos don't need exact timing
 export const MOVE_QUEUE = 8; // presses remembered in order while a combo lands, so mashing works too
-export const STRING_FRAMES = 24; // pressing 1 this long after a hit of the string ended still continues it
+export const STRING_FRAMES = 24; // attacking this long after a hit of the string ended still continues it
 export const CHASE_RANGE = 170; // a target farther away than this has to be reached on foot
 export const CHASE_SPEED = 30; // px/frame cap while a combo pulls the attacker to the target
 export const CHASE_DRIFT = 10;
@@ -40,6 +49,13 @@ export const JUMPSQUAT_FRAMES = 4;
 export const LAND_LAG = 4;
 export const DROP_HOLD_FRAMES = 4;
 export const DROP_FRAMES = 12;
+
+// Blocking stops every hit but not grabs. Posture is the damage it can take: about one string.
+export const POSTURE = 14;
+export const POSTURE_DRAIN = 0.07; // per frame of holding block
+export const POSTURE_REGEN = 0.04;
+export const BLOCK_DROP = 5; // frames to lower the guard
+export const BREAK_FRAMES = 75;
 
 export const DODGE_INVULN_FROM = 3;
 export const DODGE_INVULN_TO = 14; // 12 invincible frames
@@ -57,22 +73,23 @@ export const RESPAWN_HEIGHT = 170;
 export const LAUNCH_SCALE = 0.32; // px/frame of launch speed per unit of kb
 export const LAUNCH_DECAY = 0.955;
 export const HITSTUN_GRAVITY = 0.45; // launched fighters fall slower so launches carry
-export const HITSTUN_PER_KB = 0.5;
+export const HITSTUN_PER_KB = 0.55;
 /** At full strength, combos kill light fighters early and never finish heavy ones. */
 export const WEIGHT_EFFECT = 0.35;
+export const JUGGLE_LIFT = 0.65;
 export const MAX_PERCENT = 999;
 export const KO_CREDIT_FRAMES = 300;
 
 export const SQRT1_2 = 0.7071067811865476;
 
-/** COMBO_DMG[n] = 0.9^n, COMBO_KB[n] = 0.95^n but at least 0.7 (long combos can still finish), built by multiplication (no Math.pow in the sim). */
+/** COMBO_DMG[n] = 0.87^n, COMBO_KB[n] = 0.95^n but at least 0.7 (long combos can still finish), built by multiplication (no Math.pow in the sim). */
 export const COMBO_DMG: number[] = [];
 export const COMBO_KB: number[] = [];
-for (let i = 0, d = 1, s = 1; i < 64; i++, d *= 0.9, s *= 0.95) {
+for (let i = 0, d = 1, s = 1; i < 64; i++, d *= 0.87, s *= 0.95) {
   COMBO_DMG.push(d);
   COMBO_KB.push(Math.max(0.7, s));
 }
-export const STALE_MULT = 0.7;
+export const STALE_MULT = 0.82;
 
 export const CRATE_EVERY = 15 * FPS;
 export const MAX_CRATES = 2;

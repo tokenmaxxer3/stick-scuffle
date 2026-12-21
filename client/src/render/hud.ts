@@ -128,15 +128,16 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
   ctx.restore();
 }
 
-/** The local player's five moves in the lower left corner; a cooling-down one refills from the left. */
+/** The local player's moves in the lower left corner, plus the weapon's while holding one; a cooling-down one refills from the left. */
 function drawMoves(ctx: CanvasRenderingContext2D, r: Renderer, f: Fighter | undefined, keys: string[]) {
   if (!f || f.state === ST.OUT) return;
   const u = r.scale;
   const ch = ROSTER[f.char];
   const [x, w, h, gap] = [14 * u, 168 * u, 30 * u, 5 * u];
-  const top = r.H - 96 * u - 5 * h - 4 * gap; // above the player plates
-  keys.forEach((key, i) => {
-    const mv = ch.moves[`m${i + 1}`];
+  const shown = f.weapon ? keys : keys.slice(0, 4);
+  const top = r.H - 96 * u - shown.length * (h + gap); // above the player plates
+  shown.forEach((key, i) => {
+    const mv = ch.moves[i < 4 ? `m${i + 1}` : `w${f.weapon}`];
     const y = top + i * (h + gap);
     const left = f.cds[i];
     ctx.fillStyle = 'rgba(8,10,24,0.6)';

@@ -24,7 +24,9 @@ export interface Fighter {
   hitMask: number; // bit per victim slot already hit by the current move
   target: number; // slot last hit, who a combo carries on against
   chase: number; // slot being chased during this move's startup, -1 if none
-  cds: number[]; // frames until moves 1-5 are ready
+  cds: number[]; // frames until each slot is ready: moves 1-5, basic, uptilt
+  grab: number; // slot being held by the current throw, -1 if none
+  posture: number; // what blocking can still take
   percent: number;
   stocks: number;
   jumpsLeft: number;
@@ -42,8 +44,8 @@ export interface Fighter {
   prevInput: number;
   bufJump: number;
   bufMove: number; // how long the queue lives
-  queue: number[]; // numbers pressed (0-4), played in order
-  stringNext: number; // move that pressing 1 continues with, -1 if none
+  queue: number[]; // slots pressed, played in order
+  stringNext: number; // move the basic attack continues with, -1 if none
   stringTimer: number;
   bufGrab: number;
   bufDodge: number;
@@ -110,7 +112,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab';
   frame: number;
   slot: number;
   x: number;
@@ -157,6 +159,7 @@ export interface Hitbox {
   end?: number;
   hits?: number; // multi-hit: re-hit every `every` frames
   every?: number;
+  pull?: boolean; // the attacker rises with the victim
   push?: number; // launch distance multiplier (hitstun unchanged); < 1 keeps jabs and multi-hits close
 }
 
@@ -175,7 +178,11 @@ export interface MoveDef {
   lunge?: { frame: number; vx: number; vy: number; add?: boolean }[];
   projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number };
   teleport?: { frame: number; dist: number };
-  next?: string; // string: pressing 1 again continues here
+  next?: string; // string: attacking again continues here
+  grab?: string; // catches instead of hitting (also through a block) and goes on with this throw
+  /** A throw: [frame, forward, up] keys for where the victim is held. Its hitboxes hurt only the victim, each on its `start` frame; the last one lets go. */
+  hold?: [number, number, number][];
+  breaks?: boolean; // breaks a block outright
   recoveryMove?: boolean; // usable once per time in the air
   gravity?: number; // gravity multiplier while the move runs
   noDrift?: boolean;
@@ -209,7 +216,7 @@ export interface CpuProfile {
   preferredDist: number;
   aggression: number; // 0..1, how often it attacks when in range
   dodgeChance: number; // 0..1, chance to dodge an incoming attack
-  /** Moves (1-5) it opens with, by distance; `height` is for targets above. */
+  /** Moves it opens with, by distance: 0 is the basic attack, 1-4 the moves. `height` is for targets above. */
   favorites: { move: number; range: number; height?: number }[];
   shoots?: boolean;
 }
@@ -227,7 +234,7 @@ export interface CharacterDef {
   stats: Stats;
   body: Body;
   poses: { idle: Pose; run: Pose[]; attacks: Record<string, AttackPose> };
-  /** m1..m5 are the five moves; other keys are string continuations and counter strikes. */
+  /** m1..m4 are the moves, a1.. the basic string, up the uptilt; other keys are throws and counter strikes. */
   moves: Record<string, MoveDef>;
   hooks: Hooks;
   cpu: CpuProfile;
@@ -238,7 +245,7 @@ export interface CharacterDef {
 
 export interface ComboDef {
   name: string;
-  keys: number[]; // moves 1-5 in order
+  keys: string; // what to press: J, W+J or a number
   /** Victim % range where it works. */
   from: number;
   to: number;

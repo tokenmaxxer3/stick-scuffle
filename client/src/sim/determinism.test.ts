@@ -4,7 +4,8 @@ import { checksum } from './checksum';
 import { ROSTER } from './characters';
 import { RollbackSession, CHECK_EVERY, type NetMsg } from '../net/rollback';
 import type { GameState, SimEvent } from './types';
-import { IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES } from './constants';
+import { IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES, IN_ATTACK, IN_BLOCK } from './constants';
+import { MAX_INPUT } from '@stick/shared';
 
 function mulberry(seed: number) {
   let a = seed >>> 0;
@@ -27,10 +28,11 @@ function bots(players: number, seed: number) {
     const dx = s.fighters[(p + 1) % players].x - me.x;
     const toward = dx > 0 ? IN_RIGHT : IN_LEFT;
     const x = r();
-    if (Math.abs(me.x) > 330 || me.y > 10) cur[p] = (me.x < 0 ? IN_RIGHT : IN_LEFT) | (x < 0.4 ? IN_JUMP : 0) | (x > 0.8 ? IN_MOVES[1] : 0);
+    if (Math.abs(me.x) > 330 || me.y > 10) cur[p] = (me.x < 0 ? IN_RIGHT : IN_LEFT) | (x < 0.4 ? IN_JUMP : 0) | (x > 0.8 ? IN_MOVES[0] : 0);
     else if (Math.abs(dx) > 80) cur[p] = toward | (x < 0.1 ? IN_JUMP : 0);
-    else if (x < 0.75) cur[p] = Math.floor(r() * 2048) | IN_MOVES[0]; // mash near the foe
-    else cur[p] = toward | IN_MOVES[4];
+    else if (x < 0.75) cur[p] = (Math.floor(r() * (MAX_INPUT + 1)) & ~IN_BLOCK) | IN_ATTACK; // mash near the foe
+    else if (x < 0.85) cur[p] = IN_BLOCK;
+    else cur[p] = toward | IN_MOVES[1 + Math.floor(r() * 4)];
     hold[p] = 1 + Math.floor(r() * 8);
     return cur[p];
   };

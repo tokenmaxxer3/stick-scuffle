@@ -1,7 +1,7 @@
 import { COLORS } from '@stick/shared';
-import { ST, CRATE_SIZE } from '../sim/constants';
+import { ST, CRATE_SIZE, POSTURE } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
-import { CROUCH, FALL, HURT, JUMP, TUCK } from '../sim/characters/poses';
+import { CROUCH, DIZZY, FALL, GUARD, HURT, JUMP, TUCK } from '../sim/characters/poses';
 import { STAGES, platformX } from '../sim/stages';
 import type { Fighter, GameState, Pose } from '../sim/types';
 import { Figure, lerpPose } from './figure';
@@ -107,6 +107,12 @@ export class Renderer {
         return { pose: f.vy < 0 ? JUMP : FALL, limp: 0 };
       case ST.HITSTUN:
         return { pose: HURT, limp: 1 };
+      case ST.GRABBED:
+        return { pose: HURT, limp: 0.6 };
+      case ST.BLOCK:
+        return { pose: GUARD, limp: 0 };
+      case ST.BREAK:
+        return { pose: DIZZY.map((a, i) => a + Math.sin(this.time * 0.12 + i) * 8), limp: 0.3 };
       case ST.DODGE:
         return { pose: TUCK, limp: 0 };
       case ST.ATTACK: {
@@ -114,7 +120,7 @@ export class Renderer {
         const ap = ch.poses.attacks[mv.pose];
         if (!ap) return { pose: idle, limp: 0 };
         const df = f.moveFrame;
-        if (df <= mv.startup) return { pose: lerpPose(idle, ap.wind, Math.min(1, df / Math.max(1, mv.startup - 1))), limp: 0 };
+        if (df <= mv.startup) return { pose: lerpPose(idle, ap.wind, mv.hold ? 1 : Math.min(1, df / Math.max(1, mv.startup - 1))), limp: 0 };
         if (df <= mv.startup + mv.active) return { pose: ap.hit, limp: 0 };
         const t = (df - mv.startup - mv.active) / Math.max(1, mv.recovery);
         return { pose: lerpPose(ap.hit, f.grounded ? idle : FALL, t * t), limp: 0 };
@@ -315,6 +321,32 @@ export class Renderer {
       drawWeapon(ctx, f.weapon, 0, 0, 1, 1);
     }
     ctx.restore();
+    this.drawPosture(f, color);
+  }
+
+  /** The guard while blocking, and a bar under the feet until posture is full again. */
+  private drawPosture(f: Fighter, color: string) {
+    const ctx = this.ctx;
+    const left = f.posture / POSTURE;
+    const h = ROSTER[f.char].stats.height;
+    if (f.state === ST.BLOCK) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y - h / 2, h * 0.42, h * 0.62, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.12 + (f.hitstop > 0 ? 0.3 : 0);
+      ctx.fill();
+      ctx.globalAlpha = 0.35 + 0.65 * left;
+      ctx.strokeStyle = left < 0.35 ? '#ff6b6b' : '#ffffff';
+      ctx.lineWidth = 1 + 3 * left;
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (left >= 1) return;
+    ctx.fillStyle = 'rgba(8,10,24,0.7)';
+    ctx.fillRect(f.x - 22, f.y + 8, 44, 6);
+    ctx.fillStyle = f.state === ST.BREAK || left < 0.35 ? '#ff6b6b' : '#ffd23f';
+    ctx.fillRect(f.x - 21, f.y + 9, 42 * left, 4);
   }
 }
 

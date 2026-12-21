@@ -2,7 +2,8 @@ import type { Character, MoveDef } from '../sim/types';
 import { FPS } from '../sim/constants';
 import { h } from './dom';
 
-function damage(mv: MoveDef): string {
+function damage(ch: Character, mv: MoveDef): string {
+  if (mv.grab) return `${+ch.moves[mv.grab].hitboxes.reduce((sum, b) => sum + b.dmg, 0).toFixed(1)}`;
   if (!mv.hitboxes.length) return mv.projectile ? `${mv.projectile.dmg}` : '-';
   const multi = mv.hitboxes.find((b) => b.hits);
   if (multi) {
@@ -12,16 +13,16 @@ function damage(mv: MoveDef): string {
   return `${Math.max(...mv.hitboxes.map((b) => b.dmg))}`;
 }
 
-/** The five moves with their inputs; the string continues by pressing 1 again. */
+/** Everything a fighter can press, in order; the basic string continues by pressing J again. */
 export function moveRows(ch: Character) {
-  const rows: { input: string; mv: MoveDef }[] = [];
-  for (const n of [1, 2, 3, 4, 5]) {
-    let input = `${n}`;
-    for (let key: string | undefined = `m${n}`; key; key = ch.moves[key].next) {
-      rows.push({ input, mv: ch.moves[key] });
-      input += `, ${n}`;
-    }
-  }
+  const rows: { input: string; mv: MoveDef; damage: string }[] = [];
+  const add = (input: string, key: string) => rows.push({ input, mv: ch.moves[key], damage: damage(ch, ch.moves[key]) });
+  let input = 'J';
+  for (let key: string | undefined = 'a1'; key; key = ch.moves[key].next, input += ', J') add(input, key);
+  add('W + J', 'up');
+  for (const n of [1, 2, 3, 4]) add(`${n}`, `m${n}`);
+  add('5 with a sword', 'w1');
+  add('5 with a hammer', 'w2');
   return rows;
 }
 
@@ -29,11 +30,11 @@ export function moveListTable(ch: Character): HTMLElement {
   return h('div', { class: 'movelist-wrap' },
     h('table', { class: 'moves' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Press'), h('th', {}, 'Move'), h('th', {}, 'Damage'), h('th', {}, 'Cooldown'), h('th', {}, 'Notes'))),
-      h('tbody', {}, ...moveRows(ch).map(({ input, mv }) =>
+      h('tbody', {}, ...moveRows(ch).map(({ input, mv, damage }) =>
         h('tr', {},
           h('td', { class: 'input' }, input),
           h('td', {}, mv.name),
-          h('td', { class: 'num' }, damage(mv)),
+          h('td', { class: 'num' }, damage),
           h('td', { class: 'num' }, mv.cd ? `${+(mv.cd / FPS).toFixed(1)} s` : '-'),
           h('td', { class: 'desc' }, mv.desc),
         ))),

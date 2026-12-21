@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { PHASE, ST, IN_MOVES } from './constants';
+import { PHASE, ST, IN_MOVES, IN_UP, IN_ATTACK } from './constants';
 import { ROSTER } from './characters';
 import { RollbackSession, type NetMsg } from '../net/rollback';
 import type { GameState } from './types';
@@ -14,9 +14,12 @@ function setup(char: number, pct: number): GameState {
   return s;
 }
 
-const FRAMES = 300;
+const FRAMES = 420;
 
-/** Plays a combo the way a person does: each number goes in `late` frames after the last move hit. */
+/** 'J J W+J 1' as inputs. */
+const parse = (keys: string) => keys.split(' ').map((k) => (k === 'J' ? IN_ATTACK : k === 'W+J' ? IN_UP | IN_ATTACK : IN_MOVES[Number(k) - 1]));
+
+/** Plays a combo the way a person does: each press goes in `late` frames after the last move hit. */
 function player(keys: number[], late: number) {
   let i = 0, wait = 0, frame = 0, armed = true;
   return (s: GameState) => {
@@ -27,7 +30,7 @@ function player(keys: number[], late: number) {
     if (i >= keys.length || wait++ < (i ? late : 0)) return 0;
     wait = 0;
     armed = i === 0;
-    return IN_MOVES[keys[i++] - 1];
+    return keys[i++];
   };
 }
 
@@ -65,21 +68,22 @@ function overNetwork(char: number, pct: number, keys: number[]) {
 describe('combos', () => {
   ROSTER.forEach((ch, i) => {
     for (const c of ch.combos) {
+      const keys = parse(c.keys);
       const percents = [c.from, Math.round((c.from + c.to) / 20) * 10, c.to];
 
       it(`${ch.name}: ${c.name} works at any pace up to 8 frames after each hit`, () => {
-        for (const p of percents) for (const late of [0, 4, 8]) expect(longest(i, p, player(c.keys, late)), `${p}%, ${late} late`).toBeGreaterThanOrEqual(c.hits);
+        for (const p of percents) for (const late of [0, 4, 8]) expect(longest(i, p, player(keys, late)), `${p}%, ${late} late`).toBeGreaterThanOrEqual(c.hits);
       });
 
       it(`${ch.name}: ${c.name} works when mashed at a steady 4 to 10 presses a second`, () => {
         for (const p of percents) for (const gap of [6, 10, 14]) {
-          const mash = (s: GameState) => (s.frame % gap < 3 && c.keys[Math.floor(s.frame / gap)] ? IN_MOVES[c.keys[Math.floor(s.frame / gap)] - 1] : 0);
+          const mash = (s: GameState) => (s.frame % gap < 3 ? keys[Math.floor(s.frame / gap)] ?? 0 : 0);
           expect(longest(i, p, mash), `${p}%, every ${gap} frames`).toBeGreaterThanOrEqual(c.hits);
         }
       });
 
       it(`${ch.name}: ${c.name} works online at 2 frames of delay`, () => {
-        for (const p of percents) expect(overNetwork(i, p, c.keys), `${p}%`).toBeGreaterThanOrEqual(c.hits);
+        for (const p of percents) expect(overNetwork(i, p, keys), `${p}%`).toBeGreaterThanOrEqual(c.hits);
       });
     }
 
@@ -88,23 +92,25 @@ describe('combos', () => {
       const f = s.fighters[0];
       Object.assign(f, { y: -400, grounded: false, ground: -1, state: ST.AIR, recoveryUsed: true });
       const seen = new Set<string>();
-      for (const m of [IN_MOVES[1], 0, IN_MOVES[0], 0, 0, 0]) {
+      for (const m of [IN_MOVES[0], 0, IN_ATTACK, 0, 0, 0]) {
         step(s, [m, 0], null);
         if (f.move >= 0) seen.add(ch.moveKeys[f.move]);
       }
-      expect([...seen]).toEqual(['m1']);
+      expect([...seen]).toEqual(['a1']);
     });
 
     it(`${ch.name} has two combos`, () => expect(ch.combos.length).toBe(2));
 
     it(`${ch.name} has no endless combo`, () => {
-      // Mash random numbers for 20 s: whatever comes out, the victim gets to act again before 80%.
+      // Mash random buttons for 20 s, with a sword in hand: whatever comes out, the victim gets to act again before 80%.
       let seed = 7;
       const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+      const all = [...IN_MOVES, IN_ATTACK, IN_ATTACK | IN_UP];
       for (let run = 0, worst = 0; run < 60; run++) {
         const g = setup(i, 0);
+        g.fighters[0].weapon = 1;
         for (let t = 0; t < 1200 && (t < 60 || g.fighters[1].state === ST.HITSTUN); t++) {
-          step(g, [t % 3 ? 0 : IN_MOVES[rand(5)], 0], null);
+          step(g, [t % 3 ? 0 : all[rand(all.length)], 0], null);
           worst = Math.max(worst, g.fighters[1].comboDmg);
         }
         expect(worst).toBeLessThan(80);

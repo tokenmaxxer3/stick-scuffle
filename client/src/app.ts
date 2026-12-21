@@ -1,6 +1,6 @@
 import { COLORS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
 import { createGame, step, type MatchConfig } from './sim/sim';
-import { PHASE, ST, IN_JUMP } from './sim/constants';
+import { PHASE, ST, IN_JUMP, IN_BLOCK } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
@@ -68,7 +68,7 @@ class OfflineController implements Controller {
   net() { return null; }
 }
 
-type DummyMode = 'stand' | 'jump';
+type DummyMode = 'stand' | 'jump' | 'block';
 /** char -1 = random */
 interface PracticeSetup { me: number; cpus: { char: number; level: number }[]; stage: number; stocks: number; timer: boolean; weapons: boolean }
 type Capture = { kind: 'keys'; done: (code: string) => void; cancel: () => void } | { kind: 'pad'; done: (button: number) => void; cancel: () => void };
@@ -581,9 +581,9 @@ export class App {
           h('h1', {}, `${ch.name} moves`),
           h('p', {}, ch.playstyle),
           moveListTable(ch),
-          h('p', {}, 'When a move hits, press another number right away to link it: you glide to the target on your own. 5 hits hardest, so save it for last.'),
+          h('p', {}, 'When something hits, press J or a number right away to link it: you glide to the target on your own. 4 hits hardest, so save it for last. Hold F to block, but only briefly; grabs go through it.'),
           ch.combos.length ? h('h2', {}, 'Combos') : null,
-          ...ch.combos.map((c) => h('p', {}, `${c.name} (${c.from}–${c.to}%): ${c.keys.join(' ')}`)),
+          ...ch.combos.map((c) => h('p', {}, `${c.name} (${c.from}–${c.to}%): ${c.keys}`)),
           h('div', { class: 'actions' }, btn('Back', back)),
         )),
       back,
@@ -683,7 +683,7 @@ export class App {
   startTraining(me: number, dummy: number, stage: number) {
     const sources: InputSource[] = [
       () => this.input.read(),
-      (s) => (this.training?.mode === 'jump' && s.frame % 70 === 0 ? IN_JUMP : 0),
+      (s) => (this.training?.mode === 'block' ? IN_BLOCK : this.training?.mode === 'jump' && s.frame % 70 === 0 ? IN_JUMP : 0),
     ];
     const lm = new LocalMatch({ stage, stocks: 0, timer: false, weapons: false, seed: 7, players: [{ char: me, color: 0 }, { char: dummy, color: 1 }] }, sources);
     lm.state.phase = PHASE.PLAY;
@@ -703,17 +703,24 @@ export class App {
     };
     const modeBtn = h('button', {}, 'Dummy: stand');
     modeBtn.addEventListener('click', () => {
-      t.mode = t.mode === 'stand' ? 'jump' : 'stand';
+      t.mode = ({ stand: 'jump', jump: 'block', block: 'stand' } as const)[t.mode];
       modeBtn.textContent = `Dummy: ${t.mode}`;
       modeBtn.blur();
+    });
+    const weaponBtn = h('button', {}, 'Weapon: none');
+    weaponBtn.addEventListener('click', () => {
+      const f = this.match!.state.fighters[0];
+      f.weapon = (f.weapon + 1) % 3;
+      weaponBtn.textContent = `Weapon: ${['none', 'sword', 'hammer'][f.weapon]}`;
+      weaponBtn.blur();
     });
     const tiny = (label: string, fn: () => void) => h('button', { onclick: (e: Event) => { fn(); (e.currentTarget as HTMLElement).blur(); } }, label);
     t.panel = h('div', { class: 'side-panel' },
       h('h3', {}, 'Training'),
       h('div', { class: 'row' }, 'Dummy %', tiny('−10', () => setPct(t.percent - 10)), pct, tiny('+10', () => setPct(t.percent + 10))),
       h('div', { class: 'row' }, tiny('Reset %', () => setPct(0)), tiny('Reset positions', () => this.trainingReset())),
-      h('div', { class: 'row' }, modeBtn),
-      h('p', { class: 'hint' }, 'Hit with 1 1 1, then try 2, 3, 4 and 5. F1 shows hitboxes and frame data. R resets positions. Esc pauses and opens the move list.'),
+      h('div', { class: 'row' }, modeBtn, weaponBtn),
+      h('p', { class: 'hint' }, 'Hit with J J J, then try 1, 2, 3 and 4. W + J takes you both into the air. F1 shows hitboxes and frame data. R resets positions. Esc pauses and opens the move list.'),
     );
     side.replaceChildren(t.panel);
     this.training = t;
@@ -730,6 +737,7 @@ export class App {
     const fresh = createGame(m.match.cfg);
     fresh.phase = PHASE.PLAY;
     fresh.fighters[this.training.dummy].percent = this.training.percent;
+    fresh.fighters[0].weapon = m.state.fighters[0].weapon;
     m.match.state = fresh;
     this.fx.clear();
     this.renderer.reset(fresh);
@@ -781,11 +789,11 @@ export class App {
       el: h('div', { class: 'screen dim' },
         h('div', { class: 'panel', style: `--accent:${COLORS[3]}` },
           h('h1', {}, 'Controls'),
-          h('p', {}, 'Every fighter has five moves, one per button. When one hits, press another to combo. Click a binding, then press the new key or button. Esc cancels.'),
+          h('p', {}, 'Every fighter has a basic attack and four moves; holding a weapon adds a fifth. When one hits, press another to combo. Click a binding, then press the new key or button. Esc cancels.'),
           h('table', { class: 'moves' },
             h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
             h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),
-          h('p', {}, 'The left stick always moves too. Each move except 1 has a cooldown, shown in the lower left corner. Move 2 also gets you back to the stage. F1 toggles the debug overlay.'),
+          h('p', {}, 'The left stick always moves too. Moves have a cooldown, shown in the lower left corner. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. F1 toggles the debug overlay.'),
           h('div', { class: 'actions' },
             btn('Back', back),
             btn('Reset to defaults', () => {

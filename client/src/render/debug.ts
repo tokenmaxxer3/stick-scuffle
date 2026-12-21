@@ -51,7 +51,7 @@ export function drawDebugWorld(ctx: CanvasRenderingContext2D, s: GameState) {
     ctx.strokeRect(f.x - st.width / 2, f.y - st.height, st.width, st.height);
     if (f.state !== ST.ATTACK) continue;
     const mv = ch.moveList[f.move];
-    const w = WEAPON_MULT[f.weapon];
+    const range = mv.grab ? 1 : WEAPON_MULT[f.weapon].range;
     for (const hb of mv.hitboxes) {
       const start = hb.start ?? mv.startup + 1;
       const end = hb.end ?? mv.startup + mv.active;
@@ -59,7 +59,7 @@ export function drawDebugWorld(ctx: CanvasRenderingContext2D, s: GameState) {
       ctx.strokeStyle = on ? 'rgba(255,60,60,1)' : 'rgba(255,60,60,0.25)';
       ctx.fillStyle = on ? 'rgba(255,40,40,0.3)' : 'rgba(0,0,0,0)';
       ctx.beginPath();
-      ctx.arc(f.x + f.facing * hb.x * w.range, f.y - hb.y, hb.r * w.range, 0, Math.PI * 2);
+      ctx.arc(f.x + f.facing * hb.x * range, f.y - hb.y, hb.r * range, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
