@@ -21,9 +21,12 @@ export default defineCharacter({
   poses: { idle: STAND, run: RUN, attacks: ATTACKS },
   moves: {
     // ----- ground light (deliberately weak) -----
-    nL: { name: 'Spark Tap', desc: 'Weak jab. Press again for the launcher.', startup: 4, active: 2, recovery: 10, pose: 'jab', next: 'jab2',
+    nL: { name: 'Spark Tap', desc: 'Weak jab. Press again to continue the string.', startup: 4, active: 2, recovery: 10, pose: 'jab', next: 'jab2',
       hitboxes: [{ x: 22, y: 40, r: 14, dmg: 2, base: 20, growth: 3, angle: 20, push: 0.35 }] },
-    jab2: { name: 'Static Pop', desc: 'String finisher that pops opponents up.', startup: 4, active: 3, recovery: 18, pose: 'uppercut',
+    jab2: { name: 'Spark Tap 2', desc: 'Second tap of the string.', startup: 4, active: 2, recovery: 10, pose: 'jab2', next: 'jab3',
+      lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
+      hitboxes: [{ x: 22, y: 40, r: 14, dmg: 2, base: 20, growth: 3, angle: 20, push: 0.35 }] },
+    jab3: { name: 'Static Pop', desc: 'String finisher that pops opponents up.', startup: 4, active: 3, recovery: 18, pose: 'uppercut',
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 20, y: 48, r: 16, dmg: 4, base: 42, growth: 34, angle: 80 }] },
     sL: { name: 'Arc Lash', desc: 'Long-reaching electric lash.', startup: 7, active: 3, recovery: 14, pose: 'sidekick',
@@ -33,8 +36,8 @@ export default defineCharacter({
     dL: { name: 'Ground Spark', desc: 'Low spark along the floor.', startup: 6, active: 3, recovery: 12, pose: 'sweep',
       hitboxes: [{ x: 38, y: 6, r: 15, dmg: 4, base: 28, growth: 22, angle: 70 }] },
     // ----- ground heavy -----
-    nH: { name: 'Volt Ball', desc: 'Fires an energy ball. Charge: bigger, slower, stronger. Two at most.', startup: 16, active: 1, recovery: 20, pose: 'shoot', heavy: true, chargeable: true, chargeAt: 6,
-      projectile: { frame: 14, speed: 7.5, r: 11, dmg: 8, base: 28, growth: 66, angle: 35, life: 110, max: 2, chargeGrow: true },
+    nH: { name: 'Volt Ball', desc: 'Fires an energy ball. Charge: bigger, slower, stronger. Two at most.', startup: 16, active: 1, recovery: 24, pose: 'shoot', heavy: true, chargeable: true, chargeAt: 6,
+      projectile: { frame: 14, speed: 7.5, r: 11, dmg: 8.5, base: 28, growth: 66, angle: 35, life: 110, max: 2, chargeGrow: true },
       hitboxes: [] },
     sH: { name: 'Coil Burst', desc: 'Long-range forward blast.', startup: 12, active: 4, recovery: 24, pose: 'bigpunch', heavy: true, chargeable: true,
       hitboxes: [{ x: 30, y: 40, r: 16, dmg: 10, base: 28, growth: 84, angle: 38 }, { x: 52, y: 40, r: 19, dmg: 13, base: 30, growth: 102, angle: 38 }] },
@@ -78,10 +81,10 @@ export default defineCharacter({
     ],
   },
   combos: [
-    { name: 'Spark lift', inputs: 'Up+Light, full jump, Forward+Light', from: 25, to: 95, hits: 2,
-      script: [[0, U | L, 2], [12, J, 8], [16, R | L, 2]] },
-    { name: 'Low lift', inputs: 'Up+Light, short hop, Up+Light', from: 0, to: 30, hits: 2,
-      script: [[0, U | L, 2], [5, J, 1], [14, U | L, 2]] },
+    { name: 'Spark lift', inputs: 'Up+Light, full jump, Light', from: 30, to: 90, hits: 2,
+      script: [[0, U | L, 3], [10, J, 10], [16, L, 3]] },
+    { name: 'Chain lightning', inputs: 'Up+Light, full jump holding forward, Up+Light', from: 40, to: 130, hits: 2,
+      script: [[0, U | L, 3], [10, J, 10], [10, R, 40], [18, U | L, 3]] },
   ],
   sound: 'volt',
 });

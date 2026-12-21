@@ -20,9 +20,12 @@ export default defineCharacter({
   poses: { idle: STAND, run: RUN, attacks: ATTACKS },
   moves: {
     // ----- ground light -----
-    nL: { name: 'Hammer Fist', desc: 'Heavy jab. Press again for the launcher.', startup: 5, active: 3, recovery: 14, pose: 'jab', next: 'jab2',
+    nL: { name: 'Hammer Fist', desc: 'Heavy jab. Press again to continue the string.', startup: 5, active: 3, recovery: 14, pose: 'jab', next: 'jab2',
       hitboxes: [{ x: 26, y: 46, r: 17, dmg: 4, base: 24, growth: 4, angle: 25, push: 0.4 }] },
-    jab2: { name: 'Rising Elbow', desc: 'String finisher that launches upward.', startup: 5, active: 4, recovery: 20, pose: 'uppercut',
+    jab2: { name: 'Backhand', desc: 'Second hit of the string.', startup: 5, active: 3, recovery: 14, pose: 'jab2', next: 'jab3',
+      lunge: [{ frame: 1, vx: 3, vy: 0 }],
+      hitboxes: [{ x: 26, y: 46, r: 17, dmg: 4, base: 24, growth: 4, angle: 25, push: 0.4 }] },
+    jab3: { name: 'Rising Elbow', desc: 'String finisher that launches upward.', startup: 5, active: 4, recovery: 20, pose: 'uppercut',
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 20, y: 56, r: 19, dmg: 7, base: 44, growth: 40, angle: 82 }] },
     sL: { name: 'Shove', desc: 'Two-handed push with good reach.', startup: 7, active: 4, recovery: 14, pose: 'bigpunch',
@@ -76,10 +79,10 @@ export default defineCharacter({
     ],
   },
   combos: [
-    { name: 'Rocket', inputs: 'Up+Light, short hop, Up+Heavy (Rocket Leap)', from: 10, to: 145, hits: 2,
-      script: [[0, U | L, 2], [6, J, 1], [21, U | H, 2]] },
-    { name: 'Sweep and swat', inputs: 'Down+Light, full jump holding forward, Forward+Light', from: 20, to: 70, hits: 2,
-      script: [[0, D | L, 2], [13, J, 8], [13, R, 40], [17, R | L, 2]] },
+    { name: 'Sweep and swat', inputs: 'Down+Light, full jump holding forward, Light', from: 20, to: 70, hits: 2,
+      script: [[0, D | L, 3], [11, J, 10], [11, R, 40], [17, L, 3]] },
+    { name: 'Rocket', inputs: 'Up+Light, full jump, Up+Heavy (Rocket Leap)', from: 20, to: 150, hits: 2,
+      script: [[0, U | L, 3], [12, J, 10], [20, U | H, 3]] },
   ],
   sound: 'brick',
 });

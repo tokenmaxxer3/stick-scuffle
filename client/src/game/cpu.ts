@@ -3,6 +3,7 @@
 // It only drives players offline (Practice vs CPU, the balance script); online it only plays out the final-KO look-ahead on a copy.
 import { ROSTER } from '../sim/characters';
 import { STAGES } from '../sim/stages';
+import { touchesCrate } from '../sim/sim';
 import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_UP, IN_DOWN, IN_JUMP, IN_LIGHT, IN_HEAVY, IN_DODGE } from '../sim/constants';
 import type { GameState, Fighter } from '../sim/types';
 
@@ -91,27 +92,31 @@ export class Cpu {
     if (offstage) {
       this.plan = [];
       if (me.state === ST.ATTACK && me.recoveryUsed && this.recoverDir) return this.recoverDir;
-      if (me.state === ST.ATTACK || me.state === ST.DODGE) return toCenter;
+      // About to pass below the stage's underside: stay clear of it, or the next jump hits the bottom instead of going up the side.
+      const st = ch.stats;
+      const out = me.x < center ? left - me.x : me.x - right; // how far outside the edge
+      const low = me.y - st.height + Math.max(0, me.vy) * 6 > main.y + main.h - 10;
+      if (low && out < st.width) return toCenter === IN_LEFT ? IN_RIGHT : IN_LEFT;
+      const steer = low && out < st.width * 2 ? 0 : toCenter;
+      if (me.state === ST.ATTACK || me.state === ST.DODGE) return steer;
       // Easy CPUs sometimes panic and forget to recover.
       if (this.rand() < (1 - this.skill) * 0.04) return 0;
-      // Under the stage: get out from beneath it before going up.
-      const st = ch.stats;
-      const underneath = me.y - st.height > main.y + main.h - 4 && me.x > left - st.width / 2 - 4 && me.x < right + st.width / 2 + 4;
-      if (underneath) return me.x < center ? IN_LEFT : IN_RIGHT;
       if (me.wallDir !== 0 && !me.wallJumpUsed) return toCenter | IN_JUMP;
       const hugging = Math.min(Math.abs(me.x - left), Math.abs(me.x - right)) < st.width;
       const falling = me.vy > -1;
       const below = me.y > main.y - 30;
       const far = Math.min(Math.abs(me.x - left), Math.abs(me.x - right)) > 90;
-      if (me.jumpsLeft > 0 && falling && (below || far)) return me.prevInput & IN_JUMP ? toCenter : toCenter | IN_JUMP;
-      if (!me.recoveryUsed && me.jumpsLeft === 0 && falling && (below || far)) {
+      // Far out but still high: a jump buys the most air time once the fall is at full speed.
+      const spend = falling && (below || (far && me.vy > 8));
+      if (me.jumpsLeft > 0 && spend) return me.prevInput & IN_JUMP ? steer : steer | IN_JUMP;
+      if (!me.recoveryUsed && me.jumpsLeft === 0 && spend) {
         // A teleport from below the stage's top goes straight up: sideways it would end up under the stage.
         const side = ch.moves.auH?.teleport && (hugging || me.y > main.y - 40) ? 0 : toCenter; // it falls during startup
         this.recoverDir = side | IN_UP;
         if (me.prevInput & IN_HEAVY) return side | IN_UP;
         return side | IN_UP | IN_HEAVY;
       }
-      return toCenter;
+      return steer;
     }
 
     // Zip's mechanic: after a light lands, blink toward the target to keep the combo going.
@@ -149,6 +154,8 @@ export class Cpu {
 
     // ----- defense: dodge attacks and incoming projectiles -----
     const shot = s.projectiles.some((pr) => pr.owner !== this.slot && Math.abs(pr.y - (me.y - 30)) < 50 && Math.sign(me.x - pr.x) === Math.sign(pr.vx) && Math.abs(me.x - pr.x) < 110);
+    // Zip's Dart passes through projectiles.
+    if (shot && ch.moves.dash?.shotProof && me.state === ST.RUN && this.rand() < 0.5 * this.skill) return this.queue([toward | IN_LIGHT, 0]);
     if (shot && me.grounded && this.rand() < 0.25 + 0.35 * this.skill) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward]);
     if (me.dodgeCd === 0 && ((t.attacking && adx < 95 && Math.abs(dy) < 90) || shot) && this.rand() < p.dodgeChance * this.skill) {
       return this.queue([me.grounded ? IN_DODGE : IN_DODGE | away, 0]);
@@ -164,6 +171,7 @@ export class Cpu {
       return this.attack(this.rand() < 0.5 ? 'nL' : 'sL', toward, me.grounded);
     }
 
+    if (!me.weapon && s.crates.some((c) => touchesCrate(me, c))) return this.queue([IN_LIGHT, 0]);
     // Throw a held weapon from mid range, facing the target first.
     if (me.weapon && adx > 110 && adx < 300 && Math.abs(dy) < 60 && this.rand() < 0.04 + 0.08 * this.skill) {
       const facing = (dx >= 0) === (me.facing > 0);
@@ -182,7 +190,9 @@ export class Cpu {
       }
     }
 
+    const zoner = ROSTER[s.fighters[target].char].cpu.shoots;
     const opts = p.favorites.filter((fv) => {
+      if (fv.move === 'dH' && ch.moves.dH?.counter && zoner && adx > 60) return false; // a zoner just waits out a counter
       const air = fv.move.startsWith('a');
       if (air && me.grounded && dy < 30 && !fv.height) return adx <= fv.range + 20 && this.rand() < 0.3;
       if (fv.height) return adx <= fv.range + 10 && dy > fv.height - 45 && dy < fv.height + 35;
@@ -231,7 +241,7 @@ export class Cpu {
       return this.queue([dirBit | btn, ...Array(n).fill(btn), 0]);
     }
     // Jab strings: keep pressing light.
-    if (slot === 'nL' && !air) return this.queue([IN_LIGHT, 0, 0, 0, IN_LIGHT, 0, 0, 0, IN_LIGHT, 0]);
+    if (slot === 'nL' && !air) return this.queue([IN_LIGHT, 0, 0, 0, IN_LIGHT, 0, 0, 0, IN_LIGHT, 0, 0, 0, IN_LIGHT, 0]);
     return this.queue([dirBit | btn, 0]);
   }
 }

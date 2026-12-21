@@ -1,9 +1,9 @@
 import { defineCharacter } from './define';
 import { ATTACKS, RUN, STAND } from './poses';
-import { IN_RIGHT as R, IN_UP as U, IN_LIGHT as L, IN_JUMP as J } from '../constants';
+import { IN_UP as U, IN_LIGHT as L, IN_HEAVY as H, IN_JUMP as J } from '../constants';
 
 // Ace: the all-rounder and the tuning baseline for everyone else.
-// Mechanic: ground down-heavy is a counter (frames 6-18): if hit, he slips past and strikes back.
+// Mechanic: ground down-heavy is a counter (frames 4-20): if hit, he slips past and strikes back.
 export default defineCharacter({
   id: 'ace',
   name: 'Ace',
@@ -28,7 +28,7 @@ export default defineCharacter({
     jab3: { name: 'Rising Kick', desc: 'String finisher that launches upward.', startup: 4, active: 3, recovery: 18, pose: 'upkick',
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 25, y: 46, r: 19, dmg: 5, base: 44, growth: 40, angle: 82 }] },
-    sL: { name: 'Side Kick', desc: 'Fast poke with good reach.', startup: 5, active: 3, recovery: 12, pose: 'sidekick',
+    sL: { name: 'Side Kick', desc: 'Fast poke with good reach.', startup: 4, active: 3, recovery: 12, pose: 'sidekick',
       hitboxes: [{ x: 32, y: 30, r: 15, dmg: 6, base: 24, growth: 30, angle: 32 }] },
     uL: { name: 'Uppercut', desc: 'Pops opponents straight up for juggles.', startup: 4, active: 4, recovery: 12, pose: 'uppercut',
       hitboxes: [{ x: 10, y: 62, r: 16, dmg: 5, base: 34, growth: 26, angle: 88 }, { x: 16, y: 40, r: 13, dmg: 5, base: 34, growth: 26, angle: 85 }] },
@@ -39,11 +39,11 @@ export default defineCharacter({
       lunge: [{ frame: 11, vx: 4, vy: 0 }],
       hitboxes: [{ x: 32, y: 40, r: 19, dmg: 13, base: 32, growth: 95, angle: 40 }] },
     sH: { name: 'Spin Kick', desc: 'His strongest sideways launcher.', startup: 13, active: 4, recovery: 24, pose: 'spinkick', heavy: true, chargeable: true,
-      hitboxes: [{ x: 36, y: 36, r: 19, dmg: 15, base: 30, growth: 104, angle: 36 }] },
+      hitboxes: [{ x: 36, y: 36, r: 19, dmg: 15, base: 30, growth: 96, angle: 36 }] },
     uH: { name: 'Sky Splitter', desc: 'Two-handed overhead strike that launches upward.', startup: 11, active: 6, recovery: 24, pose: 'raise', heavy: true, chargeable: true,
       hitboxes: [{ x: 6, y: 74, r: 22, dmg: 14, base: 30, growth: 100, angle: 88 }, { x: 18, y: 46, r: 16, dmg: 12, base: 30, growth: 92, angle: 80 }] },
-    dH: { name: 'Slip Counter', desc: 'Counter: if hit on frames 6-18, Ace slips past and strikes back.', startup: 18, active: 1, recovery: 24, pose: 'guard', heavy: true,
-      counter: { from: 6, to: 18, strike: 'counterStrike' }, hitboxes: [] },
+    dH: { name: 'Slip Counter', desc: 'Counter: if hit on frames 4-20, Ace slips past and strikes back.', startup: 20, active: 1, recovery: 24, pose: 'guard', heavy: true,
+      counter: { from: 4, to: 20, strike: 'counterStrike' }, hitboxes: [] },
     counterStrike: { name: 'Counter Strike', desc: 'The strike after a successful counter.', startup: 2, active: 5, recovery: 16, pose: 'dash', heavy: true,
       invulnFrom: 1, invulnTo: 10, lunge: [{ frame: 1, vx: 10, vy: 0 }],
       hitboxes: [{ x: 28, y: 40, r: 24, dmg: 10, base: 46, growth: 70, angle: 40 }] },
@@ -82,14 +82,14 @@ export default defineCharacter({
     favorites: [
       { move: 'nL', range: 40 }, { move: 'sL', range: 55 }, { move: 'uL', range: 30, height: 60 },
       { move: 'sH', range: 60 }, { move: 'asL', range: 50 }, { move: 'auL', range: 40, height: 70 },
-      { move: 'dH', range: 60 },
+      { move: 'dH', range: 90 },
     ],
   },
   combos: [
-    { name: 'Pop and poke', inputs: 'Up+Light, full jump, Forward+Light (Air Jab)', from: 5, to: 85, hits: 2,
-      script: [[0, U | L, 2], [11, J, 8], [15, R | L, 2]] },
-    { name: 'Double flip', inputs: 'Up+Light, short hop, Up+Light, double jump, Up+Light', from: 15, to: 40, hits: 3,
-      script: [[0, U | L, 2], [4, J, 1], [18, U | L, 2], [24, J, 2], [35, U | L, 2]] },
+    { name: 'Pop and twirl', inputs: 'Up+Light, full jump, Light (Twirl Kick)', from: 10, to: 80, hits: 2,
+      script: [[0, U | L, 3], [9, J, 10], [15, L, 3]] },
+    { name: 'Eye of the storm', inputs: 'Up+Light, full jump, Heavy (Cyclone)', from: 40, to: 100, hits: 3,
+      script: [[0, U | L, 3], [9, J, 10], [15, H, 3]] },
   ],
   sound: 'ace',
 });

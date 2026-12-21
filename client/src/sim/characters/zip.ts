@@ -1,6 +1,6 @@
 import { defineCharacter } from './define';
 import { ATTACKS, RUN, STAND } from './poses';
-import { ST, IN_LEFT, IN_RIGHT, IN_DOWN, IN_LIGHT, IN_HEAVY, IN_DODGE } from '../constants';
+import { ST, IN_LEFT, IN_RIGHT, IN_UP, IN_DOWN, IN_JUMP, IN_LIGHT, IN_HEAVY, IN_DODGE } from '../constants';
 import type { Character } from '../types';
 
 // Zip: speedster. Light, three air jumps, fast multi-hit lights with low damage, the longest combos.
@@ -11,7 +11,7 @@ const zip: Character = defineCharacter({
   playstyle: 'Speedster. Long combos, light body. After a light hits, Dodge dashes out of it.',
   bars: { speed: 5, power: 1, weight: 1, range: 2 },
   stats: {
-    weight: 0.75, runSpeed: 7.6, runAccel: 1.3, friction: 0.75,
+    weight: 0.8, runSpeed: 8.2, runAccel: 1.3, friction: 0.75,
     airSpeed: 5.8, airAccel: 0.6, airFriction: 0.1,
     jumpVel: 14.8, shortHopVel: 9.8, airJumpVel: 12.2,
     gravity: 0.66, maxFall: 12, fastFall: 17, airJumps: 3,
@@ -26,7 +26,10 @@ const zip: Character = defineCharacter({
     jab2: { name: 'Flurry 2', desc: 'Second jab of the string.', startup: 2, active: 2, recovery: 8, pose: 'jab2', next: 'jab3',
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 22, y: 36, r: 13, dmg: 1.5, base: 20, growth: 2, angle: 20, push: 0.3 }] },
-    jab3: { name: 'Rising Flip', desc: 'String finisher that launches upward.', startup: 3, active: 3, recovery: 16, pose: 'upkick',
+    jab3: { name: 'Blur', desc: 'A burst of three rapid jabs.', startup: 2, active: 8, recovery: 8, pose: 'jab', next: 'jab4',
+      lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
+      hitboxes: [{ x: 22, y: 38, r: 14, dmg: 1, base: 18, growth: 2, angle: 20, push: 0.3, end: 9, hits: 3, every: 3 }] },
+    jab4: { name: 'Rising Flip', desc: 'String finisher that launches upward.', startup: 3, active: 3, recovery: 16, pose: 'upkick',
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 18, y: 44, r: 16, dmg: 4, base: 42, growth: 34, angle: 84 }] },
     sL: { name: 'Snap Kick', desc: 'Quick forward kick.', startup: 3, active: 2, recovery: 9, pose: 'sidekick',
@@ -42,7 +45,7 @@ const zip: Character = defineCharacter({
       lunge: [{ frame: 10, vx: 6, vy: 0 }],
       hitboxes: [
         { x: 28, y: 32, r: 17, dmg: 1.7, base: 18, growth: 0, angle: 30, end: 17, hits: 3, every: 3, push: 0.3 },
-        { x: 30, y: 32, r: 18, dmg: 6, base: 34, growth: 74, angle: 38, start: 19 },
+        { x: 30, y: 32, r: 18, dmg: 6, base: 34, growth: 68, angle: 38, start: 19 },
       ] },
     uH: { name: 'Spiral Up', desc: 'Upward spin: several hits, then a launch.', startup: 9, active: 10, recovery: 18, pose: 'rising', heavy: true, chargeable: true,
       hitboxes: [
@@ -51,7 +54,7 @@ const zip: Character = defineCharacter({
       ] },
     dH: { name: 'Split Sweep', desc: 'Kicks both sides at once.', startup: 8, active: 4, recovery: 18, pose: 'sweep', heavy: true, chargeable: true,
       hitboxes: [{ x: 30, y: 8, r: 16, dmg: 8, base: 30, growth: 70, angle: 30 }, { x: -30, y: 8, r: 16, dmg: 8, base: 30, growth: 70, angle: 150 }] },
-    dash: { name: 'Dart', desc: 'Running lunge. Slips through attacks as it starts and through projectiles until it ends.', startup: 4, active: 6, recovery: 14, pose: 'dart',
+    dash: { name: 'Dart', desc: 'Running lunge. Slips through attacks as it starts and through projectiles until it ends.', startup: 4, active: 6, recovery: 20, pose: 'dart',
       invulnFrom: 1, invulnTo: 4, shotProof: { from: 1, to: 10 },
       lunge: [{ frame: 1, vx: 9, vy: 0 }],
       hitboxes: [{ x: 20, y: 34, r: 16, dmg: 4.5, base: 34, growth: 30, angle: 55 }] },
@@ -113,10 +116,10 @@ const zip: Character = defineCharacter({
     ],
   },
   combos: [
-    { name: 'Drill', inputs: 'Light, then Forward+Heavy as the jab hits', from: 0, to: 200, hits: 2,
-      script: [[0, IN_LIGHT, 2], [7, IN_RIGHT | IN_HEAVY, 2]] },
-    { name: 'Blink sweep', inputs: 'Down+Light, Dodge+Forward (blink), Forward+Heavy', from: 0, to: 140, hits: 2,
-      script: [[0, IN_DOWN | IN_LIGHT, 2], [15, IN_DODGE | IN_RIGHT, 1], [30, IN_RIGHT | IN_HEAVY, 2]] },
+    { name: 'Blink sweep', inputs: 'Down+Light, Dodge+Forward (blink), Forward+Heavy', from: 0, to: 110, hits: 4,
+      script: [[0, IN_DOWN | IN_LIGHT, 3], [15, IN_DODGE | IN_RIGHT, 3], [30, IN_RIGHT | IN_HEAVY, 3]] },
+    { name: 'Whirlwind', inputs: 'Up+Light, full jump, Heavy (Tornado)', from: 20, to: 110, hits: 5,
+      script: [[0, IN_UP | IN_LIGHT, 3], [6, IN_JUMP, 10], [12, IN_HEAVY, 3]] },
   ],
   sound: 'zip',
 });
