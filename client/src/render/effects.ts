@@ -90,6 +90,7 @@ export class Effects {
         this.flashColor = color;
         break;
       }
+      case 'crate':
       case 'land':
       case 'turn':
       case 'walljump':
@@ -106,6 +107,9 @@ export class Effects {
         break;
       case 'spawn':
         this.add({ x: e.x, y: e.y - 30, life: 24, max: 24, kind: 'ring', color, size: 70, eff: id });
+        break;
+      case 'pickup':
+        this.add({ x: e.x, y: e.y, life: 14, max: 14, kind: 'ring', color, size: 30, eff: id });
         break;
       case 'shoot':
         this.add({ x: e.x, y: e.y - 36, life: 8, max: 8, kind: 'ring', color: '#aef8ff', size: 26, eff: id });

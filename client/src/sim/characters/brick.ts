@@ -78,7 +78,7 @@ export default defineCharacter({
   combos: [
     { name: 'Rocket', inputs: 'Up+Light, short hop, Up+Heavy (Rocket Leap)', from: 10, to: 145, hits: 2,
       script: [[0, U | L, 2], [6, J, 1], [21, U | H, 2]] },
-    { name: 'Sweep and swat', inputs: 'Down+Light, full jump holding Right, Right+Light', from: 20, to: 70, hits: 2,
+    { name: 'Sweep and swat', inputs: 'Down+Light, full jump holding forward, Forward+Light', from: 20, to: 70, hits: 2,
       script: [[0, D | L, 2], [13, J, 8], [13, R, 40], [17, R | L, 2]] },
   ],
   sound: 'brick',

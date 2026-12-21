@@ -86,7 +86,7 @@ export default defineCharacter({
     ],
   },
   combos: [
-    { name: 'Pop and poke', inputs: 'Up+Light, full jump, Right+Light (Air Jab)', from: 5, to: 85, hits: 2,
+    { name: 'Pop and poke', inputs: 'Up+Light, full jump, Forward+Light (Air Jab)', from: 5, to: 85, hits: 2,
       script: [[0, U | L, 2], [11, J, 8], [15, R | L, 2]] },
     { name: 'Double flip', inputs: 'Up+Light, short hop, Up+Light, double jump, Up+Light', from: 15, to: 40, hits: 3,
       script: [[0, U | L, 2], [4, J, 1], [18, U | L, 2], [24, J, 2], [35, U | L, 2]] },

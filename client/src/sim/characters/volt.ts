@@ -78,7 +78,7 @@ export default defineCharacter({
     ],
   },
   combos: [
-    { name: 'Spark lift', inputs: 'Up+Light, full jump, Right+Light', from: 25, to: 95, hits: 2,
+    { name: 'Spark lift', inputs: 'Up+Light, full jump, Forward+Light', from: 25, to: 95, hits: 2,
       script: [[0, U | L, 2], [12, J, 8], [16, R | L, 2]] },
     { name: 'Low lift', inputs: 'Up+Light, short hop, Up+Light', from: 0, to: 30, hits: 2,
       script: [[0, U | L, 2], [5, J, 1], [14, U | L, 2]] },

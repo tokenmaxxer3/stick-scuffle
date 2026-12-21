@@ -60,7 +60,7 @@ export interface Fighter {
 export interface Projectile {
   id: number;
   owner: number;
-  kind: number; // 0 energy ball, 1 thrown weapon
+  kind: number; // 0 energy ball, 1 thrown sword, 2 thrown hammer
   x: number;
   y: number;
   vx: number;
@@ -81,6 +81,7 @@ export interface Crate {
   vy: number;
   kind: number; // 1 sword, 2 hammer
   grounded: boolean;
+  plat: number; // platform index it rests on, -1 while falling
   life: number;
 }
 

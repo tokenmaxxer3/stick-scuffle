@@ -1,5 +1,5 @@
 import { COLORS } from '@stick/shared';
-import { ST } from '../sim/constants';
+import { ST, CRATE_SIZE } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import { CROUCH, FALL, HURT, JUMP, TUCK } from '../sim/characters/poses';
 import { STAGES, platformX } from '../sim/stages';
@@ -182,6 +182,7 @@ export class Renderer {
     drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time);
     this.beginWorld();
     this.drawStage(s);
+    this.drawCrates(s);
     this.drawProjectiles(s);
     s.fighters.forEach((f, i) => this.drawFighter(f, this.visuals[i]));
     o.fx.draw(ctx, false);
@@ -196,6 +197,15 @@ export class Renderer {
   private drawProjectiles(s: GameState) {
     const ctx = this.ctx;
     for (const p of s.projectiles) {
+      if (p.kind > 0) {
+        // Thrown weapon, spinning.
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(this.time * 0.45 * Math.sign(p.vx || 1));
+        drawWeapon(ctx, p.kind, -18, 0, 1, 0);
+        ctx.restore();
+        continue;
+      }
       ctx.save();
       const flick = 0.8 + 0.2 * Math.sin(this.time * 0.9 + p.id);
       ctx.shadowColor = '#7ff6ff';
@@ -218,6 +228,27 @@ export class Renderer {
         ctx.lineTo(p.x + Math.cos(a + 0.4) * p.r * 1.3, p.y + Math.sin(a + 0.4) * p.r * 1.3);
       }
       ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  private drawCrates(s: GameState) {
+    const ctx = this.ctx;
+    for (const c of s.crates) {
+      // Blink during the last 3 seconds before it vanishes.
+      if (c.life < 180 && Math.floor(c.life / 6) % 2) continue;
+      const half = CRATE_SIZE / 2;
+      ctx.save();
+      ctx.translate(c.x, c.y - half);
+      if (!c.grounded) ctx.rotate(Math.sin(this.time * 0.15 + c.id) * 0.08);
+      ctx.fillStyle = '#2c3150';
+      ctx.strokeStyle = '#d6dcff';
+      ctx.lineWidth = 3;
+      roundRect(ctx, -half, -half, CRATE_SIZE, CRATE_SIZE, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.rotate(-Math.PI / 4);
+      drawWeapon(ctx, c.kind, -11, 0, 0.62, 0);
       ctx.restore();
     }
   }
@@ -274,8 +305,46 @@ export class Renderer {
     ctx.save();
     ctx.translate(jitter, 0);
     v.fig.draw(ctx, color, darken(color), f.facing, alpha, glow);
+    if (f.weapon && v.fig.pts.length) {
+      // Held in the front hand, pointing along the forearm.
+      const [el, hand] = [v.fig.pts[5], v.fig.pts[6]];
+      ctx.globalAlpha = alpha;
+      ctx.translate(hand.x, hand.y);
+      ctx.rotate(Math.atan2(hand.y - el.y, hand.x - el.x));
+      drawWeapon(ctx, f.weapon, 0, 0, 1, 1);
+    }
     ctx.restore();
   }
+}
+
+/** Sword (1) or hammer (2) lying along +x from (x, y). grip > 0 adds the hand's overlap behind the guard. */
+export function drawWeapon(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, scale: number, grip: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.lineCap = 'round';
+  if (kind === 1) {
+    ctx.strokeStyle = '#1b1e33';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-4 * grip, 0); ctx.lineTo(38, 0); ctx.stroke();
+    ctx.strokeStyle = '#eef1ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(38, 0); ctx.stroke();
+    ctx.strokeStyle = '#f2c94c';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(4, -7); ctx.lineTo(4, 7); ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#8b6b4f';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-4 * grip, 0); ctx.lineTo(28, 0); ctx.stroke();
+    ctx.fillStyle = '#c3c8e6';
+    ctx.strokeStyle = '#1b1e33';
+    ctx.lineWidth = 2;
+    roundRect(ctx, 24, -10, 13, 20, 3);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

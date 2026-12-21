@@ -3,7 +3,7 @@ import { ST, PHASE, FPS } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState } from '../sim/types';
 import { drawAccessory } from './figure';
-import { darken, type Renderer } from './renderer';
+import { darken, drawWeapon, type Renderer } from './renderer';
 import type { Effects } from './effects';
 
 export const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif';
@@ -93,6 +93,13 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
     // stocks
     if (s.stocks > 0) {
       for (let k = 0; k < f.stocks; k++) drawHead(ctx, f, x + 66 * u + k * 15 * u, baseY - 72 * u, 5.5 * u);
+    }
+    if (f.weapon) {
+      ctx.save();
+      ctx.translate(x + plateW * 0.62, baseY - 70 * u);
+      ctx.rotate(-Math.PI / 5);
+      drawWeapon(ctx, f.weapon, -10 * u, 0, 0.55 * u, 0);
+      ctx.restore();
     }
     const ping = info.pings[i];
     if (ping !== null && ping !== undefined) text(ctx, `${ping} ms`, x + plateW * 0.76, baseY, 12 * u, ping < 80 ? '#8ef0a8' : ping < 150 ? '#ffd23f' : '#ff7a7a', 'right', 500);

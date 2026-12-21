@@ -113,9 +113,9 @@ const zip: Character = defineCharacter({
     ],
   },
   combos: [
-    { name: 'Drill', inputs: 'Light, then Right+Heavy as the jab hits', from: 0, to: 200, hits: 2,
+    { name: 'Drill', inputs: 'Light, then Forward+Heavy as the jab hits', from: 0, to: 200, hits: 2,
       script: [[0, IN_LIGHT, 2], [7, IN_RIGHT | IN_HEAVY, 2]] },
-    { name: 'Blink sweep', inputs: 'Down+Light, Dodge+Right (blink), Right+Heavy', from: 0, to: 140, hits: 2,
+    { name: 'Blink sweep', inputs: 'Down+Light, Dodge+Forward (blink), Forward+Heavy', from: 0, to: 140, hits: 2,
       script: [[0, IN_DOWN | IN_LIGHT, 2], [15, IN_DODGE | IN_RIGHT, 1], [30, IN_RIGHT | IN_HEAVY, 2]] },
   ],
   sound: 'zip',

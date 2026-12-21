@@ -70,6 +70,9 @@ export const STALE_MULT = 0.7;
 
 export const CRATE_EVERY = 15 * FPS;
 export const MAX_CRATES = 2;
+export const CRATE_LIFE = 20 * FPS;
+export const CRATE_SIZE = 30;
+export const CRATE_DROP_Y = -560;
 export const THROW = { dmg: 8, base: 26, growth: 4, angle: 35, speed: 13, r: 14, life: 50 };
 /** Weapon multipliers on the holder's own moves: [none, sword, hammer]. */
 export const WEAPON_MULT = [

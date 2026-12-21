@@ -180,6 +180,7 @@ export function updateProjectiles(s: GameState, emit: Emit) {
   if (!s.projectiles.length) return;
   const plats = STAGES[s.stage].platforms;
   for (const p of s.projectiles) {
+    if (p.kind > 0) p.vy += 0.35; // thrown weapons arc down
     p.x += p.vx;
     p.y += p.vy;
     p.life--;

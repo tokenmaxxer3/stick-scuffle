@@ -164,6 +164,12 @@ export class Cpu {
       return this.attack(this.rand() < 0.5 ? 'nL' : 'sL', toward, me.grounded);
     }
 
+    // Throw a held weapon from mid range, facing the target first.
+    if (me.weapon && adx > 110 && adx < 300 && Math.abs(dy) < 60 && this.rand() < 0.04 + 0.08 * this.skill) {
+      const facing = (dx >= 0) === (me.facing > 0);
+      return this.queue([...(facing ? [] : [toward, 0]), IN_LIGHT | IN_HEAVY, 0]);
+    }
+
     if (p.shoots && adx > 170) {
       let mine = 0;
       for (const pr of s.projectiles) if (pr.owner === this.slot) mine++;

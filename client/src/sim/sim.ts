@@ -6,12 +6,13 @@ import {
   DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, MAX_CHARGE, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
+  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW,
 } from './constants';
 import { resolveCombat, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
 import { ROSTER } from './characters';
 import type { Fighter, GameState, SimEvent, FighterCtx, MoveDef } from './types';
-import { seedRng } from './prng';
+import { seedRng, rand } from './prng';
 
 export interface MatchConfig {
   stage: number;
@@ -85,6 +86,7 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
   for (const f of s.fighters) updateFighter(s, f, inputs[f.slot] ?? 0, emit);
   resolveCombat(s, emit);
   updateProjectiles(s, emit);
+  if (s.weapons) updateCrates(s, emit);
   for (const f of s.fighters) checkBlastZone(s, f, emit);
   checkEnd(s);
 }
@@ -269,6 +271,11 @@ function tryActions(s: GameState, f: Fighter, input: number, hx: number, hy: num
   const ch = ROSTER[f.char];
   const st = ch.stats;
 
+  if (f.weapon && (f.bufLight || f.bufHeavy) && (input & BOTH_ATTACKS) === BOTH_ATTACKS) {
+    f.bufLight = f.bufHeavy = 0;
+    throwWeapon(s, f, emit);
+    return true;
+  }
   if (f.bufDodge && f.dodgeCd === 0 && (f.grounded || !f.airDodgeUsed)) {
     f.bufDodge = 0;
     startDodge(f, hx, hy, emit);
@@ -374,6 +381,15 @@ function updateAttack(s: GameState, f: Fighter, input: number, hx: number, hy: n
   const mv = ch.moveList[f.move];
   const total = mv.startup + mv.active + mv.recovery;
   const inRecovery = f.moveFrame > mv.startup + mv.active;
+
+  if (f.weapon && f.moveFrame <= 3 && (input & BOTH_ATTACKS) === BOTH_ATTACKS && pressed & BOTH_ATTACKS) {
+    f.move = -1;
+    f.charging = false;
+    f.bufLight = f.bufHeavy = 0;
+    setState(f, f.grounded ? ST.IDLE : ST.AIR);
+    throwWeapon(s, f, emit);
+    return;
+  }
 
   // Jab chain: light continues the string once the jab connects, or during recovery on whiff.
   if (mv.next && f.bufLight && f.grounded && (inRecovery || (f.moveHit && f.moveFrame > mv.startup))) {
@@ -618,6 +634,87 @@ function carryOnMovingPlatforms(s: GameState) {
     const p = plats[f.ground];
     if (p.move) f.x += platformOffset(p, s.frame) - platformOffset(p, s.frame - 1);
   }
+}
+
+// ---------- weapons ----------
+
+const BOTH_ATTACKS = IN_LIGHT | IN_HEAVY;
+
+/** Light + Heavy together: the held weapon flies forward in an arc. */
+function throwWeapon(s: GameState, f: Fighter, emit: Emit) {
+  const st = ROSTER[f.char].stats;
+  s.projectiles.push({
+    id: s.nextId++,
+    owner: f.slot,
+    kind: f.weapon,
+    x: f.x + f.facing * (st.width / 2 + 6),
+    y: f.y - st.height * 0.6,
+    vx: f.facing * THROW.speed,
+    vy: -2,
+    r: THROW.r,
+    dmg: THROW.dmg,
+    base: THROW.base,
+    growth: THROW.growth,
+    angle: THROW.angle,
+    life: THROW.life,
+    move: 63, // stale-move slot shared by all throws
+  });
+  f.weapon = 0;
+  emit({ kind: 'throw', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: `${s.nextId}` });
+}
+
+/** Crates drop every ~15 s at a PRNG-chosen spot; touching one picks up its weapon. */
+function updateCrates(s: GameState, emit: Emit) {
+  const stage = STAGES[s.stage];
+  if (s.nextCrate === 0) s.nextCrate = s.frame + (CRATE_EVERY >> 1);
+  if (s.frame >= s.nextCrate) {
+    if (s.crates.length < MAX_CRATES) {
+      const x = stage.crateMin + rand(s) * (stage.crateMax - stage.crateMin);
+      s.crates.push({ id: s.nextId++, x, y: CRATE_DROP_Y, vy: 0, kind: rand(s) < 0.5 ? 1 : 2, grounded: false, plat: -1, life: CRATE_LIFE });
+    }
+    s.nextCrate = s.frame + CRATE_EVERY - 120 + Math.floor(rand(s) * 240);
+  }
+  for (const c of s.crates) {
+    c.life--;
+    if (c.plat >= 0) {
+      const p = stage.platforms[c.plat];
+      if (p.move) c.x += platformOffset(p, s.frame) - platformOffset(p, s.frame - 1);
+      const px = platformX(p, s.frame);
+      if (c.x < px || c.x > px + p.w) {
+        c.plat = -1;
+        c.grounded = false;
+      }
+      continue;
+    }
+    const prevY = c.y;
+    c.vy = Math.min(c.vy + 0.45, 10);
+    c.y += c.vy;
+    for (let i = 0; i < stage.platforms.length; i++) {
+      const p = stage.platforms[i];
+      const px = platformX(p, s.frame);
+      if (prevY <= p.y && c.y >= p.y && c.x >= px && c.x <= px + p.w) {
+        c.y = p.y;
+        c.vy = 0;
+        c.grounded = true;
+        c.plat = i;
+        emit({ kind: 'crate', slot: -1, x: c.x, y: c.y, char: -1, tag: `${c.id}` });
+        break;
+      }
+    }
+  }
+  for (const c of s.crates) {
+    for (const f of s.fighters) {
+      if (f.weapon || f.state === ST.DEAD || f.state === ST.OUT || f.state === ST.RESPAWN || f.state === ST.HITSTUN) continue;
+      const st = ROSTER[f.char].stats;
+      if (Math.abs(f.x - c.x) < (st.width + CRATE_SIZE) / 2 && f.y > c.y - CRATE_SIZE && f.y - st.height < c.y) {
+        f.weapon = c.kind;
+        c.life = 0;
+        emit({ kind: 'pickup', slot: f.slot, x: c.x, y: c.y - CRATE_SIZE / 2, char: f.char, tag: `${c.id}` });
+        break;
+      }
+    }
+  }
+  s.crates = s.crates.filter((c) => c.life > 0 && c.y < stage.blast.b);
 }
 
 // ---------- KOs, respawn, match end ----------
