@@ -423,6 +423,14 @@ function updateAttack(s: GameState, f: Fighter, input: number, hx: number, hy: n
 /** Building blocks that fire on a specific move frame. */
 function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
   const fr = f.moveFrame;
+  // Multi-hit boxes re-arm every `every` move frames (once per frame advance, so hitstop can't re-trigger them),
+  // and in a multi-hit move a later hitbox (the launch finisher) re-arms when it starts.
+  const multi = mv.hitboxes.some((hb) => hb.every);
+  for (const hb of mv.hitboxes) {
+    const start = hb.start ?? mv.startup + 1;
+    if (hb.every && fr > start && (fr - start) % hb.every === 0 && fr <= (hb.end ?? mv.startup + mv.active)) f.hitMask = 0;
+    if (multi && !hb.every && hb.start === fr) f.hitMask = 0;
+  }
   if (mv.chargeable && f.grounded && fr === (mv.chargeAt ?? 2) && f.prevInput & IN_HEAVY) f.charging = true;
   if (mv.lunge) {
     for (const l of mv.lunge) {

@@ -19,6 +19,7 @@ import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
 import { Connection, type Status } from './net/socket';
 import { lobbyScreen, resultsScreen, type LobbyState } from './ui/lobby';
+import { Sound } from './audio/sound';
 
 const STEP = 1000 / 60;
 
@@ -74,6 +75,8 @@ export class App {
   fx = new Effects();
   ui = new UI();
   settings = loadSettings();
+  sound = new Sound();
+  private countdownStep = -1;
   match: Controller | null = null;
   menuState: GameState = createGame({ stage: 0, stocks: 0, timer: false, weapons: false, seed: 1, players: [] });
   debug = false;
@@ -96,6 +99,14 @@ export class App {
 
   constructor() {
     window.addEventListener('keydown', (e) => this.onKey(e));
+    // Audio may only start after a user gesture.
+    const unlock = () => this.sound.unlock();
+    window.addEventListener('keydown', unlock);
+    window.addEventListener('pointerdown', unlock);
+    this.sound.setVolume(this.settings.volume);
+    document.getElementById('ui')!.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button, .stepper')) this.sound.click();
+    });
     this.conn.onMessage = (m) => this.onServer(m);
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.renderer.reset(this.menuState);
@@ -150,7 +161,11 @@ export class App {
     this.input.enabled = !this.ui.open;
     const events = m.tick();
     for (const id of m.cancelled?.() ?? []) this.fx.cancel(id);
-    for (const e of events) this.fx.handle(e, m.state, this.renderer);
+    for (const e of events) {
+      this.fx.handle(e, m.state, this.renderer);
+      this.sound.play(e);
+    }
+    this.countdownBeeps(m.state);
     this.adv.onEvents(events);
     this.adv.update(m.state);
     if (this.training) this.trainingAfterTick(m.state);
@@ -166,6 +181,17 @@ export class App {
       this.renderer2.update(mir.state);
       this.fx2.update(mir.state);
     }
+  }
+
+  /** Beeps on Ready, Set and Fight. */
+  private countdownBeeps(s: GameState) {
+    if (s.phase !== PHASE.COUNTDOWN) {
+      this.countdownStep = -1;
+      return;
+    }
+    const step = s.phaseTimer > 60 ? 2 : s.phaseTimer > 30 ? 1 : 0;
+    if (step !== this.countdownStep) this.sound.beep(step);
+    this.countdownStep = step;
   }
 
   private draw() {
@@ -621,7 +647,7 @@ export class App {
           h('h1', {}, 'Settings'),
           h('label', { class: 'field' }, 'Name shown to other players', name),
           stepper('Input delay (online)', [0, 1, 2, 3, 4], s.inputDelay, (v) => `${v} frame${v === 1 ? '' : 's'}`, (v) => { s.inputDelay = v; saveSettings(s); }),
-          stepper('Volume', [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], Math.round(s.volume * 10) / 10, (v) => `${Math.round(v * 100)}%`, (v) => { s.volume = v; saveSettings(s); }),
+          stepper('Volume', [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], Math.round(s.volume * 10) / 10, (v) => `${Math.round(v * 100)}%`, (v) => { s.volume = v; saveSettings(s); this.sound.setVolume(v); }),
           h('p', {}, 'More input delay means fewer corrections online but slower-feeling controls. 2 frames suits most connections.'),
           h('div', { class: 'actions' }, btn('Back', () => this.mainMenu())),
         )),

@@ -46,11 +46,6 @@ export function resolveCombat(s: GameState, emit: Emit) {
   for (const a of s.fighters) {
     if (a.state !== ST.ATTACK || a.hitstop > 0) continue;
     const mv = ROSTER[a.char].moveList[a.move];
-    // Multi-hit boxes let the same victims be hit again every `every` frames.
-    for (const hb of mv.hitboxes) {
-      const start = hb.start ?? mv.startup + 1;
-      if (hb.every && a.moveFrame > start && (a.moveFrame - start) % hb.every === 0 && a.moveFrame <= (hb.end ?? mv.startup + mv.active)) a.hitMask = 0;
-    }
     const w = WEAPON_MULT[a.weapon];
     for (const hb of mv.hitboxes) {
       const start = hb.start ?? mv.startup + 1;
@@ -95,7 +90,8 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   const comboing = v.state === ST.HITSTUN;
   if (!comboing) endCombo(v);
   const n = Math.min(v.comboCount, 63); // hits before this one
-  const stale = v.comboMoves.includes(p.moveId);
+  // A move used again in the same combo is stale, but later hits of one swing (multi-hits, launch finishers) are not.
+  const stale = !(p.melee && a.moveHit) && v.comboMoves.includes(p.moveId);
   const dmg = p.dmg * p.mult * COMBO_DMG[n];
   const before = v.percent;
   v.percent = Math.min(MAX_PERCENT, v.percent + dmg);

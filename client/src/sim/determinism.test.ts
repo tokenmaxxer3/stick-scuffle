@@ -64,7 +64,56 @@ function plainRun(cfg: MatchConfig, inputs: number[][]) {
 
 const FRAMES = 1500;
 
+/** n clients, each message 1-7 frames late (in order per link); all must agree with a plain run of the confirmed inputs. */
+function laggyMatch(cfg: MatchConfig, inputSeed: number, lagSeed: number) {
+  const n = cfg.players.length;
+  const script = recordInputs(n, FRAMES + 200, inputSeed, cfg);
+  const r = mulberry(lagSeed);
+  const queue: { at: number; to: number; from: number; msg: NetMsg }[] = [];
+  const lastAt = new Map<string, number>();
+  let tickNo = 0;
+  const sessions = Array.from({ length: n }, (_, me) =>
+    new RollbackSession(createGame(cfg), n, me, 2, (msg) => {
+      for (let to = 0; to < n; to++) {
+        if (to === me) continue;
+        const k = `${me}>${to}`;
+        const at = Math.max(lastAt.get(k) ?? 0, tickNo + 1 + Math.floor(r() * 7));
+        lastAt.set(k, at);
+        queue.push({ at, to, from: me, msg: structuredClone(msg) });
+      }
+    }));
+  while (Math.min(...sessions.map((x) => x.frame)) < FRAMES) {
+    for (const q of queue.filter((q) => q.at <= tickNo)) sessions[q.to].receive(q.msg, q.from);
+    queue.splice(0, queue.length, ...queue.filter((q) => q.at > tickNo));
+    const row = script[Math.min(tickNo, script.length - 1)];
+    sessions.forEach((x, i) => x.tick(row[i]));
+    tickNo++;
+    expect(tickNo).toBeLessThan(FRAMES * 3);
+  }
+  for (const x of sessions) expect(x.desyncFrame).toBeNull();
+  // Replay the inputs everyone confirmed, without any rollback.
+  const len = Math.min(...sessions.map((x) => x.confirmed)) + 1;
+  const used = Array.from({ length: len }, (_, f) => sessions.map((x, p) => x.inputs[p][f]));
+  for (const x of sessions) for (let p = 0; p < n; p++) for (let f = 0; f < len; f++) expect(x.inputs[p][f]).toBe(used[f][p]);
+  const plain = plainRun(cfg, used);
+  let compared = 0;
+  for (const [f, h] of sessions[0].localChecks) {
+    if (!plain.checks.has(f)) continue;
+    expect(h).toBe(plain.checks.get(f));
+    for (const x of sessions) expect(x.localChecks.get(f)).toBe(h);
+    compared++;
+  }
+  expect(compared).toBeGreaterThan(10);
+  expect(Math.max(...sessions.map((x) => x.stats.rollbackMax))).toBeGreaterThan(0);
+  // Stalls and skips shift the recorded inputs in time, so fewer land here than in the plain runs.
+  expect(plain.hits).toBeGreaterThan(0);
+}
+
 describe('determinism', () => {
+  it('four clients, one of each character, over laggy links', () => {
+    laggyMatch(cfgFor([0, 1, 2, 3], 4242), 11, 12);
+  });
+
   for (let c = 0; c < ROSTER.length; c++) {
     const name = ROSTER[c].name;
     const opp = (c + 1) % ROSTER.length;
@@ -98,47 +147,7 @@ describe('determinism', () => {
     });
 
     it(`${name}: two clients over a laggy link agree with each other and with a plain run`, () => {
-      const cfg = cfgFor([c, opp], 31 + c);
-      const script = recordInputs(2, FRAMES + 200, 7 + c, cfg);
-      const r = mulberry(5 + c);
-      const queue: { at: number; to: number; msg: NetMsg }[] = [];
-      let tickNo = 0;
-      const sessions: RollbackSession[] = [];
-      const lastAt = [0, 0];
-      const link = (from: number) => (msg: NetMsg) => {
-        const to = 1 - from;
-        const at = Math.max(lastAt[to], tickNo + 1 + Math.floor(r() * 7)); // 1-7 frames late, in order
-        lastAt[to] = at;
-        queue.push({ at, to, msg: structuredClone(msg) });
-      };
-      sessions.push(new RollbackSession(createGame(cfg), 2, 0, 2, link(0)));
-      sessions.push(new RollbackSession(createGame(cfg), 2, 1, 2, link(1)));
-      while (Math.min(sessions[0].frame, sessions[1].frame) < FRAMES) {
-        const due = queue.filter((q) => q.at <= tickNo);
-        for (const q of due) sessions[q.to].receive(q.msg, 1 - q.to);
-        queue.splice(0, queue.length, ...queue.filter((q) => q.at > tickNo));
-        sessions[0].tick(script[Math.min(tickNo, script.length - 1)][0]);
-        sessions[1].tick(script[Math.min(tickNo, script.length - 1)][1]);
-        tickNo++;
-        expect(tickNo).toBeLessThan(FRAMES * 3);
-      }
-      const [a, b] = sessions;
-      expect(a.desyncFrame).toBeNull();
-      expect(b.desyncFrame).toBeNull();
-      // Replay the inputs both clients actually confirmed, without any rollback.
-      const n = Math.min(a.confirmed, b.confirmed) + 1;
-      const used = Array.from({ length: n }, (_, f) => [a.inputs[0][f], a.inputs[1][f]]);
-      expect(used.map((x) => x[1])).toEqual(Array.from({ length: n }, (_, f) => b.inputs[1][f]));
-      const plain = plainRun(cfg, used);
-      let compared = 0;
-      for (const [f, h] of a.localChecks) {
-        if (!plain.checks.has(f)) continue;
-        expect(h).toBe(plain.checks.get(f));
-        expect(b.localChecks.get(f)).toBe(h);
-        compared++;
-      }
-      expect(compared).toBeGreaterThan(10);
-      expect(a.stats.rollbackMax).toBeGreaterThan(0);
+      laggyMatch(cfgFor([c, opp], 31 + c), 7 + c, 5 + c);
     });
   }
 });
