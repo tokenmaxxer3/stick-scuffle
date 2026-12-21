@@ -176,7 +176,8 @@ export class App {
     for (const id of m.cancelled?.() ?? []) this.fx.cancel(id);
     for (const e of events) {
       this.fx.handle(e, m.state, this.renderer);
-      this.sound.play(e);
+      const [sx] = this.renderer.toScreen(e.x, e.y);
+      this.sound.play(e, Math.max(-0.7, Math.min(0.7, ((sx / this.renderer.W) * 2 - 1) * 0.7)));
     }
     if (this.slowmo > 0) this.slowmo--;
     this.watchFinalBlow(m, events);

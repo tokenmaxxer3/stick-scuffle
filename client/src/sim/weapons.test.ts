@@ -103,7 +103,9 @@ describe('gun', () => {
       const s = game(false);
       const [a, v] = s.fighters;
       a.x = -200; v.x = a.x + gap; a.facing = 1; a.weapon = GUN;
-      for (let f = 0; f < 40; f++) step(s, [f < 3 ? IN_ATTACK | RIGHT : 0, 0], null);
+      const ev: SimEvent[] = [];
+      for (let f = 0; f < 40; f++) step(s, [f < 3 ? IN_ATTACK | RIGHT : 0, 0], ev);
+      expect(ev.find((e) => e.kind === 'hit')!.weapon).toBe(BULLET); // for its own sound
       expect(v.percent).toBeCloseTo(5);
       expect(v.x).toBeGreaterThan(-200 + gap);
       expect(a.x).toBe(-200);

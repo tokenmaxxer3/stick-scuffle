@@ -327,7 +327,7 @@ function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: E
       f.weapon = c.kind;
       f.ammo = AMMO;
       c.life = 0;
-      emit({ kind: 'pickup', slot: f.slot, x: c.x, y: c.y - CRATE_SIZE / 2, char: f.char, tag: `${c.id}` });
+      emit({ kind: 'pickup', slot: f.slot, x: c.x, y: c.y - CRATE_SIZE / 2, char: f.char, weapon: c.kind, tag: `${c.id}` });
       return true;
     }
   }
@@ -568,7 +568,7 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
     }
   }
   if (fr === mv.startup + 1 && mv.hitboxes.length) {
-    emit({ kind: 'attack', slot: f.slot, x: f.x, y: f.y, char: f.char, heavy: !!mv.heavy, tag: `${f.move}` });
+    emit({ kind: 'attack', slot: f.slot, x: f.x, y: f.y, char: f.char, heavy: !!mv.heavy, weapon: f.weapon, tag: `${f.move}` });
   }
   if (mv.teleport && fr === mv.teleport.frame) teleport(s, f, mv.teleport.dist);
   if (mv.projectile && fr === mv.projectile.frame) spawnProjectile(s, f, mv, emit);

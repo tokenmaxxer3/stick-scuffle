@@ -17,6 +17,7 @@ interface HitParams {
   dirX: number; // 1 / -1: which way "forward" is for the launch angle
   moveId: number; // attacker slot * 64 + move index, for repeat-move staleness
   mult: number; // weapon damage multiplier
+  weapon: number; // for the sound
   kbMult: number;
   push: number;
   carry: boolean; // multi-hits drag the victim along until the last one
@@ -59,7 +60,7 @@ export function resolveCombat(s: GameState, emit: Emit) {
         hits.push({
           a, v: held, p: {
             dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
-            moveId: a.slot * 64 + a.move, mult: w.dmg, kbMult: w.kb, push: 1, carry: false, melee: true,
+            moveId: a.slot * 64 + a.move, mult: w.dmg, weapon: a.weapon, kbMult: w.kb, push: 1, carry: false, melee: true,
             held: hb !== last, x: held.x, y: held.y - ROSTER[held.char].stats.height / 2,
           },
         });
@@ -80,7 +81,7 @@ export function resolveCombat(s: GameState, emit: Emit) {
         hits.push({
           a, v, p: {
             dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
-            moveId: a.slot * 64 + a.move, mult: w.dmg, kbMult: w.kb,
+            moveId: a.slot * 64 + a.move, mult: w.dmg, weapon: a.weapon, kbMult: w.kb,
             push: hb.push ?? 1, carry: !!hb.every, melee: true, x: hitX, y: hitY,
             grab: mv.grab, pull: hb.pull, breaks: mv.breaks,
           },
@@ -176,7 +177,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     v.comboCount = n + 1;
     v.comboDmg += dmg;
     v.comboBy = a.slot;
-    emit({ kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, kb: 30, dx: p.dirX, dy: 0, tag: `${p.moveId}-${v.slot}` });
+    emit({ kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, kb: 30, dx: p.dirX, dy: 0, weapon: p.weapon, tag: `${p.moveId}-${v.slot}` });
     return;
   }
 
@@ -229,7 +230,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   ROSTER[a.char].hooks.onHit?.(a, v, s, key);
   emit({
     kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, kb,
-    dx: v.lvx, dy: v.lvy, heavy: kb > 90, tag: `${p.moveId}-${v.slot}`,
+    dx: v.lvx, dy: v.lvy, heavy: kb > 90, weapon: p.weapon, tag: `${p.moveId}-${v.slot}`,
   });
 }
 
@@ -308,7 +309,7 @@ export function updateProjectiles(s: GameState, emit: Emit) {
       const a = s.fighters[p.owner];
       applyHit(s, a, v, {
         dmg: p.dmg, base: p.base, growth: p.growth, angle: p.angle, dirX: p.vx >= 0 ? 1 : -1,
-        moveId: p.owner * 64 + p.move, mult: 1, kbMult: 1, push: 1, carry: false, melee: false, x: p.x, y: p.y,
+        moveId: p.owner * 64 + p.move, mult: 1, weapon: p.kind, kbMult: 1, push: 1, carry: false, melee: false, x: p.x, y: p.y,
       }, emit);
       p.life = 0;
       break;

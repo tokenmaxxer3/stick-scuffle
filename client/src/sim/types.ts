@@ -125,6 +125,7 @@ export interface SimEvent {
   dy?: number;
   victim?: number;
   heavy?: boolean;
+  weapon?: number; // what hit, swung or was picked up: numbered like Fighter.weapon, or a Projectile's kind
 }
 
 // ---------- Character data ----------
