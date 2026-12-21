@@ -36,3 +36,14 @@ export function charCard(char: number, color: number, selected: boolean, onPick:
   card.style.setProperty('--accent', COLORS[color % COLORS.length]);
   return card;
 }
+
+/** The "Random" pick: the server chooses a character when the match starts. */
+export function randomCard(color: number, selected: boolean, onPick: () => void): HTMLElement {
+  const card = h('button', { class: `nav card${selected ? ' selected' : ''}`, onclick: onPick },
+    h('span', { class: 'random-mark', 'aria-hidden': 'true' }, '?'),
+    h('span', { class: 'name' }, 'Random'),
+    h('span', { class: 'play' }, 'Picked for you when the match starts.'),
+  );
+  card.style.setProperty('--accent', COLORS[color % COLORS.length]);
+  return card;
+}

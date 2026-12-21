@@ -4,6 +4,7 @@
 import { step } from '../sim/sim';
 import { checksum } from '../sim/checksum';
 import type { GameState, SimEvent } from '../sim/types';
+import { MAX_INPUTS_PER_MESSAGE } from '@stick/shared';
 
 export const MAX_ROLLBACK = 8;
 const RING = 16; // snapshots kept; must exceed MAX_ROLLBACK + 1
@@ -215,6 +216,15 @@ export class RollbackSession {
         this.compareChecks(this.nextCheck);
       }
       this.nextCheck += CHECK_EVERY;
+    }
+  }
+
+  /** After a reconnect: send our recent inputs again (peers ignore the ones they already have). */
+  resendRecent(frames = 64) {
+    const mine = this.inputs[this.local];
+    const end = this.confirmedUpTo[this.local];
+    for (let f = Math.max(0, end - frames + 1); f <= end; f += MAX_INPUTS_PER_MESSAGE) {
+      this.send({ t: 'in', f, b: mine.slice(f, Math.min(end + 1, f + MAX_INPUTS_PER_MESSAGE)), fr: this.frame, d: this.advVector() });
     }
   }
 

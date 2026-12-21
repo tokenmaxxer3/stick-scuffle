@@ -1,7 +1,7 @@
-import { COLORS } from '@stick/shared';
-import { createGame } from './sim/sim';
+import { COLORS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
+import { createGame, type MatchConfig } from './sim/sim';
 import { PHASE, ST, IN_JUMP } from './sim/constants';
-import { ROSTER } from './sim/characters';
+import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
 import { InputReader, ACTIONS, ACTION_LABELS, keyLabel, padLabel } from './input/input';
@@ -17,6 +17,8 @@ import { loadSettings, saveSettings, cleanName } from './settings';
 import { RollbackSession } from './net/rollback';
 import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
+import { Connection, type Status } from './net/socket';
+import { lobbyScreen, resultsScreen, type LobbyState } from './ui/lobby';
 
 const STEP = 1000 / 60;
 
@@ -80,15 +82,28 @@ export class App {
   training: { dummy: number; mode: DummyMode; percent: number; lastState: number; panel: HTMLElement } | null = null;
   private acc = 0;
   private last = performance.now();
+  private lastRaf = 0;
   private renderer2: Renderer | null = null;
   private fx2 = new Effects();
   private padPrev = { up: false, down: false, left: false, right: false, a: false, b: false, start: false };
+  // Online play
+  conn = new Connection();
+  lobby: LobbyState | null = null;
+  mySlot = -1;
+  online: { players: StartPlayer[]; session: RollbackSession } | null = null;
+  private banner: HTMLElement | null = null;
+  private toastEl: HTMLElement | null = null;
 
   constructor() {
     window.addEventListener('keydown', (e) => this.onKey(e));
+    this.conn.onMessage = (m) => this.onServer(m);
+    this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.renderer.reset(this.menuState);
+    this.keepAliveInBackground();
     const q = new URLSearchParams(location.search);
+    const room = q.get('room')?.toUpperCase() ?? '';
     if (q.has('fakeLag') || q.has('loopback')) this.startLoopback(Number(q.get('fakeLag')) || 0, Number(q.get('jitter')) || 0, q.has('delay') ? Number(q.get('delay')) : this.settings.inputDelay);
+    else if (room.length === ROOM_CODE_LENGTH) this.connect({ t: 'join', code: room, name: this.settings.name || 'Player' }); // share link
     else this.mainMenu();
     requestAnimationFrame(this.loop);
   }
@@ -96,16 +111,33 @@ export class App {
   // ---------- loop ----------
 
   private loop = (now: number) => {
-    this.acc = Math.min(this.acc + now - this.last, 250);
-    this.last = now;
+    this.lastRaf = performance.now();
     this.pollPad();
+    this.advance(now);
+    this.draw();
+    requestAnimationFrame(this.loop);
+  };
+
+  private advance(now: number) {
+    this.acc = Math.min(this.acc + Math.max(0, now - this.last), 250);
+    this.last = now;
     while (this.acc >= STEP) {
       this.tick();
       this.acc -= STEP;
     }
-    this.draw();
-    requestAnimationFrame(this.loop);
-  };
+  }
+
+  /** Browsers stop animation frames in background tabs; online matches keep simulating from a worker timer so nobody else freezes. */
+  private keepAliveInBackground() {
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 16)'], { type: 'text/javascript' })));
+      w.onmessage = () => {
+        if (this.match && !this.match.pausable && performance.now() - this.lastRaf > 100) this.advance(performance.now());
+      };
+    } catch {
+      // No workers: the match just pauses while the tab is hidden.
+    }
+  }
 
   private tick() {
     const m = this.match;
@@ -124,6 +156,9 @@ export class App {
     if (this.training) this.trainingAfterTick(m.state);
     this.renderer.update(m.state);
     this.fx.update(m.state);
+    const o = this.online;
+    // The ending is final once every player's inputs past it are known.
+    if (o && m.state.phase === PHASE.OVER && o.session.confirmed >= m.state.endFrame + 90) this.finishOnline();
     const mir = m.mirror?.();
     if (mir && this.renderer2) {
       for (const id of mir.cancelled) this.fx2.cancel(id);
@@ -238,7 +273,9 @@ export class App {
           btn('Resume', resume, { accent: COLORS[1] }),
           btn('Move list', () => this.moveList(ch.id, () => { this.ui.hide(); this.paused = false; this.pause(); }), { accent: COLORS[2] }),
           this.training ? btn('Change characters', () => { this.endMatch(); this.trainingSetup(); }, { accent: COLORS[3] }) : null,
-          btn('Quit to menu', () => { this.endMatch(); this.mainMenu(); }, { accent: COLORS[0] }),
+          this.online
+            ? btn('Leave match', () => this.leaveOnline(), { accent: COLORS[0] })
+            : btn('Quit to menu', () => { this.endMatch(); this.mainMenu(); }, { accent: COLORS[0] }),
         )),
       back: resume,
     });
@@ -251,7 +288,7 @@ export class App {
       el: h('div', { class: 'screen' },
         logoCanvas(Math.min(560, window.innerWidth * 0.8)),
         h('div', { class: 'menu' },
-          btn('Play online', () => {}, { accent: COLORS[0], disabled: true }),
+          btn('Play online', () => this.onlineMenu(), { accent: COLORS[0] }),
           btn('Practice vs CPU', () => {}, { accent: COLORS[1], disabled: true }),
           btn('Training', () => this.trainingSetup(), { accent: COLORS[2] }),
           btn('Controls', () => this.controls(), { accent: COLORS[3] }),
@@ -260,6 +297,200 @@ export class App {
         h('div', { class: 'status-line', id: 'status' }),
       ),
     });
+  }
+
+  // ---------- online ----------
+
+  private viewIs(v: string) {
+    return this.ui.current?.el.dataset.view === v;
+  }
+
+  toast(msg: string, ms = 3500) {
+    this.toastEl?.remove();
+    const t = h('div', { class: 'toast', role: 'status' }, msg);
+    this.toastEl = t;
+    document.body.append(t);
+    setTimeout(() => t.remove(), ms);
+  }
+
+  private setBanner(text: string | null) {
+    this.banner?.remove();
+    this.banner = text ? h('div', { class: 'banner', role: 'status' }, text) : null;
+    if (this.banner) document.body.append(this.banner);
+  }
+
+  onlineMenu(error = '', code = '') {
+    const s = this.settings;
+    const name = h('input', { value: s.name, maxlength: 16, placeholder: 'Player', autocomplete: 'off' }) as HTMLInputElement;
+    name.addEventListener('input', () => { s.name = cleanName(name.value); saveSettings(s); });
+    const codeIn = h('input', { value: code, maxlength: ROOM_CODE_LENGTH, placeholder: 'ABCDE', autocomplete: 'off', class: 'code-input' }) as HTMLInputElement;
+    const msg = h('p', { class: 'error', role: 'alert' }, error);
+    const join = () => {
+      const c = codeIn.value.trim().toUpperCase();
+      if (c.length !== ROOM_CODE_LENGTH) {
+        msg.textContent = 'Room codes have 5 letters.';
+        return;
+      }
+      this.connect({ t: 'join', code: c, name: s.name || 'Player' });
+    };
+    this.ui.show({
+      el: h('div', { class: 'screen dim' },
+        h('div', { class: 'panel', style: `--accent:${COLORS[0]}` },
+          h('h1', {}, 'Play online'),
+          h('label', { class: 'field' }, 'Your name', name),
+          h('div', { class: 'actions' }, btn('Create room', () => this.connect({ t: 'create', name: s.name || 'Player' }), { class: 'primary' })),
+          h('label', { class: 'field' }, 'Or join a friend with their room code', codeIn),
+          h('div', { class: 'actions' }, btn('Join room', join), btn('Back', () => this.mainMenu())),
+          msg,
+        )),
+      back: () => this.mainMenu(),
+    });
+  }
+
+  private connect(hello: ClientMsg) {
+    this.showConnecting('Connecting…');
+    this.conn.start(hello);
+  }
+
+  private showConnecting(title: string, detail = '') {
+    this.ui.show({
+      el: h('div', { class: 'screen dim', 'data-view': 'connecting' },
+        h('div', { class: 'panel', style: `--accent:${COLORS[2]}` },
+          h('h1', {}, title),
+          detail ? h('p', {}, detail) : null,
+          h('div', { class: 'actions' }, btn('Cancel', () => this.leaveOnline(true))),
+        )),
+      back: () => this.leaveOnline(true),
+    });
+  }
+
+  private onConnStatus(st: Status, detail?: string) {
+    if (st === 'connecting' && this.viewIs('connecting')) this.showConnecting('Connecting…');
+    else if (st === 'waking' && this.viewIs('connecting')) this.showConnecting('Waking up server…', 'The free server sleeps when nobody is playing. Starting it can take up to a minute.');
+    else if (st === 'reconnecting') this.setBanner('Reconnecting…');
+    else if (st === 'open') this.setBanner(null);
+    else if (st === 'failed') {
+      this.setBanner(null);
+      this.dropOnline();
+      this.onlineMenu(detail ?? 'Disconnected.');
+    }
+  }
+
+  private onServer(m: ServerMsg) {
+    switch (m.t) {
+      case 'joined': {
+        const resumed = this.lobby?.code === m.code && this.mySlot === m.slot;
+        this.mySlot = m.slot;
+        history.replaceState(null, '', `${location.pathname}?room=${m.code}`);
+        if (resumed) this.online?.session.resendRecent();
+        break;
+      }
+      case 'lobby': {
+        const before = this.lobby;
+        this.lobby = m;
+        if (this.online) {
+          for (const p of m.players) {
+            const was = before?.players.find((x) => x.slot === p.slot);
+            if (was?.connected && !p.connected && p.slot !== this.mySlot) this.toast(`Waiting for ${p.name} to reconnect…`, 5000);
+            // Inputs relayed while their old socket was closing are lost; send ours again to fill the gap.
+            if (was && !was.connected && p.connected) this.online.session.resendRecent();
+          }
+        } else if (this.viewIs('lobby') || this.viewIs('connecting')) this.showLobby();
+        break;
+      }
+      case 'start':
+        this.startOnline(m);
+        break;
+      case 'in':
+      case 'ck': {
+        const o = this.online;
+        const i = o ? o.players.findIndex((p) => p.slot === m.p) : -1;
+        if (o && i >= 0) o.session.receive(m.t === 'in' ? { t: 'in', f: m.f, b: m.b, fr: m.fr, d: m.d } : { t: 'ck', f: m.f, h: m.h }, i);
+        break;
+      }
+      case 'left':
+        if (this.online) this.endOnline(`${m.name} left the match.`);
+        break;
+      case 'err':
+        if (this.mySlot < 0) {
+          // Create/join was refused.
+          this.leaveOnline(true);
+          this.onlineMenu(m.msg);
+        } else this.toast(m.msg);
+        break;
+    }
+  }
+
+  private showLobby() {
+    if (!this.lobby) return;
+    const panel = lobbyScreen(this.lobby, this.mySlot, (msg) => this.conn.send(msg), { copyLink: () => this.copyInvite(), leave: () => this.leaveOnline() });
+    if (!panel) return;
+    const prev = this.ui.current?.el;
+    const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.k;
+    const scroll = prev?.dataset.view === 'lobby' ? prev.scrollTop : 0;
+    const screen = h('div', { class: 'screen dim', 'data-view': 'lobby' }, panel);
+    // No back action: K and Esc are game buttons too, so leaving takes the Leave room button.
+    this.ui.show({ el: screen });
+    screen.scrollTop = scroll;
+    if (focusKey) screen.querySelector<HTMLElement>(`[data-k="${focusKey}"]`)?.focus();
+  }
+
+  private copyInvite() {
+    if (!this.lobby) return;
+    const link = `${location.origin}${location.pathname}?room=${this.lobby.code}`;
+    navigator.clipboard?.writeText(link).then(() => this.toast('Invite link copied'), () => this.toast(link, 8000));
+  }
+
+  private startOnline(m: Extract<ServerMsg, { t: 'start' }>) {
+    const players = [...m.players].sort((a, b) => a.slot - b.slot);
+    const local = players.findIndex((p) => p.slot === this.mySlot);
+    if (local < 0) return;
+    const cfg: MatchConfig = {
+      stage: Math.max(0, STAGE_IDS.indexOf(m.settings.stage)),
+      stocks: m.settings.stocks,
+      timer: m.settings.timer,
+      weapons: m.settings.weapons,
+      seed: m.seed,
+      players: players.map((p) => ({ char: charIndex(p.char), color: p.color })),
+    };
+    const session = new RollbackSession(createGame(cfg), players.length, local, this.settings.inputDelay, (msg) => this.conn.send(msg));
+    const pings = () => players.map((p) => (p.slot === this.mySlot ? this.conn.rtt : (this.lobby?.players.find((x) => x.slot === p.slot)?.ping ?? null)));
+    this.online = { players, session };
+    this.startMatch(new RollbackController(session, players.map((p) => p.name), local, () => this.input.read(), pings));
+  }
+
+  private finishOnline() {
+    const m = this.match!;
+    const state = structuredClone(m.state);
+    const names = m.names;
+    this.conn.send({ t: 'over' });
+    this.online = null;
+    this.endMatch();
+    this.ui.show({ el: h('div', { class: 'screen dim', 'data-view': 'results' }, resultsScreen(state, names, () => this.showLobby(), 'Back to lobby')) });
+  }
+
+  private endOnline(msg: string) {
+    this.online = null;
+    this.endMatch();
+    this.toast(msg, 5000);
+    this.showLobby();
+  }
+
+  private dropOnline() {
+    this.online = null;
+    this.lobby = null;
+    this.mySlot = -1;
+    if (this.match) this.endMatch();
+    history.replaceState(null, '', location.pathname);
+  }
+
+  /** Leaves the room (and any match) and closes the connection. */
+  leaveOnline(toOnlineMenu = false) {
+    this.conn.stop();
+    this.setBanner(null);
+    this.dropOnline();
+    if (toOnlineMenu) this.onlineMenu();
+    else this.mainMenu();
   }
 
   moveList(charId: string, back: () => void) {
