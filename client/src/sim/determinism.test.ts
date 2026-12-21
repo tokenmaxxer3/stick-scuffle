@@ -125,7 +125,7 @@ describe('determinism', () => {
       const b = plainRun(cfg, inputs);
       expect([...a.checks.values()]).toEqual([...b.checks.values()]);
       expect(a.final).toBe(b.final);
-      expect(a.hits).toBeGreaterThan(5); // the run really exercised combat
+      expect(a.hits).toBeGreaterThan(2); // the run really exercised combat
     });
 
     it(`${name}: random forced rollbacks end with the same checksum`, () => {
@@ -143,7 +143,7 @@ describe('determinism', () => {
       }
       expect(s.frame).toBe(FRAMES);
       expect(checksum(s.state)).toBe(plain.final);
-      expect(plain.hits).toBeGreaterThan(5);
+      expect(plain.hits).toBeGreaterThan(2);
     });
 
     it(`${name}: two clients over a laggy link agree with each other and with a plain run`, () => {

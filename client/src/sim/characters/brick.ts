@@ -1,5 +1,6 @@
 import { defineCharacter } from './define';
 import { ATTACKS, RUN, STAND } from './poses';
+import { IN_RIGHT as R, IN_UP as U, IN_DOWN as D, IN_LIGHT as L, IN_HEAVY as H, IN_JUMP as J } from '../constants';
 
 // Brick: heavyweight. Slow, one air jump, huge knockback, short combos.
 // Mechanic: armor while charging a ground heavy. Hits under 8% still deal damage but cause no hitstun.
@@ -9,9 +10,9 @@ export default defineCharacter({
   playstyle: 'Heavyweight. Slow but KOs early. Charging heavies shrug off hits under 8%.',
   bars: { speed: 1, power: 5, weight: 5, range: 3 },
   stats: {
-    weight: 1.3, runSpeed: 5.0, runAccel: 0.6, friction: 0.8,
+    weight: 1.3, runSpeed: 5.4, runAccel: 0.65, friction: 0.8,
     airSpeed: 4.0, airAccel: 0.35, airFriction: 0.06,
-    jumpVel: 13.8, shortHopVel: 9.0, airJumpVel: 13.4,
+    jumpVel: 13.8, shortHopVel: 9.0, airJumpVel: 14.2,
     gravity: 0.66, maxFall: 12, fastFall: 17, airJumps: 1,
     width: 36, height: 70,
   },
@@ -31,14 +32,14 @@ export default defineCharacter({
     dL: { name: 'Stomp', desc: 'Low stomp that pops opponents up.', startup: 6, active: 3, recovery: 15, pose: 'sweep',
       hitboxes: [{ x: 32, y: 8, r: 18, dmg: 7, base: 34, growth: 28, angle: 74 }] },
     // ----- ground heavy (hold to charge, armored while charging) -----
-    nH: { name: 'Boulder Punch', desc: 'Huge straight punch. Armored while charging.', startup: 18, active: 5, recovery: 28, pose: 'bigpunch', heavy: true, chargeable: true, armor: 8,
-      lunge: [{ frame: 18, vx: 3, vy: 0 }],
+    nH: { name: 'Boulder Punch', desc: 'Huge straight punch. Armored while charging.', startup: 15, active: 5, recovery: 28, pose: 'bigpunch', heavy: true, chargeable: true, armor: 8,
+      lunge: [{ frame: 15, vx: 3, vy: 0 }],
       hitboxes: [{ x: 38, y: 44, r: 22, dmg: 18, base: 36, growth: 106, angle: 40 }] },
-    sH: { name: 'Wrecking Swing', desc: 'His strongest sideways launcher. Armored while charging.', startup: 20, active: 5, recovery: 30, pose: 'swing', heavy: true, chargeable: true, armor: 8,
+    sH: { name: 'Wrecking Swing', desc: 'His strongest sideways launcher. Armored while charging.', startup: 16, active: 5, recovery: 30, pose: 'swing', heavy: true, chargeable: true, armor: 8,
       hitboxes: [{ x: 42, y: 40, r: 23, dmg: 20, base: 34, growth: 112, angle: 35 }] },
-    uH: { name: 'Skyward Heave', desc: 'Two-fisted upward smash. Armored while charging.', startup: 16, active: 6, recovery: 28, pose: 'raise', heavy: true, chargeable: true, armor: 8,
+    uH: { name: 'Skyward Heave', desc: 'Two-fisted upward smash. Armored while charging.', startup: 14, active: 6, recovery: 28, pose: 'raise', heavy: true, chargeable: true, armor: 8,
       hitboxes: [{ x: 6, y: 84, r: 25, dmg: 17, base: 34, growth: 108, angle: 88 }, { x: 22, y: 52, r: 18, dmg: 14, base: 32, growth: 96, angle: 80 }] },
-    dH: { name: 'Ground Pound', desc: 'Smashes the floor and hits both sides. Armored while charging.', startup: 18, active: 4, recovery: 30, pose: 'slam', heavy: true, chargeable: true, armor: 8,
+    dH: { name: 'Ground Pound', desc: 'Smashes the floor and hits both sides. Armored while charging.', startup: 15, active: 4, recovery: 30, pose: 'slam', heavy: true, chargeable: true, armor: 8,
       hitboxes: [{ x: 34, y: 10, r: 22, dmg: 16, base: 40, growth: 88, angle: 55 }, { x: -34, y: 10, r: 22, dmg: 16, base: 40, growth: 88, angle: 125 }] },
     dash: { name: 'Bulldozer', desc: 'Running shoulder tackle.', startup: 8, active: 8, recovery: 22, pose: 'dash',
       lunge: [{ frame: 1, vx: 7, vy: 0 }],
@@ -58,7 +59,7 @@ export default defineCharacter({
     asH: { name: 'Anvil Swing', desc: 'Massive forward swing.', startup: 14, active: 4, recovery: 22, pose: 'swing', heavy: true, landLag: 14,
       hitboxes: [{ x: 36, y: 40, r: 24, dmg: 17, base: 30, growth: 102, angle: 36 }] },
     auH: { name: 'Rocket Leap', desc: 'Recovery: a big jump with a fist up. Once per jump.', startup: 6, active: 10, recovery: 20, pose: 'rising', heavy: true, landLag: 16,
-      recoveryMove: true, gravity: 0.6, lunge: [{ frame: 6, vx: 1.5, vy: -16.5 }],
+      recoveryMove: true, gravity: 0.6, lunge: [{ frame: 6, vx: 2.5, vy: -18 }],
       hitboxes: [{ x: 8, y: 66, r: 21, dmg: 10, base: 40, growth: 56, angle: 84 }] },
     adH: { name: 'Meteor Drop', desc: 'Spike: drops like a stone and slams opponents down.', startup: 16, active: 6, recovery: 22, pose: 'meteor', heavy: true, landLag: 20,
       lunge: [{ frame: 16, vx: 0, vy: 8, add: true }],
@@ -74,6 +75,11 @@ export default defineCharacter({
       { move: 'sH', range: 70 }, { move: 'nH', range: 60 }, { move: 'asL', range: 55 }, { move: 'auL', range: 40, height: 80 },
     ],
   },
-  combos: [],
+  combos: [
+    { name: 'Rocket', inputs: 'Up+Light, short hop, Up+Heavy (Rocket Leap)', from: 10, to: 145, hits: 2,
+      script: [[0, U | L, 2], [6, J, 1], [21, U | H, 2]] },
+    { name: 'Sweep and swat', inputs: 'Down+Light, full jump holding Right, Right+Light', from: 20, to: 70, hits: 2,
+      script: [[0, D | L, 2], [13, J, 8], [13, R, 40], [17, R | L, 2]] },
+  ],
   sound: 'brick',
 });

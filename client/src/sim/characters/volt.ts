@@ -1,5 +1,6 @@
 import { defineCharacter } from './define';
 import { ATTACKS, RUN, STAND } from './poses';
+import { IN_RIGHT as R, IN_UP as U, IN_LIGHT as L, IN_JUMP as J } from '../constants';
 
 // Volt: zoner. Average speed, light-ish, weak up close.
 // Mechanics: neutral heavy fires an energy ball (charge it: bigger and slower; two on screen at most);
@@ -33,10 +34,10 @@ export default defineCharacter({
       hitboxes: [{ x: 38, y: 6, r: 15, dmg: 4, base: 28, growth: 22, angle: 70 }] },
     // ----- ground heavy -----
     nH: { name: 'Volt Ball', desc: 'Fires an energy ball. Charge: bigger, slower, stronger. Two at most.', startup: 16, active: 1, recovery: 20, pose: 'shoot', heavy: true, chargeable: true, chargeAt: 6,
-      projectile: { frame: 14, speed: 8, r: 11, dmg: 9, base: 30, growth: 58, angle: 35, life: 110, max: 2, chargeGrow: true },
+      projectile: { frame: 14, speed: 7.5, r: 11, dmg: 8, base: 28, growth: 66, angle: 35, life: 110, max: 2, chargeGrow: true },
       hitboxes: [] },
-    sH: { name: 'Coil Burst', desc: 'Long-range forward blast.', startup: 13, active: 4, recovery: 24, pose: 'bigpunch', heavy: true, chargeable: true,
-      hitboxes: [{ x: 30, y: 40, r: 16, dmg: 10, base: 28, growth: 84, angle: 38 }, { x: 52, y: 40, r: 19, dmg: 13, base: 30, growth: 96, angle: 38 }] },
+    sH: { name: 'Coil Burst', desc: 'Long-range forward blast.', startup: 12, active: 4, recovery: 24, pose: 'bigpunch', heavy: true, chargeable: true,
+      hitboxes: [{ x: 30, y: 40, r: 16, dmg: 10, base: 28, growth: 84, angle: 38 }, { x: 52, y: 40, r: 19, dmg: 13, base: 30, growth: 102, angle: 38 }] },
     uH: { name: 'Thunderhead', desc: 'Lightning above his head.', startup: 12, active: 6, recovery: 24, pose: 'raise', heavy: true, chargeable: true,
       hitboxes: [{ x: 4, y: 88, r: 26, dmg: 12, base: 30, growth: 92, angle: 88 }] },
     dH: { name: 'Ground Surge', desc: 'Electricity bursts out on both sides.', startup: 14, active: 6, recovery: 24, pose: 'slam', heavy: true, chargeable: true,
@@ -76,6 +77,11 @@ export default defineCharacter({
       { move: 'uL', range: 30, height: 70 }, { move: 'asL', range: 55 }, { move: 'anH', range: 300 },
     ],
   },
-  combos: [],
+  combos: [
+    { name: 'Spark lift', inputs: 'Up+Light, full jump, Right+Light', from: 25, to: 95, hits: 2,
+      script: [[0, U | L, 2], [12, J, 8], [16, R | L, 2]] },
+    { name: 'Low lift', inputs: 'Up+Light, short hop, Up+Light', from: 0, to: 30, hits: 2,
+      script: [[0, U | L, 2], [5, J, 1], [14, U | L, 2]] },
+  ],
   sound: 'volt',
 });

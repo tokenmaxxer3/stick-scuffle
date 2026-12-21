@@ -1,6 +1,6 @@
 import { defineCharacter } from './define';
 import { ATTACKS, RUN, STAND } from './poses';
-import { ST, IN_LEFT, IN_RIGHT } from '../constants';
+import { ST, IN_LEFT, IN_RIGHT, IN_DOWN, IN_LIGHT, IN_HEAVY, IN_DODGE } from '../constants';
 import type { Character } from '../types';
 
 // Zip: speedster. Light, three air jumps, fast multi-hit lights with low damage, the longest combos.
@@ -11,7 +11,7 @@ const zip: Character = defineCharacter({
   playstyle: 'Speedster. Long combos, light body. After a light hits, Dodge dashes out of it.',
   bars: { speed: 5, power: 1, weight: 1, range: 2 },
   stats: {
-    weight: 0.8, runSpeed: 7.6, runAccel: 1.3, friction: 0.75,
+    weight: 0.75, runSpeed: 7.6, runAccel: 1.3, friction: 0.75,
     airSpeed: 5.8, airAccel: 0.6, airFriction: 0.1,
     jumpVel: 14.8, shortHopVel: 9.8, airJumpVel: 12.2,
     gravity: 0.66, maxFall: 12, fastFall: 17, airJumps: 3,
@@ -41,7 +41,7 @@ const zip: Character = defineCharacter({
     sH: { name: 'Drill Kick', desc: 'Spinning multi-hit kick that ends in a launch.', startup: 10, active: 10, recovery: 18, pose: 'spinkick', heavy: true, chargeable: true,
       lunge: [{ frame: 10, vx: 6, vy: 0 }],
       hitboxes: [
-        { x: 28, y: 32, r: 17, dmg: 2, base: 18, growth: 0, angle: 30, end: 17, hits: 3, every: 3, push: 0.3 },
+        { x: 28, y: 32, r: 17, dmg: 1.7, base: 18, growth: 0, angle: 30, end: 17, hits: 3, every: 3, push: 0.3 },
         { x: 30, y: 32, r: 18, dmg: 6, base: 34, growth: 74, angle: 38, start: 19 },
       ] },
     uH: { name: 'Spiral Up', desc: 'Upward spin: several hits, then a launch.', startup: 9, active: 10, recovery: 18, pose: 'rising', heavy: true, chargeable: true,
@@ -51,9 +51,10 @@ const zip: Character = defineCharacter({
       ] },
     dH: { name: 'Split Sweep', desc: 'Kicks both sides at once.', startup: 8, active: 4, recovery: 18, pose: 'sweep', heavy: true, chargeable: true,
       hitboxes: [{ x: 30, y: 8, r: 16, dmg: 8, base: 30, growth: 70, angle: 30 }, { x: -30, y: 8, r: 16, dmg: 8, base: 30, growth: 70, angle: 150 }] },
-    dash: { name: 'Dart', desc: 'Running lunge.', startup: 4, active: 6, recovery: 14, pose: 'dart',
+    dash: { name: 'Dart', desc: 'Running lunge. Slips through attacks as it starts and through projectiles until it ends.', startup: 4, active: 6, recovery: 14, pose: 'dart',
+      invulnFrom: 1, invulnTo: 4, shotProof: { from: 1, to: 10 },
       lunge: [{ frame: 1, vx: 9, vy: 0 }],
-      hitboxes: [{ x: 20, y: 34, r: 16, dmg: 5, base: 34, growth: 30, angle: 55 }] },
+      hitboxes: [{ x: 20, y: 34, r: 16, dmg: 4.5, base: 34, growth: 30, angle: 55 }] },
     // ----- air light -----
     anL: { name: 'Whirl', desc: 'Spinning kicks all around.', startup: 3, active: 10, recovery: 8, pose: 'airkick', landLag: 5,
       hitboxes: [
@@ -104,13 +105,19 @@ const zip: Character = defineCharacter({
   cpu: {
     preferredDist: 55,
     aggression: 0.7,
-    dodgeChance: 0.35,
+    dodgeChance: 0.5,
     favorites: [
       { move: 'nL', range: 35 }, { move: 'sL', range: 45 }, { move: 'uL', range: 30, height: 55 },
       { move: 'sH', range: 50 }, { move: 'anL', range: 35 }, { move: 'auL', range: 35, height: 60 }, { move: 'anH', range: 40 },
+      { move: 'dash', range: 140 },
     ],
   },
-  combos: [],
+  combos: [
+    { name: 'Drill', inputs: 'Light, then Right+Heavy as the jab hits', from: 0, to: 200, hits: 2,
+      script: [[0, IN_LIGHT, 2], [7, IN_RIGHT | IN_HEAVY, 2]] },
+    { name: 'Blink sweep', inputs: 'Down+Light, Dodge+Right (blink), Right+Heavy', from: 0, to: 140, hits: 2,
+      script: [[0, IN_DOWN | IN_LIGHT, 2], [15, IN_DODGE | IN_RIGHT, 1], [30, IN_RIGHT | IN_HEAVY, 2]] },
+  ],
   sound: 'zip',
 });
 export default zip;

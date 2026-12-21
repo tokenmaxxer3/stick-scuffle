@@ -280,7 +280,8 @@ function tryActions(s: GameState, f: Fighter, input: number, hx: number, hy: num
     if (key && ch.moveIndex[key] !== undefined) {
       if (heavy) f.bufHeavy = 0;
       else f.bufLight = 0;
-      if (key === 'sL' || key === 'sH' || key === 'asL' || key === 'asH') {
+      // Side attacks and the up-heavy recovery turn toward the held direction.
+      if (key === 'sL' || key === 'sH' || key === 'asL' || key === 'asH' || key === 'auH') {
         if (hx !== 0) f.facing = hx;
       }
       startMove(s, f, key, emit);
@@ -557,7 +558,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
     for (let i = 0; i < plats.length; i++) {
       const p = plats[i];
       const px = platformX(p, s.frame);
-      if (f.x < px - w2 * 0.5 || f.x > px + p.w + w2 * 0.5) continue;
+      if (f.x < px - w2 * 0.8 || f.x > px + p.w + w2 * 0.8) continue; // a little forgiving at the corners
       if (dy >= 0 && prevY <= p.y + 0.01 && f.y >= p.y) {
         if (p.soft && f.dropTimer > 0) continue;
         f.y = p.y;

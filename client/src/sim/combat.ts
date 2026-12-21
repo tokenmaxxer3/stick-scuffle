@@ -203,6 +203,8 @@ export function updateProjectiles(s: GameState, emit: Emit) {
     if (p.life <= 0) continue;
     for (const v of s.fighters) {
       if (v.slot === p.owner || !canBeHit(v) || !touches(p.x, p.y, p.r, v)) continue;
+      const vm = v.state === ST.ATTACK && v.move >= 0 ? ROSTER[v.char].moveList[v.move] : null;
+      if (vm?.shotProof && v.moveFrame >= vm.shotProof.from && v.moveFrame <= vm.shotProof.to) continue;
       const a = s.fighters[p.owner];
       applyHit(s, a, v, {
         dmg: p.dmg, base: p.base, growth: p.growth, angle: p.angle, dirX: p.vx >= 0 ? 1 : -1,

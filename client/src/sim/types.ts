@@ -179,6 +179,8 @@ export interface MoveDef {
   noDrift?: boolean;
   invulnFrom?: number;
   invulnTo?: number;
+  /** Move frames during which projectiles pass through (other attacks still hit). */
+  shotProof?: { from: number; to: number };
 }
 
 /** Joint angles in degrees: [torso lean, back shoulder, back elbow, front shoulder, front elbow, back hip, back knee, front hip, front knee]. */
@@ -234,8 +236,20 @@ export interface CharacterDef {
   moves: Record<string, MoveDef>;
   hooks: Hooks;
   cpu: CpuProfile;
-  combos: { name: string; inputs: string; range: string }[];
+  /** Verified combos (see combos.test.ts), measured from up close on Ace. */
+  combos: ComboDef[];
   sound: 'ace' | 'brick' | 'zip' | 'volt';
+}
+
+export interface ComboDef {
+  name: string;
+  inputs: string;
+  /** Victim % range where it works. */
+  from: number;
+  to: number;
+  hits: number;
+  /** [frame, input mask, frames held], starting from standing next to the opponent. */
+  script: [number, number, number][];
 }
 
 /** A character with its moves indexed for fast lookup by number. */
