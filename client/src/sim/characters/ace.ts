@@ -2,6 +2,7 @@ import { defineCharacter } from './define';
 import { ATTACKS, RUN, STAND } from './poses';
 
 // Ace: the all-rounder and the tuning baseline for everyone else.
+// Mechanic: ground down-heavy is a counter (frames 4-20): if hit, he slips past and strikes back.
 export default defineCharacter({
   id: 'ace',
   name: 'Ace',
@@ -16,9 +17,73 @@ export default defineCharacter({
   },
   body: { headR: 9, neck: 3, torso: 24, upperArm: 13, foreArm: 13, thigh: 15, shin: 15, line: 4, accessory: 'headband' },
   poses: { idle: STAND, run: RUN, attacks: ATTACKS },
-  moves: {},
+  moves: {
+    // ----- ground light -----
+    nL: { name: 'Jab', desc: 'Quick punch. Press again to continue the string.', startup: 3, active: 2, recovery: 9, pose: 'jab', next: 'jab2',
+      hitboxes: [{ x: 22, y: 42, r: 14, dmg: 2.5, base: 20, growth: 3, angle: 20, push: 0.35 }] },
+    jab2: { name: 'Jab 2', desc: 'Second punch of the string.', startup: 3, active: 2, recovery: 10, pose: 'jab2', next: 'jab3',
+      lunge: [{ frame: 1, vx: 3, vy: 0 }],
+      hitboxes: [{ x: 24, y: 40, r: 14, dmg: 2.5, base: 22, growth: 3, angle: 20, push: 0.35 }] },
+    jab3: { name: 'Rising Kick', desc: 'String finisher that launches upward.', startup: 4, active: 3, recovery: 18, pose: 'upkick',
+      lunge: [{ frame: 1, vx: 3, vy: 0 }],
+      hitboxes: [{ x: 22, y: 48, r: 17, dmg: 5, base: 44, growth: 40, angle: 82 }] },
+    sL: { name: 'Side Kick', desc: 'Fast poke with good reach.', startup: 5, active: 3, recovery: 12, pose: 'sidekick',
+      hitboxes: [{ x: 32, y: 30, r: 15, dmg: 6, base: 24, growth: 30, angle: 32 }] },
+    uL: { name: 'Uppercut', desc: 'Pops opponents straight up for juggles.', startup: 4, active: 4, recovery: 12, pose: 'uppercut',
+      hitboxes: [{ x: 10, y: 62, r: 16, dmg: 5, base: 34, growth: 26, angle: 88 }, { x: 16, y: 40, r: 13, dmg: 5, base: 34, growth: 26, angle: 85 }] },
+    dL: { name: 'Low Sweep', desc: 'Low kick that pops opponents up a little.', startup: 4, active: 3, recovery: 11, pose: 'sweep',
+      hitboxes: [{ x: 30, y: 8, r: 15, dmg: 5, base: 30, growth: 24, angle: 70 }] },
+    // ----- ground heavy (hold to charge) -----
+    nH: { name: 'Haymaker', desc: 'Stepping punch. Charge it for power.', startup: 12, active: 4, recovery: 22, pose: 'bigpunch', heavy: true, chargeable: true,
+      lunge: [{ frame: 12, vx: 4, vy: 0 }],
+      hitboxes: [{ x: 32, y: 40, r: 19, dmg: 13, base: 32, growth: 95, angle: 40 }] },
+    sH: { name: 'Spin Kick', desc: 'His strongest sideways launcher.', startup: 14, active: 4, recovery: 24, pose: 'spinkick', heavy: true, chargeable: true,
+      hitboxes: [{ x: 36, y: 36, r: 19, dmg: 15, base: 30, growth: 104, angle: 36 }] },
+    uH: { name: 'Sky Splitter', desc: 'Two-handed overhead strike that launches upward.', startup: 11, active: 6, recovery: 24, pose: 'raise', heavy: true, chargeable: true,
+      hitboxes: [{ x: 6, y: 74, r: 22, dmg: 14, base: 30, growth: 100, angle: 88 }, { x: 18, y: 46, r: 16, dmg: 12, base: 30, growth: 92, angle: 80 }] },
+    dH: { name: 'Slip Counter', desc: 'Counter: if hit on frames 4-20, Ace slips past and strikes back.', startup: 20, active: 1, recovery: 16, pose: 'guard', heavy: true,
+      counter: { from: 4, to: 20, strike: 'counterStrike' }, hitboxes: [] },
+    counterStrike: { name: 'Counter Strike', desc: 'The strike after a successful counter.', startup: 2, active: 5, recovery: 16, pose: 'dash', heavy: true,
+      invulnFrom: 1, invulnTo: 10, lunge: [{ frame: 1, vx: 10, vy: 0 }],
+      hitboxes: [{ x: 28, y: 40, r: 24, dmg: 10, base: 50, growth: 80, angle: 40 }] },
+    dash: { name: 'Shoulder Rush', desc: 'Running shoulder charge.', startup: 6, active: 6, recovery: 18, pose: 'dash',
+      lunge: [{ frame: 1, vx: 8, vy: 0 }],
+      hitboxes: [{ x: 22, y: 38, r: 18, dmg: 8, base: 40, growth: 45, angle: 55 }] },
+    // ----- air light -----
+    anL: { name: 'Twirl Kick', desc: 'Kicks all around him.', startup: 4, active: 8, recovery: 10, pose: 'airkick', landLag: 6,
+      hitboxes: [{ x: 0, y: 34, r: 24, dmg: 6, base: 22, growth: 30, angle: 45, end: 8 }, { x: 0, y: 34, r: 22, dmg: 4, base: 18, growth: 22, angle: 45, start: 9 }] },
+    asL: { name: 'Air Jab', desc: 'Fast forward punch in the air.', startup: 5, active: 3, recovery: 12, pose: 'airpunch', landLag: 7,
+      hitboxes: [{ x: 30, y: 38, r: 16, dmg: 7, base: 22, growth: 32, angle: 40 }] },
+    auL: { name: 'Flip Kick', desc: 'Upward kick for juggles.', startup: 5, active: 4, recovery: 11, pose: 'bicycle', landLag: 6,
+      hitboxes: [{ x: 8, y: 72, r: 18, dmg: 6, base: 28, growth: 28, angle: 86 }] },
+    adL: { name: 'Drop Kick', desc: 'Kicks down and forward.', startup: 7, active: 3, recovery: 13, pose: 'downkick', landLag: 8,
+      hitboxes: [{ x: 8, y: -2, r: 16, dmg: 7, base: 26, growth: 30, angle: 300 }] },
+    // ----- air heavy -----
+    anH: { name: 'Cyclone', desc: 'Spinning multi-hit that ends in a launch.', startup: 8, active: 12, recovery: 14, pose: 'spin', heavy: true, landLag: 12,
+      hitboxes: [
+        { x: 0, y: 34, r: 27, dmg: 2.5, base: 18, growth: 0, angle: 80, end: 16, hits: 3, every: 3, push: 0.3 },
+        { x: 0, y: 34, r: 28, dmg: 6, base: 36, growth: 70, angle: 45, start: 18 },
+      ] },
+    asH: { name: 'Heavy Swing', desc: 'Big forward swing that knocks opponents away.', startup: 11, active: 4, recovery: 18, pose: 'swing', heavy: true, landLag: 12,
+      hitboxes: [{ x: 32, y: 36, r: 21, dmg: 12, base: 28, growth: 92, angle: 38 }] },
+    auH: { name: 'Rising Uppercut', desc: 'Recovery: launches Ace upward. Once per jump.', startup: 4, active: 10, recovery: 16, pose: 'rising', heavy: true, landLag: 14,
+      recoveryMove: true, gravity: 0.6, lunge: [{ frame: 4, vx: 2, vy: -15 }],
+      hitboxes: [{ x: 8, y: 60, r: 18, dmg: 8, base: 40, growth: 50, angle: 80 }] },
+    adH: { name: 'Meteor Stomp', desc: 'Spike: slams opponents straight down.', startup: 14, active: 4, recovery: 18, pose: 'meteor', heavy: true, landLag: 16,
+      lunge: [{ frame: 14, vx: 0, vy: 5, add: true }],
+      hitboxes: [{ x: 6, y: 0, r: 18, dmg: 13, base: 26, growth: 84, angle: 270 }] },
+  },
   hooks: {},
-  cpu: { preferredDist: 90, aggression: 0.6, dodgeChance: 0.3, favorites: [] },
+  cpu: {
+    preferredDist: 70,
+    aggression: 0.55,
+    dodgeChance: 0.3,
+    favorites: [
+      { move: 'nL', range: 40 }, { move: 'sL', range: 55 }, { move: 'uL', range: 30, height: 60 },
+      { move: 'sH', range: 60 }, { move: 'asL', range: 50 }, { move: 'auL', range: 40, height: 70 },
+      { move: 'dH', range: 60 },
+    ],
+  },
   combos: [],
   sound: 'ace',
 });

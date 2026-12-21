@@ -6,6 +6,15 @@ import { STAGES, platformX } from '../sim/stages';
 import type { Fighter, GameState, Pose } from '../sim/types';
 import { Figure, lerpPose } from './figure';
 import { drawBackground } from './background';
+import type { Effects } from './effects';
+import { drawHud, type HudInfo } from './hud';
+import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
+
+export interface DrawOpts {
+  fx: Effects;
+  hud: HudInfo | null;
+  debug: { net: NetDebug | null; adv: number | null } | null;
+}
 
 export interface Camera { x: number; y: number; zoom: number }
 
@@ -156,14 +165,50 @@ export class Renderer {
     this.ctx.setTransform(z, 0, 0, z, this.W / 2 - this.cam.x * z + sx, this.H / 2 - this.cam.y * z + sy);
   }
 
-  draw(s: GameState) {
+  draw(s: GameState, o: DrawOpts) {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time);
     this.beginWorld();
     this.drawStage(s);
+    this.drawProjectiles(s);
     s.fighters.forEach((f, i) => this.drawFighter(f, this.visuals[i]));
+    o.fx.draw(ctx, false);
+    if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    o.fx.draw(ctx, true);
+    o.fx.drawFlash(ctx, this.W, this.H);
+    if (o.hud) drawHud(ctx, this, s, o.hud, o.fx);
+    if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
+  }
+
+  private drawProjectiles(s: GameState) {
+    const ctx = this.ctx;
+    for (const p of s.projectiles) {
+      ctx.save();
+      const flick = 0.8 + 0.2 * Math.sin(this.time * 0.9 + p.id);
+      ctx.shadowColor = '#7ff6ff';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = 'rgba(127,246,255,0.35)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 1.3 * flick, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e9feff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      // crackle
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = this.time * 0.3 + i * 1.7 + p.id;
+        ctx.moveTo(p.x + Math.cos(a) * p.r * 0.4, p.y + Math.sin(a) * p.r * 0.4);
+        ctx.lineTo(p.x + Math.cos(a + 0.4) * p.r * 1.3, p.y + Math.sin(a + 0.4) * p.r * 1.3);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private drawStage(s: GameState) {
@@ -213,7 +258,12 @@ export class Renderer {
     let alpha = 1;
     if (f.invuln > 0 || (f.state === ST.DODGE && f.stateFrame >= 3 && f.stateFrame <= 14)) alpha = 0.45 + 0.25 * Math.sin(this.time * 0.9);
     const glow = f.charging ? 0.4 + 0.6 * (f.charge / 60) : 0;
+    // Shudder while frozen in hitstop after being hit.
+    const jitter = f.hitstop > 0 && f.state === ST.HITSTUN ? (Math.random() - 0.5) * 6 : 0;
+    ctx.save();
+    ctx.translate(jitter, 0);
     v.fig.draw(ctx, color, darken(color), f.facing, alpha, glow);
+    ctx.restore();
   }
 }
 

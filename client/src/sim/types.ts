@@ -153,6 +153,7 @@ export interface Hitbox {
   end?: number;
   hits?: number; // multi-hit: re-hit every `every` frames
   every?: number;
+  push?: number; // launch distance multiplier (hitstun unchanged); < 1 keeps jabs and multi-hits close
 }
 
 export interface MoveDef {

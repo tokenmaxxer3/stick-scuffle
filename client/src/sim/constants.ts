@@ -48,8 +48,9 @@ export const RESPAWN_INVULN = 120;
 export const RESPAWN_HEIGHT = 170;
 
 // Knockback: kb = (base + growth * (percent + damage) / 100) / weight
-export const LAUNCH_SCALE = 0.25; // px/frame of launch speed per unit of kb
-export const LAUNCH_DECAY = 0.94;
+export const LAUNCH_SCALE = 0.32; // px/frame of launch speed per unit of kb
+export const LAUNCH_DECAY = 0.955;
+export const HITSTUN_GRAVITY = 0.45; // launched fighters fall slower so launches carry
 export const HITSTUN_PER_KB = 0.4;
 export const MAX_CHARGE = 60;
 export const CHARGE_BONUS = 0.5; // 1.5x at full charge

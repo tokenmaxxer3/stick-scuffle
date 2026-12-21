@@ -5,8 +5,9 @@ import {
   ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, JUMPSQUAT_FRAMES, LAND_LAG,
   DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
-  RESPAWN_HEIGHT, LAUNCH_DECAY, MAX_CHARGE, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT,
+  RESPAWN_HEIGHT, LAUNCH_DECAY, MAX_CHARGE, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
 } from './constants';
+import { resolveCombat, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
 import { ROSTER } from './characters';
 import type { Fighter, GameState, SimEvent, FighterCtx, MoveDef } from './types';
@@ -21,7 +22,7 @@ export interface MatchConfig {
   players: { char: number; color: number }[];
 }
 
-type Emit = (e: Omit<SimEvent, 'id' | 'frame'> & { tag: string }) => void;
+export type Emit = (e: Omit<SimEvent, 'id' | 'frame'> & { tag: string }) => void;
 
 export function createGame(cfg: MatchConfig): GameState {
   const stage = STAGES[cfg.stage];
@@ -82,6 +83,8 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
 
   carryOnMovingPlatforms(s);
   for (const f of s.fighters) updateFighter(s, f, inputs[f.slot] ?? 0, emit);
+  resolveCombat(s, emit);
+  updateProjectiles(s, emit);
   for (const f of s.fighters) checkBlastZone(s, f, emit);
   checkEnd(s);
 }
@@ -103,7 +106,7 @@ export function isInvulnerable(f: Fighter): boolean {
   return !!(mv && mv.invulnFrom && f.moveFrame >= mv.invulnFrom && f.moveFrame <= (mv.invulnTo ?? 0));
 }
 
-function setState(f: Fighter, state: number) {
+export function setState(f: Fighter, state: number) {
   f.state = state;
   f.stateFrame = 0;
 }
@@ -205,7 +208,7 @@ function bufferPresses(f: Fighter, pressed: number) {
   if (pressed & IN_DODGE) f.bufDodge = BUFFER_FRAMES;
 }
 
-function endCombo(f: Fighter) {
+export function endCombo(f: Fighter) {
   f.comboCount = 0;
   f.comboDmg = 0;
   f.comboBy = -1;
@@ -255,7 +258,7 @@ function airMove(f: Fighter, hx: number, pressed: number, accel: number) {
   if (pressed & IN_DOWN && f.vy > -3 && !f.fastFall) f.fastFall = true;
 }
 
-function leaveGround(f: Fighter) {
+export function leaveGround(f: Fighter) {
   f.grounded = false;
   f.ground = -1;
   f.downHeld = 0;
@@ -371,13 +374,13 @@ function updateAttack(s: GameState, f: Fighter, input: number, hx: number, hy: n
   const total = mv.startup + mv.active + mv.recovery;
   const inRecovery = f.moveFrame > mv.startup + mv.active;
 
+  // Jab chain: light continues the string once the jab connects, or during recovery on whiff.
+  if (mv.next && f.bufLight && f.grounded && (inRecovery || (f.moveHit && f.moveFrame > mv.startup))) {
+    f.bufLight = 0;
+    startMove(s, f, mv.next, emit);
+    return;
+  }
   if (inRecovery) {
-    // Jab chain: light during recovery continues the string.
-    if (mv.next && f.bufLight && f.grounded) {
-      f.bufLight = 0;
-      startMove(s, f, mv.next, emit);
-      return;
-    }
     if (f.moveHit) {
       // On hit: lights cancel into heavies, and anything can jump-cancel.
       if (!mv.heavy && f.bufHeavy) {
@@ -473,14 +476,6 @@ function overlapsSolid(s: GameState, x: number, y: number, w: number, h: number)
   return false;
 }
 
-// Filled in by combat.ts (kept separate so projectiles and hits live together).
-export const hooks = {
-  spawnProjectile: (_s: GameState, _f: Fighter, _mv: MoveDef, _emit: Emit) => {},
-};
-function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
-  hooks.spawnProjectile(s, f, mv, emit);
-}
-
 // ---------- physics & collision ----------
 
 function physics(s: GameState, f: Fighter, emit: Emit) {
@@ -506,7 +501,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
     if (!floatDodge) {
       if (f.fastFall && f.state !== ST.HITSTUN) f.vy = Math.max(f.vy, st.fastFall);
       else {
-        f.vy += st.gravity * (mv?.gravity ?? 1);
+        f.vy += st.gravity * (mv?.gravity ?? 1) * (f.state === ST.HITSTUN ? HITSTUN_GRAVITY : 1);
         if (f.vy > st.maxFall) f.vy = st.maxFall;
       }
     }
