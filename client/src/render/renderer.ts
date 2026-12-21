@@ -42,6 +42,8 @@ export class Renderer {
   scale = 1; // screen pixels per world unit at zoom 1
   time = 0;
   shake = 0;
+  /** Close-up on one fighter (the match-winning KO), for a number of sim frames. */
+  focus: { slot: number; frames: number } | null = null;
   private visuals: FighterVisual[] = [];
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -60,6 +62,7 @@ export class Renderer {
   /** Reset per-match visual state (call when a new match starts). */
   reset(s: GameState) {
     this.visuals = [];
+    this.focus = null;
     this.snapCamera(s);
   }
 
@@ -79,6 +82,7 @@ export class Renderer {
       v.fig.update(f.x, f.y, f.facing, pose, f.grounded, limp);
     });
     this.shake *= 0.85;
+    if (this.focus && --this.focus.frames <= 0) this.focus = null;
   }
 
   private poseFor(f: Fighter, v: FighterVisual): { pose: Pose; limp: number } {
@@ -124,6 +128,13 @@ export class Renderer {
   }
 
   private updateCamera(s: GameState, snap: boolean) {
+    const ff = this.focus ? s.fighters[this.focus.slot] : null;
+    if (ff && !snap && ff.state !== ST.DEAD && ff.state !== ST.OUT) {
+      this.cam.x += (ff.x - this.cam.x) * 0.15;
+      this.cam.y += (ff.y - 40 - this.cam.y) * 0.15;
+      this.cam.zoom += (1.8 - this.cam.zoom) * 0.12;
+      return;
+    }
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const f of s.fighters) {
       if (f.state === ST.DEAD || f.state === ST.OUT) continue;

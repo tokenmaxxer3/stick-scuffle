@@ -85,7 +85,7 @@ export function lobbyScreen(L: LobbyState, mySlot: number, send: (m: ClientMsg) 
 }
 
 /** Winner, then every player's KOs, falls, damage dealt and longest combo. */
-export function resultsScreen(s: GameState, names: string[], onDone: () => void, doneLabel: string): HTMLElement {
+export function resultsScreen(s: GameState, names: string[], actions: [string, () => void][]): HTMLElement {
   const order = s.fighters.map((_, i) => i).sort((a, b) => {
     if (a === s.winner) return -1;
     if (b === s.winner) return 1;
@@ -111,6 +111,6 @@ export function resultsScreen(s: GameState, names: string[], onDone: () => void,
           );
         })),
     ),
-    h('div', { class: 'actions' }, btn(doneLabel, onDone, { class: 'primary' })),
+    h('div', { class: 'actions' }, ...actions.map(([label, fn], i) => btn(label, fn, { class: i === 0 ? 'primary' : '' }))),
   );
 }

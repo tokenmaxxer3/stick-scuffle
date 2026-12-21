@@ -64,6 +64,16 @@ export class UI {
     first?.focus();
   }
 
+  /** Position of the focused element among the screen's controls (to restore it after a re-render). */
+  focusIndex() {
+    return this.navEls().indexOf(document.activeElement as NavEl);
+  }
+
+  focusAt(i: number) {
+    const els = this.navEls();
+    if (i >= 0 && els.length) els[Math.min(i, els.length - 1)].focus();
+  }
+
   hide() {
     this.root.replaceChildren();
     this.current = null;

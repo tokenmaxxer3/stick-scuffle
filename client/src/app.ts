@@ -1,17 +1,18 @@
 import { COLORS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
-import { createGame, type MatchConfig } from './sim/sim';
+import { createGame, step, type MatchConfig } from './sim/sim';
 import { PHASE, ST, IN_JUMP } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
-import { InputReader, ACTIONS, ACTION_LABELS, keyLabel, padLabel } from './input/input';
+import { InputReader, ACTIONS, ACTION_LABELS, DEFAULT_BINDINGS, keyLabel, padLabel, saveBindings, type Action } from './input/input';
 import { Renderer } from './render/renderer';
 import { Effects } from './render/effects';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { UI, h, btn, stepper } from './ui/dom';
 import { logoCanvas } from './ui/logo';
-import { charCard } from './ui/cards';
+import { charCard, randomCard } from './ui/cards';
+import { Cpu, CPU_LEVELS } from './game/cpu';
 import { moveListTable } from './ui/movelist';
 import { loadSettings, saveSettings, cleanName } from './settings';
 import { RollbackSession } from './net/rollback';
@@ -68,6 +69,9 @@ class OfflineController implements Controller {
 }
 
 type DummyMode = 'stand' | 'jump';
+/** char -1 = random */
+interface PracticeSetup { me: number; cpus: { char: number; level: number }[]; stage: number; stocks: number; timer: boolean; weapons: boolean }
+type Capture = { kind: 'keys'; done: (code: string) => void; cancel: () => void } | { kind: 'pad'; done: (button: number) => void; cancel: () => void };
 
 export class App {
   renderer = new Renderer(document.getElementById('game') as HTMLCanvasElement);
@@ -89,6 +93,13 @@ export class App {
   private renderer2: Renderer | null = null;
   private fx2 = new Effects();
   private padPrev = { up: false, down: false, left: false, right: false, a: false, b: false, start: false };
+  private padPrevButtons: boolean[] = [];
+  /** Waiting for a key or button to bind on the Controls screen. */
+  private capture: Capture | null = null;
+  practice: PracticeSetup = { me: 0, cpus: [{ char: -1, level: 1 }], stage: 0, stocks: 3, timer: false, weapons: true };
+  private practicing = false;
+  /** Sim frames left at one-third speed (offline, match-winning KO). */
+  private slowmo = 0;
   // Online play
   conn = new Connection();
   lobby: LobbyState | null = null;
@@ -132,9 +143,11 @@ export class App {
   private advance(now: number) {
     this.acc = Math.min(this.acc + Math.max(0, now - this.last), 250);
     this.last = now;
-    while (this.acc >= STEP) {
+    for (;;) {
+      const step = this.slowmo > 0 ? STEP * 3 : STEP;
+      if (this.acc < step) break;
       this.tick();
-      this.acc -= STEP;
+      this.acc -= step;
     }
   }
 
@@ -165,6 +178,8 @@ export class App {
       this.fx.handle(e, m.state, this.renderer);
       this.sound.play(e);
     }
+    if (this.slowmo > 0) this.slowmo--;
+    this.watchFinalBlow(m, events);
     this.countdownBeeps(m.state);
     this.adv.onEvents(events);
     this.adv.update(m.state);
@@ -174,12 +189,34 @@ export class App {
     const o = this.online;
     // The ending is final once every player's inputs past it are known.
     if (o && m.state.phase === PHASE.OVER && o.session.confirmed >= m.state.endFrame + 90) this.finishOnline();
+    else if (this.practicing && m.state.phase === PHASE.OVER && m.state.frame >= m.state.endFrame + 90) this.finishPractice();
     const mir = m.mirror?.();
     if (mir && this.renderer2) {
       for (const id of mir.cancelled) this.fx2.cancel(id);
       for (const e of mir.events) this.fx2.handle(e, mir.state, this.renderer2);
       this.renderer2.update(mir.state);
       this.fx2.update(mir.state);
+    }
+  }
+
+  /** When a hit is sure to KO the last stock that decides the match: zoom in, and offline slow down too. Visual only. */
+  private watchFinalBlow(m: Controller, events: SimEvent[]) {
+    const s = m.state;
+    if (this.renderer.focus || s.phase !== PHASE.PLAY || s.stocks === 0) return;
+    for (const e of events) {
+      if (e.kind !== 'hit' || e.victim === undefined || s.fighters[e.victim].stocks !== 1) continue;
+      // Play it out on a copy with a hard CPU trying to save the victim: if even that fails, the KO is sure.
+      const ahead = structuredClone(s);
+      const rescuer = new Cpu(e.victim, 2, 1);
+      for (let i = 0; i < 90; i++) {
+        step(ahead, ahead.fighters.map((_, k) => (k === e.victim ? rescuer.input(ahead) : 0)), null);
+        if (ahead.phase === PHASE.OVER) {
+          if (ahead.fighters[e.victim].state !== ST.OUT) return; // the timer ran out instead
+          this.renderer.focus = { slot: e.victim, frames: i + 12 };
+          if (m.pausable) this.slowmo = Math.min(45, i + 8);
+          return;
+        }
+      }
     }
   }
 
@@ -235,6 +272,12 @@ export class App {
   // ---------- input for menus ----------
 
   private onKey(e: KeyboardEvent) {
+    if (this.capture) {
+      e.preventDefault();
+      if (e.code === 'Escape') this.capture.cancel();
+      else if (this.capture.kind === 'keys' && e.code !== 'F1') this.capture.done(e.code);
+      return;
+    }
     if (e.code === 'F1') {
       e.preventDefault();
       this.debug = !this.debug;
@@ -250,6 +293,13 @@ export class App {
     const pad = [...(navigator.getGamepads?.() ?? [])].find((p) => p);
     if (!pad) return;
     const b = (i: number) => !!pad.buttons[i]?.pressed;
+    const prevButtons = this.padPrevButtons;
+    this.padPrevButtons = pad.buttons.map((x) => x.pressed);
+    if (this.capture) {
+      const i = this.padPrevButtons.findIndex((p, k) => p && !prevButtons[k]);
+      if (this.capture.kind === 'pad' && i >= 0) this.capture.done(i);
+      return;
+    }
     const now = {
       up: b(12) || pad.axes[1] < -0.6, down: b(13) || pad.axes[1] > 0.6,
       left: b(14) || pad.axes[0] < -0.6, right: b(15) || pad.axes[0] > 0.6,
@@ -283,6 +333,8 @@ export class App {
     this.match?.dispose?.();
     this.match = null;
     this.paused = false;
+    this.practicing = false;
+    this.slowmo = 0;
     this.closeTraining();
     this.fx.clear();
     this.renderer.reset(this.menuState);
@@ -315,7 +367,7 @@ export class App {
         logoCanvas(Math.min(560, window.innerWidth * 0.8)),
         h('div', { class: 'menu' },
           btn('Play online', () => this.onlineMenu(), { accent: COLORS[0] }),
-          btn('Practice vs CPU', () => {}, { accent: COLORS[1], disabled: true }),
+          btn('Practice vs CPU', () => this.practiceSetup(), { accent: COLORS[1] }),
           btn('Training', () => this.trainingSetup(), { accent: COLORS[2] }),
           btn('Controls', () => this.controls(), { accent: COLORS[3] }),
           btn('Settings', () => this.settingsScreen(), { accent: COLORS[4] }),
@@ -492,7 +544,7 @@ export class App {
     this.conn.send({ t: 'over' });
     this.online = null;
     this.endMatch();
-    this.ui.show({ el: h('div', { class: 'screen dim', 'data-view': 'results' }, resultsScreen(state, names, () => this.showLobby(), 'Back to lobby')) });
+    this.ui.show({ el: h('div', { class: 'screen dim', 'data-view': 'results' }, resultsScreen(state, names, [['Back to lobby', () => this.showLobby()]])) });
   }
 
   private endOnline(msg: string) {
@@ -528,7 +580,7 @@ export class App {
           h('p', {}, ch.playstyle),
           moveListTable(ch),
           ch.combos.length ? h('h2', {}, 'Combos') : null,
-          ...ch.combos.map((c) => h('p', {}, `${c.name} (${c.range}): ${c.inputs}`)),
+          ...ch.combos.map((c) => h('p', {}, `${c.name} (${c.from}–${c.to}%): ${c.inputs}`)),
           h('div', { class: 'actions' }, btn('Back', back)),
         )),
       back,
@@ -537,6 +589,74 @@ export class App {
 
   private pickRow(label: string, value: number, color: number, onPick: (i: number) => void) {
     return h('div', {}, h('h2', {}, label), h('div', { class: 'cards' }, ...ROSTER.map((_, i) => charCard(i, color, i === value, () => onPick(i)))));
+  }
+
+  // ---------- practice vs CPU ----------
+
+  practiceSetup() {
+    const p = this.practice;
+    const rerender = () => {
+      const i = this.ui.focusIndex();
+      this.practiceSetup();
+      this.ui.focusAt(i);
+    };
+    const charOpts = [-1, ...ROSTER.map((_, i) => i)];
+    const charName = (c: number) => (c < 0 ? 'Random' : ROSTER[c].name);
+    this.ui.show({
+      el: h('div', { class: 'screen dim' },
+        h('div', { class: 'panel', style: `--accent:${COLORS[1]}` },
+          h('h1', {}, 'Practice vs CPU'),
+          h('h2', {}, 'You'),
+          h('div', { class: 'cards' },
+            ...ROSTER.map((_, i) => charCard(i, 0, i === p.me, () => { p.me = i; rerender(); })),
+            randomCard(0, p.me < 0, () => { p.me = -1; rerender(); })),
+          h('h2', {}, 'Opponents'),
+          ...p.cpus.map((c, k) => h('div', { class: 'cpu-row', style: `--accent:${COLORS[k + 1]}` },
+            stepper(`CPU ${k + 1}`, charOpts, c.char, charName, (v) => { c.char = v; }),
+            stepper('Level', [0, 1, 2], c.level, (v) => CPU_LEVELS[v].name, (v) => { c.level = v; }),
+            p.cpus.length > 1 ? btn('Remove', () => { p.cpus.splice(k, 1); rerender(); }) : null)),
+          p.cpus.length < 3 ? h('div', { class: 'cpu-row', style: '--accent:var(--line)' }, btn('Add a CPU', () => { p.cpus.push({ char: -1, level: p.cpus[p.cpus.length - 1].level }); rerender(); })) : null,
+          h('h2', {}, 'Rules'),
+          stepper('Stage', STAGES.map((_, i) => i), p.stage, (i) => STAGES[i].name, (i) => { p.stage = i; }),
+          stepper('Stocks', [1, 2, 3, 4, 5], p.stocks, String, (v) => { p.stocks = v; }),
+          stepper('Timer', [false, true], p.timer, (v) => (v ? '3 minutes' : 'Off'), (v) => { p.timer = v; }),
+          stepper('Weapons', [true, false], p.weapons, (v) => (v ? 'On' : 'Off'), (v) => { p.weapons = v; }),
+          h('div', { class: 'actions' },
+            btn('Start match', () => this.startPractice(), { class: 'primary' }),
+            btn('Back', () => this.mainMenu()),
+          ),
+        )),
+      back: () => this.mainMenu(),
+    });
+  }
+
+  startPractice() {
+    const p = this.practice;
+    const pick = (c: number) => (c < 0 ? Math.floor(Math.random() * ROSTER.length) : c);
+    const seed = (Math.random() * 2 ** 31) | 0;
+    const cfg: MatchConfig = {
+      stage: p.stage, stocks: p.stocks, timer: p.timer, weapons: p.weapons, seed,
+      players: [p.me, ...p.cpus.map((c) => c.char)].map((c, i) => ({ char: pick(c), color: i })),
+    };
+    const sources: InputSource[] = [() => this.input.read(), ...p.cpus.map((c, k) => new Cpu(k + 1, c.level, seed + k + 1).input)];
+    const names = [this.settings.name || 'You', ...p.cpus.map((c, k) => `CPU ${k + 1}`)];
+    this.startMatch(new OfflineController(new LocalMatch(cfg, sources), names));
+    this.practicing = true;
+  }
+
+  private finishPractice() {
+    const m = this.match!;
+    const state = structuredClone(m.state);
+    const names = m.names;
+    this.endMatch();
+    this.ui.show({
+      el: h('div', { class: 'screen dim' }, resultsScreen(state, names, [
+        ['Play again', () => this.startPractice()],
+        ['Change setup', () => this.practiceSetup()],
+        ['Main menu', () => this.mainMenu()],
+      ])),
+      back: () => this.practiceSetup(),
+    });
   }
 
   trainingSetup(me = 0, dummy = 0, stage = 0) {
@@ -620,20 +740,60 @@ export class App {
     t.lastState = d.state;
   }
 
-  controls() {
+  controls(waiting: { action: Action; kind: 'keys' | 'pad' } | null = null) {
     const b = this.input.bindings;
+    const rerender = (next: typeof waiting = null) => {
+      const i = this.ui.focusIndex();
+      this.controls(next);
+      this.ui.focusAt(i);
+    };
+    const bind = (action: Action, kind: 'keys' | 'pad') => {
+      const finish = () => { this.capture = null; rerender(); };
+      const cancel = finish;
+      if (kind === 'keys') {
+        this.capture = { kind, cancel, done: (code) => {
+          for (const a of ACTIONS) b.keys[a] = b.keys[a].filter((c) => c !== code); // one action per key
+          b.keys[action] = [code];
+          saveBindings(b);
+          finish();
+        } };
+      } else {
+        this.capture = { kind, cancel, done: (button) => {
+          for (const a of ACTIONS) b.pad[a] = b.pad[a].filter((x) => x !== button);
+          b.pad[action] = [button];
+          saveBindings(b);
+          finish();
+        } };
+      }
+      rerender({ action, kind });
+    };
+    const cell = (a: Action, kind: 'keys' | 'pad') => {
+      const isWaiting = waiting?.action === a && waiting.kind === kind;
+      const label = isWaiting ? (kind === 'keys' ? 'Press a key…' : 'Press a button…')
+        : (kind === 'keys' ? b.keys[a].map(keyLabel) : b.pad[a].map(padLabel)).join(' / ') || 'Not set';
+      return h('td', {}, btn(label, () => bind(a, kind), { class: `bind${isWaiting ? ' waiting' : ''}` }));
+    };
+    const back = () => { this.capture = null; this.mainMenu(); };
     this.ui.show({
       el: h('div', { class: 'screen dim' },
         h('div', { class: 'panel', style: `--accent:${COLORS[3]}` },
           h('h1', {}, 'Controls'),
-          h('p', {}, 'Direction + attack picks the move. Every character uses the same buttons.'),
+          h('p', {}, 'Direction + attack picks the move. Every character uses the same buttons. Click a binding, then press the new key or button. Esc cancels.'),
           h('table', { class: 'moves' },
             h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
-            h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), h('td', {}, b.keys[a].map(keyLabel).join(' / ')), h('td', {}, b.pad[a].map(padLabel).join(' / ')))))),
-          h('p', {}, 'Hold a heavy on the ground to charge it. Light + Heavy together throws a held weapon. F1 toggles the debug overlay.'),
-          h('div', { class: 'actions' }, btn('Back', () => this.mainMenu())),
+            h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),
+          h('p', {}, 'The left stick always moves too. Hold a heavy on the ground to charge it. Light + Heavy together throws a held weapon. F1 toggles the debug overlay.'),
+          h('div', { class: 'actions' },
+            btn('Back', back),
+            btn('Reset to defaults', () => {
+              this.input.bindings = structuredClone(DEFAULT_BINDINGS);
+              saveBindings(this.input.bindings);
+              this.capture = null;
+              rerender();
+            }),
+          ),
         )),
-      back: () => this.mainMenu(),
+      back,
     });
   }
 

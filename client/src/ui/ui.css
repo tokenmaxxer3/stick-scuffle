@@ -86,6 +86,14 @@ input { font: inherit; }
 .tally i.on { background: var(--accent, var(--chalk)); }
 .picks { display: flex; gap: 26px; flex-wrap: wrap; }
 
+.cpu-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; border-left: 4px solid var(--accent); padding-left: 10px; }
+.cpu-row .stepper { min-width: 240px; }
+.cpu-row .nav:not(.stepper) { border: 2px solid var(--line); padding: 6px 12px; font-size: 16px; }
+.cpu-row .nav:not(.stepper):hover, .cpu-row .nav:not(.stepper):focus-visible { border-color: var(--yellow); outline: none; }
+.bind { border: 2px solid var(--line); padding: 2px 10px; font-size: 15px; min-width: 9ch; text-align: left; }
+.bind:hover, .bind:focus-visible { border-color: var(--yellow); outline: none; }
+.bind.waiting { border-color: var(--yellow); color: var(--yellow); }
+
 /* ---------- move list ---------- */
 .moves { width: 100%; border-collapse: collapse; font-size: 15px; }
 .moves th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 8px; border-bottom: 2px solid var(--line); }
