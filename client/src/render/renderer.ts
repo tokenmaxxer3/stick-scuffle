@@ -1,0 +1,223 @@
+import { COLORS } from '@stick/shared';
+import { ST } from '../sim/constants';
+import { ROSTER } from '../sim/characters';
+import { CROUCH, FALL, HURT, JUMP, TUCK } from '../sim/characters/poses';
+import { STAGES, platformX } from '../sim/stages';
+import type { Fighter, GameState, Pose } from '../sim/types';
+import { Figure, lerpPose } from './figure';
+import { drawBackground } from './background';
+
+export interface Camera { x: number; y: number; zoom: number }
+
+interface FighterVisual {
+  fig: Figure;
+  runDist: number;
+  char: number;
+}
+
+export function darken(hex: string, k = 0.45): string {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) * k, g = ((n >> 8) & 255) * k, b = (n & 255) * k;
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
+export function colorOf(f: Fighter): string {
+  return COLORS[f.color % COLORS.length];
+}
+
+export class Renderer {
+  readonly ctx: CanvasRenderingContext2D;
+  cam: Camera = { x: 0, y: -120, zoom: 1 };
+  W = 0;
+  H = 0;
+  scale = 1; // screen pixels per world unit at zoom 1
+  time = 0;
+  shake = 0;
+  private visuals: FighterVisual[] = [];
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.ctx = canvas.getContext('2d')!;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.W = this.canvas.width = Math.floor(this.canvas.clientWidth * dpr);
+    this.H = this.canvas.height = Math.floor(this.canvas.clientHeight * dpr);
+    this.scale = Math.min(this.W / 1280, this.H / 720);
+  }
+
+  /** Reset per-match visual state (call when a new match starts). */
+  reset(s: GameState) {
+    this.visuals = [];
+    this.snapCamera(s);
+  }
+
+  /** Advance visuals by one sim frame. */
+  update(s: GameState) {
+    this.time++;
+    this.updateCamera(s, false);
+    s.fighters.forEach((f, i) => {
+      let v = this.visuals[i];
+      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), runDist: 0, char: f.char };
+      if (f.state === ST.DEAD || f.state === ST.OUT) {
+        v.fig.reset(f.x, f.y);
+        return;
+      }
+      if (f.state === ST.RUN) v.runDist += Math.abs(f.vx);
+      const { pose, limp } = this.poseFor(f, v);
+      v.fig.update(f.x, f.y, f.facing, pose, f.grounded, limp);
+    });
+    this.shake *= 0.85;
+  }
+
+  private poseFor(f: Fighter, v: FighterVisual): { pose: Pose; limp: number } {
+    const ch = ROSTER[f.char];
+    const idle = ch.poses.idle;
+    switch (f.state) {
+      case ST.IDLE: {
+        const b = Math.sin(this.time * 0.08) * 3;
+        return { pose: idle.map((a, i) => (i === 0 ? a + b * 0.5 : i === 2 || i === 4 ? a + b : a)), limp: 0 };
+      }
+      case ST.RUN: {
+        const run = ch.poses.run;
+        const ph = (v.runDist / 26) % run.length;
+        const i = Math.floor(ph);
+        return { pose: lerpPose(run[i], run[(i + 1) % run.length], ph - i), limp: 0 };
+      }
+      case ST.JUMPSQUAT:
+      case ST.LAND:
+        return { pose: CROUCH, limp: 0 };
+      case ST.AIR:
+      case ST.RESPAWN:
+        return { pose: f.vy < 0 ? JUMP : FALL, limp: 0 };
+      case ST.HITSTUN:
+        return { pose: HURT, limp: 1 };
+      case ST.DODGE:
+        return { pose: TUCK, limp: 0 };
+      case ST.ATTACK: {
+        const mv = ch.moveList[f.move];
+        const ap = ch.poses.attacks[mv.pose];
+        if (!ap) return { pose: idle, limp: 0 };
+        const df = f.moveFrame;
+        if (df <= mv.startup) return { pose: lerpPose(idle, ap.wind, Math.min(1, df / Math.max(1, mv.startup - 1))), limp: 0 };
+        if (df <= mv.startup + mv.active) return { pose: ap.hit, limp: 0 };
+        const t = (df - mv.startup - mv.active) / Math.max(1, mv.recovery);
+        return { pose: lerpPose(ap.hit, f.grounded ? idle : FALL, t * t), limp: 0 };
+      }
+    }
+    return { pose: idle, limp: 0 };
+  }
+
+  private snapCamera(s: GameState) {
+    this.updateCamera(s, true);
+  }
+
+  private updateCamera(s: GameState, snap: boolean) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const f of s.fighters) {
+      if (f.state === ST.DEAD || f.state === ST.OUT) continue;
+      const h = ROSTER[f.char].stats.height;
+      minX = Math.min(minX, f.x);
+      maxX = Math.max(maxX, f.x);
+      minY = Math.min(minY, f.y - h);
+      maxY = Math.max(maxY, f.y);
+    }
+    if (minX === Infinity) { minX = -200; maxX = 200; minY = -200; maxY = 0; }
+    const b = STAGES[s.stage].blast;
+    // Keep the camera inside the blast zones so off-screen fighters show as bubbles instead.
+    minX = Math.max(minX, b.l + 150); maxX = Math.min(maxX, b.r - 150);
+    minY = Math.max(minY, b.t + 150); maxY = Math.min(maxY, b.b - 100);
+    const bw = Math.max(maxX - minX + 420, 760);
+    const bh = Math.max(maxY - minY + 300, 460);
+    const zoom = Math.min(1280 / bw, 720 / bh, 1.35);
+    const tx = (minX + maxX) / 2;
+    const ty = (minY + maxY) / 2 - 30;
+    if (snap) {
+      this.cam = { x: tx, y: ty, zoom };
+      return;
+    }
+    this.cam.x += (tx - this.cam.x) * 0.1;
+    this.cam.y += (ty - this.cam.y) * 0.1;
+    this.cam.zoom += (zoom - this.cam.zoom) * 0.06;
+  }
+
+  /** World -> screen pixels. */
+  toScreen(x: number, y: number): [number, number] {
+    const z = this.cam.zoom * this.scale;
+    return [(x - this.cam.x) * z + this.W / 2, (y - this.cam.y) * z + this.H / 2];
+  }
+
+  beginWorld() {
+    const z = this.cam.zoom * this.scale;
+    const sx = (Math.random() - 0.5) * this.shake;
+    const sy = (Math.random() - 0.5) * this.shake;
+    this.ctx.setTransform(z, 0, 0, z, this.W / 2 - this.cam.x * z + sx, this.H / 2 - this.cam.y * z + sy);
+  }
+
+  draw(s: GameState) {
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time);
+    this.beginWorld();
+    this.drawStage(s);
+    s.fighters.forEach((f, i) => this.drawFighter(f, this.visuals[i]));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  private drawStage(s: GameState) {
+    const ctx = this.ctx;
+    for (const p of STAGES[s.stage].platforms) {
+      const x = platformX(p, s.frame);
+      if (p.soft) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(x + 6, p.y + 8, p.w - 12, 8);
+        ctx.fillStyle = '#9aa3d8';
+        roundRect(ctx, x, p.y, p.w, p.h, 6);
+        ctx.fill();
+        ctx.fillStyle = '#e4e8ff';
+        ctx.fillRect(x + 4, p.y, p.w - 8, 3);
+      } else {
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, '#363c5c');
+        g.addColorStop(1, '#151829');
+        ctx.fillStyle = g;
+        roundRect(ctx, x, p.y, p.w, p.h, 10);
+        ctx.fill();
+        ctx.fillStyle = '#d6dcff';
+        roundRect(ctx, x, p.y, p.w, 6, 3);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 2;
+        for (let yy = p.y + 30; yy < p.y + p.h - 10; yy += 28) {
+          ctx.beginPath();
+          ctx.moveTo(x + 14, yy);
+          ctx.lineTo(x + p.w - 14, yy);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  private drawFighter(f: Fighter, v: FighterVisual | undefined) {
+    if (!v || f.state === ST.DEAD || f.state === ST.OUT) return;
+    const ctx = this.ctx;
+    const color = colorOf(f);
+    if (f.state === ST.RESPAWN) {
+      // Respawn platform
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      roundRect(ctx, f.x - 34, f.y, 68, 7, 3);
+      ctx.fill();
+    }
+    let alpha = 1;
+    if (f.invuln > 0 || (f.state === ST.DODGE && f.stateFrame >= 3 && f.stateFrame <= 14)) alpha = 0.45 + 0.25 * Math.sin(this.time * 0.9);
+    const glow = f.charging ? 0.4 + 0.6 * (f.charge / 60) : 0;
+    v.fig.draw(ctx, color, darken(color), f.facing, alpha, glow);
+  }
+}
+
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}

@@ -1,0 +1,78 @@
+// Input bitmask: one byte per player per frame.
+export const IN_LEFT = 1;
+export const IN_RIGHT = 2;
+export const IN_UP = 4;
+export const IN_DOWN = 8;
+export const IN_JUMP = 16;
+export const IN_LIGHT = 32;
+export const IN_HEAVY = 64;
+export const IN_DODGE = 128;
+
+export const ST = {
+  IDLE: 0,
+  RUN: 1,
+  JUMPSQUAT: 2,
+  AIR: 3,
+  ATTACK: 4,
+  HITSTUN: 5,
+  DODGE: 6,
+  LAND: 7,
+  DEAD: 8,
+  RESPAWN: 9,
+  OUT: 10,
+} as const;
+export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstun', 'dodge', 'land', 'dead', 'respawn', 'out'];
+
+export const PHASE = { COUNTDOWN: 0, PLAY: 1, OVER: 2 } as const;
+
+export const FPS = 60;
+export const COUNTDOWN_FRAMES = 90;
+export const TIMER_FRAMES = 3 * 60 * FPS;
+
+export const BUFFER_FRAMES = 6;
+export const JUMPSQUAT_FRAMES = 4;
+export const LAND_LAG = 4;
+export const DROP_HOLD_FRAMES = 4;
+export const DROP_FRAMES = 12;
+
+export const DODGE_INVULN_FROM = 3;
+export const DODGE_INVULN_TO = 14; // 12 invincible frames
+export const SPOT_DODGE_FRAMES = 22;
+export const AIR_DODGE_FRAMES = 26;
+export const AIR_DODGE_SPEED = 9;
+export const DODGE_COOLDOWN = 60;
+
+export const WALL_JUMP_VX = 6.5;
+export const RESPAWN_WAIT = 60;
+export const RESPAWN_INVULN = 120;
+export const RESPAWN_HEIGHT = 170;
+
+// Knockback: kb = (base + growth * (percent + damage) / 100) / weight
+export const LAUNCH_SCALE = 0.25; // px/frame of launch speed per unit of kb
+export const LAUNCH_DECAY = 0.94;
+export const HITSTUN_PER_KB = 0.4;
+export const MAX_CHARGE = 60;
+export const CHARGE_BONUS = 0.5; // 1.5x at full charge
+export const MAX_PERCENT = 999;
+export const KO_CREDIT_FRAMES = 300;
+
+export const SQRT1_2 = 0.7071067811865476;
+
+/** COMBO_DMG[n] = 0.9^n, COMBO_STUN[n] = 0.85^n, built by multiplication (no Math.pow in the sim). */
+export const COMBO_DMG: number[] = [];
+export const COMBO_STUN: number[] = [];
+for (let i = 0, d = 1, s = 1; i < 64; i++, d *= 0.9, s *= 0.85) {
+  COMBO_DMG.push(d);
+  COMBO_STUN.push(s);
+}
+export const STALE_MULT = 0.7;
+
+export const CRATE_EVERY = 15 * FPS;
+export const MAX_CRATES = 2;
+export const THROW = { dmg: 8, base: 26, growth: 4, angle: 35, speed: 13, r: 14, life: 50 };
+/** Weapon multipliers on the holder's own moves: [none, sword, hammer]. */
+export const WEAPON_MULT = [
+  { range: 1, dmg: 1, kb: 1, slow: 0 },
+  { range: 1.4, dmg: 1.1, kb: 1.0, slow: 0 },
+  { range: 1.2, dmg: 1.25, kb: 1.45, slow: 5 },
+];

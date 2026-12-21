@@ -1,0 +1,68 @@
+export interface Platform {
+  x: number; // left edge
+  y: number; // top
+  w: number;
+  h: number;
+  soft: boolean; // one-way: land from above, drop through with down
+  move?: { ax: number; period: number }; // side-to-side motion driven by the frame counter
+}
+
+export interface StageDef {
+  id: string;
+  name: string;
+  platforms: Platform[];
+  blast: { l: number; r: number; t: number; b: number };
+  spawns: [number, number][];
+  crateMin: number;
+  crateMax: number;
+}
+
+export const STAGES: StageDef[] = [
+  {
+    id: 'plateau',
+    name: 'Plateau',
+    platforms: [
+      { x: -380, y: 0, w: 760, h: 120, soft: false },
+      { x: -265, y: -135, w: 170, h: 12, soft: true },
+      { x: 95, y: -135, w: 170, h: 12, soft: true },
+    ],
+    blast: { l: -1200, r: 1200, t: -950, b: 750 },
+    spawns: [[-240, 0], [240, 0], [-90, 0], [90, 0]],
+    crateMin: -340,
+    crateMax: 340,
+  },
+  {
+    id: 'flatline',
+    name: 'Flatline',
+    platforms: [{ x: -560, y: 0, w: 1120, h: 520, soft: false }],
+    blast: { l: -1350, r: 1350, t: -950, b: 750 },
+    spawns: [[-300, 0], [300, 0], [-110, 0], [110, 0]],
+    crateMin: -520,
+    crateMax: 520,
+  },
+  {
+    id: 'drift',
+    name: 'Drift',
+    platforms: [
+      { x: -330, y: 0, w: 660, h: 110, soft: false },
+      { x: -85, y: -150, w: 170, h: 12, soft: true, move: { ax: 250, period: 480 } },
+    ],
+    blast: { l: -1150, r: 1150, t: -950, b: 750 },
+    spawns: [[-220, 0], [220, 0], [-80, 0], [80, 0]],
+    crateMin: -300,
+    crateMax: 300,
+  },
+];
+
+/** Horizontal offset of a moving platform at a frame: eased back-and-forth, no trig. */
+export function platformOffset(p: Platform, frame: number): number {
+  if (!p.move) return 0;
+  const t = (frame % p.move.period) / p.move.period;
+  const tri = t < 0.5 ? t * 2 : 2 - t * 2;
+  const s = tri * tri * (3 - 2 * tri);
+  return (s * 2 - 1) * p.move.ax;
+}
+
+export function platformX(p: Platform, frame: number): number {
+  return p.x + platformOffset(p, frame);
+}
