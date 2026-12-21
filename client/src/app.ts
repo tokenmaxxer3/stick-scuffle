@@ -782,7 +782,7 @@ export class App {
           h('table', { class: 'moves' },
             h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
             h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),
-          h('p', {}, 'The left stick always moves too. Hold a heavy on the ground to charge it. Light + Heavy together throws a held weapon. F1 toggles the debug overlay.'),
+          h('p', {}, 'The left stick always moves too. Hold a heavy on the ground to charge it. Light picks up a weapon crate you are touching; Light + Heavy together throws it. F1 toggles the debug overlay.'),
           h('div', { class: 'actions' },
             btn('Back', back),
             btn('Reset to defaults', () => {

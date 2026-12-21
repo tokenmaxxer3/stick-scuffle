@@ -28,12 +28,15 @@ describe('weapons', () => {
     }
   });
 
-  it('touching a crate picks up its weapon', () => {
+  it('Light picks up a crate you touch; touching alone does not', () => {
     const s = game(true);
     const [a] = s.fighters;
     s.crates.push({ id: 99, x: a.x, y: a.y, vy: 0, kind: 2, grounded: true, plat: 0, life: 600 });
     step(s, [0, 0], null);
+    expect(a.weapon).toBe(0);
+    step(s, [IN_LIGHT, 0], null);
     expect(a.weapon).toBe(2);
+    expect(a.move).toBe(-1); // the press is spent on the pickup, not on a jab
     expect(s.crates.length).toBe(0);
   });
 

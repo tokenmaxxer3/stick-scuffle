@@ -11,7 +11,7 @@ import {
 import { resolveCombat, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
 import { ROSTER } from './characters';
-import type { Fighter, GameState, SimEvent, FighterCtx, MoveDef } from './types';
+import type { Crate, Fighter, GameState, SimEvent, FighterCtx, MoveDef } from './types';
 import { seedRng, rand } from './prng';
 
 export interface MatchConfig {
@@ -276,6 +276,16 @@ function tryActions(s: GameState, f: Fighter, input: number, hx: number, hy: num
     throwWeapon(s, f, emit);
     return true;
   }
+  if (f.bufLight && !f.weapon) {
+    const c = s.crates.find((k) => k.life > 0 && touchesCrate(f, k));
+    if (c) {
+      f.bufLight = 0;
+      f.weapon = c.kind;
+      c.life = 0;
+      emit({ kind: 'pickup', slot: f.slot, x: c.x, y: c.y - CRATE_SIZE / 2, char: f.char, tag: `${c.id}` });
+      return true;
+    }
+  }
   if (f.bufDodge && f.dodgeCd === 0 && (f.grounded || !f.airDodgeUsed)) {
     f.bufDodge = 0;
     startDodge(f, hx, hy, emit);
@@ -507,11 +517,15 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
   const st = ROSTER[f.char].stats;
   const plats = STAGES[s.stage].platforms;
 
+  const w2 = st.width / 2;
+  // How far past an edge feet still hold. Landing and standing must agree, or a fighter lands again every frame.
+  const edge = w2 * 0.8;
+
   // Still standing on something?
   if (f.grounded) {
     const p = plats[f.ground];
     const px = platformX(p, s.frame);
-    if (f.vy < 0 || f.x < px - 2 || f.x > px + p.w + 2) {
+    if (f.vy < 0 || f.x < px - edge || f.x > px + p.w + edge) {
       leaveGround(f);
       if (f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.LAND) setState(f, ST.AIR);
     } else {
@@ -538,7 +552,6 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
   if (Math.abs(f.lvx) < 0.05) f.lvx = 0;
   if (Math.abs(f.lvy) < 0.05) f.lvy = 0;
 
-  const w2 = st.width / 2;
   const h = st.height;
   const prevX = f.x;
   const prevY = f.y;
@@ -574,7 +587,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
     for (let i = 0; i < plats.length; i++) {
       const p = plats[i];
       const px = platformX(p, s.frame);
-      if (f.x < px - w2 * 0.8 || f.x > px + p.w + w2 * 0.8) continue; // a little forgiving at the corners
+      if (f.x < px - edge || f.x > px + p.w + edge) continue;
       if (dy >= 0 && prevY <= p.y + 0.01 && f.y >= p.y) {
         if (p.soft && f.dropTimer > 0) continue;
         f.y = p.y;
@@ -663,7 +676,12 @@ function throwWeapon(s: GameState, f: Fighter, emit: Emit) {
   emit({ kind: 'throw', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: `${s.nextId}` });
 }
 
-/** Crates drop every ~15 s at a PRNG-chosen spot; touching one picks up its weapon. */
+export function touchesCrate(f: Fighter, c: Crate): boolean {
+  const st = ROSTER[f.char].stats;
+  return Math.abs(f.x - c.x) < (st.width + CRATE_SIZE) / 2 && f.y > c.y - CRATE_SIZE && f.y - st.height < c.y;
+}
+
+/** Crates drop every ~15 s at a PRNG-chosen spot. Light picks up the one a fighter is touching (see tryActions). */
 function updateCrates(s: GameState, emit: Emit) {
   const stage = STAGES[s.stage];
   if (s.nextCrate === 0) s.nextCrate = s.frame + (CRATE_EVERY >> 1);
@@ -675,7 +693,7 @@ function updateCrates(s: GameState, emit: Emit) {
     s.nextCrate = s.frame + CRATE_EVERY - 120 + Math.floor(rand(s) * 240);
   }
   for (const c of s.crates) {
-    c.life--;
+    if (--c.life <= 0) continue;
     if (c.plat >= 0) {
       const p = stage.platforms[c.plat];
       if (p.move) c.x += platformOffset(p, s.frame) - platformOffset(p, s.frame - 1);
@@ -698,18 +716,6 @@ function updateCrates(s: GameState, emit: Emit) {
         c.grounded = true;
         c.plat = i;
         emit({ kind: 'crate', slot: -1, x: c.x, y: c.y, char: -1, tag: `${c.id}` });
-        break;
-      }
-    }
-  }
-  for (const c of s.crates) {
-    for (const f of s.fighters) {
-      if (f.weapon || f.state === ST.DEAD || f.state === ST.OUT || f.state === ST.RESPAWN || f.state === ST.HITSTUN) continue;
-      const st = ROSTER[f.char].stats;
-      if (Math.abs(f.x - c.x) < (st.width + CRATE_SIZE) / 2 && f.y > c.y - CRATE_SIZE && f.y - st.height < c.y) {
-        f.weapon = c.kind;
-        c.life = 0;
-        emit({ kind: 'pickup', slot: f.slot, x: c.x, y: c.y - CRATE_SIZE / 2, char: f.char, tag: `${c.id}` });
         break;
       }
     }
