@@ -14,6 +14,9 @@ import { logoCanvas } from './ui/logo';
 import { charCard } from './ui/cards';
 import { moveListTable } from './ui/movelist';
 import { loadSettings, saveSettings, cleanName } from './settings';
+import { RollbackSession } from './net/rollback';
+import { FakeLink, simpleBot } from './net/loopback';
+import { RollbackController } from './game/online';
 
 const STEP = 1000 / 60;
 
@@ -29,6 +32,27 @@ export interface Controller {
   /** Effect ids from frames a rollback undid. */
   cancelled?(): string[];
   dispose?(): void;
+  /** Loopback testing: the second client, drawn on the right half of the screen. */
+  mirror?(): { state: GameState; events: SimEvent[]; cancelled: string[]; net: NetDebug };
+}
+
+/** Two rollback clients in one page; ticks both every frame. */
+class LoopbackPair implements Controller {
+  pausable = false;
+  localSlot = 0;
+  private bEvents: SimEvent[] = [];
+  constructor(public a: RollbackController, public b: RollbackController) {}
+  get state() { return this.a.state; }
+  get names() { return this.a.names; }
+  tick() {
+    const ev = this.a.tick();
+    this.bEvents = this.b.tick();
+    return ev;
+  }
+  cancelled() { return this.a.cancelled(); }
+  pings() { return this.a.pings(); }
+  net() { return this.a.net(); }
+  mirror() { return { state: this.b.state, events: this.bEvents, cancelled: this.b.cancelled(), net: this.b.net() }; }
 }
 
 class OfflineController implements Controller {
@@ -56,12 +80,16 @@ export class App {
   training: { dummy: number; mode: DummyMode; percent: number; lastState: number; panel: HTMLElement } | null = null;
   private acc = 0;
   private last = performance.now();
+  private renderer2: Renderer | null = null;
+  private fx2 = new Effects();
   private padPrev = { up: false, down: false, left: false, right: false, a: false, b: false, start: false };
 
   constructor() {
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.renderer.reset(this.menuState);
-    this.mainMenu();
+    const q = new URLSearchParams(location.search);
+    if (q.has('fakeLag') || q.has('loopback')) this.startLoopback(Number(q.get('fakeLag')) || 0, Number(q.get('jitter')) || 0, q.has('delay') ? Number(q.get('delay')) : this.settings.inputDelay);
+    else this.mainMenu();
     requestAnimationFrame(this.loop);
   }
 
@@ -96,6 +124,13 @@ export class App {
     if (this.training) this.trainingAfterTick(m.state);
     this.renderer.update(m.state);
     this.fx.update(m.state);
+    const mir = m.mirror?.();
+    if (mir && this.renderer2) {
+      for (const id of mir.cancelled) this.fx2.cancel(id);
+      for (const e of mir.events) this.fx2.handle(e, mir.state, this.renderer2);
+      this.renderer2.update(mir.state);
+      this.fx2.update(mir.state);
+    }
   }
 
   private draw() {
@@ -106,6 +141,34 @@ export class App {
       hud: m ? { names: m.names, pings: m.pings() } : null,
       debug: m && this.debug ? { net: m.net(), adv: this.adv.value } : null,
     });
+    const mir = m?.mirror?.();
+    if (mir && this.renderer2) {
+      this.renderer2.draw(mir.state, { fx: this.fx2, hud: { names: m!.names, pings: m!.pings() }, debug: this.debug ? { net: mir.net, adv: null } : null });
+    }
+  }
+
+  /** ?fakeLag=120&jitter=30: two rollback clients side by side. fakeLag is the one-way delay in ms. */
+  startLoopback(lag: number, jitter: number, delay: number) {
+    document.body.classList.add('split');
+    const c2 = h('canvas', { id: 'game2' });
+    document.body.append(c2);
+    this.renderer.resize();
+    this.renderer2 = new Renderer(c2);
+    const cfg = { stage: 0, stocks: 3, timer: false, weapons: false, seed: (Math.random() * 2 ** 31) | 0, players: [{ char: 0, color: 0 }, { char: 0, color: 1 }] };
+    let sa: RollbackSession | null = null;
+    let sb: RollbackSession | null = null;
+    const toB = new FakeLink(lag, jitter, (msg) => sb?.receive(msg, 0));
+    const toA = new FakeLink(lag, jitter, (msg) => sa?.receive(msg, 1));
+    sa = new RollbackSession(createGame(cfg), 2, 0, delay, (msg) => toB.send(msg));
+    sb = new RollbackSession(createGame(cfg), 2, 1, delay, (msg) => toA.send(msg));
+    const bot = simpleBot();
+    const ping = () => [lag * 2, lag * 2];
+    const names = ['P1 (keys)', 'P2 (bot)'];
+    const a = new RollbackController(sa, names, 0, () => this.input.read(), ping);
+    const b = new RollbackController(sb, names, 1, () => bot(sb!.state, 1), ping);
+    this.debug = true;
+    this.startMatch(new LoopbackPair(a, b));
+    this.renderer2.reset(sb.state);
   }
 
   // ---------- input for menus ----------

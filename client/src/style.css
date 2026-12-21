@@ -3,3 +3,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d18; col
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
+body.split #game { width: 50vw; }
+#game2 { position: fixed; top: 0; left: 50vw; width: 50vw; height: 100vh; display: block; border-left: 2px solid #000; }
