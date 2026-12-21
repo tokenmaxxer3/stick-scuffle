@@ -30,6 +30,8 @@ Every fighter has a basic attack and four moves, one per number key. Holding a w
 | Uptilt: takes you and your opponent into the air | W + J | Up + X |
 | Moves 1 to 4 | 1, 2, 3, 4 | Y, B, RB, RT |
 | Weapon ability | 5 | Right stick click |
+| Aim the gun, in eight directions | Arrow keys | Right stick |
+| Fire the gun | J | X |
 | Block (hold, on the ground) | F | LT |
 | Dodge (add a direction in the air) | Shift or Q | LB |
 | Pick up a crate you are touching, throw a held weapon | E | Left stick click |
@@ -57,12 +59,15 @@ Grabs go through a block. Hit first, dodge or jump to beat a grab.
 
 ### Weapons
 
-Crates fall about every 15 seconds (the host can turn them off). The sword reaches farther. The hammer is slow and hits very hard. A thrown weapon does 8%. Each weapon has its own ability on **5**:
+Crates fall about every 15 seconds (the host can turn them off). The sword reaches farther. The hammer is slow and hits very hard. The gun shoots. A thrown weapon does 8%. Each weapon has its own ability on **5**:
 
 | Weapon | Ability | Damage | Cooldown | What it does |
 |---|---|---|---|---|
 | Sword | Impale | 16% | 6 s | Lunges sword first. Whoever it catches is run through the stomach, then kicked off the blade. Goes through blocks. |
 | Hammer | Earthshaker | 11% | 7 s | Leaps and brings the hammer down on both sides. Breaks any block. |
+| Gun | Pistol Whip | 9% | 5 s | Cracks them with the grip. Needs no bullets. |
+
+The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for a diagonal) and press **J** to fire; without an arrow key it fires straight ahead. A bullet pushes whoever it hits along its path, and a block stops it. When the gun is empty, J is your basic attack again and **E** throws the gun away.
 
 ## Characters
 
