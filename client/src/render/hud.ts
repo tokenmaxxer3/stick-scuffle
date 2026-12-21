@@ -1,5 +1,5 @@
 import { COLORS } from '@stick/shared';
-import { ST, PHASE, FPS } from '../sim/constants';
+import { ST, PHASE, FPS, GUN, AMMO } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState } from '../sim/types';
 import { drawAccessory } from './figure';
@@ -103,6 +103,12 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
       ctx.rotate(-Math.PI / 5);
       drawWeapon(ctx, f.weapon, -10 * u, 0, 0.55 * u, 0);
       ctx.restore();
+      if (f.weapon === GUN) {
+        for (let k = 0; k < AMMO; k++) {
+          ctx.fillStyle = k < f.ammo ? '#ffd23f' : 'rgba(255,255,255,0.18)';
+          ctx.fillRect(x + plateW * 0.62 + (16 + k * 7) * u, baseY - 78 * u, 4 * u, 11 * u);
+        }
+      }
     }
     const ping = info.pings[i];
     if (ping !== null && ping !== undefined) text(ctx, `${ping} ms`, x + plateW * 0.76, baseY, 12 * u, ping < 80 ? '#8ef0a8' : ping < 150 ? '#ffd23f' : '#ff7a7a', 'right', 500);

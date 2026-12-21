@@ -58,7 +58,7 @@ async function room() {
 describe('validation', () => {
   it('rejects malformed messages and rebuilds valid ones from known fields', () => {
     expect(parseMessage('not json')).toBeNull();
-    expect(parseMessage('{"t":"in","f":0,"b":[16384],"fr":0,"d":[]}')).toBeNull();
+    expect(parseMessage('{"t":"in","f":0,"b":[262144],"fr":0,"d":[]}')).toBeNull();
     expect(parseMessage('{"t":"in","f":0,"b":[],"fr":0,"d":[]}')).toBeNull();
     expect(parseMessage(JSON.stringify({ t: 'in', f: 0, b: new Array(17).fill(1), fr: 0, d: [] }))).toBeNull();
     expect(parseMessage('{"t":"char","char":"nobody"}')).toBeNull();

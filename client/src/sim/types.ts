@@ -59,13 +59,14 @@ export interface Fighter {
   falls: number;
   damageDealt: number;
   longestCombo: number;
-  weapon: number; // 0 none, 1 sword, 2 hammer
+  weapon: number; // 0 none, 1 sword, 2 hammer, 3 gun
+  ammo: number; // bullets left, only used while holding the gun
 }
 
 export interface Projectile {
   id: number;
   owner: number;
-  kind: number; // 0 energy ball, 1 thrown sword, 2 thrown hammer
+  kind: number; // 0 energy ball, 1-3 thrown weapon, 4 bullet
   x: number;
   y: number;
   vx: number;
@@ -84,7 +85,7 @@ export interface Crate {
   x: number;
   y: number;
   vy: number;
-  kind: number; // 1 sword, 2 hammer
+  kind: number; // weapon inside, numbered like Fighter.weapon
   grounded: boolean;
   plat: number; // platform index it rests on, -1 while falling
   life: number;
@@ -112,7 +113,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab';
   frame: number;
   slot: number;
   x: number;
@@ -177,6 +178,7 @@ export interface MoveDef {
   counter?: { from: number; to: number; strike: string };
   lunge?: { frame: number; vx: number; vy: number; add?: boolean }[];
   projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number };
+  aimed?: boolean; // the projectile is a bullet that flies where the gun points
   teleport?: { frame: number; dist: number };
   next?: string; // string: attacking again continues here
   grab?: string; // catches instead of hitting (also through a block) and goes on with this throw

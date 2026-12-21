@@ -173,6 +173,10 @@ export class Sound {
         this.noise('lowpass', 900, 250, 0.09, 0.22);
         this.tone('triangle', 160, 120, 0.1, 0.16);
         break;
+      case 'gun':
+        this.noise('lowpass', 5000, 300, 0.12, 0.35);
+        this.tone('square', 180, 50, 0.08, 0.2);
+        break;
       case 'shoot':
         this.buzz(700, 0.18, 0.12);
         this.tone('sawtooth', 1200, 300, 0.18, 0.06);

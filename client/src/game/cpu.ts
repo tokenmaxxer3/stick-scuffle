@@ -3,8 +3,8 @@
 // It only drives players offline (Practice vs CPU, the balance script); online it only plays out the final-KO look-ahead on a copy.
 import { ROSTER } from '../sim/characters';
 import { STAGES } from '../sim/stages';
-import { touchesCrate } from '../sim/sim';
-import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, BASIC, UPTILT, POSTURE } from '../sim/constants';
+import { gunLoaded, touchesCrate } from '../sim/sim';
+import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT, POSTURE } from '../sim/constants';
 import type { GameState, Fighter } from '../sim/types';
 
 export const CPU_LEVELS = [
@@ -184,8 +184,16 @@ export class Cpu {
     }
 
     if (!me.weapon && s.crates.some((c) => touchesCrate(me, c))) return this.queue([IN_GRAB, 0]);
-    // Throw a held weapon from mid range, facing the target first.
-    if (me.weapon && adx > 110 && adx < 300 && Math.abs(dy) < 60 && this.rand() < 0.04 + 0.08 * this.skill) {
+    // Shoot at a target on one of the eight lines the gun can aim along.
+    const gun = gunLoaded(me);
+    if (gun && ready(0) && adx + Math.abs(dy) > 70 && this.rand() < 0.02 + 0.08 * this.skill) {
+      const side = IN_AIM[dx > 0 ? 1 : 0];
+      const vert = IN_AIM[dy > 0 ? 2 : 3];
+      const aim = Math.abs(dy) < 30 ? side : adx < 25 ? vert : Math.abs(adx - Math.abs(dy)) < 40 ? side | vert : 0;
+      if (aim) return this.queue([IN_ATTACK | aim, 0]);
+    }
+    // Throw a held weapon (or an empty gun) from mid range, facing the target first.
+    if (me.weapon && !gun && adx > 110 && adx < 300 && Math.abs(dy) < 60 && this.rand() < 0.04 + 0.08 * this.skill) {
       const facing = (dx >= 0) === (me.facing > 0);
       return this.queue([...(facing ? [] : [toward, 0]), IN_GRAB, 0]);
     }
@@ -198,7 +206,7 @@ export class Cpu {
 
     // Rushing off the stage with no way back is a self-destruct.
     const risky = !me.grounded && me.recoveryUsed && (toward === IN_RIGHT ? right - me.x : me.x - left) < 250;
-    const favorites = me.weapon ? [...p.favorites, { move: 5, range: me.weapon === 1 ? 130 : 80, height: 0 }] : p.favorites;
+    const favorites = me.weapon ? [...p.favorites, { move: 5, range: [0, 130, 80, 50][me.weapon], height: 0 }] : p.favorites;
     const opts = favorites.filter((fv) => ready(fv.move) && !(risky && (fv.move === 2 || fv.move === 5)) && adx <= fv.range + 10
       && (fv.height ? dy > fv.height - 45 && dy < fv.height + 35 : dy > -40 && dy < 90));
     if (opts.length && this.rand() < p.aggression * (0.4 + 0.6 * this.skill)) {

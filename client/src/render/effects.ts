@@ -130,6 +130,16 @@ export class Effects {
       case 'pickup':
         this.add({ x: e.x, y: e.y, life: 14, max: 14, kind: 'ring', color, size: 30, eff: id });
         break;
+      case 'gun': {
+        const a = Math.atan2(e.dy!, e.dx!);
+        const [x, y] = [e.x + e.dx! * 44, e.y + e.dy! * 44];
+        for (let i = 0; i < 6; i++) {
+          const b = a + (Math.random() - 0.5) * 0.9;
+          this.add({ x, y, vx: Math.cos(b) * 7, vy: Math.sin(b) * 7, life: 7, max: 7, color: i % 2 ? '#ffd23f' : '#ffffff', size: 3, ang: b, eff: id });
+        }
+        r.shake = Math.min(20, r.shake + 3);
+        break;
+      }
       case 'shoot':
         this.add({ x: e.x, y: e.y - 36, life: 8, max: 8, kind: 'ring', color: '#aef8ff', size: 26, eff: id });
         break;

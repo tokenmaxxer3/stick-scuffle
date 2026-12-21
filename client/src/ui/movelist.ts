@@ -23,6 +23,8 @@ export function moveRows(ch: Character) {
   for (const n of [1, 2, 3, 4]) add(`${n}`, `m${n}`);
   add('5 with a sword', 'w1');
   add('5 with a hammer', 'w2');
+  add('5 with a gun', 'w3');
+  add('J with a gun', 'shot');
   return rows;
 }
 

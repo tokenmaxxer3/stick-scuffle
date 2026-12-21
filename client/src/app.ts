@@ -1,6 +1,6 @@
 import { COLORS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
 import { createGame, step, type MatchConfig } from './sim/sim';
-import { PHASE, ST, IN_JUMP, IN_BLOCK } from './sim/constants';
+import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
@@ -710,8 +710,9 @@ export class App {
     const weaponBtn = h('button', {}, 'Weapon: none');
     weaponBtn.addEventListener('click', () => {
       const f = this.match!.state.fighters[0];
-      f.weapon = (f.weapon + 1) % 3;
-      weaponBtn.textContent = `Weapon: ${['none', 'sword', 'hammer'][f.weapon]}`;
+      f.weapon = (f.weapon + 1) % 4;
+      f.ammo = AMMO;
+      weaponBtn.textContent = `Weapon: ${['none', 'sword', 'hammer', 'gun'][f.weapon]}`;
       weaponBtn.blur();
     });
     const tiny = (label: string, fn: () => void) => h('button', { onclick: (e: Event) => { fn(); (e.currentTarget as HTMLElement).blur(); } }, label);
@@ -720,7 +721,7 @@ export class App {
       h('div', { class: 'row' }, 'Dummy %', tiny('−10', () => setPct(t.percent - 10)), pct, tiny('+10', () => setPct(t.percent + 10))),
       h('div', { class: 'row' }, tiny('Reset %', () => setPct(0)), tiny('Reset positions', () => this.trainingReset())),
       h('div', { class: 'row' }, modeBtn, weaponBtn),
-      h('p', { class: 'hint' }, 'Hit with J J J, then try 1, 2, 3 and 4. W + J takes you both into the air. F1 shows hitboxes and frame data. R resets positions. Esc pauses and opens the move list.'),
+      h('p', { class: 'hint' }, 'Hit with J J J, then try 1, 2, 3 and 4. W + J takes you both into the air. With the gun, hold the arrow keys to aim and press J to fire. F1 shows hitboxes and frame data. R resets positions and reloads. Esc pauses and opens the move list.'),
     );
     side.replaceChildren(t.panel);
     this.training = t;
@@ -781,7 +782,7 @@ export class App {
     const cell = (a: Action, kind: 'keys' | 'pad') => {
       const isWaiting = waiting?.action === a && waiting.kind === kind;
       const label = isWaiting ? (kind === 'keys' ? 'Press a key…' : 'Press a button…')
-        : (kind === 'keys' ? b.keys[a].map(keyLabel) : b.pad[a].map(padLabel)).join(' / ') || 'Not set';
+        : (kind === 'keys' ? b.keys[a].map(keyLabel) : b.pad[a].map(padLabel)).join(' / ') || (kind === 'pad' && a.startsWith('aim') ? 'Right stick' : 'Not set');
       return h('td', {}, btn(label, () => bind(a, kind), { class: `bind${isWaiting ? ' waiting' : ''}` }));
     };
     const back = () => { this.capture = null; this.mainMenu(); };
@@ -793,7 +794,7 @@ export class App {
           h('table', { class: 'moves' },
             h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
             h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),
-          h('p', {}, 'The left stick always moves too. Moves have a cooldown, shown in the lower left corner. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. F1 toggles the debug overlay.'),
+          h('p', {}, 'The left stick always moves and the right stick always aims the gun. Moves have a cooldown, shown in the lower left corner. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. F1 toggles the debug overlay.'),
           h('div', { class: 'actions' },
             btn('Back', back),
             btn('Reset to defaults', () => {

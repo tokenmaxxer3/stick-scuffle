@@ -1,15 +1,17 @@
-import { IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK } from '../sim/constants';
+import { IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM } from '../sim/constants';
 
-export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'm1', 'm2', 'm3', 'm4', 'm5', 'block', 'dodge', 'grab'] as const;
+export const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'm1', 'm2', 'm3', 'm4', 'm5', 'block', 'dodge', 'grab', 'aimLeft', 'aimRight', 'aimUp', 'aimDown'] as const;
 export type Action = (typeof ACTIONS)[number];
 export const ACTION_BITS: Record<Action, number> = {
   left: IN_LEFT, right: IN_RIGHT, down: IN_DOWN, jump: IN_JUMP, dodge: IN_DODGE, grab: IN_GRAB,
   up: IN_UP, attack: IN_ATTACK, block: IN_BLOCK,
   m1: IN_MOVES[0], m2: IN_MOVES[1], m3: IN_MOVES[2], m4: IN_MOVES[3], m5: IN_MOVES[4],
+  aimLeft: IN_AIM[0], aimRight: IN_AIM[1], aimUp: IN_AIM[2], aimDown: IN_AIM[3],
 };
 export const ACTION_LABELS: Record<Action, string> = {
-  left: 'Left', right: 'Right', up: 'Up (hold and attack: uptilt)', down: 'Drop / fall faster', jump: 'Jump', attack: 'Basic attack',
+  left: 'Left', right: 'Right', up: 'Up (hold and attack: uptilt)', down: 'Drop / fall faster', jump: 'Jump', attack: 'Basic attack / fire gun',
   m1: 'Move 1', m2: 'Move 2', m3: 'Move 3', m4: 'Move 4', m5: 'Weapon ability', block: 'Block (hold)', dodge: 'Dodge', grab: 'Pick up / throw weapon',
+  aimLeft: 'Aim gun left', aimRight: 'Aim gun right', aimUp: 'Aim gun up', aimDown: 'Aim gun down',
 };
 export const MOVE_ACTIONS = ['m1', 'm2', 'm3', 'm4', 'm5'] as const;
 
@@ -23,8 +25,9 @@ export const DEFAULT_BINDINGS: Bindings = {
     left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], jump: ['Space'], attack: ['KeyJ'], block: ['KeyF'],
     m1: ['Digit1', 'Numpad1'], m2: ['Digit2', 'Numpad2'], m3: ['Digit3', 'Numpad3'], m4: ['Digit4', 'Numpad4'], m5: ['Digit5', 'Numpad5'],
     dodge: ['KeyQ', 'ShiftLeft', 'ShiftRight'], grab: ['KeyE'],
+    aimLeft: ['ArrowLeft'], aimRight: ['ArrowRight'], aimUp: ['ArrowUp'], aimDown: ['ArrowDown'],
   },
-  pad: { left: [14], right: [15], up: [12], down: [13], jump: [0], attack: [2], m1: [3], m2: [1], m3: [5], m4: [7], m5: [11], block: [6], dodge: [4], grab: [10] },
+  pad: { left: [14], right: [15], up: [12], down: [13], jump: [0], attack: [2], m1: [3], m2: [1], m3: [5], m4: [7], m5: [11], block: [6], dodge: [4], grab: [10], aimLeft: [], aimRight: [], aimUp: [], aimDown: [] },
 };
 
 const STORAGE_KEY = 'stick-scuffle.bindings';
@@ -35,6 +38,10 @@ export function loadBindings(): Bindings {
     if (!raw) return structuredClone(DEFAULT_BINDINGS);
     const b = JSON.parse(raw) as Bindings;
     for (const a of ACTIONS) {
+      if (a.startsWith('aim')) { // newer than the rest: keep the player's other keys
+        b.keys[a] ??= DEFAULT_BINDINGS.keys[a].filter((c) => !Object.values(b.keys).flat().includes(c));
+        b.pad[a] ??= [];
+      }
       if (!Array.isArray(b.keys?.[a]) || !Array.isArray(b.pad?.[a])) return structuredClone(DEFAULT_BINDINGS);
     }
     return b;
@@ -87,11 +94,15 @@ export class InputReader {
     for (const pad of navigator.getGamepads?.() ?? []) {
       if (!pad) continue;
       for (const a of ACTIONS) if (this.bindings.pad[a].some((i) => pad.buttons[i]?.pressed)) bits |= ACTION_BITS[a];
-      const [ax = 0, ay = 0] = pad.axes;
+      const [ax = 0, ay = 0, rx = 0, ry = 0] = pad.axes;
       if (ax < -0.5) bits |= IN_LEFT;
       if (ax > 0.5) bits |= IN_RIGHT;
       if (ay > 0.5) bits |= IN_DOWN;
       if (ay < -0.5) bits |= IN_UP;
+      if (rx < -0.5) bits |= IN_AIM[0];
+      if (rx > 0.5) bits |= IN_AIM[1];
+      if (ry < -0.5) bits |= IN_AIM[2];
+      if (ry > 0.5) bits |= IN_AIM[3];
     }
     // Opposite directions cancel out.
     if ((bits & (IN_LEFT | IN_RIGHT)) === (IN_LEFT | IN_RIGHT)) bits &= ~(IN_LEFT | IN_RIGHT);

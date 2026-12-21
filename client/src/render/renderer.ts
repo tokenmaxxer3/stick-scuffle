@@ -1,5 +1,7 @@
 import { COLORS } from '@stick/shared';
-import { ST, CRATE_SIZE, POSTURE } from '../sim/constants';
+import { ST, CRATE_SIZE, POSTURE, BULLET, GUN, IN_AIM } from '../sim/constants';
+import { aimAngle, gunLoaded } from '../sim/sim';
+import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
 import { CROUCH, DIZZY, FALL, GUARD, HURT, JUMP, TUCK } from '../sim/characters/poses';
 import { STAGES, platformX } from '../sim/stages';
@@ -32,6 +34,12 @@ export function darken(hex: string, k = 0.45): string {
 
 export function colorOf(f: Fighter): string {
   return COLORS[f.color % COLORS.length];
+}
+
+/** A loaded gun is held out where it points, whenever the fighter is free to shoot. */
+function aiming(f: Fighter): boolean {
+  const free = f.state === ST.ATTACK ? ROSTER[f.char].moveKeys[f.move] === 'shot' : f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.AIR || f.state === ST.LAND || f.state === ST.JUMPSQUAT;
+  return free && (gunLoaded(f) || (f.weapon === GUN && f.state === ST.ATTACK));
 }
 
 export class Renderer {
@@ -78,7 +86,11 @@ export class Renderer {
         return;
       }
       if (f.state === ST.RUN) v.runDist += Math.abs(f.vx);
-      const { pose, limp } = this.poseFor(f, v);
+      let { pose, limp } = this.poseFor(f, v);
+      if (aiming(f)) {
+        const recoil = f.state === ST.ATTACK ? Math.max(0, 6 - f.moveFrame) * 6 : 0;
+        pose = pose.map((a, j) => (j === 3 ? 90 + aimAngle(f) + recoil : j === 4 ? 0 : a));
+      }
       v.fig.update(f.x, f.y, f.facing, pose, f.grounded, limp);
     });
     this.shake *= 0.85;
@@ -203,6 +215,20 @@ export class Renderer {
   private drawProjectiles(s: GameState) {
     const ctx = this.ctx;
     for (const p of s.projectiles) {
+      if (p.kind === BULLET) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const [color, width, len] of [['rgba(255,210,63,0.45)', 6, 1.6], ['#fff6d0', 3, 0.7]] as const) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(p.x - p.vx * len, p.y - p.vy * len);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
       if (p.kind > 0) {
         // Thrown weapon, spinning.
         ctx.save();
@@ -318,9 +344,26 @@ export class Renderer {
       ctx.globalAlpha = alpha;
       ctx.translate(hand.x, hand.y);
       ctx.rotate(Math.atan2(hand.y - el.y, hand.x - el.x));
+      if (f.weapon === GUN) ctx.scale(1, aiming(f) && aimAngle(f) > 90 ? -f.facing : f.facing); // grip down
       drawWeapon(ctx, f.weapon, 0, 0, 1, 1);
     }
     ctx.restore();
+    if (aiming(f) && IN_AIM.some((bit) => f.prevInput & bit)) {
+      // Dotted line along the path a bullet would take.
+      const [dx, up] = dir(aimAngle(f));
+      const y = f.y - ROSTER[f.char].stats.height * 0.62;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([3, 11]);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(f.x + dx * f.facing * 60, y - up * 60);
+      ctx.lineTo(f.x + dx * f.facing * 230, y - up * 230);
+      ctx.stroke();
+      ctx.restore();
+    }
     this.drawPosture(f, color);
   }
 
@@ -350,7 +393,7 @@ export class Renderer {
   }
 }
 
-/** Sword (1) or hammer (2) lying along +x from (x, y). grip > 0 adds the hand's overlap behind the guard. */
+/** Sword (1), hammer (2) or gun (3) lying along +x from (x, y). grip > 0 adds the hand's overlap behind the guard. */
 export function drawWeapon(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, scale: number, grip: number) {
   ctx.save();
   ctx.translate(x, y);
@@ -366,6 +409,17 @@ export function drawWeapon(ctx: CanvasRenderingContext2D, kind: number, x: numbe
     ctx.strokeStyle = '#f2c94c';
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(4, -7); ctx.lineTo(4, 7); ctx.stroke();
+  } else if (kind === GUN) {
+    ctx.fillStyle = '#4a5078';
+    ctx.strokeStyle = '#1b1e33';
+    ctx.lineWidth = 2;
+    roundRect(ctx, -2, -1, 8, 15, 2); // grip
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d6dcff';
+    roundRect(ctx, -4, -7, 28, 8, 2); // barrel
+    ctx.fill();
+    ctx.stroke();
   } else {
     ctx.strokeStyle = '#8b6b4f';
     ctx.lineWidth = 4;

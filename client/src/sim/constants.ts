@@ -10,6 +10,8 @@ export const IN_MOVES = [64, 128, 256, 512, 1024];
 export const IN_UP = 2048; // only turns the basic attack into the uptilt
 export const IN_ATTACK = 4096;
 export const IN_BLOCK = 8192;
+/** Aiming the gun: left, right, up, down. They do nothing else. */
+export const IN_AIM = [16384, 32768, 65536, 131072];
 /** Queue and cooldown slots after moves 1-5 (0-4): the basic string and the uptilt. */
 export const BASIC = 5;
 export const UPTILT = 6;
@@ -97,9 +99,14 @@ export const CRATE_LIFE = 20 * FPS;
 export const CRATE_SIZE = 30;
 export const CRATE_DROP_Y = -560;
 export const THROW = { dmg: 8, base: 26, growth: 4, angle: 35, speed: 13, r: 14, life: 50 };
-/** Weapon multipliers on the holder's own moves: [none, sword, hammer]. */
+/** Weapon multipliers on the holder's own moves: [none, sword, hammer, gun]. */
 export const WEAPON_MULT = [
   { range: 1, dmg: 1, kb: 1, slow: 0 },
   { range: 1.4, dmg: 1.1, kb: 1.0, slow: 0 },
   { range: 1.2, dmg: 1.25, kb: 1.45, slow: 5 },
+  { range: 1, dmg: 1, kb: 1, slow: 0 },
 ];
+export const GUN = 3;
+export const AMMO = 6;
+/** Projectile kind of a bullet; 0 is an energy ball and 1-3 are thrown weapons. */
+export const BULLET = 4;

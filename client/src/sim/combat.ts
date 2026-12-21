@@ -1,12 +1,12 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
   ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
-  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT,
+  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
 import { STAGES, platformX } from './stages';
-import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, type Emit } from './sim';
+import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, aimAngle, type Emit } from './sim';
 import type { Fighter, GameState, MoveDef } from './types';
 
 interface HitParams {
@@ -237,15 +237,29 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
 
 export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
   const pd = mv.projectile!;
+  const kind = mv.aimed ? BULLET : 0;
   let mine = 0;
-  for (const p of s.projectiles) if (p.owner === f.slot && p.kind === 0) mine++;
+  for (const p of s.projectiles) if (p.owner === f.slot && p.kind === kind) mine++;
   if (mine >= pd.max) return;
   const mult = WEAPON_MULT[f.weapon].dmg;
   const st = ROSTER[f.char].stats;
+  if (mv.aimed) {
+    if (aimAngle(f) > 90) f.facing = -f.facing;
+    const angle = aimAngle(f);
+    const [dx, up] = dir(angle);
+    const [x, y] = [f.x, f.y - st.height * 0.62]; // from the chest, so nobody is too close to hit
+    f.ammo--;
+    s.projectiles.push({
+      id: s.nextId++, owner: f.slot, kind, x, y, vx: dx * f.facing * pd.speed, vy: -up * pd.speed,
+      r: pd.r, dmg: pd.dmg, base: pd.base, growth: pd.growth, angle, life: pd.life, move: f.move,
+    });
+    emit({ kind: 'gun', slot: f.slot, x, y, dx: dx * f.facing, dy: -up, char: f.char, tag: `${s.nextId}` });
+    return;
+  }
   s.projectiles.push({
     id: s.nextId++,
     owner: f.slot,
-    kind: 0,
+    kind,
     x: f.x + f.facing * (st.width / 2 + 8),
     y: f.y - st.height * 0.55,
     vx: f.facing * pd.speed,
@@ -265,7 +279,7 @@ export function updateProjectiles(s: GameState, emit: Emit) {
   if (!s.projectiles.length) return;
   const plats = STAGES[s.stage].platforms;
   for (const p of s.projectiles) {
-    if (p.kind > 0) p.vy += 0.35; // thrown weapons arc down
+    if (p.kind > 0 && p.kind !== BULLET) p.vy += 0.35; // thrown weapons arc down
     p.x += p.vx;
     p.y += p.vy;
     p.life--;

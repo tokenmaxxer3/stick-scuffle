@@ -1,12 +1,12 @@
 // Deterministic simulation. Reads only the state, constant data and this frame's inputs.
 // No Date/performance/Math.random/DOM/audio here, and no trig or pow (see dirs.ts).
 import {
-  IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, BASIC, UPTILT,
+  IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT,
   ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, JUMPSQUAT_FRAMES, LAND_LAG,
   POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
-  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW,
+  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO,
 } from './constants';
 import { resolveCombat, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
@@ -62,7 +62,7 @@ function newFighter(slot: number, char: number, color: number, x: number, y: num
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, invuln: 0, hitstun: 0, hitstop: 0,
     prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0,
     comboCount: 0, comboDmg: 0, comboBy: -1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000,
-    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0,
+    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO,
   };
 }
 
@@ -118,6 +118,16 @@ function horiz(input: number) {
   return (input & IN_RIGHT ? 1 : 0) - (input & IN_LEFT ? 1 : 0);
 }
 
+/** Where the gun points, in degrees from straight ahead (90 up, 180 behind): the aim keys held, or forward. */
+export function aimAngle(f: Fighter): number {
+  const held = (i: number) => (f.prevInput & IN_AIM[i] ? 1 : 0);
+  const x = (held(1) - held(0)) * f.facing;
+  const y = held(2) - held(3);
+  return x === 0 ? 90 * y : x > 0 ? 45 * y : 180 - 45 * y;
+}
+
+export const gunLoaded = (f: Fighter) => f.weapon === GUN && f.ammo > 0;
+
 function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
   const pressed = input & ~f.prevInput;
   f.prevInput = input;
@@ -155,7 +165,7 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
     return;
   }
   if (f.state === ST.RESPAWN) {
-    if (--f.timer <= 0 || pressed) setState(f, ST.AIR);
+    if (--f.timer <= 0 || pressed & (IN_AIM[0] - 1)) setState(f, ST.AIR); // any key but the aim keys
     else return;
   }
 
@@ -315,6 +325,7 @@ function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: E
     if (c) {
       f.bufGrab = 0;
       f.weapon = c.kind;
+      f.ammo = AMMO;
       c.life = 0;
       emit({ kind: 'pickup', slot: f.slot, x: c.x, y: c.y - CRATE_SIZE / 2, char: f.char, tag: `${c.id}` });
       return true;
@@ -363,7 +374,7 @@ function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emi
   const ch = ROSTER[f.char];
   let slot = f.queue[0];
   if (slot === UPTILT && f.cds[UPTILT] > 0) slot = BASIC; // mashed with W held
-  const key = slot === UPTILT ? 'up' : slot === BASIC ? (f.stringTimer > 0 ? ch.moveKeys[f.stringNext] : 'a1') : slot === 4 ? `w${f.weapon}` : `m${slot + 1}`;
+  const key = slot === UPTILT ? 'up' : slot === BASIC ? (gunLoaded(f) ? 'shot' : f.stringTimer > 0 ? ch.moveKeys[f.stringNext] : 'a1') : slot === 4 ? `w${f.weapon}` : `m${slot + 1}`;
   const mv = ch.moves[key];
   if (!mv) { // 5 without a weapon
     f.queue.shift();
@@ -381,7 +392,7 @@ function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emi
   f.stringTimer = 0;
   if (!prey && hx !== 0) f.facing = hx;
   else faceFoe(f, prey ?? nearbyFoe(s, f));
-  startMove(s, f, key, emit, prey ? prey.slot : -1);
+  startMove(s, f, key, emit, prey && !mv.aimed ? prey.slot : -1);
   return true;
 }
 
@@ -760,7 +771,7 @@ function updateCrates(s: GameState, emit: Emit) {
   if (s.frame >= s.nextCrate) {
     if (s.crates.length < MAX_CRATES) {
       const x = stage.crateMin + rand(s) * (stage.crateMax - stage.crateMin);
-      s.crates.push({ id: s.nextId++, x, y: CRATE_DROP_Y, vy: 0, kind: rand(s) < 0.5 ? 1 : 2, grounded: false, plat: -1, life: CRATE_LIFE });
+      s.crates.push({ id: s.nextId++, x, y: CRATE_DROP_Y, vy: 0, kind: 1 + Math.floor(rand(s) * (WEAPON_MULT.length - 1)), grounded: false, plat: -1, life: CRATE_LIFE });
     }
     s.nextCrate = s.frame + CRATE_EVERY - 120 + Math.floor(rand(s) * 240);
   }
