@@ -16,36 +16,53 @@ The game server sleeps when nobody has used it for a while. The first connection
 
 If your connection drops during a match, the game reconnects by itself for up to 10 seconds. Matches use rollback netcode with 2 frames of input delay, which you can change in Settings.
 
-No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy, hitboxes (F1) and position reset (R).
+No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump or block, plus weapons, hitboxes (F1) and position reset (R).
 
 ## Controls
 
-Every fighter has five moves, one per key. No directions to hold.
+Every fighter has a basic attack and four moves, one per number key. Holding a weapon adds a fifth.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Moves 1 to 5 | 1, 2, 3, 4, 5 | X, Y, B, RB, RT |
-| Move left and right | A and D, or arrow keys | Left stick or D-pad |
-| Jump (hold for a full jump, tap for a short hop) | Space, W or Up | A |
-| Dodge (add a direction in the air) | Shift or Q | LT |
-| Pick up a crate you are touching, throw a held weapon | E | LB |
-| Drop through a thin platform, fall faster | S or Down | Down |
+| Move left and right | A and D | Left stick or D-pad |
+| Jump (hold for a full jump, tap for a short hop) | Space | A |
+| Basic attack | J | X |
+| Uptilt: takes you and your opponent into the air | W + J | Up + X |
+| Moves 1 to 4 | 1, 2, 3, 4 | Y, B, RB, RT |
+| Weapon ability | 5 | Right stick click |
+| Block (hold, on the ground) | F | LT |
+| Dodge (add a direction in the air) | Shift or Q | LB |
+| Pick up a crate you are touching, throw a held weapon | E | Left stick click |
+| Drop through a thin platform, fall faster | S | Down |
 | Pause, move list | Esc | – |
 | Hitboxes and network stats | F1 | – |
 
 Every key and button can be changed under **Controls**.
 
-**Weapon crates** fall about every 15 seconds (the host can turn them off). The sword reaches farther. The hammer is slow and hits very hard. A thrown weapon does 8%.
+### Combos
 
-### How combos work
+1. Get close and press **J** a few times. The last hit of the string pops the opponent up. **W + J** takes both of you into the air instead, and you can go on with J there.
+2. Press any number. When something has hit, the next move glides you to the opponent by itself, on the ground or in the air.
+3. Finish with **4**. It hits hardest and sends them flying.
 
-1. Get close and press **1** a few times. The last hit of the string pops the opponent up.
-2. Press any other number. When a move has hit, the next one glides you to the opponent by itself, on the ground or in the air.
-3. Finish with **5**. It hits hardest and sends them flying.
+You can press the keys quickly: they are remembered and played in order while your hits land. The moves have cooldowns, shown in the lower left corner, so a combo ends when you run out of them. A jump also cancels a move that hit.
 
-You can press the numbers quickly: they are remembered and played in order while your hits land. Each move except the punches has a cooldown, shown in the lower left corner, so a combo ends when you run out of moves. A jump also cancels a move that hit.
+Every fighter's **1** launches and gets you back to the stage, and **4** is the finisher. One of **2** and **3** is a grab.
 
-The roles are the same for everyone: 1 is the string, 2 launches and gets you back to the stage, 3 closes the distance (Volt's reaches far instead), 4 is the special, 5 is the finisher.
+### Blocking and grabs
+
+Holding **F** stops every hit, but only for a moment. Blocking uses up your posture (the bar under your feet): a little while you hold it, and as much as the damage of each hit you block. It takes about one string, or three seconds of holding. When it runs out your guard breaks and you are helpless for over a second. Posture comes back while you are not blocking.
+
+Grabs go through a block. Hit first, dodge or jump to beat a grab.
+
+### Weapons
+
+Crates fall about every 15 seconds (the host can turn them off). The sword reaches farther. The hammer is slow and hits very hard. A thrown weapon does 8%. Each weapon has its own ability on **5**:
+
+| Weapon | Ability | Damage | Cooldown | What it does |
+|---|---|---|---|---|
+| Sword | Impale | 16% | 6 s | Lunges sword first. Whoever it catches is run through the stomach, then kicked off the blade. Goes through blocks. |
+| Hammer | Earthshaker | 11% | 7 s | Leaps and brings the hammer down on both sides. Breaks any block. |
 
 ## Characters
 
@@ -53,61 +70,64 @@ The listed combos can't be escaped once the first hit lands. `npm test` checks t
 
 ### Ace
 
-All-rounder. Every move links into every other, and his 4 counters. Weight 1.0, 2 air jumps.
+All-rounder. Every move links into every other, and his 3 counters. Weight 1.0, 2 air jumps.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
-| 1 | Jab | 2.5% | – | Quick punch. Keep pressing 1 for the string. |
-| 1, 1 | Cross | 2.5% | – | Second punch. |
-| 1, 1, 1 | Rising Kick | 5% | 1 s | Pops them up, ready for any other move. |
-| 2 | Rising Uppercut | 7% | 2 s | Launches them and carries Ace up. Gets him back to the stage. |
-| 3 | Shoulder Rush | 7% | 3 s | Charges forward, on the ground or in the air. |
-| 4 | Slip Strike | 9% | 5.5 s | Spinning strike. Get hit while winding up and Ace slips past and strikes back harder. |
-| 5 | Spin Kick | 15% | 6 s | Finisher. Sends them flying sideways. |
+| J | Jab | 2.5% | – | Quick punch. Keep pressing for the string. |
+| J, J | Cross | 2.5% | – | Second punch. |
+| J, J, J | Rising Kick | 5% | 1 s | Pops them up, ready for any move. |
+| W + J | Lift Punch | 4% | 1.5 s | Takes both of you into the air. |
+| 1 | Rising Uppercut | 7% | 2 s | Launches them and carries Ace up. Gets him back to the stage. |
+| 2 | Hip Toss | 9% | 3.5 s | Grab. Steps in, catches them and throws them over his hip. Goes through blocks. |
+| 3 | Slip Strike | 9% | 5.5 s | Spinning strike. Get hit while winding up and Ace slips past and strikes back harder. |
+| 4 | Spin Kick | 15% | 6 s | Finisher. Sends them flying sideways. |
 
 Combos:
 
-- **Bread and butter** (5 hits): 1 1 1 2 5
-- **Everything** (7 hits): 1 1 1 2 4 3 5
+- **Bread and butter** (5 hits): J J J 2 4
+- **Everything** (10 hits): J J W+J J J J 1 3 2 4
 
 ### Brick
 
-Heavyweight. Slow but KOs early. Weak hits do not stop his 3, 4 and 5. Weight 1.3, 1 air jump.
+Heavyweight. Slow but KOs early. Weak hits do not stop his 2, 3 and 4. Weight 1.3, 1 air jump.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
-| 1 | Hammer Fist | 4.2% | – | Heavy jab. Keep pressing 1 for the string. |
-| 1, 1 | Backhand | 4.2% | – | Second hit. |
-| 1, 1, 1 | Rising Elbow | 7.4% | 1 s | Pops them up, ready for any other move. |
-| 2 | Rocket Leap | 8.4% | 2.5 s | Leaps fist first and launches them. Gets him back to the stage. |
-| 3 | Bulldozer | 9.5% | 3.5 s | Tackle that shrugs off the lightest hits, on the ground or in the air. |
-| 4 | Ground Pound | 11.5% | 6 s | Armored. Smashes both sides; in the air he drops onto them. |
-| 5 | Wrecking Swing | 18% | 7 s | Armored finisher. The hardest hit in the game. |
+| J | Hammer Fist | 4.5% | – | Heavy jab. Keep pressing for the string. |
+| J, J | Backhand | 4.5% | – | Second hit. |
+| J, J, J | Rising Elbow | 7.8% | 1 s | Pops them up, ready for any move. |
+| W + J | Heave | 6.4% | 1.7 s | Takes both of you into the air. |
+| 1 | Rocket Leap | 8.9% | 2.5 s | Leaps fist first and launches them. Gets him back to the stage. |
+| 2 | Bulldozer | 11.7% | 4.5 s | Grab. Charges through weak hits, scoops them up and slams them into the floor. Goes through blocks. |
+| 3 | Ground Pound | 12.2% | 6 s | Armored. Smashes both sides; in the air he drops onto them. |
+| 4 | Wrecking Swing | 19% | 7 s | Armored finisher. The hardest hit in the game. |
 
 Combos:
 
-- **Demolition** (4 hits): 1 1 1 5
-- **Rocket ride** (7 hits): 1 1 1 3 2 4 5
+- **Demolition** (4 hits): J J J 4
+- **Rocket ride** (10 hits): J J W+J J J J 2 1 3 4
 
 ### Zip
 
-Speedster. The longest combos, but light. His 3 is ready again whenever it hits. Weight 0.8, 3 air jumps.
+Speedster. The longest combos, but light. His 2 is ready again whenever it hits. Weight 0.8, 3 air jumps.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
-| 1 | Flurry | 1.8% | – | Very fast jab. Keep pressing 1 for the string. |
-| 1, 1 | Flurry 2 | 1.8% | – | Second jab. |
-| 1, 1, 1 | Blur | 3×1.2% | – | Three rapid jabs. |
-| 1, 1, 1, 1 | Rising Flip | 4.5% | 1 s | Pops them up, ready for any other move. |
-| 2 | Updraft | 3×1.8 + 4.5% | 1.7 s | Spins upward, hitting several times. Gets him back to the stage. |
-| 3 | Dart | 5.5% | 2.5 s | Lunge that slips through projectiles. Ready again as soon as it hits, up to three times in a combo. |
-| 4 | Tornado | 4×1.8 + 5.5% | 4 s | Spinning kicks all around him, then a launch. |
-| 5 | Drill Kick | 3×1.8 + 9% | 5 s | Finisher. Drills through them, then sends them flying. |
+| J | Flurry | 1.7% | – | Very fast jab. Keep pressing for the string. |
+| J, J | Flurry 2 | 1.7% | – | Second jab. |
+| J, J, J | Blur | 3×1.1% | – | Three rapid jabs. |
+| J, J, J, J | Rising Flip | 4.2% | 1 s | Pops them up, ready for any move. |
+| W + J | Flick Up | 2.8% | 1.3 s | Takes both of you into the air. |
+| 1 | Updraft | 3×1.7 + 4.2% | 1.7 s | Spins upward, hitting several times. Gets him back to the stage. |
+| 2 | Dart | 5.1% | 2.5 s | Lunge that slips through projectiles. Ready again as soon as it hits, up to three times in a combo. |
+| 3 | Whirl Throw | 11.9% | 4 s | Grab. Catches them, whirls them around and lets go. Goes through blocks. |
+| 4 | Drill Kick | 3×1.7 + 8.4% | 5 s | Finisher. Drills through them, then sends them flying. |
 
 Combos:
 
-- **Pinball** (15 hits): 1 1 1 1 3 2 5
-- **Hurricane** (20 hits): 1 1 1 1 2 4 3 5
+- **Pinball** (15 hits): J J J J 2 1 4
+- **Hurricane** (23 hits): J J W+J J J J J 2 1 3 4
 
 ### Volt
 
@@ -115,18 +135,19 @@ Zoner. Keeps you away with energy balls and long reach; weak up close. Weight 0.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
-| 1 | Spark Tap | 2% | – | Weak jab. Keep pressing 1 for the string. |
-| 1, 1 | Spark Tap 2 | 2% | – | Second tap. |
-| 1, 1, 1 | Static Pop | 4% | 1 s | Pops them up, ready for any other move. |
-| 2 | Blink | 5% | 2.5 s | Shocks everyone close, then teleports up (hold a direction to go diagonally). Gets him back to the stage. |
-| 3 | Arc Lash | 7% | 1.7 s | Electric lash with the longest reach. |
-| 4 | Volt Ball | 6% | 1.3 s | Fires an energy ball. Two at most. |
-| 5 | Coil Burst | 13% | 6 s | Finisher. A blast well in front of him; strongest at the tip. |
+| J | Spark Tap | 2.4% | – | Weak jab. Keep pressing for the string. |
+| J, J | Spark Tap 2 | 2.4% | – | Second tap. |
+| J, J, J | Static Pop | 4.8% | 1 s | Pops them up, ready for any move. |
+| W + J | Static Lift | 4.2% | 1.5 s | Takes both of you into the air. |
+| 1 | Blink | 6% | 2.5 s | Shocks everyone close, then teleports up (hold a direction to go diagonally). Gets him back to the stage. |
+| 2 | Live Wire | 10.2% | 3.5 s | Grab. A long electric lash that catches them, reels them in and shocks them. Goes through blocks. |
+| 3 | Volt Ball | 7.2% | 1.3 s | Fires an energy ball. Two at most. |
+| 4 | Coil Burst | 15.5% | 6 s | Finisher. A blast well in front of him; strongest at the tip. |
 
 Combos:
 
-- **Short circuit** (5 hits): 1 1 1 3 5
-- **Overload** (7 hits): 1 1 1 2 4 3 5
+- **Short circuit** (8 hits): J J J 2 4
+- **Overload** (13 hits): J J W+J J J J 1 3 2 4
 
 ## Run it locally
 
@@ -142,7 +163,7 @@ This starts the client at http://localhost:5173/ and the game server on port 808
 | Command | What it does |
 |---|---|
 | `npm run build` | Type-checks everything and builds the client into `client/dist` |
-| `npm test` | Runs the tests (determinism, rollback, combos, weapons, server) |
+| `npm test` | Runs the tests (determinism, rollback, combos, blocking, grabs, weapons, server) |
 | `npm run balance` | Plays 100 CPU matches per pairing; fails if one is worse than 65/35. Use `npm run balance -w client -- 300` for more matches |
 | `npm run soak` | Plays 5 minutes per character over a fake 100 ms connection and checks for desyncs |
 
