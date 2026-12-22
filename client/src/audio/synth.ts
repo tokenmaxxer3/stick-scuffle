@@ -273,6 +273,34 @@ export const RECIPES = {
     echo(w, [[0.13, 0.16], [0.27, 0.09]]);
   }),
 
+  // Shinji: the snap comes first, then the fist, then the air that was in the way.
+  shinji: () => build(0.24, (w) => {
+    add(w, 0, sparks(fade(7000, 0.02), fade(1.6, 0.02)), 0.05);
+    add(w, 0, air('high', 2600, 0.7, fade(2.6, 0.005)));
+    add(w, 0.004, air('band', 1450, 0.9, fade(3.4, 0.014)));
+    drive(w, 2.4);
+    add(w, 0.006, thump(glide(240, 66, 0.022), fade(1.1, 0.045)));
+  }),
+  shinjiHeavy: () => build(0.95, (w) => {
+    for (const at of [0, 0.009]) add(w, at, air('high', 1700, 0.7, fade(3, 0.008)));
+    add(w, 0, sparks(fade(8000, 0.06), fade(2, 0.05)), 0.2);
+    add(w, 0.012, air('low', glide(5200, 230, 0.06), 0.8, fade(3.4, 0.1)));
+    drive(w, 2.8);
+    add(w, 0.012, thump(glide(190, 34, 0.05), fade(1.5, 0.22)));
+    for (const at of [0.03, 0.05, 0.09]) add(w, at, struck([[rnd(520, 1100), 0.6, 0.016], [rnd(1700, 2900), 0.3, 0.009]]), 0.1); // something in there gives
+    echo(w, [[0.12, 0.2], [0.26, 0.11]]);
+  }),
+  // The pain catches up: the air is pulled back in, and then it lands without anybody there.
+  late: () => build(0.5, (w) => {
+    add(w, 0, air('band', (t) => 500 + 60000 * t * t, 1.4, (t) => (t < 0.07 ? 2.4 * (t / 0.07) ** 3 : 0)));
+    add(w, 0.07, air('high', 3000, 0.7, fade(3, 0.006)));
+    add(w, 0.07, struck([[1310, 0.6, 0.03], [2090, 0.4, 0.022], [3370, 0.26, 0.014]]));
+    add(w, 0.07, sparks(fade(6000, 0.03), fade(1.4, 0.03)), 0.1);
+    drive(w, 2.1);
+    add(w, 0.074, thump(glide(330, 52, 0.028), fade(1.2, 0.08)));
+    echo(w, [[0.08, 0.2], [0.17, 0.12]]);
+  }),
+
   // Blood: something wet slaps down, then drips.
   splat: () => build(0.36, (w) => {
     add(w, 0, air('low', glide(2400, 500, 0.03), 2.5, fade(2, 0.03, 0.004)));
@@ -637,6 +665,63 @@ export const RECIPES = {
     add(w, 0, thump(glide(118, 30, 0.12), fade(1, 0.34)));
     add(w, 0, air('band', glide(3600, 520, 0.3), 1.4, swell(2.4, 1.2, 0.08)));
   }),
+  // ---------- Shinji's lightning and his sun ----------
+
+  // One step: he leaves with a crack, and arrives before it is over.
+  bolt: () => build(0.42, (w) => {
+    for (const at of [0, 0.004, 0.036]) add(w, at, air('high', 2400, 0.7, fade(at ? 2.2 : 3, 0.005)));
+    add(w, 0, sparks(fade(9000, 0.05), fade(2, 0.05)), 0.24);
+    add(w, 0, air('band', glide(9000, 900, 0.035), 1.6, fade(2.6, 0.05)));
+    drive(w, 2.2);
+    add(w, 0.034, thump(glide(420, 60, 0.02), fade(0.9, 0.05)));
+    add(w, 0.02, buzz(140, fade(0.16, 0.09)));
+  }),
+  // Left, right, left, right, up: four of them, each higher, and the sky answers.
+  skybreak: () => build(1.2, (w) => {
+    for (let k = 0; k < 4; k++) { const at = 0.05 + k * 0.05; for (const d of [0, 0.004]) add(w, at + d, air('high', 1900 + 500 * k, 0.7, fade(2.8, 0.006))); add(w, at, sparks(fade(8000, 0.03), fade(1.7, 0.03)), 0.08); add(w, at, thump(glide(300 + 90 * k, 90, 0.018), fade(0.8, 0.03)), 0.12); }
+    add(w, 0.24, air('low', glide(7600, 320, 0.08), 0.8, fade(3, 0.16)));
+    drive(w, 2.4);
+    add(w, 0.24, thump(glide(150, 36, 0.08), fade(1, 0.26)));
+    echo(w, [[0.14, 0.24], [0.31, 0.14]]);
+  }),
+  // Straight through them. Hardly a sound at all, five times.
+  through: () => build(0.62, (w) => {
+    for (let k = 0; k < 5; k++) { const at = 0.02 + k * 0.05; add(w, at, air('band', glide(7600 - 500 * k, 2400, 0.03), 4, swell(2.4, 0.075, 0.3)), 0.09); add(w, at, struck([[4200 + 380 * k, 0.12, 0.05]]), 0.2); }
+    add(w, 0.3, air('low', 380, 0.8, swell(1.2, 0.3, 0.2)));
+  }),
+  // His fist lights up, and then the morning is out of his hand.
+  daybreak: () => build(2, (w) => {
+    for (const at of [0, 0.007, 0.02]) add(w, at, air('high', 1200, 0.7, fade(3, 0.01)));
+    add(w, 0, air('low', glide(11000, 260, 0.13), 0.8, fade(3.6, 0.3)));
+    add(w, 0, struck([[58, 1.1, 0.34], [87, 0.8, 0.22], [174, 0.4, 0.1]]));
+    drive(w, 2.8);
+    add(w, 0, thump(glide(150, 27, 0.11), fade(1.4, 0.5)));
+    add(w, 0.02, flames(0.9, 0.5));
+    for (const [f, g, tau] of [[587, 0.16, 0.5], [880, 0.12, 0.42], [1174, 0.1, 0.34]]) add(w, 0.02, (t) => Math.sin(2 * Math.PI * f * t) * g * Math.min(1, t / 0.05) * Math.exp(-t / tau)); // a brightness in it
+    echo(w, [[0.18, 0.24], [0.4, 0.14]]);
+  }),
+  // He gets up. Then he is gone, and the crack comes after him.
+  enough: () => build(1.7, (w) => {
+    for (let k = 0; k < 6; k++) { const at = 0.02 + rnd(0, 0.32); add(w, at, sparks(fade(8000, 0.03), fade(1.1, 0.03)), 0.09); }
+    add(w, 0, air('low', glide(9800, 300, 0.12), 0.8, fade(3.2, 0.28)));
+    for (const at of [0, 0.006, 0.017]) add(w, at, air('high', 1500, 0.7, fade(3, 0.008)));
+    drive(w, 2.7);
+    add(w, 0, thump(glide(170, 28, 0.1), fade(1.3, 0.4)));
+    add(w, 0, air('band', glide(6400, 420, 0.24), 1.6, swell(2.6, 1.1, 0.06)));
+    echo(w, [[0.13, 0.24], [0.29, 0.14]]);
+  }),
+  // The last sunrise: a punch, the ground it was thrown on, and light that takes a long time to go.
+  sunup: () => build(3.6, (w) => {
+    for (const at of [0, 0.008, 0.02, 0.043, 0.07]) add(w, at, air('high', 1100, 0.7, fade(3, 0.012)));
+    add(w, 0, air('low', glide(12000, 190, 0.2), 0.8, fade(3.8, 0.5)));
+    add(w, 0, sparks(fade(8000, 0.2), fade(1.6, 0.2)));
+    add(w, 0, struck([[49, 1.2, 0.6], [73, 0.9, 0.4], [147, 0.5, 0.2]]));
+    drive(w, 2.9);
+    add(w, 0, thump(glide(140, 24, 0.16), fade(1.5, 0.8)));
+    for (const [f, g, tau] of [[147, 0.26, 1.3], [220, 0.2, 1.1], [294, 0.17, 1], [440, 0.13, 0.9], [587, 0.1, 0.8]]) add(w, 0.05, (t) => Math.sin(2 * Math.PI * f * t) * g * Math.min(1, t / 0.2) * Math.exp(-t / tau));
+    for (const at of [0.3, 0.44, 0.63, 0.9]) add(w, at, air('low', glide(900, 160, 0.1), 0.8, fade(1, 0.12))); // skipping over the sand
+    echo(w, [[0.22, 0.26], [0.48, 0.17]]);
+  }),
   // Bronze as wide as a door. It takes a moment to wake up.
   gong: () => build(3.4, (w) => {
     add(w, 0, struck([[65.4, 0.9, 1.3], [98.6, 0.5, 1], [131.7, 0.42, 0.9], [171, 0.3, 0.8], [228, 0.26, 0.7]]));
@@ -891,6 +976,8 @@ export const RECIPES = {
   voltSwing: whoosh(0.2, 1300, 1.4, (w) => add(w, 0, buzz(140, swell(0.12, 0.2, 0.35)))),
   bladeSwing: whoosh(0.2, 3600, 4.5, (w) => add(w, 0.06, struck(BLADE.map(([f, g, tau]) => [f, g * 0.12, tau * 0.6])))),
   hammerSwing: whoosh(0.34, 210, 4),
+  // Shinji's: over before it starts, with a spark on it.
+  shinjiSwing: whoosh(0.09, 3300, 2.6, (w) => add(w, 0, sparks(fade(2600, 0.03), fade(0.5, 0.03)), 0.06)),
 
   // ---------- the gun ----------
 
