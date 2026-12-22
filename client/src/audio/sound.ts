@@ -2,8 +2,8 @@
 import type { SimEvent } from '../sim/types';
 import { ROSTER } from '../sim/characters';
 import { BULLET, WEB } from '../sim/constants';
-import { SCENE } from '../sim/characters/kj';
 import kj21 from './kj21.mp3';
+import { SCORES } from './scores';
 import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
 
 const TAKES = 3; // recordings of each sound, so repeats aren't identical
@@ -47,6 +47,8 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'comet ult': ['gather', 0.24],
   'twine ult': ['puppets', 0.36],
 };
+/** What marks sound like when the finisher sets them off. */
+const POPS: Record<string, SoundName> = { ace: 'fireball', brick: 'slam', zip: 'cuts', volt: 'skybolt', comet: 'starfall', twine: 'cradle' };
 /** The last hit of each ultimate. */
 const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex' };
 
@@ -63,7 +65,7 @@ export type Group = keyof typeof GROUPS;
 export type Mix = Record<Group, number>;
 /** Any event not named here is an attack. */
 const GROUP_OF: Partial<Record<SimEvent['kind'], Group>> = {
-  hit: 'hits', block: 'hits', break: 'hits', armor: 'hits', grab: 'hits', ko: 'hits',
+  hit: 'hits', block: 'hits', break: 'hits', armor: 'hits', grab: 'hits', ko: 'hits', pop: 'hits',
   jump: 'movement', walljump: 'movement', land: 'movement', dash: 'movement', dodge: 'movement', spawn: 'movement',
   crate: 'items', pickup: 'items', throw: 'items', orb: 'items', catch: 'items',
 };
@@ -158,8 +160,8 @@ export class Sound {
     return src;
   }
 
-  /** Keeps the sound of KJ's cutscene with its picture: `at` is the second it has reached, null while there is none. */
-  scene(at: number | null) {
+  /** Keeps the sound of a fighter's cutscene with its picture: `at` is the second it has reached, null while there is none. */
+  scene(at: number | null, id = '') {
     const c = this.ctx, on = this.scenes;
     if (!c) return;
     if (on && (at === null || Math.abs(c.currentTime - on.from - at) > 0.15)) { // over, paused, taken back or out of step
@@ -168,16 +170,19 @@ export class Sound {
       this.scenes = null;
     }
     if (at === null || this.scenes || c.state !== 'running') return;
-    const out = c.createGain(), srcs: AudioBufferSourceNode[] = [], end = this.take('finale', 0);
+    const out = c.createGain(), srcs: AudioBufferSourceNode[] = [];
+    out.gain.value = id === 'kj' ? 1 : 0.45; // as loud as his recording
     out.connect(this.groups.attacks);
-    for (const [buffer, starts, gain] of [[this.clip, 0, 0.5], [end, (SCENE - 1) / 60 - end.duration, 0.5]] as const) {
-      const late = at - starts;
-      if (!buffer || late >= buffer.duration) continue;
-      const src = c.createBufferSource(), g = c.createGain();
+    for (const [starts, sound, gain, semis = 0, len] of SCORES[id]) {
+      const buffer = sound === 'clip' ? this.clip : this.take(sound, 0), rate = 2 ** (semis / 12), late = Math.max(0, at - starts);
+      if (!buffer || late >= Math.min(len ?? Infinity, buffer.duration / rate)) continue;
+      const src = c.createBufferSource(), g = c.createGain(), when = c.currentTime + Math.max(0, starts - at);
       src.buffer = buffer;
+      src.playbackRate.value = rate;
       g.gain.value = gain;
+      if (len !== undefined) g.gain.setTargetAtTime(0, when + len - late, 0.04);
       src.connect(g).connect(out);
-      src.start(c.currentTime + Math.max(0, -late), Math.max(0, late));
+      src.start(when, late * rate);
       srcs.push(src);
     }
     this.scenes = { from: c.currentTime - at, srcs, out };
@@ -222,6 +227,11 @@ export class Sound {
         else if (e.weapon === 2) go('hammer', gain * 0.7, 1.15 - power * 0.3);
         else go(power > 0.5 ? `${voice}Heavy` : voice, voice === 'zip' ? gain * 0.65 : gain); // his hits come in bunches
         if (power > 0.35 && e.weapon !== BULLET) go('splat', 0.25 * power);
+        break;
+      }
+      case 'pop': {
+        go('crack', 0.2 + 0.08 * e.marks!);
+        go(POPS[ROSTER[e.char].id], 0.1 + 0.08 * e.marks!, 1.15 - 0.06 * e.marks!);
         break;
       }
       case 'attack': {

@@ -56,6 +56,25 @@ function pluck(freq: number, gain: number, damp = 0.994, bright = 0.5): Curve {
     return v * gain;
   };
 }
+/** Bowed strings or brass before anything shapes them: sawtooth waves some semitones apart. */
+function saws(freq: number, semis: number[]): Curve {
+  const steps = semis.map((n) => (freq * 2 ** (n / 12)) / RATE), at = steps.map(() => Math.random());
+  return () => {
+    let sum = 0;
+    for (let i = 0; i < steps.length; i++) sum += (at[i] = (at[i] + steps[i]) % 1) - 0.5;
+    return (sum * 2) / steps.length;
+  };
+}
+/** Any layer through a low-pass filter that can open and close. */
+function filtered(layer: Curve, freq: Curve, q: number, gain: Curve): Curve {
+  let s1 = 0, s2 = 0;
+  return (t) => {
+    const g = Math.tan(Math.PI * Math.min(0.45, freq(t) / RATE)), band = (s1 + g * (layer(t) - s2)) / (1 + g * (g + 1 / q)), low = s2 + g * band;
+    s1 = 2 * band - s1;
+    s2 = 2 * low - s2;
+    return low * gain(t);
+  };
+}
 /** Two notes bending each other: bells, lasers and light. */
 function ring(freq: Curve, ratio: number, depth: Curve, gain: Curve): Curve {
   let a = 0, b = 0;
@@ -911,6 +930,68 @@ export const RECIPES = {
   }),
   // Menu buttons.
   click: () => build(0.035, (w) => add(w, 0, struck([[1450, 1, 0.005], [2620, 0.5, 0.0035]]))),
+
+  // ---------- the orchestra of the cutscenes (scores.ts) ----------
+
+  // An impact frame: the picture tears, and the floor drops out from under it.
+  crack: () => build(0.7, (w) => {
+    for (const at of [0, 0.007, 0.019]) add(w, at, air('high', 1300, 0.7, fade(3, 0.009)));
+    add(w, 0, air('band', glide(5200, 900, 0.05), 1.1, fade(3.4, 0.06)));
+    add(w, 0.004, struck([[143, 0.9, 0.06], [2310, 0.24, 0.05], [3870, 0.16, 0.04]]));
+    drive(w, 3);
+    add(w, 0, thump(glide(150, 31, 0.05), fade(1.2, 0.17)));
+  }),
+  heart: () => build(0.5, (w) => {
+    for (const [at, f, g] of [[0, 58, 1], [0.17, 49, 0.7]]) { add(w, at, thump(glide(f * 1.7, f, 0.02), fade(g, 0.075, 0.004))); add(w, at, air('low', 190, 0.8, fade(g, 0.03))); }
+  }),
+  taiko: () => build(1.1, (w) => {
+    add(w, 0, air('band', 1500, 0.9, fade(1.7, 0.009)));
+    add(w, 0, thump(glide(124, 65.4, 0.045), fade(1.1, 0.24)));
+    add(w, 0, struck([[104, 0.42, 0.13], [150, 0.26, 0.09], [191, 0.16, 0.06]]));
+    add(w, 0.004, air('low', 420, 0.8, fade(0.9, 0.05)));
+    drive(w, 1.5);
+    echo(w, [[0.09, 0.14], [0.21, 0.08]]);
+  }),
+  horn: () => build(2.3, (w) => {
+    add(w, 0, filtered(saws(65.4, [0, 0.07, -0.08, 12.04]), (t) => 170 + 1500 * Math.min(1, t / 0.09) * Math.exp(-t / 0.75), 1.1, (t) => Math.min(1, t / 0.035) * Math.exp(-t / 0.85)));
+    drive(w, 2.4);
+    add(w, 0, thump(() => 65.4, fade(0.5, 0.7, 0.03)));
+    echo(w, [[0.13, 0.2], [0.31, 0.13]]);
+  }),
+  strings: () => build(3, (w) => {
+    add(w, 0, filtered(saws(261.6, [0, 0.09, -0.1, 0.17]), (t) => 1500 + 900 * Math.min(1, t / 0.6), 0.8, (t) => Math.min(1, t / 0.1) * Math.min(1, (3 - t) / 0.7) * (0.82 + 0.18 * Math.sin(t * 78))));
+    echo(w, [[0.11, 0.24], [0.27, 0.16]]);
+  }),
+  stab: () => build(0.9, (w) => {
+    for (const [n, g] of [[-12, 0.9], [0, 1], [3, 0.7], [7, 0.8], [12, 0.6]]) add(w, 0, filtered(saws(261.6 * 2 ** (n / 12), [0, 0.12, -0.11]), glide(5200, 700, 0.09), 0.9, fade(g, 0.13, 0.004)));
+    add(w, 0, air('high', 2600, 0.7, fade(0.7, 0.012)));
+    drive(w, 1.5);
+    echo(w, [[0.08, 0.3], [0.19, 0.2], [0.33, 0.1]]);
+  }),
+  bass: () => build(0.34, (w) => {
+    add(w, 0, filtered(saws(130.8, [0, 0.1, -12]), glide(3800, 260, 0.05), 3, fade(1, 0.12, 0.003)));
+    drive(w, 3);
+  }),
+  koto: () => build(1.7, (w) => {
+    add(w, 0, pluck(261.6, 1, 0.9965, 0.55));
+    add(w, 0, pluck(262.3, 0.5, 0.995, 0.5));
+    add(w, 0, struck([[1900, 0.3, 0.008], [820, 0.2, 0.02]]));
+    echo(w, [[0.12, 0.16], [0.29, 0.1]]);
+  }),
+  bell: () => build(1.5, (w) => {
+    add(w, 0, (t) => [[1, 0.8, 0.42], [2.01, 0.22, 0.2], [3.98, 0.3, 0.1], [6.8, 0.12, 0.035]].reduce((v, [m, g, tau]) => v + Math.sin(2 * Math.PI * 523.25 * m * t) * g * Math.exp(-t / tau), 0));
+    add(w, 0, struck([[4100, 0.12, 0.005]]));
+    echo(w, [[0.14, 0.2], [0.32, 0.12]]);
+  }),
+  riser: () => build(1.05, (w) => {
+    add(w, 0, air('band', (t) => 260 + 6800 * (t / 1) ** 2.4, 1.6, swell(3.4, 1.04, 0.97)));
+    add(w, 0, filtered(saws(130.8, [0, 0.2, -0.2]), (t) => 300 + 4200 * t * t, 1.4, (t) => 0.5 * (t / 1.05) ** 2 * (0.6 + 0.4 * Math.sin(2 * Math.PI * (7 * t + 9 * t * t)))));
+    add(w, 0, thump((t) => 60 * 2 ** (t * 2.6), swell(0.5, 1.04, 0.95)));
+  }),
+  applause: () => build(1.7, (w) => {
+    for (let k = 0; k < 330; k++) { const at = rnd(0, 1.45); add(w, at, air('band', rnd(900, 2600), 1.6, fade(rnd(0.3, 1) * Math.min(1, at / 0.25 + 0.2) * Math.min(1, (1.6 - at) / 0.5), 0.007)), 0.05); }
+    add(w, 0, air('band', 1500, 0.8, swell(0.5, 1.65, 0.4)));
+  }),
 } satisfies Record<string, () => Wave>;
 
 export type SoundName = keyof typeof RECIPES;

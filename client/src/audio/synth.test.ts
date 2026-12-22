@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../sim/characters';
 import { POWERS } from './sound';
+import { SCORES } from './scores';
 import { RATE, rainLoop, RECIPES } from './synth';
 
 describe('sounds', () => {
@@ -25,6 +26,13 @@ describe('sounds', () => {
     for (const key of Object.keys(POWERS)) {
       const [id, move] = key.split(' ');
       expect(ROSTER.find((c) => c.id === id)?.moves[move], key).toBeDefined();
+    }
+  });
+
+  it('every ultimate has a score that ends with its cutscene', () => {
+    for (const c of ROSTER) {
+      const end = c.moves.ult2.cutscene! / 60, late = SCORES[c.id].filter(([at, sound]) => at >= end || (sound !== 'clip' && !RECIPES[sound]));
+      expect(late, c.id).toEqual([]);
     }
   });
 

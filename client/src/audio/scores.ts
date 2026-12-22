@@ -1,0 +1,100 @@
+// The music and noises under each ultimate's cutscene, timed to its shots in render/scenes. Notes are recordings from synth.ts played at another pitch.
+import { SCENE } from '../sim/characters/kj';
+import type { SoundName } from './synth';
+
+/** [second, sound, loudness, semitones up, cut off after]. 'clip' is KJ's own recording. */
+export type Cue = [at: number, sound: SoundName | 'clip', gain: number, semis?: number, len?: number];
+
+/** Notes one after another, `step` seconds apart; null is a rest. */
+const run = (at: number, step: number, sound: SoundName, gain: number, notes: (number | null)[], len?: number): Cue[] => notes.flatMap((n, i) => (n === null ? [] : [[at + i * step, sound, gain, n, len] as Cue]));
+const chord = (at: number, sound: SoundName, gain: number, notes: number[], len?: number): Cue[] => notes.map((n) => [at, sound, gain, n, len]);
+/** An impact frame: everything hits at once. */
+const hit = (at: number, gain: number, ...more: SoundName[]): Cue[] => (['crack', 'taiko', ...more] as SoundName[]).map((s) => [at, s, gain]);
+/** Three in a row, one per picture. */
+const strobes = (at: number, step = 0.133): Cue[] => [0, 1, 2].flatMap((i) => hit(at + i * step, 0.4 + i * 0.08));
+
+// Roots: taiko and horn C2, bass C3, strings, koto and stab C4, bell C5.
+export const SCORES: Record<string, Cue[]> = {
+  kj: [[0, 'clip', 0.5], [(SCENE - 1) / 60 - 3.7, 'finale', 0.5]],
+
+  // D minor, taiko and brass: a fire that goes out, and does not stay out.
+  ace: [
+    [0, 'heart', 0.4], ...chord(0, 'strings', 0.05, [-10, -3], 1.7), [0.6, 'puff', 0.3], [0.66, 'blaze', 0.22],
+    ...chord(0.95, 'horn', 0.24, [2, 9]), [1.0, 'counter', 0.12], [1.35, 'heart', 0.5],
+    ...hit(1.75, 0.55, 'aceHeavy'), [1.8, 'puff', 0.3],
+    [2.45, 'riser', 0.26, 0, 0.78], ...run(2.45, 0.1, 'taiko', 0.26, [5, 3, 5, 3, 7, 5, 8, 10]), ...chord(2.45, 'strings', 0.09, [2, 5, 9], 0.8),
+    ...[0, 1, 2, 3, 4].flatMap((i): Cue[] => [[3.25 + i * 0.2, 'crack', 0.36], [3.25 + i * 0.2, 'aceHeavy', 0.32], [3.25 + i * 0.2, 'stab', 0.24, [2, 5, 7, 9, 14][i]]]), ...run(3.25, 0.1, 'bass', 0.2, [2, 2, 5, 2, 7, 2, 9, 7, 12, 9]), ...run(3.25, 0.1, 'taiko', 0.2, [0, 7, 3, 7, 0, 7, 3, 7, 0, 3]),
+    [4.25, 'firebird', 0.34], ...chord(4.25, 'horn', 0.24, [2, 9, 17]), ...chord(4.25, 'strings', 0.09, [2, 9, 14, 17], 1), ...run(4.25, 0.2, 'taiko', 0.3, [0, 0, 3, 0, 3]),
+    [5.25, 'riser', 0.32, 2, 0.72], [5.25, 'streak', 0.24, -5], ...run(5.25, 0.09, 'taiko', 0.24, [0, 3, 5, 7, 8, 10, 12, 14]), ...run(5.25, 0.18, 'stab', 0.17, [9, 10, 12, 14]),
+    [5.97, 'fireball', 0.42], [6.02, 'heart', 0.5], [6.28, 'heart', 0.6],
+    ...hit(6.54, 0.62, 'sunburst'), ...chord(6.54, 'horn', 0.3, [2, 14]),
+    ...chord(7.21, 'strings', 0.06, [2, 9, 17], 0.8), [7.21, 'heart', 0.36], [7.83, 'counter', 0.1], [7.95, 'riser', 0.26, 9, 0.36],
+  ],
+
+  // C minor and slow: horns the size of a mountain.
+  brick: [
+    ...chord(0, 'horn', 0.3, [0, 7]), [0.08, 'gravity', 0.34], ...hit(0.68, 0.42),
+    [0.95, 'gravity', 0.24, -5], ...chord(0.95, 'strings', 0.08, [0, 3, 7], 0.84), ...run(1.0, 0.17, 'bell', 0.07, [0, 3, 7, 10, 12]),
+    ...hit(1.8, 0.56, 'quake'), ...chord(1.8, 'horn', 0.32, [0, -5]),
+    ...[0, 1, 2, 3].flatMap((i): Cue[] => [[2.6 + i * 0.27, 'brickHeavy', 0.4, -i], [2.6 + i * 0.27, 'taiko', 0.42, -i], [2.6 + i * 0.27, 'horn', 0.24, [3, 2, 0, -2][i], 0.3]]),
+    [3.68, 'colossus', 0.44], ...chord(3.72, 'horn', 0.24, [-4, 3]), [4.0, 'taiko', 0.4],
+    [4.7, 'riser', 0.3, -3, 0.42], [4.7, 'gravity', 0.2, 3, 0.42], ...hit(5.12, 0.6, 'slam'), ...chord(5.12, 'horn', 0.3, [0, 12]),
+    ...run(5.65, 0.24, 'strings', 0.12, [0, 3, 6, 9], 0.5), [5.72, 'riser', 0.36, -5, 0.88], ...run(5.65, 0.24, 'taiko', 0.3, [0, 0, 0, 0]),
+    ...strobes(6.6),
+    ...chord(7.06, 'horn', 0.24, [-12, 0]), [7.15, 'quake', 0.3, -4], [7.5, 'riser', 0.26, 0, 0.55],
+  ],
+
+  // A handful of strings, a lot of silence, and one breath of a bell.
+  zip: [
+    ...run(0, 0.3, 'koto', 0.3, [-3, 4, null, 2]), [0, 'cyclone', 0.05],
+    [0.95, 'counter', 0.16], [0.95, 'koto', 0.3, 9], [1.3, 'bladeSwing', 0.1],
+    [1.55, 'slice', 0.4], [1.55, 'crack', 0.3],
+    ...Array.from({ length: 19 }, (_, i): Cue => [1.96 + 1.5 * (1 - (1 - i / 19) ** 2.1), 'slice', 0.16, (i % 5) * 2]), ...run(1.96, 0.105, 'koto', 0.24, [-3, 0, 2, 4, 7, 9, 7, 4, 2, 4, 7, 9, 12, 9, 14, 12]), ...run(1.96, 0.21, 'taiko', 0.32, [5, 5, 8, 5, 8, 10, 8, 12]),
+    [3.62, 'shadows', 0.26], ...chord(3.62, 'strings', 0.08, [-3, 4, 11], 1), [3.62, 'taiko', 0.5],
+    ...strobes(4.62), [4.62, 'cuts', 0.24, 0, 0.4],
+    [5.1, 'koto', 0.26, -3], [5.46, 'koto', 0.2, 4], [5.83, 'click', 0.24, -8], [5.84, 'counter', 0.16, 5],
+    ...hit(5.96, 0.62, 'bloom'), ...chord(5.96, 'horn', 0.26, [-3, 9]), [5.98, 'cuts', 0.3],
+    ...run(6.92, 0.14, 'koto', 0.24, [9, 7, 4, -3]), [7.04, 'slice', 0.3, -5], [7.48, 'riser', 0.2, 12, 0.2],
+  ],
+
+  // E minor, distorted sixteenths: the storm has a pulse.
+  volt: [
+    [0, 'rumble', 0.4], ...chord(0, 'strings', 0.07, [-8, -1], 1), [0.5, 'thunder', 0.26],
+    [1.05, 'charge', 0.26], ...run(1.05, 0.105, 'bass', 0.16, [-8, -8, -5, -8, -1, -8]), [1.47, 'spark', 0.3, 5],
+    [1.7, 'warp', 0.4], ...run(1.7, 0.085, 'taiko', 0.26, [3, 5, 8, 10]),
+    ...hit(2.04, 0.58, 'zap'), [2.04, 'stab', 0.22, 4],
+    [2.72, 'zap', 0.4, -3], [2.86, 'lash', 0.32], [3.06, 'zap', 0.34, 2], [3.24, 'lash', 0.3, 4], ...run(2.72, 0.105, 'bass', 0.24, [4, 4, 7, 4, 3, 4, 11]),
+    ...hit(3.62, 0.56, 'voltHeavy'), [3.62, 'stab', 0.2, -1],
+    [4.1, 'riser', 0.24, -2, 0.48], [4.6, 'dragon', 0.55], ...chord(4.6, 'horn', 0.24, [4, 11]), [4.6, 'taiko', 0.5],
+    ...run(5.3, 0.075, 'bass', 0.24, [4, 7, 11, 16, 4, 7, 11, 16, 5, 9, 12, 17]), ...run(5.3, 0.15, 'taiko', 0.32, [0, 5, 0, 5, 0, 5]), ...chord(5.3, 'strings', 0.08, [4, 7, 11], 0.9),
+    [6.2, 'riser', 0.34, 5, 0.36], [6.54, 'slam', 0.3, 4, 0.2],
+    ...strobes(6.72), [6.72, 'zap', 0.36],
+    [7.13, 'streak', 0.2, 7, 0.22], ...hit(7.36, 0.62, 'skybolt'), ...chord(7.36, 'horn', 0.24, [4, 16]), [7.6, 'thunder', 0.26, -4],
+  ],
+
+  // C major with stars in it.
+  comet: [
+    ...run(0, 0.155, 'bell', 0.16, [4, 7, 11, 14, 11, 7]), ...chord(0, 'strings', 0.06, [0, 7, 16], 0.95),
+    ...hit(0.95, 0.5, 'cometHeavy'), [0.95, 'stab', 0.18, 0],
+    [1.6, 'streak', 0.36], ...chord(1.6, 'strings', 0.09, [5, 9, 12, 16], 0.95), ...run(1.6, 0.118, 'bell', 0.13, [5, 9, 12, 16, 17, 16, 12, 9]), ...chord(1.6, 'horn', 0.18, [5, 12]),
+    ...[0, 1, 2, 3, 4, 5, 6].flatMap((i): Cue[] => [[2.55 + i * 0.19, 'comet', 0.34, i], [2.55 + i * 0.19, 'bell', 0.24, [0, 2, 4, 7, 9, 12, 16][i]], [2.55 + i * 0.19, 'taiko', 0.26, i], [2.55 + i * 0.19, 'spark', 0.12, i]]),
+    [3.9, 'starfall', 0.26],
+    ...chord(4.3, 'strings', 0.1, [0, 4, 7, 11, 16], 1), [4.3, 'gather', 0.26], ...run(4.4, 0.15, 'bell', 0.1, [16, 19, 23, 24, 23, 19]),
+    ...chord(5.3, 'horn', 0.26, [-4, 3]), [5.3, 'gather', 0.24, -5, 0.8], ...run(5.3, 0.2, 'taiko', 0.36, [0, 0, 3, 5]),
+    [6.1, 'riser', 0.3, 2, 0.64], [6.32, 'cometSwing', 0.22], ...chord(6.1, 'strings', 0.1, [-2, 2, 5, 10], 0.64),
+    ...strobes(6.76, 0.11),
+    ...run(7.1, 0.07, 'bell', 0.14, [28, 24, 19, 16, 12]), ...hit(7.52, 0.56, 'newstar'), ...chord(7.52, 'horn', 0.24, [0, 7, 16]), ...chord(7.52, 'strings', 0.1, [0, 4, 7, 14], 0.85),
+  ],
+
+  // A music box waltz in A minor that somebody keeps winding up.
+  twine: [
+    [0.34, 'hammerPickup', 0.3], [0.34, 'heart', 0.4], ...run(0.4, 0.18, 'bell', 0.12, [-3, 4, 3]),
+    ...[0, 1, 2, 3, 4].flatMap((i): Cue[] => [[0.95 + i * 0.13, 'tug', 0.22, i * 2], [0.95 + i * 0.13, 'koto', 0.26, [-3, 0, 3, 4, 9][i]]]), [1.6, 'cable', 0.3, 0, 0.3],
+    ...chord(1.86, 'horn', 0.2, [-3, 4]), ...chord(1.86, 'strings', 0.07, [-3, 0, 4], 1.1), ...run(1.86, 0.18, 'bell', 0.2, [9, 12, 11, 9, 4, 8]), ...run(1.86, 0.18, 'koto', 0.24, [-15, -8, -8, -13, -8, -8]),
+    ...run(2.96, 0.13, 'bell', 0.22, [9, 12, 16, 15, 16, 12, 9, 8, 9, 11, 12, 15]), ...[0, 1, 2, 3, 4, 5].flatMap((i): Cue[] => [[2.96 + i * 0.26, 'stab', 0.2, [-3, 4, 0, -4, -3, 3][i]], [2.96 + i * 0.26, 'crack', 0.26], [2.96 + i * 0.26, 'taiko', 0.32, i % 2 ? 5 : 0], [2.96 + i * 0.26, 'twineHeavy', 0.24]]),
+    ...hit(4.52, 0.55, 'cradle'), ...run(4.6, 0.09, 'strings', 0.08, [8, 9, 10, 11, 12, 13], 0.14),
+    [5.16, 'weave', 0.3], ...chord(5.16, 'strings', 0.08, [-3, 3, 9, 15], 0.96), ...run(5.16, 0.245, 'heart', 0.44, [0, 0, 2, 4]), [5.3, 'riser', 0.24, 4, 0.8],
+    [6.14, 'shears', 0.5], ...hit(6.34, 0.56),
+    ...chord(6.72, 'bell', 0.16, [9, 12, 16]), [6.95, 'applause', 0.22], ...run(7.1, 0.16, 'bell', 0.14, [4, 8, 9]), [7.6, 'cable', 0.24, 5],
+  ],
+};
