@@ -66,6 +66,34 @@ export const STAGES: StageDef[] = [
     crateMin: -430,
     crateMax: 430,
   },
+  {
+    id: 'undertow',
+    name: 'Undertow',
+    // One wide yard across the middle and a crow's nest above it.
+    platforms: [
+      { x: -430, y: 0, w: 860, h: 230, soft: false },
+      { x: -165, y: -130, w: 330, h: 12, soft: true },
+      { x: -65, y: -250, w: 130, h: 12, soft: true },
+    ],
+    blast: { l: -1250, r: 1250, t: -800, b: 750 },
+    spawns: [[-280, 0], [280, 0], [-100, 0], [100, 0]],
+    crateMin: -390,
+    crateMax: 390,
+  },
+  {
+    id: 'singularity',
+    name: 'Singularity',
+    // A short stage, with a rock floating off either end.
+    platforms: [
+      { x: -320, y: 0, w: 640, h: 130, soft: false },
+      { x: -575, y: -90, w: 160, h: 14, soft: true, move: { ax: 75, period: 540 } },
+      { x: 415, y: -90, w: 160, h: 14, soft: true, move: { ax: -75, period: 540 } },
+    ],
+    blast: { l: -1290, r: 1290, t: -800, b: 750 },
+    spawns: [[-220, 0], [220, 0], [-80, 0], [80, 0]],
+    crateMin: -290,
+    crateMax: 290,
+  },
 ];
 
 /** Horizontal offset of a moving platform at a frame: eased back-and-forth, no trig. */

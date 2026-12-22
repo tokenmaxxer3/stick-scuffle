@@ -9,6 +9,8 @@ import { Figure } from './figure';
 import { Motion } from './motion';
 import { drawBackground } from './background';
 import { drawFrontRain, drawRooftop } from './downpour';
+import { drawFrontDebris, drawHulk } from './singularity';
+import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects } from './effects';
 import { aura, drawPowers, ELEMENT } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf, vanished } from './ultimates';
@@ -40,6 +42,13 @@ export function darken(hex: string, k = 0.45): string {
 export function colorOf(f: Fighter): string {
   return COLORS[f.color % COLORS.length];
 }
+
+/** The stages painted in a file of their own, and what passes in front of the fighters there. */
+const PLACES: Record<string, { stage: typeof drawRooftop; front: typeof drawFrontRain }> = {
+  downpour: { stage: drawRooftop, front: drawFrontRain },
+  undertow: { stage: drawWreck, front: drawFrontWater },
+  singularity: { stage: drawHulk, front: drawFrontDebris },
+};
 
 /** Platform colors: a grassy hill, the festival square and a cloud terrace. Downpour draws its own. */
 const LOOKS = [
@@ -221,7 +230,7 @@ export class Renderer {
     o.fx.draw(ctx, false);
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (!u && STAGES[s.stage].id === 'downpour') drawFrontRain(ctx, this.W, this.H, this.scale, this.time);
+    if (!u) PLACES[STAGES[s.stage].id]?.front(ctx, this.W, this.H, this.scale, this.time);
     o.fx.draw(ctx, true);
     o.fx.drawFlash(ctx, this.W, this.H);
     if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
@@ -304,7 +313,8 @@ export class Renderer {
 
   private drawStage(s: GameState) {
     const ctx = this.ctx;
-    if (!LOOKS[s.stage]) return drawRooftop(ctx, s.frame, this.time, this.low);
+    const place = PLACES[STAGES[s.stage].id];
+    if (place) return place.stage(ctx, s.frame, this.time, this.low);
     const look = LOOKS[s.stage];
     for (const p of STAGES[s.stage].platforms) {
       const x = platformX(p, s.frame);

@@ -1,9 +1,11 @@
 // The scenery behind each stage, all drawn in code. Purely visual.
-// Three views of the kingdom are here; the rainy city is in downpour.ts.
+// Three views of the kingdom are here; every other place has a file of its own.
 // Still scenery is painted once per screen size; only what moves is drawn every frame.
 
 import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
 import { DOWNPOUR } from './downpour';
+import { SINGULARITY } from './singularity';
+import { UNDERTOW } from './undertow';
 
 const FESTIVE = ['#ffd23f', '#ff5d8f', '#4de1ff', '#7dff8a', '#ff9a3d', '#c79bff'];
 
@@ -531,6 +533,8 @@ const THEMES: Theme[] = [
     ],
   },
   DOWNPOUR,
+  UNDERTOW,
+  SINGULARITY,
 ];
 
 // ---------- drawing ----------

@@ -13,8 +13,8 @@ export const canvas = (w: number, h: number) => {
 };
 /** Made the first time it is needed, then kept. */
 export const once = <T>(make: () => T) => { let v: T | undefined; return () => (v ??= make()); };
-const rolls = (seed: number) => { let i = 0; return () => hash(seed * 31.7 + ++i * 1.37); };
-const clamp = (x: number) => Math.max(0, Math.min(1, x));
+export const rolls = (seed: number) => { let i = 0; return () => hash(seed * 31.7 + ++i * 1.37); };
+export const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
 // ---------- noise ----------
 
@@ -82,7 +82,7 @@ const grime = once(() => {
     return v > 0 ? [150, 185, 170, v * 46] : [0, 4, 8, -v * 150];
   });
 });
-function weather(c: Ctx, x: number, y: number, w: number, h: number, scale: number) {
+export function weather(c: Ctx, x: number, y: number, w: number, h: number, scale: number) {
   c.save();
   c.globalCompositeOperation = 'source-atop';
   c.fillStyle = c.createPattern(grime(), 'repeat')!;
@@ -108,7 +108,7 @@ export function glow(c: Ctx, img: () => HTMLCanvasElement, x: number, y: number,
   c.globalAlpha = was;
 }
 /** A strip of clouds or mist sliding by. */
-function drift(c: Ctx, v: View, img: HTMLCanvasElement, y: number, w: number, h: number, speed: number, a: number) {
+export function drift(c: Ctx, v: View, img: HTMLCanvasElement, y: number, w: number, h: number, speed: number, a: number) {
   c.globalAlpha = a;
   for (let x = -v.hw - ((v.t * speed) % w); x < v.hw; x += w) c.drawImage(img, x, y, w + 0.6, h);
   c.globalAlpha = 1;
@@ -266,7 +266,7 @@ function building(c: Ctx, x: number, top: number, w: number, base: number, seed:
   c.fillRect(x + w - 0.8 * s, bodyTop, 0.8 * s, base - bodyTop);
 }
 /** The haze that swallows the foot of whatever has been painted so far. */
-function sink(c: Ctx, v: View, from: number, to: number, rgb: string, a: number) {
+export function sink(c: Ctx, v: View, from: number, to: number, rgb: string, a: number) {
   c.globalCompositeOperation = 'source-atop';
   c.fillStyle = gradient(c, from, to, `rgba(${rgb},0)`, `rgba(${rgb},${a})`);
   c.fillRect(-v.hw, 0, v.hw * 2, v.floor);
@@ -668,7 +668,7 @@ export const DOWNPOUR: Theme = {
 // ---------- the rooftop itself, in stage coordinates ----------
 
 const BOX = { x: -490, y: -300, w: 980, h: 830 };
-const steel = (c: Ctx, w: number, color: string, ...lines: number[][]) => {
+export const steel = (c: Ctx, w: number, color: string, ...lines: number[][]) => {
   c.lineCap = 'round';
   for (const [width, stroke] of [[w + 2.4, '#070d0f'], [w, color]] as const) {
     c.strokeStyle = stroke;

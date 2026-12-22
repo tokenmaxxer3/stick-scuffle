@@ -4,7 +4,7 @@ export const CHARACTER_IDS = ['ace', 'brick', 'zip', 'volt'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 export type CharacterPick = CharacterId | 'random';
 
-export const STAGE_IDS = ['plateau', 'flatline', 'drift', 'downpour'] as const;
+export const STAGE_IDS = ['plateau', 'flatline', 'drift', 'downpour', 'undertow', 'singularity'] as const;
 export type StageId = (typeof STAGE_IDS)[number];
 
 export const MAX_PLAYERS = 4;
