@@ -285,7 +285,7 @@ export const SPEED = [0, 1, 2].map((n) => once(() => {
   c.translate(512, 512);
   c.fillStyle = '#0a0506';
   for (let i = 0; i < 58; i++) { // in bundles, like strokes of a dry brush
-    const a = hash(i + n * 91) * TAU, near = 120 + hash(i + n * 17 + 9) * 170, far = near + 90 + hash(i + 5) * 420;
+    const a = hash(i + n * 91) * TAU, near = 120 + hash(i + n * 17 + 9) * 170, far = Math.min(508, near + 90 + hash(i + 5) * 420); // all end inside, or the picture has a square edge
     for (let k = 0; k < 9; k++) {
       const b = a + (hash(i * 9 + k + n) - 0.5) * 0.075, [s, e] = [near + hash(i + k * 3) * 60, far - hash(i * 2 + k) * 80], w = 0.002 + hash(i + k) ** 2 * 0.011;
       c.beginPath();
