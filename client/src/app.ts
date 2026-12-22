@@ -117,6 +117,7 @@ export class App {
     window.addEventListener('keydown', unlock);
     window.addEventListener('pointerdown', unlock);
     this.sound.setVolume(this.settings.volume);
+    this.applyDetail();
     document.getElementById('ui')!.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button, .stepper')) this.sound.click();
     });
@@ -130,6 +131,11 @@ export class App {
     else if (room.length === ROOM_CODE_LENGTH) this.connect({ t: 'join', code: room, name: this.settings.name || 'Player' }); // share link
     else this.mainMenu();
     requestAnimationFrame(this.loop);
+  }
+
+  private applyDetail() {
+    this.renderer.low = this.fx.low = this.settings.lowDetail;
+    this.renderer.resize();
   }
 
   // ---------- loop ----------
@@ -356,6 +362,15 @@ export class App {
           btn('Resume', resume, { accent: COLORS[1] }),
           btn('Move list', () => this.moveList(ch.id, () => { this.ui.hide(); this.paused = false; this.pause(); }), { accent: COLORS[2] }),
           this.training ? btn('Change characters', () => { this.endMatch(); this.trainingSetup(); }, { accent: COLORS[3] }) : null,
+          btn(`Detail: ${this.settings.lowDetail ? 'low' : 'high'}`, () => {
+            this.settings.lowDetail = !this.settings.lowDetail;
+            saveSettings(this.settings);
+            this.applyDetail();
+            const i = this.ui.focusIndex();
+            this.ui.hide();
+            this.pause();
+            this.ui.focusAt(i);
+          }, { accent: COLORS[4] }),
           this.online
             ? btn('Leave match', () => this.leaveOnline(), { accent: COLORS[0] })
             : btn('Quit to menu', () => { this.endMatch(); this.mainMenu(); }, { accent: COLORS[0] }),
@@ -826,6 +841,8 @@ export class App {
           h('label', { class: 'field' }, 'Name shown to other players', name),
           stepper('Input delay (online)', [0, 1, 2, 3, 4], s.inputDelay, (v) => `${v} frame${v === 1 ? '' : 's'}`, (v) => { s.inputDelay = v; saveSettings(s); }),
           stepper('Volume', [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], Math.round(s.volume * 10) / 10, (v) => `${Math.round(v * 100)}%`, (v) => { s.volume = v; saveSettings(s); this.sound.setVolume(v); }),
+          stepper('Detail', [false, true], s.lowDetail, (v) => (v ? 'Low' : 'High'), (v) => { s.lowDetail = v; saveSettings(s); this.applyDetail(); }),
+          h('p', {}, 'Low detail draws a still background, fewer particles and a less sharp picture. Use it if the game stutters.'),
           h('p', {}, 'More input delay means fewer corrections online but slower-feeling controls. 2 frames suits most connections.'),
           h('div', { class: 'actions' }, btn('Back', () => this.mainMenu())),
         )),

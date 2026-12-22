@@ -540,12 +540,14 @@ const REACH = 1250; // how far the camera can get from the middle of the stage
 interface Painted { key: string; images: (HTMLCanvasElement | null)[] }
 const painted: Painted[] = []; // the last two screens (the test page shows two at once)
 
-function paintLayers(stage: number, W: number, H: number, u: number): Painted {
-  const key = `${stage} ${W} ${H}`;
+const STILL = 0.07; // how much the low detail picture follows the camera
+
+function paintLayers(stage: number, W: number, H: number, u: number, low: boolean): Painted {
+  const key = `${stage} ${W} ${H} ${low}`;
   const have = painted.find((p) => p.key === key);
   if (have) return have;
   const q = Math.min(1, 1920 / W); // far scenery needn't be sharper than this
-  const images = THEMES[stage].layers.map((l) => {
+  let images = THEMES[stage].layers.map((l) => {
     if (!l.paint) return null;
     const hw = W / u / 2 + REACH * l.depth;
     const img = document.createElement('canvas');
@@ -556,19 +558,44 @@ function paintLayers(stage: number, W: number, H: number, u: number): Painted {
     l.paint(c, { hw, h: H / u, floor: (H / u) * BELOW, t: 0, cheer: 0 });
     return img;
   });
+  if (low) images = [flatten(stage, W, H, u, images)];
   if (painted.length > 1) painted.shift();
   const p = { key, images };
   painted.push(p);
   return p;
 }
 
+/** Low detail: the whole view as one still picture, so a frame only has to copy it. */
+function flatten(stage: number, W: number, H: number, u: number, images: (HTMLCanvasElement | null)[]): HTMLCanvasElement {
+  const theme = THEMES[stage];
+  const hw = W / u / 2 + REACH * STILL;
+  const img = document.createElement('canvas');
+  img.width = Math.ceil(hw * 2 * u);
+  img.height = Math.ceil(H * BELOW);
+  const c = img.getContext('2d')!;
+  c.fillStyle = gradient(c, 0, H * 0.8, ...theme.sky);
+  c.fillRect(0, 0, img.width, img.height);
+  c.setTransform(u, 0, 0, u, img.width / 2, 0);
+  theme.layers.forEach((l, i) => {
+    const w = W / u / 2 + REACH * l.depth;
+    if (images[i]) c.drawImage(images[i]!, -w, 0, w * 2, (H * BELOW) / u);
+    l.live?.(c, { hw: Math.max(hw, w), h: H / u, floor: (H / u) * BELOW, t: 200, cheer: 0 });
+  });
+  return img;
+}
+
 /** `cheer` > 0 just after a KO: the kingdom celebrates. */
 export function drawBackground(
   ctx: Ctx, stage: number, W: number, H: number,
-  cam: { x: number; y: number }, u: number, time: number, cheer: number,
+  cam: { x: number; y: number }, u: number, time: number, cheer: number, low = false,
 ) {
   const theme = THEMES[stage];
-  const { images } = paintLayers(stage, W, H, u);
+  const { images } = paintLayers(stage, W, H, u, low);
+  if (low) {
+    const { width, height } = images[0]!;
+    ctx.drawImage(images[0]!, Math.max(W - width, Math.min(0, (W - width) / 2 - cam.x * STILL * u)), Math.max(H - height, Math.min(0, -(cam.y + 100) * STILL * 0.5 * u)));
+    return;
+  }
   ctx.fillStyle = gradient(ctx, 0, H * 0.8, ...theme.sky);
   ctx.fillRect(0, 0, W, H);
   theme.layers.forEach((l, i) => {

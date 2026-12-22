@@ -33,8 +33,12 @@ function groundAt(s: GameState, x: number, y: number): number {
   return STAGES[s.stage].platforms.findIndex((p) => Math.abs(p.y - y) < 14 && x > platformX(p, s.frame) && x < platformX(p, s.frame) + p.w);
 }
 
+/** The kinds there are many of; low detail leaves most of them out. */
+const LOOSE = new Set<Particle['kind'] | undefined>([undefined, 'spark', 'dust', 'smoke', 'blood', 'flame', 'rock']);
+
 export class Effects {
   parts: Particle[] = [];
+  low = false;
   flash = 0;
   flashColor = '#fff';
   /** Darkens the scenery behind the hardest hits. */
@@ -51,6 +55,7 @@ export class Effects {
   }
 
   private add(p: Partial<Particle> & { x: number; y: number; eff: string }) {
+    if (this.low && LOOSE.has(p.kind) && Math.random() < 0.6) return;
     this.parts.push({ vx: 0, vy: 0, life: 20, max: 20, kind: 'spark', color: '#fff', size: 4, ang: 0, screen: false, wait: 0, seed: Math.floor(Math.random() * 1000), plat: -1, x2: 0, y2: 0, char: 0, facing: 1, ...p } as Particle);
   }
 
@@ -351,7 +356,7 @@ export class Effects {
       if (p.kind === 'dust') { p.vx *= 0.9; p.vy -= 0.03; }
       p.life--;
     }
-    this.parts = this.parts.filter((p) => p.life > 0 && !(p.kind === 'stain' && stains-- > MAX_STAINS)); // the oldest stains go first
+    this.parts = this.parts.filter((p) => p.life > 0 && !(p.kind === 'stain' && stains-- > (this.low ? 20 : MAX_STAINS))); // the oldest stains go first
     this.flash *= 0.8;
     this.dim *= 0.9;
     if (this.cheer > 0) this.cheer--;

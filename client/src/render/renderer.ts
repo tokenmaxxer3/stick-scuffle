@@ -59,6 +59,8 @@ export class Renderer {
   scale = 1; // screen pixels per world unit at zoom 1
   time = 0;
   shake = 0;
+  /** Low detail: fewer pixels and a still background, for slow computers. */
+  low = false;
   /** Close-up on one fighter (the match-winning KO), for a number of sim frames. */
   focus: { slot: number; frames: number } | null = null;
   private visuals: FighterVisual[] = [];
@@ -70,7 +72,7 @@ export class Renderer {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = this.low ? Math.min(1, 1280 / this.canvas.clientWidth) : Math.min(window.devicePixelRatio || 1, 2);
     // Never zero, even while minimized: everything on screen is scaled by these.
     this.W = this.canvas.width = Math.max(1, Math.floor(this.canvas.clientWidth * dpr));
     this.H = this.canvas.height = Math.max(1, Math.floor(this.canvas.clientHeight * dpr));
@@ -165,7 +167,7 @@ export class Renderer {
   draw(s: GameState, o: DrawOpts) {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer);
+    drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer, this.low);
     if (o.fx.dim > 0.02) {
       ctx.fillStyle = `rgba(28,12,66,${o.fx.dim * 0.6})`;
       ctx.fillRect(0, 0, this.W, this.H);
@@ -263,7 +265,7 @@ export class Renderer {
 
   private drawStage(s: GameState) {
     const ctx = this.ctx;
-    if (!LOOKS[s.stage]) return drawRooftop(ctx, s.frame, this.time);
+    if (!LOOKS[s.stage]) return drawRooftop(ctx, s.frame, this.time, this.low);
     const look = LOOKS[s.stage];
     for (const p of STAGES[s.stage].platforms) {
       const x = platformX(p, s.frame);

@@ -1,7 +1,7 @@
 // Downpour: a harbor city on a stormy night, fought over on a rooftop. All drawn in code, purely visual.
 // Clouds and grime come from noise, so nothing here is a flat shape with a flat color.
 
-import { STAGES, platformX } from '../sim/stages';
+import { STAGES, platformX, type Platform } from '../sim/stages';
 import { CHEER_FRAMES } from './effects';
 import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
 
@@ -113,19 +113,31 @@ function drift(c: Ctx, v: View, img: HTMLCanvasElement, y: number, w: number, h:
   for (let x = -v.hw - ((v.t * speed) % w); x < v.hw; x += w) c.drawImage(img, x, y, w + 0.6, h);
   c.globalAlpha = 1;
 }
-function rain(c: Ctx, hw: number, h: number, t: number, n: number, len: number, speed: number, color: string, width: number) {
+const TILE = { w: 700, h: 500, res: 1.5 };
+/** Falling streaks as one repeating tile. Stroking them every frame cost more than the rest of the city together. */
+const streaks = (n: number, len: number, width: number, color: string) => once(() => {
+  const [cv, c] = canvas(TILE.w * TILE.res, TILE.h * TILE.res);
+  c.scale(TILE.res, TILE.res);
   c.strokeStyle = color;
-  c.lineWidth = width;
   c.beginPath();
-  const span = hw * 2 + 200;
+  c.lineWidth = width;
   for (let i = 0; i < n; i++) {
-    const s = speed * (0.8 + hash(i + 9) * 0.4);
-    const y = ((hash(i + 41) * h + t * s) % (h + len)) - len;
-    const x = (((hash(i) * span - t * s * 0.22) % span) + span) % span - span / 2;
-    c.moveTo(x, y);
-    c.lineTo(x - len * 0.22, y + len);
+    const [x, y, l] = [hash(i) * TILE.w, hash(i + 41) * TILE.h, len * (0.7 + hash(i + 9) * 0.5)];
+    for (const dx of [0, TILE.w]) for (const dy of [0, -TILE.h]) { c.moveTo(x + dx, y + dy); c.lineTo(x + dx - l * 0.22, y + dy + l); }
   }
   c.stroke();
+  return c.createPattern(cv, 'repeat')!;
+});
+const FAR_RAIN = streaks(58, 20, 1, 'rgba(178,212,200,0.2)'), NEAR_RAIN = streaks(34, 40, 1.4, 'rgba(196,226,214,0.28)');
+const FRONT_RAIN = [streaks(5, 74, 2, 'rgba(214,238,228,0.2)'), streaks(4, 60, 1.7, 'rgba(214,238,228,0.17)')];
+function rain(c: Ctx, hw: number, h: number, t: number, speed: number, tile: () => CanvasPattern) {
+  const x = -((t * speed * 0.22) % TILE.w), y = (t * speed) % TILE.h, k = TILE.res;
+  c.save();
+  c.translate(x, y);
+  c.scale(1 / k, 1 / k);
+  c.fillStyle = tile();
+  c.fillRect((-hw - x) * k, -y * k, hw * 2 * k, h * k);
+  c.restore();
 }
 
 // ---------- buildings ----------
@@ -599,7 +611,7 @@ export const DOWNPOUR: Theme = {
           c.lineTo(x + Math.cos(a) * r * len, face + Math.sin(a) * r * len);
           c.stroke();
         }
-        rain(c, v.hw, v.h, v.t, 150, 20, 10, 'rgba(178,212,200,0.16)', 1);
+        rain(c, v.hw, v.h, v.t, 10, FAR_RAIN);
       } },
     { depth: 0.11,
       paint: (c, v) => {
@@ -647,7 +659,7 @@ export const DOWNPOUR: Theme = {
           const k = (v.t * 0.006 + i / 7) % 1;
           glow(c, PALE, nx + 150 + Math.sin(k * 5 + i) * 10 - k * 34, ny - k * 120, 16 + k * 44, 0.2 * Math.sin(k * Math.PI));
         }
-        rain(c, v.hw, v.h, v.t, 90, 40, 17, 'rgba(196,226,214,0.24)', 1.4);
+        rain(c, v.hw, v.h, v.t, 17, NEAR_RAIN);
       } },
   ],
 };
@@ -843,58 +855,23 @@ const roof = once(() => {
   return cv;
 });
 
-export function drawRooftop(c: Ctx, frame: number, t: number) {
+export function drawRooftop(c: Ctx, frame: number, t: number, low: boolean) {
   c.drawImage(roof(), BOX.x, BOX.y, BOX.w, BOX.h);
   const plats = STAGES.find((s) => s.id === 'downpour')!.platforms;
   const [L, R] = [plats[0].x, plats[0].x + plats[0].w];
 
-  glow(c, AMBER, -52, -78, 88, 0.6 * buzz(t, 4.1)); // lamp over the door
-  c.strokeStyle = '#41605c';
-  c.lineWidth = 3;
-  for (const x of [99, 145]) { // fans
-    c.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const a = t * 0.16 + (i / 4) * TAU + x;
-      c.moveTo(x, -21);
-      c.lineTo(x + Math.cos(a) * 12, -21 + Math.sin(a) * 12);
-    }
-    c.stroke();
-  }
-  const on = buzz(t, 6.2);
-  glow(c, RED, -62, 88, 150, 0.36 * on);
-  glow(c, TEAL, 14, 88, 150, 0.26 * on);
-  c.globalAlpha = 0.4 + 0.6 * on;
-  c.drawImage(BOXERS[Math.floor(t / 26) % 2](), -118, 26, 236, 128);
-  c.globalAlpha = 1;
-
-  // Water: spilling off both corners, and splashing wherever it lands.
-  c.lineCap = 'round';
-  c.strokeStyle = 'rgba(205,235,224,0.5)';
-  c.lineWidth = 1.6;
-  c.beginPath();
-  for (let i = 0; i < 14; i++) {
-    const k = (t * 0.02 + hash(i)) % 1;
-    const x = i % 2 ? L + 2 + hash(i + 5) * 5 : R - 2 - hash(i + 5) * 5;
-    const y = 12 + k * k * 420;
-    c.moveTo(x, y);
-    c.lineTo(x, y + 8 + k * 30);
-  }
-  for (let i = 0; i < 40; i++) {
-    const clock = t + i * 5.3, age = clock % 12;
-    const at = hash(Math.floor(clock / 12) * 3.1 + i);
-    const p = plats[i % 5 ? 0 : 1 + (i % 3)];
-    const x = platformX(p, frame) + 4 + at * (p.w - 8), y = p.y - 1;
-    const up = age * (12 - age) * 0.13; // hop up and fall back
-    for (const way of [-1, 1]) { c.moveTo(x + way * (1 + age * 0.4), y - up); c.lineTo(x + way * (2.2 + age * 0.4), y - up - 1); }
-  }
-  c.stroke();
+  if (low) c.drawImage(BOXERS[0](), -118, 26, 236, 128);
+  else roofLife(c, frame, t, plats, L, R);
 
   // The girder a crane keeps swinging across.
   for (const p of plats) {
     if (!p.move) continue;
     const x = platformX(p, frame), y = p.y, mid = x + p.w / 2;
     steel(c, 1.8, '#8a9a92', [x + 16, y, mid, y - 62], [x + p.w - 16, y, mid, y - 62]);
-    steel(c, 2.4, '#6f827b', [mid, y - 78, mid, y - 1100]);
+    c.fillStyle = '#070d0f'; // the cable
+    c.fillRect(mid - 2.4, y - 1100, 4.8, 1022);
+    c.fillStyle = '#6f827b';
+    c.fillRect(mid - 1.2, y - 1100, 2.4, 1022);
     c.fillStyle = '#080e10';
     c.fillRect(mid - 11, y - 84, 22, 24);
     c.fillStyle = '#e5a02e';
@@ -914,9 +891,45 @@ export function drawRooftop(c: Ctx, frame: number, t: number) {
   }
 }
 
+/** What moves on the roof: the lamp, fans, the neon sign and running water. */
+function roofLife(c: Ctx, frame: number, t: number, plats: Platform[], L: number, R: number) {
+  glow(c, AMBER, -52, -78, 88, 0.6 * buzz(t, 4.1)); // lamp over the door
+  c.strokeStyle = '#41605c';
+  c.lineWidth = 3;
+  for (const x of [99, 145]) { // fans
+    c.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = t * 0.16 + (i / 4) * TAU + x;
+      c.moveTo(x, -21);
+      c.lineTo(x + Math.cos(a) * 12, -21 + Math.sin(a) * 12);
+    }
+    c.stroke();
+  }
+  const on = buzz(t, 6.2);
+  glow(c, RED, -62, 88, 150, 0.36 * on);
+  glow(c, TEAL, 14, 88, 150, 0.26 * on);
+  c.globalAlpha = 0.4 + 0.6 * on;
+  c.drawImage(BOXERS[Math.floor(t / 26) % 2](), -118, 26, 236, 128);
+  c.globalAlpha = 1;
+
+  // Water: spilling off both corners, and splashing wherever it lands. Little rectangles, which cost next to nothing.
+  c.fillStyle = 'rgba(205,235,224,0.5)';
+  for (let i = 0; i < 14; i++) {
+    const k = (t * 0.02 + hash(i)) % 1;
+    c.fillRect(i % 2 ? L + 1 + hash(i + 5) * 5 : R - 3 - hash(i + 5) * 5, 12 + k * k * 420, 1.6, 8 + k * 30);
+  }
+  for (let i = 0; i < 40; i++) {
+    const clock = t + i * 5.3, age = clock % 12;
+    const p = plats[i % 5 ? 0 : 1 + (i % 3)];
+    const x = platformX(p, frame) + 4 + hash(Math.floor(clock / 12) * 3.1 + i) * (p.w - 8);
+    const y = p.y - 2.5 - age * (12 - age) * 0.13; // hop up and fall back
+    for (const way of [-1, 1]) c.fillRect(x + way * (1.6 + age * 0.4) - 0.8, y, 1.7, 1.7);
+  }
+}
+
 /** The nearest rain, falling in front of the fighters. */
 export function drawFrontRain(c: Ctx, W: number, H: number, u: number, t: number) {
   c.setTransform(u, 0, 0, u, W / 2, 0);
-  rain(c, W / u / 2, H / u, t, 26, 74, 27, 'rgba(214,238,228,0.2)', 2);
+  FRONT_RAIN.forEach((tile, i) => rain(c, W / u / 2, H / u, t, 29 - i * 6, tile));
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
