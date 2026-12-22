@@ -6,16 +6,18 @@ import type { Renderer } from './renderer';
 import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
 import { SPEED } from './kj';
-import { CHEER_FRAMES } from './paint';
+import { calm, CHEER_FRAMES } from './paint';
 import { drawKnockout, KO_FRAMES, type Knockout } from './knockout';
-import { bolt, DASH, ELEMENT, flame, GRAVITY, hash, rock, silhouette, slash, spike } from './powers';
+import { bolt, DASH, ELEMENT, GRAVITY, hash, rock, silhouette, slash, spike } from './powers';
+import { cut } from './cinema';
+import { boom, boulder, CRUSH, DISCHARGE, FIREBALL, fork, lick, STARBURST } from './sets';
 
 const ALL = Object.values(ELEMENT).flat();
 
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
-  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'splat' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink';
+  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'splat' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave';
   color: string;
   size: number;
   ang: number;
@@ -30,7 +32,14 @@ interface Particle {
 
 const BLOOD = ['#d3122a', '#a80a1f', '#f0394a'];
 const MAX_STAINS = 80;
-const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'spike', 'pillar']); // drawn behind the fighters
+const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'crack', 'spike', 'pillar', 'boom']); // drawn behind the fighters
+
+/** Textured blasts, by the color they burn in. */
+const BLASTS = new Map<unknown, (() => HTMLCanvasElement)[]>([[ELEMENT.ace[1], FIREBALL], [GRAVITY[1], CRUSH], [ELEMENT.volt[1], DISCHARGE], [ELEMENT.comet[1], STARBURST]]);
+
+/** An impact frame: for a moment the whole fight is two flat colors. */
+export interface Impact { eff: string; x: number; y: number; life: number; colors: readonly string[]; seed: number; between: number[] }
+const IMPACT = 5, IMPACT_GAP = 40;
 
 /** The platform whose top is right at (x, y), or -1. */
 function groundAt(s: GameState, x: number, y: number): number {
@@ -70,6 +79,8 @@ export class Effects {
   /** Frames left of the kingdom celebrating a KO. */
   cheer = 0;
   private cheerFor = ''; // the KO's event id
+  impact: Impact | null = null;
+  private rested = IMPACT_GAP; // frames since the last one, so they stay something special
   /** % shake per fighter slot, decays over time. */
   hudShake: number[] = [0, 0, 0, 0];
 
@@ -77,6 +88,13 @@ export class Effects {
     this.parts = [];
     this.kos = [];
     this.flash = this.dim = this.cheer = 0;
+    this.impact = null;
+  }
+
+  private strike(e: SimEvent, x: number, y: number, id: string) {
+    if (this.rested < IMPACT_GAP || calm) return;
+    this.rested = 0;
+    this.impact = { eff: e.id, x, y, life: IMPACT, colors: id === 'brick' ? GRAVITY : ELEMENT[id], seed: e.frame, between: [e.slot, e.victim ?? -1] };
   }
 
   private add(p: Partial<Particle> & { x: number; y: number; eff: string }) {
@@ -99,10 +117,24 @@ export class Effects {
 
   /** Flames, rubble, a shock ring and a scorch mark. */
   private explode(s: GameState, x: number, y: number, size: number, colors: readonly string[], eff: string, flames = true) {
-    this.add({ x, y: y - size * 0.3, life: 16, max: 16, kind: 'star', color: colors[0], size, ang: Math.random() * 3, eff });
+    if (BLASTS.has(colors[1])) {
+      this.add({ x, y: y - size * 0.45, life: 24, max: 24, kind: 'boom', color: colors[1], size: size * 1.35, ang: Math.random() * 6, eff });
+      if (size > 80) {
+        for (const side of [-1, 1]) this.add({ x: x + side * size * 0.75, y: y - size * 0.3, wait: 2, life: 20, max: 20, kind: 'boom', color: colors[1], size: size * 0.7, ang: Math.random() * 6, eff });
+        this.crack(s, x, y, size * 1.5, colors[1], eff);
+      }
+    } else this.add({ x, y: y - size * 0.3, life: 16, max: 16, kind: 'star', color: colors[0], size, ang: Math.random() * 3, eff });
     for (const k of [1, 1.6]) this.add({ x, y: y - 8, life: 14 * k, max: 14 * k, kind: 'ring', color: colors[1], size: size * 1.3 * k, eff });
     if (flames) this.spray(Math.round(size / 6), eff, x, y - 10, -Math.PI / 2, 2.8, size * 0.13, () => ({ kind: 'flame', life: 20, max: 20, size: size * 0.16 }));
     this.mark(s, x, y, size * 0.75, eff);
+  }
+
+  /** The ground splits open and glows, if there is any. */
+  private crack(s: GameState, x: number, y: number, size: number, color: string, eff: string) {
+    const plat = groundAt(s, x, y);
+    if (plat < 0) return;
+    this.add({ x, y: STAGES[s.stage].platforms[plat].y, plat, life: 70, max: 70, kind: 'crack', size, color, eff });
+    this.add({ x, y: STAGES[s.stage].platforms[plat].y - 2, life: 22, max: 22, kind: 'wave', size: size * 1.4, color, eff });
   }
 
   /** Scorches the ground under (x, y), if there is any. */
@@ -118,13 +150,13 @@ export class Effects {
     const chips = (n: number, cx: number, cy: number, speed: number) => this.spray(n, eff, cx, cy, -Math.PI / 2, 2, speed, () => ({ kind: 'rock', life: 34, max: 34, size: 3 + Math.random() * 6 }));
     switch (`${ROSTER[e.char].id} ${e.move}`) {
       case 'ace m1':
-        this.spray(12, eff, x, y, -Math.PI / 2, 3, 6, () => ({ kind: 'flame', life: 18, max: 18, size: 9 }));
-        this.mark(s, x, y + 16, 34, eff);
+        this.explode(s, x, y + 14, 74, ELEMENT.ace, eff);
         break;
       case 'ace m2t':
-        this.explode(s, x + face * 26, y, 95, ELEMENT.ace, eff);
-        chips(6, x + face * 26, y, 9);
-        r.shake = Math.min(26, r.shake + 12);
+        this.explode(s, x + face * 26, y, 125, ELEMENT.ace, eff);
+        this.add({ x: x + face * 26, y: y - 20, life: 8, max: 8, kind: 'ink', size: 240, eff });
+        chips(10, x + face * 26, y, 11);
+        r.shake = Math.min(26, r.shake + 15);
         break;
       case 'ace m4':
         this.add({ x: x + face * 34, y: y - 38, life: 16, max: 16, kind: 'ring', color: ELEMENT.ace[1], size: 62, eff });
@@ -140,10 +172,10 @@ export class Effects {
         r.shake = Math.min(26, r.shake + 10);
         break;
       case 'brick m2t':
-        for (const k of [1, 1.7]) this.add({ x: x + face * 62, y: y - 6, life: 14 * k, max: 14 * k, kind: 'ring', color: GRAVITY[1], size: 60 * k, eff });
-        chips(10, x + face * 62, y, 11);
-        this.mark(s, x + face * 62, y, 52, eff);
-        r.shake = Math.min(26, r.shake + 12);
+        this.explode(s, x + face * 62, y, 118, GRAVITY, eff, false);
+        this.add({ x: x + face * 62, y: y - 14, life: 8, max: 8, kind: 'ink', size: 230, eff });
+        chips(18, x + face * 62, y, 13);
+        r.shake = Math.min(26, r.shake + 16);
         break;
       case 'brick m3':
         for (let i = 0; i < 6; i++) {
@@ -153,23 +185,27 @@ export class Effects {
           if (plat >= 0) this.add({ x: cx, y: STAGES[s.stage].platforms[plat].y, wait, life: 26, max: 26, kind: 'spike', size: [70, 56, 46][far], ang: side * 0.6, eff });
           this.spray(4, eff, cx, y, -Math.PI / 2, 1.6, 9, () => ({ wait, kind: 'rock', life: 30, max: 30, size: 4 + Math.random() * 6 }));
         }
-        r.shake = Math.min(26, r.shake + 16);
+        this.crack(s, x, y, 190, ELEMENT.brick[1], eff);
+        for (const side of [-1, 1]) this.spray(7, eff, x + side * 40, y - 4, side > 0 ? -0.2 : Math.PI + 0.2, 0.6, 9, () => ({ kind: 'dust', life: 34, max: 34, color: 'rgba(190,160,130,0.8)', size: 10 + Math.random() * 12 }));
+        r.shake = Math.min(26, r.shake + 18);
         break;
       case 'brick m4':
-        this.explode(s, x + face * 58, y, 135, ELEMENT.ace, eff);
-        chips(16, x + face * 58, y - 10, 15);
+        this.explode(s, x + face * 58, y, 175, ELEMENT.ace, eff);
+        this.add({ x: x + face * 58, y: y - 30, life: 8, max: 8, kind: 'ink', size: 330, eff });
+        chips(24, x + face * 58, y - 10, 18);
         this.flash = 0.25;
         this.flashColor = '#ffd9a0';
         this.dim = 0.8;
         r.shake = 26;
         break;
       case 'comet m1':
-        this.add({ x, y: y - 30, life: 16, max: 16, kind: 'ring', color: ELEMENT.comet[1], size: 60, eff });
+        this.explode(s, x, y + 6, 72, ELEMENT.comet, eff, false);
         this.spray(12, eff, x, y - 10, Math.PI / 2, 1.8, 9, (i) => ({ life: 20, max: 20, color: ELEMENT.comet[i % 3], size: 4 }));
         break;
       case 'comet m2t': {
         const [cx, cy] = [x + face * 30, y + 60]; // the floor they are hammered into
-        this.explode(s, cx, cy, 100, ELEMENT.comet, eff, false);
+        this.explode(s, cx, cy, 125, ELEMENT.comet, eff, false);
+        this.add({ x: cx, y: cy - 20, life: 8, max: 8, kind: 'ink', size: 240, eff });
         this.spray(18, eff, cx, cy - 8, -Math.PI / 2, 2.6, 13, (i) => ({ life: 24, max: 24, color: ELEMENT.comet[i % 3], size: 4 }));
         chips(8, cx, cy, 10);
         r.shake = Math.min(26, r.shake + 13);
@@ -188,11 +224,13 @@ export class Effects {
         break;
       }
       case 'twine m2t':
-        this.add({ x: x + face * 44, y: y - 100, life: 14, max: 14, kind: 'ring', color: ELEMENT.twine[1], size: 60, eff });
+        for (const a of [0.5, -0.5]) this.add({ x: x + face * 44, y: y - 100, life: 16, max: 16, kind: 'cut', color: 'twine', size: 11, x2: 150, ang: a, eff });
+        this.add({ x: x + face * 44, y: y - 100, life: 14, max: 14, kind: 'ring', color: ELEMENT.twine[1], size: 90, eff });
         this.spray(10, eff, x + face * 44, y - 100, 0, 7, 9, (i) => ({ life: 18, max: 18, color: ELEMENT.twine[i % 3], size: 3 }));
         break;
       case 'twine m4':
-        for (const [i, cx] of [60, 84, 108].entries()) this.add({ x: x + face * cx, y: y - 44, wait: i, life: 13, max: 13, kind: 'slash', size: 60, facing: face, char: e.char, ang: i * 1.1, eff });
+        for (const [i, cx] of [60, 84, 108].entries()) this.add({ x: x + face * cx, y: y - 44, wait: i, life: 18, max: 18, kind: 'cut', color: 'twine', size: 10, x2: 190, ang: (i - 1) * 0.6 + 0.1, eff });
+        for (const k of [1, 1.7]) this.add({ x: x + face * 90, y: y - 44, life: 14 * k, max: 14 * k, kind: 'ring', color: ELEMENT.twine[1], size: 90 * k, eff });
         this.spray(18, eff, x + face * 90, y - 44, 0, 7, 12, (i) => ({ life: 20, max: 20, color: ELEMENT.twine[i % 3], size: 3 }));
         r.shake = Math.min(26, r.shake + 9);
         break;
@@ -226,15 +264,20 @@ export class Effects {
         r.shake = Math.min(26, r.shake + 16);
         break;
       case 'zip m2':
-        this.add({ x: x + face * 8, y: y - 34, life: 15, max: 15, kind: 'slash', size: 54, facing: face, char: e.char, eff });
+        this.add({ x: x + face * 8, y: y - 34, life: 20, max: 20, kind: 'cut', color: 'zip', size: 7, x2: 210, ang: -0.16 * face, eff });
+        break;
+      case 'zip m4':
+        for (let i = 0; i < 3; i++) this.add({ x: x + face * 40, y: y - 34, wait: i * 3, life: 26, max: 26, kind: 'cut', color: 'zip', size: 6, x2: 170, ang: [0.5, -0.62, 0.08][i] * face, eff });
+        this.dim = 0.9;
         break;
       case 'volt m4': {
         const cx = x + face * 56;
         const plat = groundAt(s, cx, y);
         const floor = plat >= 0 ? STAGES[s.stage].platforms[plat].y : y;
-        this.add({ x: cx - face * 26, y: y - 520, x2: cx, y2: floor, life: 15, max: 15, kind: 'bolt', size: 24, eff });
-        for (const d of [-1, 1]) this.add({ x: cx - face * 12, y: y - 230, x2: cx + d * 74, y2: floor - 80, life: 9, max: 9, kind: 'bolt', size: 9, eff });
-        this.explode(s, cx, floor, 78, ELEMENT.volt, eff, false);
+        this.add({ x: cx - face * 26, y: y - 620, x2: cx, y2: floor, life: 18, max: 18, kind: 'fork', size: 46, eff });
+        for (const d of [-1, 0, 1]) this.add({ x: cx - face * 14 + d * 20, y: y - 260, x2: cx + d * 90, y2: floor - 20 * Math.abs(d), wait: 1, life: 13, max: 13, kind: 'fork', size: 17, eff });
+        this.explode(s, cx, floor, 125, ELEMENT.volt, eff, false);
+        this.add({ x: cx, y: floor - 30, life: 8, max: 8, kind: 'ink', size: 260, eff });
         this.spray(16, eff, cx, floor - 6, -Math.PI / 2, 2.8, 13, (i) => ({ life: 16, max: 16, color: ELEMENT.volt[i % 3], size: 3.5 }));
         this.flash = 0.3;
         this.flashColor = '#dff4ff';
@@ -249,10 +292,11 @@ export class Effects {
   private blast(e: SimEvent, s: GameState, r: Renderer) {
     const { x, y, id: eff } = e;
     const id = ROSTER[e.char].id;
-    const [ahead, up] = { ace: [0, 0], brick: [170, 0], zip: [130, 80], volt: [210, 0], comet: [165, -196], twine: [180, 110], kj: [60, 42] }[id] ?? [0, 0];
-    const [cx, cy] = [x + s.fighters[e.slot].facing * ahead, y - up];
+    const [cx, cy] = [x + s.fighters[e.slot].facing * 60, y - 42];
     const colors = id === 'brick' ? GRAVITY : ELEMENT[id];
-    if (id !== 'zip' && id !== 'twine') this.explode(s, cx, cy, 200, colors, eff, id === 'ace');
+    if (id !== 'zip' && id !== 'twine') this.explode(s, cx, cy + 30, 230, colors, eff, id === 'ace');
+    else for (let i = 0; i < 7; i++) this.add({ x: cx + (Math.random() - 0.5) * 90, y: cy + (Math.random() - 0.5) * 80, wait: i, life: 44, max: 44, kind: 'cut', color: id, size: 14, x2: 480, ang: i * 0.47 + 0.2, eff });
+    if (id === 'volt') for (let i = 0; i < 4; i++) this.add({ x: cx + (i - 1.5) * 60, y: cy - 700, x2: cx, y2: cy + 30, wait: i * 3, life: 18, max: 18, kind: 'fork', size: 40, eff });
     for (const k of [2, 3.4]) this.add({ x: cx, y: cy - 30, life: 16 * k, max: 16 * k, kind: 'ring', color: colors[2], size: 150 * k, eff });
     this.spray(46, eff, cx, cy - 20, -Math.PI / 2, id === 'zip' ? 7 : 3, 30, (i) => ({ life: 34, max: 34, color: colors[i % 3], size: 4 + Math.random() * 5 }));
     if (id === 'brick') this.spray(34, eff, cx, cy - 10, -Math.PI / 2, 2.4, 24, () => ({ kind: 'rock', life: 70, max: 70, size: 5 + Math.random() * 14 }));
@@ -265,6 +309,7 @@ export class Effects {
     if (effId === this.cheerFor) this.cheer = 0;
     this.parts = this.parts.filter((p) => p.eff !== effId);
     this.kos = this.kos.filter((k) => k.eff !== effId);
+    if (this.impact?.eff === effId) this.impact = null;
   }
 
   handle(e: SimEvent, s: GameState, r: Renderer) {
@@ -292,7 +337,8 @@ export class Effects {
           this.add({ x: e.x, y: e.y, life, max: life, kind: 'star', color, size: 22 + Math.min(70, kb * 0.3), ang: Math.random() * 3, eff: id });
         }
         if (kb > 120) this.dim = 1;
-        if (kb > 70 && ROSTER[e.char].id === 'kj' && !e.weapon) this.add({ x: e.x, y: e.y, life: 6, max: 6, kind: 'ink', size: 110 + Math.min(200, kb), eff: id });
+        if (kb > 70 && !e.weapon) this.add({ x: e.x, y: e.y, life: 6, max: 6, kind: 'ink', size: 110 + Math.min(200, kb), eff: id });
+        if (kb > 135 && !e.weapon) this.strike(e, e.x, e.y, ROSTER[e.char].id);
         break;
       }
       case 'armor':
@@ -357,7 +403,7 @@ export class Effects {
         const el = ROSTER[e.char].id;
         const face = s.fighters[e.slot].facing;
         for (let i = 0; i < 4; i++) this.add({ x: e.x + ((x2 - e.x) * i) / 4, y: e.y + ((y2 - e.y) * i) / 4, life: 10 + i * 3, max: 26, kind: 'ghost', color: ELEMENT[el][i ? 1 : 0], char: e.char, facing: face, eff: id });
-        if (el === 'volt') this.add({ x: e.x, y: e.y - 34, x2, y2: y2 - 34, life: 12, max: 12, kind: 'bolt', size: 15, eff: id });
+        if (el === 'volt') this.add({ x: e.x, y: e.y - 34, x2, y2: y2 - 34, life: 12, max: 12, kind: 'fork', size: 17, eff: id });
         for (const [x, y] of [[e.x, e.y], [x2, y2]]) {
           this.add({ x, y: y - 34, life: 12, max: 12, kind: 'ring', color: ELEMENT[el][1], size: 34, eff: id });
           this.spray(5, id, x, y - 34, 0, 7, 6, (i) => (el === 'ace' ? { kind: 'flame', life: 14, max: 14, size: 7 } : { life: 14, max: 14, color: ELEMENT[el][i % 3], size: 4 }));
@@ -423,6 +469,20 @@ export class Effects {
       case 'blast':
         this.blast(e, s, r);
         break;
+      case 'pop': { // the marks go off, one after another
+        const el = ROSTER[e.char].id, n = e.marks!, colors = el === 'brick' ? GRAVITY : ELEMENT[el];
+        for (let i = 0; i < n; i++) {
+          const a = i * 2.4 + e.frame, [x, y] = [e.x + Math.cos(a) * 24, e.y + Math.sin(a) * 26];
+          if (BLASTS.has(colors[1])) this.add({ x, y, wait: i * 3, life: 22, max: 22, kind: 'boom', color: colors[1], size: 62 + n * 14, ang: a, eff: id });
+          else this.add({ x, y, wait: i * 2, life: 20, max: 20, kind: 'cut', color: el, size: 9 + n * 3, x2: 190 + n * 40, ang: [0.6, -0.75, 0.05][i] + (el === 'twine' ? 1.2 : 0), eff: id });
+          this.add({ x, y, wait: i * 3, life: 15, max: 15, kind: 'ring', color: colors[1], size: 78 + i * 26, eff: id });
+        }
+        this.spray(10 + n * 8, id, e.x, e.y, 0, 7, 14 + n * 3, (i) => (el === 'brick' ? { kind: 'rock', life: 36, max: 36, size: 4 + Math.random() * 7 } : el === 'ace' && i % 3 ? { kind: 'flame', life: 24, max: 24, size: 11 } : { life: 24, max: 24, color: colors[i % 3], size: 4.5 }));
+        this.dim = 1;
+        r.shake = Math.min(30, r.shake + 8 + n * 5);
+        if (n > 1) this.strike(e, e.x, e.y, el);
+        break;
+      }
       case 'shoot':
         this.add({ x: e.x, y: e.y - 36, life: 8, max: 8, kind: 'ring', color: ELEMENT[ROSTER[e.char].id][1], size: 26, eff: id });
         break;
@@ -486,6 +546,8 @@ export class Effects {
     this.parts = this.parts.filter((p) => p.life > 0 && !(p.kind === 'stain' && stains-- > (this.low ? 20 : MAX_STAINS))); // the oldest stains go first
     for (const k of this.kos) k.age++;
     this.kos = this.kos.filter((k) => k.age < KO_FRAMES);
+    this.rested++;
+    if (this.impact && --this.impact.life <= 0) this.impact = null;
     this.flash *= 0.8;
     this.dim *= 0.9;
     if (this.cheer > 0) this.cheer--;
@@ -502,7 +564,10 @@ export class Effects {
       const q = plats[p.plat];
       const left = q ? platformX(q, s.frame) : 0;
       ctx.globalAlpha = q ? Math.min(1, p.life / 60) : 1;
-      if (p.kind === 'scorch') {
+      if (p.kind === 'boom') { // behind the fighters, so they stand out against it
+        ctx.globalAlpha = 1;
+        boom(ctx, BLASTS.get(p.color)!, p.x, p.y, p.size, age / p.max, p.ang);
+      } else if (p.kind === 'scorch') {
         const w = Math.min(p.size, p.x, q.w - p.x); // not past the edge
         if (w <= 0) continue;
         ctx.globalAlpha *= 0.55;
@@ -519,26 +584,38 @@ export class Effects {
         ctx.ellipse(left + p.x, p.y + 1, w, Math.min(4, p.size * 0.5) + 1, 0, 0, Math.PI * 2);
         ctx.roundRect(left + p.x - p.size * 0.35, p.y, p.size * 0.7, 2 + run, p.size * 0.35);
         ctx.fill();
+      } else if (p.kind === 'crack') {
+        // Splits running outward along the top and down the front, glowing until they cool.
+        const grow = Math.min(1, (age + 2) / 6), heat = Math.max(0, 1 - age / 45);
+        ctx.globalAlpha = Math.min(1, p.life / 20);
+        ctx.lineJoin = 'miter';
+        ctx.save();
+        ctx.beginPath(); ctx.rect(left, p.y - 1, q.w, 90); ctx.clip();
+        for (const [color, w, a] of [['#120a10', 5, 0.85], [p.color, 2.6, heat], ['#ffffff', 1, heat * heat]] as const) {
+          if (a < 0.02) continue;
+          ctx.globalAlpha = Math.min(1, p.life / 20) * a;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          for (let i = 0; i < 9; i++) {
+            const dir = (i / 8) * 2 - 1, far = p.size * (0.5 + 0.6 * hash(p.seed + i)) * grow;
+            ctx.moveTo(p.x, p.y + 1);
+            for (let j = 1; j <= 5; j++) ctx.lineTo(p.x + dir * far * (j / 5) + (hash(p.seed + i * 7 + j) - 0.5) * 16, p.y + 2 + (1 - Math.abs(dir)) * far * 0.42 * (j / 5) + (hash(p.seed + i * 5 + j) - 0.3) * 10);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
       } else if (p.kind === 'spike') {
         spike(ctx, p.x, p.y, p.size * 0.6, p.size * Math.min(1, (age + 1) / 3, p.life / 9), p.ang, p.seed);
       } else {
         // The pillar shoots up with Brick on top, then sinks back and breaks.
         const h = Math.min(p.size, 21 * (age + 1)) * Math.min(1, p.life / 12);
         ctx.globalAlpha = Math.min(1, p.life / 8);
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#3d2620';
-        for (let i = 0; i * 26 < h; i++) {
-          const [w, bh] = [40 + hash(p.seed + i) * 10, Math.min(26, h - i * 26)];
-          const top = p.y - h + i * 26;
-          ctx.fillStyle = ELEMENT.brick[i % 2 ? 0 : 1];
-          ctx.beginPath();
-          ctx.roundRect(p.x - w / 2, top, w, bh, 4);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = 'rgba(255,224,168,0.45)';
-          ctx.fillRect(p.x - w / 2 + 3, top + 3, w * 0.3, Math.max(0, bh - 7));
-        }
-        for (let i = -1; i <= 1; i++) rock(ctx, p.x + i * 20, p.y, 11, i, p.seed + i);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(p.x - 90, p.y - 400, 180, 400); ctx.clip(); // it comes out of the ground
+        for (let i = Math.ceil(h / 25); i >= 0; i--) for (const side of [1, -1]) boulder(ctx, i + p.seed + (side > 0 ? 1 : 0), p.x + side * (9 + hash(p.seed + i) * 5), p.y - h + 18 + i * 25 + side * 5, 23 + Math.min(9, i * 1.6), i * 1.7 + p.seed + side);
+        ctx.restore();
+        for (let i = -2; i <= 2; i++) boulder(ctx, i + 2, p.x + i * 21, p.y - 4 + Math.abs(i) * 2, 13 - Math.abs(i) * 2, i + p.seed);
       }
     }
     ctx.restore();
@@ -611,11 +688,28 @@ export class Effects {
           rock(ctx, p.x, p.y, p.size * Math.min(1, t * 3), (p.max - p.life) * 0.2 * Math.sign(p.vx || 1), p.seed);
           break;
         case 'flame':
-          flame(ctx, p.x, p.y, p.size * Math.min(1, t * 1.6), Math.atan2(p.vy - 3, p.vx), p.life + p.seed);
+          ctx.globalAlpha = 1;
+          lick(ctx, p.x, p.y, p.size * Math.min(1, t * 1.6), Math.atan2(p.vy - 3, p.vx), p.life + p.seed, 3.2);
           break;
         case 'bolt':
           bolt(ctx, p.x, p.y, p.x2, p.y2, p.size * t, p.seed + Math.floor(p.life / 3) * 31);
           break;
+        case 'cut':
+          ctx.globalAlpha = 1;
+          cut(ctx, p.x, p.y, p.ang, p.size, t, [...ELEMENT[p.color].slice(0, 2), '#ffffff'], p.x2);
+          break;
+        case 'fork':
+          fork(ctx, p.x, p.y, p.x2, p.y2, p.size * (0.35 + 0.65 * t), p.seed + Math.floor(p.life / 3));
+          break;
+        case 'wave': { // a ring running along the ground
+          const r = p.size * (1 - t * t);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 7 * t + 1;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, r, r * 0.16, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        }
         case 'ghost': {
           const b = ROSTER[p.char].body;
           silhouette(ctx, b, DASH, p.x, p.y, p.facing, p.color, 0.8);

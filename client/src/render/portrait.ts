@@ -38,7 +38,7 @@ const DOTS = once(() => {
 
 /** What the beaten turn into. */
 const GRAY = '#6d6a86';
-interface Paint { color: string; shade: string; light: string; rim: string }
+export interface Paint { color: string; shade: string; light: string; rim: string }
 
 /** A solid shape lit from the upper left, with the element glowing on its far edge. */
 function solid(c: Ctx, p: Path2D, k: Paint, depth = 1) {
@@ -65,8 +65,8 @@ function solid(c: Ctx, p: Path2D, k: Paint, depth = 1) {
   c.fill(p);
   c.restore();
 }
-const limb = (c: Ctx, k: Paint, ...pts: number[][]) => solid(c, tube(pts), k, 1);
-function hand(c: Ctx, k: Paint, x: number, y: number, r: number, ang: number, flip = 1) {
+export const limb = (c: Ctx, k: Paint, ...pts: number[][]) => solid(c, tube(pts), k, 1);
+export function hand(c: Ctx, k: Paint, x: number, y: number, r: number, ang: number, flip = 1) {
   c.save();
   c.translate(x, y);
   c.rotate(ang);
@@ -74,7 +74,7 @@ function hand(c: Ctx, k: Paint, x: number, y: number, r: number, ang: number, fl
   fist(c, 'paper', k.color, k.shade, INK, true);
   c.restore();
 }
-function open(c: Ctx, k: Paint, x: number, y: number, r: number, ang: number, bend: number, side = 1) {
+export function open(c: Ctx, k: Paint, x: number, y: number, r: number, ang: number, bend: number, side = 1) {
   c.save();
   c.shadowColor = INK;
   for (let i = 0; i < 8; i++) { c.shadowOffsetX = Math.cos((i / 8) * TAU) * 5; c.shadowOffsetY = Math.sin((i / 8) * TAU) * 5; claw(c, x, y, r, ang, bend, 'plain', k.color, side); }
@@ -157,7 +157,7 @@ function features(c: Ctx, id: string, r: number, k: Paint, mid: string, mood: Fa
 }
 
 /** The head, with whatever they wear on it. */
-function head(c: Ctx, char: number, x: number, y: number, r: number, k: Paint, mid: string, mood: Face, roll = 0, flip = false) {
+export function head(c: Ctx, char: number, x: number, y: number, r: number, k: Paint, mid: string, mood: Face, roll = 0, flip = false) {
   const ch = ROSTER[char], b = ch.body;
   c.save();
   c.translate(x, y);

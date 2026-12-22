@@ -2,8 +2,9 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { RATE, RECIPES } from '../audio/synth';
 import { ROSTER } from '../sim/characters';
 import { SCENE } from '../sim/characters/kj';
-import { drawCutscene, drawShatter, END } from './cutscene';
+import { drawCutscene, drawLeave, LEAVE, lengthOf, SCENES } from './cutscene';
 import type { Ctx } from './paint';
+import { END } from './scenes/kj';
 
 /** A canvas that draws nothing but refuses numbers a real one would choke on. */
 let calls = 0;
@@ -15,6 +16,7 @@ const fake = () => {
       for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) throw new Error(`${name}(${args})`);
       if (name === 'createImageData') return { data: new Uint8ClampedArray(4 * (args[0] as number) * (args[1] as number)) };
       if (name === 'measureText') return { width: 10 };
+      if (name === 'getTransform') return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
       return { addColorStop: () => {} };
     },
     set: (_, name: string, v) => {
@@ -31,16 +33,20 @@ beforeAll(() => {
 });
 afterAll(() => { vi.unstubAllGlobals(); });
 
-it('the cutscene can be drawn from start to end, whoever was caught', () => {
-  const { ctx } = fake();
-  for (let char = 0; char < ROSTER.length; char++) for (let fr = char ? Math.floor(END * 60) : 1; fr <= SCENE; fr += 2) {
+it.each(ROSTER.map((c, i) => [c.id, i] as const))('the cutscene of %s can be drawn from start to end, whoever was caught', (_, char) => {
+  const { ctx } = fake(), me = { char, color: 0 };
+  for (let foe = 0; foe < ROSTER.length; foe++) for (let fr = foe ? 1 + foe * 4 : 1; fr <= lengthOf(me); fr += foe ? 24 : 2) { // every picture once, and some of them for everybody
     const before = calls;
-    drawCutscene(ctx, 1600, 900, fr, { char, color: char % 4 });
+    drawCutscene(ctx, 1600, 900, fr, me, { char: foe, color: 1 + (foe % 3) });
     expect(calls, `frame ${fr}`).toBeGreaterThan(before + 3);
   }
-  for (let age = -1; age < 50; age++) drawShatter(ctx, 1600, 900, age, { char: 0, color: 0 });
+  for (let age = -1; age <= LEAVE; age++) drawLeave(ctx, 1600, 900, age, me, { char: 0, color: 1 });
 });
 
-it('its sound ends when it does', () => {
+it('no shot starts after its cutscene is over', () => {
+  for (const [char, c] of ROSTER.entries()) for (const [until] of SCENES[c.id].shots.slice(0, -1)) expect(until * 60, `${c.id} ${until}`).toBeLessThan(lengthOf({ char, color: 0 }) - 20);
+});
+
+it("the sound of KJ's ends when it does", () => {
   expect(END + RECIPES.finale().length / RATE).toBeCloseTo((SCENE - 1) / 60, 1);
 });

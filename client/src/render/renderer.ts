@@ -8,13 +8,17 @@ import type { Fighter, GameState } from '../sim/types';
 import { Figure } from './figure';
 import { Motion } from './motion';
 import { drawBackground } from './background';
-import { drawCutscene, drawShatter, type Foe } from './cutscene';
+import type { Who } from './cinema';
+import { drawCutscene, drawLeave } from './cutscene';
+import { blot, rays, skeleton } from './cinema';
 import { drawFrontRain, drawRooftop } from './downpour';
 import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
-import type { Effects } from './effects';
-import { aura, drawPowers, ELEMENT, flame, thread, twinkle, web } from './powers';
-import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf, vanished } from './ultimates';
+import type { Effects, Impact } from './effects';
+import { drawPowers, orb } from './moves';
+import { beam, JETS } from './sets';
+import { aura, ELEMENT, flame, thread, twinkle, web } from './powers';
+import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf } from './ultimates';
 import { darken } from './paint';
 import { beats, drawIntro } from './intro';
 import { drawHud, HudState, type HudInfo } from './hud';
@@ -69,7 +73,7 @@ export class Renderer {
   shake = 0;
   /** Pushes the picture one way; it swings back. World units. */
   kick = { x: 0, y: 0 };
-  private foe: Foe = { char: 0, color: 0 }; // who the cutscene is about
+  private foe: Who = { char: 0, color: 0 }; // who the cutscene is about
   private warm = false; // the stage was painted once since the last reset: that takes a moment, so it comes before the intro moves
   /** Low detail: fewer pixels and a still background, for slow computers. */
   low = false;
@@ -160,7 +164,7 @@ export class Renderer {
     if (u && !snap && u.fr < u.blast + 12) {
       // Up close while time stands still, then far enough back to see all of it.
       const close = u.fr <= ULT_FREEZE;
-      const [x, y, zoom, k] = close ? [u.f.x + u.f.facing * 20, u.f.y + 12, 2.2, 0.2] : u.mv.grab ? [u.f.x + u.f.facing * 110, u.f.y - 90, 1.25, 0.3] : [u.ox + u.f.facing * 150, u.oy - (u.id === 'comet' ? 205 : 165), u.id === 'comet' ? 0.86 : 0.98, 0.45]; // his star needs the room
+      const [x, y, zoom, k] = close ? [u.f.x + u.f.facing * 20, u.f.y + 12, 2.2, 0.2] : [u.f.x + u.f.facing * 110, u.f.y - 90, 1.25, 0.3];
       this.cam.x += (x - this.cam.x) * k;
       this.cam.y += (y - this.cam.y) * k;
       this.cam.zoom += (zoom - this.cam.zoom) * k;
@@ -225,8 +229,8 @@ export class Renderer {
     }
     if (u && scene && u.fr <= scene) { // nothing else is on screen until it is over
       if (u.f.grab >= 0) this.foe = s.fighters[u.f.grab];
-      if (u.fr > scene - 15) drawShatter(ctx, this.W, this.H, -1, this.foe, this.low); // nothing moves now, so there is time
-      drawCutscene(ctx, this.W, this.H, u.fr, this.foe, this.low);
+      if (u.fr > scene - 15) drawLeave(ctx, this.W, this.H, -1, u.f, this.foe, this.low); // nothing moves now, so there is time
+      drawCutscene(ctx, this.W, this.H, u.fr, u.f, this.foe, this.low);
       if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
       return;
     }
@@ -237,7 +241,6 @@ export class Renderer {
       ctx.fillRect(0, 0, this.W, this.H);
     }
     this.beginWorld();
-    if (u?.id === 'brick') drawUlt(ctx, u, this.time, false); // his giant stands behind the stage
     this.drawStage(s);
     if (u) {
       ctx.fillStyle = shade(u);
@@ -249,18 +252,19 @@ export class Renderer {
     if (s.orb) drawOrb(ctx, s.orb.x, s.orb.y, ORB.r, this.time);
     o.fx.drawBack(ctx, s);
     drawPowers(ctx, s, this.time, 'back');
-    if (u && u.id !== 'brick') drawUlt(ctx, u, this.time, false);
-    s.fighters.forEach((f, i) => { if (!u || u.f !== f || !vanished(u)) this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN); });
+    if (u) drawUlt(ctx, u, this.time, false);
+    s.fighters.forEach((f, i) => { this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) && ROSTER[s.fighters[f.lastHitBy]?.char]?.id === 'volt'); });
     drawPowers(ctx, s, this.time, 'front');
     if (u) drawUlt(ctx, u, this.time, true);
     o.fx.draw(ctx, false);
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!u) PLACES[STAGES[s.stage].id]?.front(ctx, this.W, this.H, this.scale, this.time);
+    if (o.fx.impact && !u) this.drawImpact(s, o.fx.impact);
     o.fx.draw(ctx, true);
     o.fx.drawFlash(ctx, this.W, this.H);
     if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
-    if (u && scene) drawShatter(ctx, this.W, this.H, u.age, this.foe, this.low);
+    if (u && scene) drawLeave(ctx, this.W, this.H, u.age, u.f, this.foe, this.low);
     this.warm = true;
     if (intro >= 0) drawIntro(ctx, this, s, intro, o.hud!);
     else if (o.hud && !(u && u.fr <= ULT_FREEZE)) drawHud(ctx, this, s, o.hud, o.fx);
@@ -300,7 +304,8 @@ export class Renderer {
         continue;
       }
       if (char === 'comet' && !p.kind) {
-        flame(ctx, p.x, p.y, p.r * 0.85, Math.atan2(-p.vy, -p.vx), this.time + p.id * 7, ELEMENT.comet, 5);
+        const back = Math.atan2(-p.vy, -p.vx);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(back); beam(ctx, JETS.light, -p.r * 0.6, 0, 84, p.r * 1.05, this.time + p.id * 7); ctx.restore();
         twinkle(ctx, p.x, p.y, p.r * 2, this.time * 0.3 + p.id, '#ffffff');
         continue;
       }
@@ -313,29 +318,7 @@ export class Renderer {
         ctx.restore();
         continue;
       }
-      ctx.save();
-      const flick = 0.8 + 0.2 * Math.sin(this.time * 0.9 + p.id);
-      ctx.shadowColor = '#7ff6ff';
-      ctx.shadowBlur = 22;
-      ctx.fillStyle = 'rgba(127,246,255,0.35)';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * 1.3 * flick, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#e9feff';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
-      ctx.fill();
-      // crackle
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const a = this.time * 0.3 + i * 1.7 + p.id;
-        ctx.moveTo(p.x + Math.cos(a) * p.r * 0.4, p.y + Math.sin(a) * p.r * 0.4);
-        ctx.lineTo(p.x + Math.cos(a + 0.4) * p.r * 1.3, p.y + Math.sin(a + 0.4) * p.r * 1.3);
-      }
-      ctx.stroke();
-      ctx.restore();
+      orb(ctx, p.x, p.y, p.r, this.time + p.id * 5);
     }
   }
 
@@ -409,8 +392,28 @@ export class Renderer {
     }
   }
 
-  /** `lit`: outlined in white, to stand out in the middle of an ultimate. */
-  private drawFighter(f: Fighter, v: FighterVisual | undefined, lit = false) {
+  /** The whole fight in two flat colors, first one way, then the other: the hardest hits stop time for a moment, and this is what it looks like. */
+  private drawImpact(s: GameState, hit: Impact) {
+    const ctx = this.ctx, dark = '#07040c', first = hit.life > 2, [x, y] = this.toScreen(hit.x, hit.y), k = this.scale;
+    ctx.fillStyle = first ? dark : '#ffffff';
+    ctx.fillRect(0, 0, this.W, this.H);
+    blot(ctx, x, y, 150 * k, 110 * k, 210 * k, hit.seed + hit.life, hit.colors[first ? 1 : 0]);
+    rays(ctx, x, y, first ? '#ffffff' : dark, hit.seed + hit.life, Math.hypot(this.W, this.H) * 0.62);
+    this.beginWorld();
+    ctx.fillStyle = first ? hit.colors[0] : dark;
+    for (const p of STAGES[s.stage].platforms) ctx.fillRect(platformX(p, s.frame), p.y, p.w, p.h);
+    s.fighters.forEach((f, i) => {
+      if (f.state === ST.DEAD || f.state === ST.OUT) return;
+      const flat = first ? '#ffffff' : dark;
+      ctx.globalAlpha = hit.between.includes(i) ? 1 : 0.5;
+      this.visuals[i]?.fig.draw(ctx, flat, flat, f.facing, 1);
+    });
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  /** `lit`: outlined in white, to stand out in the middle of an ultimate. `shocked`: you can see their bones. */
+  private drawFighter(f: Fighter, v: FighterVisual | undefined, lit = false, shocked = false) {
     if (!v || f.state === ST.DEAD || f.state === ST.OUT) return;
     const ctx = this.ctx;
     const color = colorOf(f);
@@ -432,6 +435,10 @@ export class Renderer {
     ctx.translate(jitter, 0);
     const el = ROSTER[f.char].id;
     v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
+    if (shocked && (this.time >> 1) % 2) {
+      v.fig.draw(ctx, '#0b2470', '#061440', f.facing, alpha);
+      skeleton(ctx, v.fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, '#d9fbff');
+    }
     const hot = weapon ? null : v.fig.pts[v.motion.strike];
     if (hot) aura(ctx, el, ROSTER[f.char].moveKeys[f.move], hot.x, hot.y, hot.x - hot.px, hot.y - hot.py, this.time);
     if (weapon && v.fig.pts.length) {
