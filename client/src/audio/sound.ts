@@ -6,6 +6,26 @@ import { RATE, RECIPES, type SoundName } from './synth';
 
 const TAKES = 3; // recordings of each sound, so repeats aren't identical
 
+/** What each power sounds like, how loud, and how fast it plays. Everything else is a swing. */
+export const POWERS: Record<string, [SoundName, number, number?]> = {
+  'ace m1': ['phoenix', 0.4],
+  'ace m2t': ['fireball', 0.4],
+  'ace m3': ['blaze', 0.4],
+  'ace m4': ['beam', 0.45],
+  'brick m1': ['pillar', 0.45],
+  'brick m2': ['gravity', 0.35],
+  'brick m2t': ['quake', 0.35, 1.2],
+  'brick m3': ['quake', 0.42],
+  'brick m4': ['meteor', 0.45],
+  'zip m1': ['cyclone', 0.35],
+  'zip m2': ['slice', 0.35],
+  'zip m4': ['shadows', 0.4],
+  'volt m1': ['zap', 0.4],
+  'volt m2': ['lash', 0.4],
+  'volt m2t': ['zap', 0.35, 1.2],
+  'volt m4': ['thunder', 0.45],
+};
+
 export class Sound {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
@@ -83,11 +103,16 @@ export class Sound {
         else if (e.weapon === 1) go('blade', gain * 1.4, 1.1 - power * 0.25);
         else if (e.weapon === 2) go('hammer', gain * 0.7, 1.15 - power * 0.3);
         else go(power > 0.5 ? `${voice}Heavy` : voice, voice === 'zip' ? gain * 0.65 : gain); // his hits come in bunches
+        if (power > 0.35 && e.weapon !== BULLET) go('splat', 0.25 * power);
         break;
       }
-      case 'attack':
-        go(e.weapon === 1 ? 'bladeSwing' : e.weapon === 2 ? 'hammerSwing' : `${voice}Swing`, e.heavy ? 0.3 : 0.18, e.heavy ? 0.8 : 1);
+      case 'attack': {
+        const power = e.weapon ? undefined : POWERS[`${ROSTER[e.char].id} ${e.move}`];
+        if (power) go(...power);
+        else go(e.weapon === 1 ? 'bladeSwing' : e.weapon === 2 ? 'hammerSwing' : `${voice}Swing`, e.heavy ? 0.3 : 0.18, e.heavy ? 0.8 : 1);
         break;
+      }
+      case 'blink': go(voice === 'zip' ? 'vanish' : voice === 'volt' ? 'warp' : 'puff', 0.3); break;
       case 'gun': go('gun', 0.8); break;
       case 'shoot': go('shoot', 0.35); break;
       case 'block': go('block', 0.35); break;

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { ROSTER } from '../sim/characters';
+import { POWERS } from './sound';
 import { RATE, RECIPES } from './synth';
 
 describe('sounds', () => {
@@ -8,6 +10,13 @@ describe('sounds', () => {
       const peak = w.reduce((m, v) => Math.max(m, Math.abs(v)), 0); // NaN would show up here too
       expect(peak, name).toBeCloseTo(1, 3);
       expect(Math.abs(w[w.length - 1]), name).toBe(0);
+    }
+  });
+
+  it('every power with a sound is a real move', () => {
+    for (const key of Object.keys(POWERS)) {
+      const [id, move] = key.split(' ');
+      expect(ROSTER.find((c) => c.id === id)?.moves[move], key).toBeDefined();
     }
   });
 

@@ -99,6 +99,13 @@ const whoosh = (len: number, freq: number, q: number, extra?: (w: Wave) => void)
   extra?.(w);
 });
 
+/** Burning: a soft roar with things popping in it. */
+const flames = (len: number, gain: number): Curve => {
+  const roar = air('low', (t) => 520 + 160 * Math.sin(t * 31) + 90 * Math.sin(t * 77), 0.8, swell(1.3, len, 0.2));
+  const pops = sparks(() => 130, swell(0.9, len, 0.3));
+  return (t) => gain * (roar(t) + pops(t));
+};
+
 const BLADE: [number, number, number][] = [[3150, 0.3, 0.13], [4720, 0.24, 0.1], [6890, 0.16, 0.07], [8210, 0.1, 0.05]];
 const LATCH: [number, number, number][] = [[1900, 0.7, 0.014], [3300, 0.6, 0.011], [5200, 0.4, 0.008]];
 
@@ -157,6 +164,148 @@ export const RECIPES = {
     add(w, 0, buzz(120, fade(0.35, 0.13)));
     drive(w, 1.6);
     add(w, 0, thump(glide(180, 60, 0.03), fade(0.5, 0.06)));
+  }),
+
+  // Blood: something wet slaps down, then drips.
+  splat: () => build(0.36, (w) => {
+    add(w, 0, air('low', glide(2400, 500, 0.03), 2.5, fade(2, 0.03, 0.004)));
+    for (let k = 0; k < 7; k++) {
+      const f = rnd(350, 900);
+      add(w, rnd(0.03, 0.24), thump((t) => f * (1 + 9 * t), fade(rnd(0.12, 0.35), 0.012, 0.003)), 0.08);
+    }
+  }),
+
+  // ---------- fire ----------
+
+  // Rising on burning wings: a gust catches light and climbs, with two wingbeats.
+  phoenix: () => build(0.7, (w) => {
+    add(w, 0, air('low', (t) => 500 + 2600 * t, 1.2, swell(2.4, 0.6, 0.2)));
+    for (const at of [0.03, 0.24]) add(w, at, air('band', 330, 0.9, swell(5, 0.17, 0.3)));
+    add(w, 0, flames(0.55, 0.9));
+    drive(w, 1.4);
+  }),
+  // A ring of fire flares up around him.
+  blaze: () => build(0.55, (w) => {
+    add(w, 0, air('band', (t) => 700 + 500 * Math.sin(t * 38), 1.1, swell(4, 0.42, 0.25)));
+    add(w, 0, flames(0.5, 1.4));
+    add(w, 0, thump(glide(170, 90, 0.05), fade(0.5, 0.09, 0.01)));
+  }),
+  // Coming down in a ball of fire.
+  fireball: () => build(1, (w) => {
+    add(w, 0, air('low', glide(5200, 380, 0.09), 0.8, fade(2.8, 0.13)));
+    drive(w, 2);
+    add(w, 0, thump(glide(150, 42, 0.06), fade(0.9, 0.17)));
+    add(w, 0.05, flames(0.8, 0.8));
+  }),
+  // The beam: a jet engine that opens at once and is shut off.
+  beam: () => build(0.85, (w) => {
+    const on = (t: number) => (t < 0.02 ? t / 0.02 : t < 0.34 ? 1 : Math.exp(-(t - 0.34) / 0.1));
+    let a = 0;
+    add(w, 0, (t) => Math.tanh(4 * Math.sin((a += (2 * Math.PI * (74 + 30 * Math.exp(-t / 0.05))) / RATE))) * 0.4 * on(t));
+    add(w, 0, air('low', 1900, 1.4, (t) => 1.5 * on(t) * (0.8 + 0.2 * Math.sin(t * 190))));
+    add(w, 0, air('high', 4200, 0.8, (t) => 0.3 * on(t)));
+    drive(w, 1.5);
+  }),
+  // Gone in a puff of flame.
+  puff: () => build(0.3, (w) => {
+    add(w, 0, air('low', glide(300, 1500, 0.07), 1.4, swell(3, 0.26, 0.25)));
+    add(w, 0, flames(0.2, 0.8));
+  }),
+
+  // ---------- stone and gravity ----------
+
+  // A pillar grinds up out of the ground.
+  pillar: () => build(0.75, (w) => {
+    add(w, 0, air('low', 260, 1.5, (t) => swell(5, 0.6, 0.15)(t) * (0.45 + 0.55 * Math.abs(Math.sin(t * 95)))));
+    add(w, 0, thump(glide(90, 48, 0.1), fade(0.8, 0.14)));
+    for (let k = 0; k < 14; k++) add(w, k * 0.03 + rnd(0, 0.02), struck([[rnd(260, 700), 0.4, 0.022], [rnd(900, 1900), 0.2, 0.01]]), 0.15);
+    drive(w, 1.5);
+  }),
+  // The pull of gravity: a deep note that bends down and throbs.
+  gravity: () => build(0.8, (w) => {
+    add(w, 0, thump((t) => 150 - 95 * Math.min(1, t / 0.5) + 14 * Math.sin(t * 60), swell(1, 0.78, 0.35)));
+    add(w, 0, thump((t) => 302 - 190 * Math.min(1, t / 0.5) + 30 * Math.sin(t * 60 + 1), swell(0.45, 0.7, 0.3)));
+    add(w, 0, air('band', glide(1400, 200, 0.25), 5, swell(1.6, 0.6, 0.3)));
+    drive(w, 1.3);
+  }),
+  // Rocks burst out one after another.
+  quake: () => build(1.1, (w) => {
+    for (const [at, g] of [[0, 1], [0.05, 0.8], [0.1, 0.65]]) {
+      add(w, at, air('low', glide(1700, 260, 0.05), 0.9, fade(2.6 * g, 0.07)));
+      add(w, at, struck([[rnd(140, 180), 0.8 * g, 0.06], [rnd(290, 350), 0.6 * g, 0.04]]));
+    }
+    drive(w, 1.9);
+    add(w, 0, thump((t) => 44 + 9 * Math.sin(t * 70), fade(0.8, 0.33)));
+    for (let k = 0; k < 26; k++) add(w, rnd(0.12, 0.85), struck([[rnd(350, 1500), rnd(0.06, 0.24), 0.014]]), 0.1);
+  }),
+  // A meteor hits: the biggest blast in the game, and the ground answers.
+  meteor: () => build(1.7, (w) => {
+    add(w, 0, air('high', 900, 0.7, fade(2, 0.02)));
+    add(w, 0, air('low', glide(6000, 260, 0.12), 0.8, fade(3.2, 0.24)));
+    drive(w, 2.6);
+    add(w, 0, thump(glide(100, 28, 0.1), fade(1.1, 0.42)));
+    echo(w, [[0.14, 0.26], [0.33, 0.16]]);
+    add(w, 0.1, flames(1.1, 0.35));
+    for (let k = 0; k < 24; k++) add(w, rnd(0.2, 1.2), struck([[rnd(200, 1200), rnd(0.06, 0.2), 0.022]]), 0.15);
+  }),
+
+  // ---------- wind and shadows ----------
+
+  // Whirling around and around, faster and higher.
+  cyclone: () => build(0.65, (w) => {
+    let a = 0;
+    add(w, 0, air('band', (t) => 700 + 1500 * t + 500 * Math.sin((a += (2 * Math.PI * (11 + 14 * t)) / RATE)), 4, swell(4, 0.63, 0.4)));
+    add(w, 0, air('low', 420, 0.9, swell(1, 0.6, 0.3)));
+  }),
+  // Vanishing: the air is sucked in and snaps shut.
+  vanish: () => build(0.2, (w) => {
+    add(w, 0, air('band', (t) => 900 + 34000 * t, 2.2, (t) => (t < 0.11 ? 2.2 * (t / 0.11) ** 3 : 0)));
+    add(w, 0.11, thump(glide(900, 180, 0.012), fade(1, 0.016)));
+    add(w, 0.11, air('high', 3000, 0.7, fade(0.7, 0.006)));
+  }),
+  // One clean cut.
+  slice: () => build(0.24, (w) => {
+    add(w, 0, air('band', glide(9500, 2600, 0.05), 3.2, swell(3, 0.17, 0.2)));
+    add(w, 0.02, struck([[5400, 0.14, 0.05], [7300, 0.1, 0.04]]));
+  }),
+  // Three shadows go by, each a little higher.
+  shadows: () => build(0.6, (w) => {
+    [0, 0.09, 0.18].forEach((at, k) => {
+      add(w, at, air('band', (t) => (1500 + 700 * k) * (1.5 - 5 * t), 5, swell(3.4, 0.15, 0.4)));
+      add(w, at + 0.04, thump(glide(420 + 90 * k, 150, 0.02), fade(0.25, 0.02)));
+    });
+    add(w, 0.3, air('band', glide(7000, 1800, 0.06), 2.4, swell(3.6, 0.2, 0.2)));
+  }),
+
+  // ---------- lightning ----------
+
+  // Shocks everyone close.
+  zap: () => build(0.35, (w) => {
+    add(w, 0, sparks(fade(5200, 0.12), fade(2, 0.1)));
+    add(w, 0, buzz(185, fade(0.4, 0.07)));
+    drive(w, 1.8);
+  }),
+  // A whip of electricity: whoosh, crack, crackle.
+  lash: () => build(0.42, (w) => {
+    add(w, 0, air('band', (t) => 700 + 30000 * t, 2, (t) => (t < 0.07 ? 1.6 * (t / 0.07) ** 2 : 0)));
+    add(w, 0.07, air('high', 2200, 0.7, fade(2.8, 0.007)));
+    add(w, 0.075, sparks(fade(3000, 0.12), fade(1.3, 0.14)));
+    drive(w, 1.7);
+  }),
+  // Somewhere else in a blink.
+  warp: () => build(0.28, (w) => {
+    let a = 0;
+    add(w, 0, (t) => Math.sin((a += (2 * Math.PI * (240 + 5200 * t)) / RATE)) * swell(0.8, 0.2, 0.7)(t));
+    add(w, 0, sparks(() => 2600, swell(1, 0.26, 0.6)));
+  }),
+  // Lightning strikes right here: a tearing crack, then it rolls away.
+  thunder: () => build(1.9, (w) => {
+    for (const at of [0, 0.018, 0.041]) add(w, at, air('high', 1500, 0.7, fade(2.6, 0.011)));
+    add(w, 0, sparks(fade(6000, 0.05), fade(2, 0.05)));
+    add(w, 0.01, air('low', glide(8000, 500, 0.05), 0.8, fade(2.6, 0.07)));
+    drive(w, 2.4);
+    add(w, 0.05, air('low', glide(420, 110, 0.5), 0.9, (t) => 3.4 * Math.exp(-t / 0.45) * (0.55 + 0.45 * Math.sin(t * 23 + 3 * Math.sin(t * 7)))));
+    add(w, 0.02, thump(glide(95, 38, 0.1), fade(0.7, 0.28)));
   }),
 
   // ---------- weapon hits ----------
