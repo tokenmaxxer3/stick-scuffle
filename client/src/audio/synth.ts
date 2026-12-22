@@ -609,7 +609,7 @@ export function rainLoop(seconds = 7): Wave {
   const w = blank(seconds + lap);
   const gust: Curve = (t) => 1 + 0.18 * Math.sin((t / seconds) * 2 * Math.PI);
   add(w, 0, air('low', 2300, 0.6, (t) => 0.3 * gust(t)));
-  add(w, 0, air('low', 420, 0.7, (t) => 0.55 * gust(t)));
+  add(w, 0, air('low', 420, 0.7, (t) => 0.12 * gust(t))); // more than this sounds like a storm wind
   for (let k = 0; k < seconds * 95; k++) {
     const at = rnd(0, seconds + lap), f = rnd(800, 3600), g = 0.04 + 0.42 * Math.random() ** 5;
     if (k % 13) add(w, at, thump((t) => f * (1 + 14 * t), fade(g, rnd(0.002, 0.006))), 0.03);

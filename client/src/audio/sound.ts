@@ -5,7 +5,7 @@ import { BULLET } from '../sim/constants';
 import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
 
 const TAKES = 3; // recordings of each sound, so repeats aren't identical
-const RAIN = 0.13;
+const RAIN = 0.022;
 
 /** What each power sounds like, how loud, and how fast it plays. Everything else is a swing. */
 export const POWERS: Record<string, [SoundName, number, number?]> = {
@@ -18,9 +18,9 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'brick m2t': ['quake', 0.35, 1.2],
   'brick m3': ['quake', 0.42],
   'brick m4': ['meteor', 0.45],
-  'zip m1': ['cyclone', 0.35],
-  'zip m2': ['slice', 0.35],
-  'zip m4': ['shadows', 0.4],
+  'zip m1': ['cyclone', 0.12],
+  'zip m2': ['slice', 0.18],
+  'zip m4': ['shadows', 0.14],
   'volt m1': ['zap', 0.4],
   'volt m2': ['lash', 0.4],
   'volt m2t': ['zap', 0.35, 1.2],
@@ -143,10 +143,10 @@ export class Sound {
       case 'attack': {
         const power = e.weapon ? undefined : POWERS[`${ROSTER[e.char].id} ${e.move}`];
         if (power) go(...power);
-        else go(e.weapon === 1 ? 'bladeSwing' : e.weapon === 2 ? 'hammerSwing' : `${voice}Swing`, e.heavy ? 0.3 : 0.18, e.heavy ? 0.8 : 1);
+        else go(e.weapon === 1 ? 'bladeSwing' : e.weapon === 2 ? 'hammerSwing' : `${voice}Swing`, e.heavy ? 0.1 : 0.06, e.heavy ? 0.8 : 1);
         break;
       }
-      case 'blink': go(voice === 'zip' ? 'vanish' : voice === 'volt' ? 'warp' : 'puff', 0.3); break;
+      case 'blink': go(voice === 'zip' ? 'vanish' : voice === 'volt' ? 'warp' : 'puff', voice === 'volt' ? 0.3 : 0.12); break;
       case 'gun': go('gun', 0.8); break;
       case 'shoot': go('shoot', 0.35); break;
       case 'block': go('block', 0.35); break;
@@ -154,12 +154,12 @@ export class Sound {
       case 'armor': go('armor', 0.5); break;
       case 'counter': go('counter', 0.6); break;
       case 'grab': go('grab', 0.45); break;
-      case 'dodge': go('dodge', 0.22); break;
-      case 'dash': go('dash', 0.3); break;
-      case 'jump': go('jump', 0.2); break;
-      case 'walljump': go('walljump', 0.3); break;
+      case 'dodge': go('dodge', 0.07); break;
+      case 'dash': go('dash', 0.1); break;
+      case 'jump': go('jump', 0.07); break;
+      case 'walljump': go('walljump', 0.12); break;
       case 'land': go('land', Math.min(0.5, 0.08 + (e.dmg ?? 4) * 0.02)); break;
-      case 'throw': go('throw', 0.35); break;
+      case 'throw': go('throw', 0.12); break;
       case 'pickup': go(e.weapon === 1 ? 'bladePickup' : e.weapon === 2 ? 'hammerPickup' : 'gunPickup', 0.4); break;
       case 'crate': go('crate', 0.4); break;
       case 'spawn': go('spawn', 0.18); break;
