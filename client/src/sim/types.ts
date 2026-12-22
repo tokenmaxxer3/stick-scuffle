@@ -133,7 +133,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'blast' | 'charge';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge';
   frame: number;
   slot: number;
   x: number;
@@ -218,6 +218,7 @@ export interface MoveDef {
   breaks?: boolean; // breaks a block outright
   /** An ultimate: time stops for everyone else while it winds up. Nothing blocks, counters or interrupts it, and combos don't weaken it. */
   ult?: boolean;
+  cutscene?: number; // an ultimate's throw: the whole match stands still for this many frames
   recoveryMove?: boolean; // usable once per time in the air
   gravity?: number; // gravity multiplier while the move runs
   noDrift?: boolean;
@@ -234,7 +235,7 @@ export interface Body {
   thigh: number;
   shin: number;
   line: number; // stroke width
-  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat';
+  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj';
 }
 
 export interface CpuProfile {
@@ -264,7 +265,7 @@ export interface CharacterDef {
   cpu: CpuProfile;
   /** Verified combos (see combos.test.ts), measured from up close on Ace. */
   combos: ComboDef[];
-  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine';
+  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj';
 }
 
 export interface ComboDef {

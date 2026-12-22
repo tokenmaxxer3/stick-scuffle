@@ -94,6 +94,12 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
       updateCrates(s, emit);
       updateOrb(s, emit);
     }
+  } else {
+    // Whatever counts in frames of the match waits as well.
+    s.nextOrb++;
+    if (s.nextCrate) s.nextCrate++;
+    s.timeLeft++;
+    for (const f of s.fighters) f.lastHitFrame++;
   }
   for (const f of s.fighters) checkBlastZone(s, f, emit);
   checkEnd(s);
@@ -109,8 +115,8 @@ export function moveOf(f: Fighter): MoveDef | null {
   return f.move >= 0 ? ROSTER[f.char].moveList[f.move] : null;
 }
 
-/** Winding up an ultimate: everything else in the match stands still. */
-export const stopsTime = (f: Fighter) => f.state === ST.ATTACK && !!moveOf(f)!.ult && f.moveFrame <= ULT_FREEZE;
+/** Winding up an ultimate, or in its cutscene: everything else in the match stands still. */
+export const stopsTime = (f: Fighter) => f.state === ST.ATTACK && !!moveOf(f)!.ult && f.moveFrame <= (moveOf(f)!.cutscene ?? ULT_FREEZE);
 
 export function isInvulnerable(f: Fighter): boolean {
   if (f.invuln > 0 || f.state === ST.DEAD || f.state === ST.OUT) return true;
@@ -540,8 +546,8 @@ export function startMove(s: GameState, f: Fighter, key: string, emit: Emit, cha
   if (!f.grounded) f.fastFall = false;
   if (mv.ult) {
     f.dropTimer = mv.startup + mv.active; // some of them fly, straight through soft platforms
-    for (const v of s.fighters) if (v !== f && v.state !== ST.DEAD && v.state !== ST.OUT) v.hitstop = Math.max(v.hitstop, ULT_FREEZE);
-    emit({ kind: 'ult', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'u' });
+    for (const v of s.fighters) if (v !== f && (mv.cutscene || v.state !== ST.DEAD) && v.state !== ST.OUT) v.hitstop = Math.max(v.hitstop, mv.cutscene ?? ULT_FREEZE);
+    emit({ kind: mv.cutscene ? 'scene' : 'ult', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'u' });
   }
   onMoveFrame(s, f, mv, emit);
 }
@@ -836,6 +842,7 @@ function carryOnMovingPlatforms(s: GameState) {
     const p = plats[f.ground];
     if (p.move) f.x += platformOffset(p, s.frame) - platformOffset(p, s.frame - 1);
   }
+  for (const c of s.crates) if (c.plat >= 0 && plats[c.plat].move) c.x += platformOffset(plats[c.plat], s.frame) - platformOffset(plats[c.plat], s.frame - 1);
 }
 
 // ---------- weapons ----------
@@ -883,7 +890,6 @@ function updateCrates(s: GameState, emit: Emit) {
     if (--c.life <= 0) continue;
     if (c.plat >= 0) {
       const p = stage.platforms[c.plat];
-      if (p.move) c.x += platformOffset(p, s.frame) - platformOffset(p, s.frame - 1);
       const px = platformX(p, s.frame);
       if (c.x < px || c.x > px + p.w) {
         c.plat = -1;

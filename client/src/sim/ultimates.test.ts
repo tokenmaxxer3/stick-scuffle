@@ -65,7 +65,7 @@ describe('the orb', () => {
   });
 });
 
-describe.each(ROSTER.map((c, i) => [c.moves.ult.name, i] as const))('%s', (_, char) => {
+describe.each(ROSTER.map((c, i) => [c.moves.ult.name, i] as const).filter(([, i]) => !ROSTER[i].moves.ult.grab))('%s', (_, char) => {
   it('stops time, goes through a block, hits hard once and leaves its user where they were', () => {
     const { s, a, v } = game(char);
     a.ult = true;
@@ -93,5 +93,67 @@ describe.each(ROSTER.map((c, i) => [c.moves.ult.name, i] as const))('%s', (_, ch
     expect(ev.filter((e) => e.kind === 'blast').length).toBe(1);
     expect(Math.abs(a.x - x)).toBeLessThan(30);
     expect(Math.abs(a.y - y)).toBeLessThan(5);
+  });
+});
+
+describe("KJ's 21 Series", () => {
+  const kj = ROSTER.findIndex((c) => c.id === 'kj');
+  const { cutscene } = ROSTER[kj].moves.ult2;
+  const start = (stage: number, x: number, gap: number, y = 0, others = 0) => {
+    const s = createGame({ stage, stocks: 3, timer: true, weapons: true, seed: 5, players: [{ char: kj, color: 0 }, ...Array(1 + others).fill({ char: 1, color: 1 })] });
+    s.phase = PHASE.PLAY;
+    const [a, v] = s.fighters;
+    Object.assign(a, { x, y, facing: Math.sign(gap), ult: true });
+    Object.assign(v, { x: x + gap, y });
+    if (y) for (const f of [a, v]) Object.assign(f, { grounded: false, ground: -1, state: ST.AIR });
+    return { s, a, v };
+  };
+
+  it('is gone if it catches nobody', () => {
+    const { s, a, v } = start(1, -300, 900);
+    const ev: SimEvent[] = [];
+    for (let t = 0; t < 200; t++) step(s, [t ? 0 : IN_MOVES[4], 0], ev);
+    expect(ev.some((e) => e.kind === 'scene' || e.kind === 'grab')).toBe(false);
+    expect([a.ult, v.percent, a.state]).toEqual([false, 0, ST.IDLE]);
+    expect(a.x).toBeGreaterThan(-100);
+  });
+
+  it('stops the whole match for the cutscene once it catches someone, through a block', () => {
+    const { s, v } = start(1, -200, 300, 0, 2);
+    const [, , c, d] = s.fighters;
+    c.x = 400;
+    d.state = ST.DEAD; d.timer = 200;
+    s.projectiles.push({ id: 7, owner: 2, kind: 0, x: 300, y: -200, vx: 3, vy: 0, r: 5, dmg: 1, base: 1, growth: 0, angle: 0, life: 90, move: 0 });
+    const ev: SimEvent[] = [];
+    let t = 0;
+    while (!ev.some((e) => e.kind === 'scene') && t < 120) step(s, [t++ ? 0 : IN_MOVES[4], IN_BLOCK, 0, 0], ev);
+    expect(v.state).toBe(ST.GRABBED);
+    const still = () => [s.timeLeft, s.projectiles[0].x, s.nextOrb - s.frame, c.x, c.y, d.timer, v.percent];
+    const before = still();
+    for (let f = 0; f < cutscene! - 2; f++) step(s, [0, IN_BLOCK, IN_ATTACK, 0], ev);
+    expect(still()).toEqual(before);
+    expect(ev.filter((e) => e.kind === 'hit' || e.kind === 'ko').length).toBe(0);
+    for (let f = 0; f < 120; f++) step(s, [0, 0, 0, 0], ev);
+    expect(ev.filter((e) => e.kind === 'ko').map((e) => e.slot)).toEqual([1]);
+    expect(ev.filter((e) => e.kind === 'blast').length).toBe(1);
+    expect([s.fighters[0].kos, v.stocks, c.stocks, d.stocks]).toEqual([1, 2, 3, 3]);
+    expect(s.timeLeft).toBeLessThan(before[0]);
+  });
+
+  it('knocks out a heavyweight at 0% from anywhere on any stage, either way', () => {
+    STAGES.forEach((st, stage) => {
+      const main = st.platforms[0];
+      for (const x of [main.x + 40, main.x + main.w / 2, main.x + main.w - 40, main.x - 90, main.x + main.w + 90]) for (const side of [-1, 1]) for (const y of [0, -200, 60]) {
+        if (y >= 0 && (y > 0) === (x > main.x && x < main.x + main.w)) continue; // inside the ground, or standing on nothing
+        const { s, a, v } = start(stage, x, side * 40, y);
+        const ev: SimEvent[] = [];
+        // Straight to the punch: what comes before it is the same everywhere.
+        for (let t = 0; t < 110 && v.state !== ST.GRABBED; t++) step(s, [t ? 0 : IN_MOVES[4], 0], ev);
+        if (v.state !== ST.GRABBED) continue; // the ground was in the way
+        a.moveFrame = cutscene! - 30;
+        for (let t = 0; t < 130; t++) step(s, [0, 0], ev);
+        expect(ev.filter((e) => e.kind === 'ko' && e.slot === 1).length, `${st.id} ${x} ${side} ${y}`).toBe(1);
+      }
+    });
   });
 });

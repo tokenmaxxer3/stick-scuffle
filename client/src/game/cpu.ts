@@ -201,7 +201,7 @@ export class Cpu {
 
     if (touchesOrb(s, me) || (!me.weapon && s.crates.some((c) => touchesCrate(me, c)))) return this.queue([IN_GRAB, 0]);
     // The ultimate: smarter CPUs keep it until it can knock somebody out.
-    if (me.ult && ready(5) && adx < 340 && Math.abs(dy) < 150 && !stunned && this.rand() < (t.percent > 60 * this.skill ? 0.15 : 0.004)) return this.queue([toward | press(5), 0]);
+    if (me.ult && ready(5) && adx < 340 && Math.abs(dy) < (ch.moves.ult.grab ? 40 : 150) && !stunned && this.rand() < (t.percent > 60 * this.skill ? 0.15 : 0.004)) return this.queue([toward | press(5), 0]);
     // Go and get the orb, unless somebody is right here.
     if (s.orb && adx > 70 && this.rand() < 0.3 + 0.6 * this.skill) {
       const [ox, up] = [s.orb.x - me.x, me.y - 30 - s.orb.y];

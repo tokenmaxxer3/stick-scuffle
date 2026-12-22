@@ -71,7 +71,7 @@ export function resolveCombat(s: GameState, emit: Emit) {
         hits.push({
           a, v: held, p: {
             dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
-            moveId: a.slot * 64 + a.move, mult: w.dmg, weapon: a.weapon, kbMult: w.kb, push: 1, carry: false, melee: true,
+            moveId: a.slot * 64 + a.move, mult: w.dmg, weapon, kbMult: w.kb, push: 1, carry: false, melee: true, ult: mv.ult,
             held: hb !== last, x: held.x, y: held.y - ROSTER[held.char].stats.height / 2,
           },
         });
@@ -127,7 +127,7 @@ function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emi
   v.facing = -a.facing;
   if (v.grounded) leaveGround(v);
   setState(v, ST.GRABBED);
-  a.hitstop = v.hitstop = 4;
+  a.hitstop = v.hitstop = moveOf(a)!.cutscene ? 0 : 4;
   emit({ kind: 'grab', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, tag: `${v.slot}` });
 }
 
