@@ -36,7 +36,7 @@ export function sample(a: Anim, at: number, rest: Pose): { pose: Pose; rot: numb
 export type Mood = 'calm' | 'angry' | 'hurt' | 'dizzy' | 'happy';
 
 export class Motion {
-  pose: Pose = [];
+  pose: Pose = DASH; // a dash eases into its pose from the last one, so there has to be one
   rot = 0; // whole-body somersault in degrees, positive = forward
   turn = 0; // around the vertical axis
   limp = 0; // 0 holds the pose, 1 hangs loose

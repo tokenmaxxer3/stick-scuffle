@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../sim/characters';
-import { IN_BLOCK, IN_DODGE, IN_JUMP, IN_LEFT, IN_RIGHT, IN_MOVES, IN_ATTACK, IN_UP, PHASE } from '../sim/constants';
+import { IN_BLOCK, IN_DODGE, IN_JUMP, IN_LEFT, IN_RIGHT, IN_MOVES, IN_ATTACK, IN_UP, PHASE, ST } from '../sim/constants';
 import { createGame, step } from '../sim/sim';
 import { Motion } from './motion';
 import { animOf } from './poses';
@@ -24,8 +24,19 @@ describe('move animations', () => {
     }
   });
 
-  it('stay sane whatever happens in a fight', () => {
-    const s = createGame({ stage: 0, stocks: 0, timer: false, weapons: true, seed: 3, players: [0, 1, 2, 3].map((char) => ({ char, color: char })) });
+  it('have a whole body from the first frame, whatever that is: the fight behind the menu goes on where it was, and somebody may be dashing', () => {
+    const s = createGame({ stage: 0, stocks: 0, timer: false, weapons: false, seed: 3, players: ROSTER.slice(0, 4).map((_, char) => ({ char, color: char })) });
+    s.phase = PHASE.PLAY;
+    for (const [name, state] of Object.entries(ST)) {
+      const m = new Motion();
+      m.update({ ...s.fighters[0], state, move: 0 }, s, 1);
+      expect(m.pose, name).toHaveLength(9);
+      expect([...m.pose, m.rot, m.turn, m.limp].every(Number.isFinite), name).toBe(true);
+    }
+  });
+
+  it.each([[[0, 1, 2, 3]], [[3, 4, 5, 6]]])('stay sane whatever happens in a fight of %j', (chars) => {
+    const s = createGame({ stage: 0, stocks: 0, timer: false, weapons: true, seed: 3, players: chars.map((char) => ({ char, color: char })) });
     s.phase = PHASE.PLAY;
     const motions = s.fighters.map(() => new Motion());
     const keys = [...IN_MOVES, IN_LEFT, IN_RIGHT, IN_JUMP, IN_DODGE, IN_BLOCK, IN_ATTACK, IN_UP];
