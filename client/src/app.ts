@@ -89,7 +89,7 @@ export class App {
   debug = false;
   paused = false;
   adv = new FrameAdvTracker();
-  training: { dummy: number; mode: DummyMode; percent: number; lastState: number; panel: HTMLElement; weaponBtn: HTMLElement } | null = null;
+  training: { dummy: number; mode: DummyMode; percent: number; lastState: number; panel: HTMLElement; weaponBtn: HTMLElement; ultBtn: HTMLElement } | null = null;
   private acc = 0;
   private last = performance.now();
   private lastRaf = 0;
@@ -655,7 +655,7 @@ export class App {
           stepper('Stage', STAGES.map((_, i) => i), p.stage, (i) => STAGES[i].name, (i) => { p.stage = i; }),
           stepper('Stocks', [1, 2, 3, 4, 5], p.stocks, String, (v) => { p.stocks = v; }),
           stepper('Timer', [false, true], p.timer, (v) => (v ? '3 minutes' : 'Off'), (v) => { p.timer = v; }),
-          stepper('Weapons', [true, false], p.weapons, (v) => (v ? 'On' : 'Off'), (v) => { p.weapons = v; }),
+          stepper('Weapons and orbs', [true, false], p.weapons, (v) => (v ? 'On' : 'Off'), (v) => { p.weapons = v; }),
           h('div', { class: 'actions' },
             btn('Start match', () => this.startPractice(), { class: 'primary' }),
             btn('Back', () => this.mainMenu()),
@@ -727,7 +727,7 @@ export class App {
   private openTraining() {
     const side = document.getElementById('side')!;
     const pct = h('span', { class: 'big' }, '0');
-    const t = { dummy: 1, mode: 'stand' as DummyMode, percent: 0, lastState: -1, panel: h('div', {}), weaponBtn: h('button', {}) };
+    const t = { dummy: 1, mode: 'stand' as DummyMode, percent: 0, lastState: -1, panel: h('div', {}), weaponBtn: h('button', {}), ultBtn: h('button', {}) };
     const setPct = (p: number) => {
       t.percent = Math.max(0, Math.min(300, p));
       pct.textContent = String(t.percent);
@@ -740,7 +740,12 @@ export class App {
       modeBtn.textContent = `Dummy: ${t.mode}`;
       modeBtn.blur();
     });
-    const { weaponBtn } = t;
+    const { weaponBtn, ultBtn } = t;
+    ultBtn.addEventListener('click', () => {
+      const f = this.match!.state.fighters[0];
+      f.ult = !f.ult;
+      ultBtn.blur();
+    });
     weaponBtn.addEventListener('click', () => {
       const f = this.match!.state.fighters[0];
       f.weapon = (f.weapon + 1) % 4;
@@ -753,7 +758,8 @@ export class App {
       h('div', { class: 'row' }, 'Dummy %', tiny('−10', () => setPct(t.percent - 10)), pct, tiny('+10', () => setPct(t.percent + 10))),
       h('div', { class: 'row' }, tiny('Reset %', () => setPct(0)), tiny('Reset positions', () => this.trainingReset())),
       h('div', { class: 'row' }, modeBtn, weaponBtn),
-      h('p', { class: 'hint' }, 'Hit with J J J, then try 1, 2, 3 and 4. W + J takes you both into the air. With the gun, hold the arrow keys to aim and press J to fire. F1 shows hitboxes and frame data. R resets positions and reloads. Esc pauses and opens the move list.'),
+      h('div', { class: 'row' }, ultBtn),
+      h('p', { class: 'hint' }, 'Hit with J J J, then try 1, 2, 3 and 4. W + J takes you both into the air. With the gun, hold the arrow keys to aim and press J to fire. With the ultimate ready, press 5. F1 shows hitboxes and frame data. R resets positions and reloads. Esc pauses and opens the move list.'),
     );
     side.replaceChildren(t.panel);
     this.training = t;
@@ -784,6 +790,8 @@ export class App {
     t.lastState = d.state;
     const weapon = `Weapon: ${['none', 'sword', 'hammer', 'gun'][s.fighters[0].weapon]}`;
     if (t.weaponBtn.textContent !== weapon) t.weaponBtn.textContent = weapon; // it can be thrown or lost
+    const ult = `Ultimate: ${s.fighters[0].ult ? 'ready, press 5' : 'not ready'}`;
+    if (t.ultBtn.textContent !== ult) t.ultBtn.textContent = ult;
   }
 
   controls(waiting: { action: Action; kind: 'keys' | 'pad' } | null = null) {
@@ -824,7 +832,7 @@ export class App {
       el: h('div', { class: 'screen dim' },
         h('div', { class: 'panel', style: `--accent:${COLORS[3]}` },
           h('h1', {}, 'Controls'),
-          h('p', {}, 'Every fighter has a basic attack and four moves; holding a weapon adds a fifth. When one hits, press another to combo. Click a binding, then press the new key or button. Esc cancels.'),
+          h('p', {}, 'Every fighter has a basic attack and four moves; holding a weapon adds a fifth. Catch the glowing orb by hitting it or pressing Grab, and 5 becomes your ultimate. When one hits, press another to combo. Click a binding, then press the new key or button. Esc cancels.'),
           h('table', { class: 'moves' },
             h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
             h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),

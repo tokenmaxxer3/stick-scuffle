@@ -321,6 +321,111 @@ export const RECIPES = {
     add(w, 0.05, thump((t) => 46 + 7 * Math.sin(t * 9), swell(0.5, 3.4, 0.15)));
   }),
 
+  // ---------- ultimates ----------
+
+  // The orb drifts in: glass bowls rubbed one after another.
+  orb: () => build(2.2, (w) => {
+    [622, 932, 1244, 1865].forEach((f, k) => {
+      const beat = rnd(3, 5);
+      add(w, k * 0.16, (t) => Math.sin(2 * Math.PI * f * t + 0.8 * Math.sin(2 * Math.PI * beat * t)) * swell(0.42 - k * 0.07, 1.5, 0.35)(t));
+    });
+    add(w, 0, air('high', 6500, 0.8, swell(0.3, 2, 0.4)));
+  }),
+  // Caught: it bursts, and the power runs up through the body.
+  catch: () => build(1.5, (w) => {
+    add(w, 0, air('high', 3200, 0.7, fade(1.4, 0.02)));
+    let a = 0;
+    add(w, 0, (t) => Math.tanh(2.4 * Math.sin((a += (2 * Math.PI * (90 + 520 * t * t)) / RATE))) * swell(0.5, 0.75, 0.8)(t));
+    add(w, 0.05, air('band', (t) => 500 + 5200 * t, 2, swell(2.2, 0.7, 0.8)));
+    [784, 1175, 1568, 2349].forEach((f, k) => add(w, 0.42 + k * 0.05, struck([[f, 0.5, 0.4], [f * 2.01, 0.2, 0.2]])));
+  }),
+  // Time stops: one enormous drum, and everything is pulled in toward what is coming.
+  stop: () => build(1.6, (w) => {
+    add(w, 0, air('low', glide(5000, 300, 0.05), 0.8, fade(2.6, 0.06)));
+    add(w, 0, thump(glide(130, 34, 0.09), fade(1.2, 0.3)));
+    drive(w, 2);
+    add(w, 0, struck([[98, 0.4, 0.7], [147, 0.3, 0.6], [294, 0.16, 0.4], [587, 0.1, 0.3]]));
+    add(w, 0.35, air('band', (t) => 300 + 3600 * (t / 0.8) ** 2, 1.4, (t) => (t < 0.8 ? 1.8 * (t / 0.8) ** 3 : Math.exp(-(t - 0.8) / 0.02) * 1.8)));
+  }),
+  // The firebird: a scream, and wings the size of sails.
+  firebird: () => build(1.5, (w) => {
+    let a = 0, b = 0;
+    const cry = (t: number) => (1500 + 900 * Math.sin(Math.min(1, t / 0.5) * Math.PI)) * (1 + 0.03 * Math.sin(t * 150));
+    add(w, 0, (t) => Math.tanh(2 * Math.sin((a += (2 * Math.PI * cry(t)) / RATE)) + Math.sin((b += (2 * Math.PI * cry(t) * 1.5) / RATE))) * swell(0.32, 0.62, 0.15)(t));
+    add(w, 0, air('band', (t) => cry(t) * 1.6, 3, swell(1.2, 0.6, 0.15)));
+    for (const at of [0.05, 0.36, 0.67, 0.98]) add(w, at, air('band', 260, 0.8, swell(7, 0.27, 0.3)));
+    add(w, 0, air('low', (t) => 900 + 1500 * Math.sin(Math.min(1, t / 1.3) * Math.PI), 1, swell(2, 1.45, 0.3)));
+    add(w, 0, flames(1.3, 1));
+    drive(w, 1.4);
+    echo(w, [[0.13, 0.2], [0.29, 0.12]]);
+  }),
+  // The sun goes off on the ground.
+  sunburst: () => build(2.6, (w) => {
+    add(w, 0, air('high', 1000, 0.7, fade(2.4, 0.02)));
+    add(w, 0, air('low', glide(7500, 300, 0.2), 0.8, fade(3.2, 0.38)));
+    drive(w, 2.6);
+    add(w, 0, thump(glide(110, 27, 0.14), fade(1.2, 0.55)));
+    add(w, 0.12, air('low', (t) => 900 + 500 * Math.sin(t * 17), 1.2, swell(1.5, 2, 0.12)));
+    add(w, 0.1, flames(2.2, 0.7));
+    echo(w, [[0.19, 0.24], [0.42, 0.15]]);
+  }),
+  // The giant gets up: a mountain grinding, and a voice under it.
+  colossus: () => build(1.7, (w) => {
+    let a = 0;
+    add(w, 0, (t) => Math.tanh(5 * Math.sin((a += (2 * Math.PI * (52 + 26 * Math.sin(Math.min(1, t / 1.2) * Math.PI) + 5 * Math.sin(t * 47))) / RATE))) * swell(0.6, 1.4, 0.3)(t));
+    add(w, 0, air('band', (t) => 260 + 240 * Math.sin(Math.min(1, t / 1.2) * Math.PI), 2.4, (t) => swell(5, 1.4, 0.3)(t) * (0.5 + 0.5 * Math.abs(Math.sin(t * 61)))));
+    drive(w, 1.7);
+    for (let k = 0; k < 46; k++) add(w, rnd(0, 1.2), struck([[rnd(120, 420), rnd(0.2, 0.6), 0.035], [rnd(500, 1500), 0.15, 0.012]]), 0.25);
+    echo(w, [[0.11, 0.22], [0.23, 0.14]]);
+  }),
+  // Both fists come down, and the ground takes a while to settle.
+  slam: () => build(2.6, (w) => {
+    for (const at of [0, 0.02]) add(w, at, air('low', glide(4200, 200, 0.09), 0.9, fade(3, 0.16)));
+    add(w, 0, struck([[63, 1, 0.3], [101, 0.8, 0.22], [167, 0.6, 0.14], [277, 0.4, 0.09]]));
+    drive(w, 2.4);
+    add(w, 0, thump(glide(88, 25, 0.12), fade(1.3, 0.6)));
+    for (let k = 0; k < 60; k++) { const at = rnd(0.05, 1.9) ** 1.2; add(w, at, struck([[rnd(160, 1300), rnd(0.1, 0.4) * (1 - at / 2.4), 0.025]]), 0.18); }
+    echo(w, [[0.16, 0.26], [0.35, 0.17]]);
+  }),
+  // Too fast to count: cuts from all sides.
+  cuts: () => build(1.35, (w) => {
+    for (let k = 0; k < 30; k++) {
+      const at = k * 0.034 + rnd(0, 0.012), f = rnd(4200, 10500);
+      add(w, at, air('band', glide(f, f * 0.32, 0.035), 3.4, swell(rnd(1.6, 3), 0.11, 0.2)), 0.12);
+      if (k % 3 === 0) add(w, at + 0.015, struck([[f * 0.62, 0.16, 0.06], [f * 0.83, 0.1, 0.05]]), 0.3);
+    }
+  }),
+  // Then all of them open at once: a blade clicks home, glass and air.
+  bloom: () => build(2.2, (w) => {
+    add(w, 0, struck([[2637, 0.5, 0.03], [4186, 0.4, 0.025]]));
+    for (let k = 0; k < 14; k++) { const f = rnd(5000, 11000); add(w, rnd(0, 0.09), air('band', glide(f, f * 0.25, 0.07), 2.4, swell(2.6, 0.26, 0.08)), 0.3); }
+    add(w, 0, air('low', glide(6000, 260, 0.08), 0.8, fade(2, 0.14)));
+    drive(w, 1.8);
+    add(w, 0, thump(glide(170, 36, 0.09), fade(1, 0.35)));
+    add(w, 0.02, struck(BLADE.map(([f, g, tau]) => [f * 0.8, g * 0.7, tau * 4])));
+    for (let k = 0; k < 30; k++) add(w, rnd(0.1, 1.2), struck([[rnd(3000, 9000), rnd(0.05, 0.2), 0.03]]), 0.2);
+  }),
+  // The dragon: a growl that opens into a roar, made of electricity.
+  dragon: () => build(1.6, (w) => {
+    let a = 0;
+    const open = (t: number) => Math.sin(Math.min(1, t / 1.25) * Math.PI);
+    add(w, 0, (t) => Math.tanh(6 * Math.sin((a += (2 * Math.PI * (74 + 96 * open(t)) * (1 + 0.16 * Math.sin(t * 190))) / RATE))) * swell(0.5, 1.35, 0.35)(t));
+    add(w, 0, air('band', (t) => 420 + 1500 * open(t), 1.8, (t) => swell(3.4, 1.35, 0.35)(t) * (0.6 + 0.4 * Math.sin(t * 170))));
+    drive(w, 1.8);
+    add(w, 0, sparks(() => 2400, swell(0.9, 1.45, 0.4)));
+    echo(w, [[0.14, 0.25], [0.31, 0.15]]);
+  }),
+  // The whole sky comes down in one place.
+  skybolt: () => build(3, (w) => {
+    for (const at of [0, 0.014, 0.03, 0.052, 0.09]) add(w, at, air('high', 1300, 0.7, fade(2.4, 0.013)));
+    add(w, 0, sparks(fade(8000, 0.2), fade(2.4, 0.2)));
+    add(w, 0.01, air('low', glide(9000, 420, 0.09), 0.8, fade(2.8, 0.16)));
+    drive(w, 2.6);
+    add(w, 0, buzz(100, fade(0.35, 0.3)));
+    add(w, 0.02, thump(glide(105, 31, 0.12), fade(1, 0.45)));
+    add(w, 0.1, air('low', glide(460, 90, 0.8), 0.9, (t) => 3.6 * Math.exp(-t / 0.75) * (0.55 + 0.45 * Math.sin(t * 19 + 3 * Math.sin(t * 6)))));
+  }),
+
   // ---------- weapon hits ----------
 
   // Sword: a slice, then the blade rings.

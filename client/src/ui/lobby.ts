@@ -59,9 +59,9 @@ export function lobbyScreen(L: LobbyState, mySlot: number, send: (m: ClientMsg) 
         key(stepper('Stage', [...STAGE_IDS], s.stage, stageName, (v) => setSettings({ stage: v })), 'stage'),
         key(stepper('Stocks', stocks, s.stocks, String, (v) => setSettings({ stocks: v })), 'stocks'),
         key(stepper('Timer', [false, true], s.timer, (v) => (v ? '3 minutes' : 'Off'), (v) => setSettings({ timer: v })), 'timer'),
-        key(stepper('Weapons', [true, false], s.weapons, (v) => (v ? 'On' : 'Off'), (v) => setSettings({ weapons: v })), 'weapons'),
+        key(stepper('Weapons and orbs', [true, false], s.weapons, (v) => (v ? 'On' : 'Off'), (v) => setSettings({ weapons: v })), 'weapons'),
       )
-    : h('p', { class: 'rules-text' }, `${stageName(s.stage)}, ${s.stocks} stock${s.stocks === 1 ? '' : 's'}, timer ${s.timer ? '3 minutes' : 'off'}, weapons ${s.weapons ? 'on' : 'off'}. The host picks these.`);
+    : h('p', { class: 'rules-text' }, `${stageName(s.stage)}, ${s.stocks} stock${s.stocks === 1 ? '' : 's'}, timer ${s.timer ? '3 minutes' : 'off'}, weapons and orbs ${s.weapons ? 'on' : 'off'}. The host picks these.`);
 
   return h('div', { class: 'panel lobby', style: `--accent:${COLORS[me.color]}` },
     h('div', { class: 'lobby-head' },

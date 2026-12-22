@@ -46,7 +46,7 @@ export default defineCharacter({
       hitboxes: [{ x: 40, y: 38, r: 24, dmg: 15, base: 36, growth: 148, angle: 36 }, ...[80, 118, 156].map((x) => ({ x, y: 38, r: 21, dmg: 12, base: 34, growth: 118, angle: 36 }))] },
     // Flies a loop and comes back to where he took off, so it never throws him off the stage.
     // Every turn falls on a hit (each 5 frames), or he would leave the people he carries behind.
-    ult: { name: 'Firebird', desc: 'Ultimate. Turns into a giant bird of flame, sweeps everyone up in a loop across the stage and dives back down with them as an exploding sun.', startup: 56, active: 62, recovery: 34, heavy: true, cd: 60,
+    ult: { name: 'Firebird', desc: 'Ultimate. Turns into a giant bird of flame, sweeps everyone up in a loop across the stage and dives back down with them as an exploding sun.', startup: 56, active: 62, recovery: 34, heavy: true,
       ult: true, invulnFrom: 1, invulnTo: 152, gravity: 0, noDrift: true,
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 57, vx: 24, vy: -2 }, { frame: 72, vx: 9, vy: -17 }, { frame: 82, vx: -24, vy: -3 }, { frame: 97, vx: -9, vy: 24.5 }, { frame: 107, vx: 0, vy: 0 }],
       hitboxes: [

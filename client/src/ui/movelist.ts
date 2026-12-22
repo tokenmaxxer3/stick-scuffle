@@ -4,6 +4,7 @@ import { h } from './dom';
 
 function damage(ch: Character, mv: MoveDef): string {
   if (mv.grab) return `${+ch.moves[mv.grab].hitboxes.reduce((sum, b) => sum + b.dmg, 0).toFixed(1)}`;
+  if (mv.ult) return `up to ${Math.round(mv.hitboxes.reduce((sum, b) => sum + b.dmg * (b.hits ?? 1), 0))}`;
   if (!mv.hitboxes.length) return mv.projectile ? `${mv.projectile.dmg}` : '-';
   const multi = mv.hitboxes.find((b) => b.hits);
   if (multi) {
@@ -21,6 +22,7 @@ export function moveRows(ch: Character) {
   for (let key: string | undefined = 'a1'; key; key = ch.moves[key].next, input += ', J') add(input, key);
   add('W + J', 'up');
   for (const n of [1, 2, 3, 4]) add(`${n}`, `m${n}`);
+  add('5 with the orb', 'ult');
   add('5 with a sword', 'w1');
   add('5 with a hammer', 'w2');
   add('5 with a gun', 'w3');

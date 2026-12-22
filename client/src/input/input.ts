@@ -10,7 +10,7 @@ export const ACTION_BITS: Record<Action, number> = {
 };
 export const ACTION_LABELS: Record<Action, string> = {
   left: 'Left (tap twice to dash)', right: 'Right (tap twice to dash)', up: 'Up (hold and attack: uptilt)', down: 'Drop / fall faster', jump: 'Jump', attack: 'Basic attack / fire gun',
-  m1: 'Move 1', m2: 'Move 2', m3: 'Move 3', m4: 'Move 4', m5: 'Weapon ability', block: 'Block (hold)', dodge: 'Dodge', grab: 'Pick up / throw weapon',
+  m1: 'Move 1', m2: 'Move 2', m3: 'Move 3', m4: 'Move 4', m5: 'Weapon ability or ultimate', block: 'Block (hold)', dodge: 'Dodge', grab: 'Catch orb, pick up or throw weapon',
   aimLeft: 'Aim gun left', aimRight: 'Aim gun right', aimUp: 'Aim gun up', aimDown: 'Aim gun down',
 };
 export const MOVE_ACTIONS = ['m1', 'm2', 'm3', 'm4', 'm5'] as const;

@@ -10,17 +10,17 @@ Everything here is original: characters, art (drawn in code) and sounds (synthes
 
 1. Open the link above, enter a name and choose **Play online**, then **Create room**.
 2. Send the 5-letter code or the invite link (**Copy invite link**) to 1–3 friends. They open the link, or choose **Play online** and enter the code.
-3. Everyone picks a character and presses **Ready**. The host sets the stage, stocks, timer and weapons, then starts.
+3. Everyone picks a character and presses **Ready**. The host sets the stage, stocks and timer, turns weapons and orbs on or off, then starts.
 
 The game server sleeps when nobody has used it for a while. The first connection can then take up to a minute; the game keeps trying and says so.
 
 If your connection drops during a match, the game reconnects by itself for up to 10 seconds. Matches use rollback netcode with 2 frames of input delay, which you can change in Settings.
 
-No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump or block, plus weapons, hitboxes (F1) and position reset (R).
+No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump or block, plus weapons, your ultimate, hitboxes (F1) and position reset (R).
 
 ## Controls
 
-Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt. Holding a weapon adds a fifth.
+Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -30,12 +30,12 @@ Every fighter has a basic attack and four powers, one per number key: fire for A
 | Basic attack | J | X |
 | Uptilt: takes you and your opponent into the air | W + J | Up + X |
 | Moves 1 to 4 | 1, 2, 3, 4 | Y, B, RB, RT |
-| Weapon ability | 5 | Right stick click |
+| Weapon ability, or your ultimate | 5 | Right stick click |
 | Aim the gun, in eight directions | Arrow keys | Right stick |
 | Fire the gun | J | X |
 | Block (hold, on the ground) | F | LT |
 | Dodge (add a direction in the air) | Shift or Q | LB |
-| Pick up a crate you are touching, throw a held weapon | E | Left stick click |
+| Catch the orb, pick up a crate you are touching, throw a held weapon | E | Left stick click |
 | Drop through a thin platform, fall faster | S | Down |
 | Pause, move list | Esc | – |
 | Hitboxes and network stats | F1 | – |
@@ -74,6 +74,19 @@ Crates fall about every 15 seconds (the host can turn them off). The sword reach
 
 The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for a diagonal) and press **J** to fire; without an arrow key it fires straight ahead. A bullet pushes whoever it hits along its path, and a block stops it. When the gun is empty, J is your basic attack again and **E** throws the gun away.
 
+### Ultimates
+
+A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
+
+Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, and it knocks out most fighters from about 60 to 90%.
+
+| Fighter | Ultimate | What happens |
+|---|---|---|
+| Ace | Firebird | He becomes a giant phoenix, sweeps everyone up in a loop across the stage and dives back down as an exploding sun. |
+| Brick | Colossus | A stone giant rises behind the stage, pulls everyone in, claps, punches and brings both fists down. |
+| Zip | Midnight | Night falls. He disappears and cuts everyone in reach from all sides; then all the cuts open at once. |
+| Volt | Storm Dragon | A dragon of lightning rushes across the stage, coils around everyone it caught and strikes from above. |
+
 ## Maps
 
 - **Downpour** (default): a wide rooftop over a harbor city on a stormy night, with two scaffolds and a girder that a crane swings across.
@@ -99,6 +112,8 @@ Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport.
 | 2 | Falling Star | 9% | 3.5 s | Grab. Carries them into the sky and crashes down with them in a ball of fire. Goes through blocks. |
 | 3 | Mirage | 9% | 5.5 s | A ring of fire all around. Get hit while winding up and Ace vanishes, appears behind the attacker and strikes back harder. |
 | 4 | Sun Cannon | 15% | 6 s | Finisher. A beam of fire from both hands; strongest up close. |
+| 5 with the orb | Firebird | up to 38% | – | Ultimate. Turns into a giant bird of flame, sweeps everyone up in a loop across the stage and dives back down with them as an exploding sun. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
 
 Combos:
 
@@ -119,6 +134,8 @@ Stone and gravity. A heavyweight: slow, but KOs early. Weak hits do not stop his
 | 2 | Gravity Grip | 11.7% | 4.5 s | Grab from afar. Lifts them off their feet without touching them and slams them into the floor. Goes through blocks. |
 | 3 | Quake | 12.2% | 7.2 s | Armored. Smashes the ground, and rocks burst out on both sides, farther and farther out. In the air he drops first. |
 | 4 | Meteor | 19% | 7 s | Armored finisher. Calls down a meteor right in front of him. The hardest hit in the game. |
+| 5 with the orb | Colossus | up to 37% | – | Ultimate. A stone giant rises behind the stage. Its pull lifts everyone near into its reach, then it claps, punches and brings both fists down. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
 
 Combos:
 
@@ -140,6 +157,8 @@ Wind and shadows. Teleports, and has the longest combos, but light. His 2 is rea
 | 2 | Flash Step | 6.4% | 3.5 s | Vanishes and cuts them from behind, or just moves ahead if nobody is near. Ready again as soon as it hits, up to three times in a combo. |
 | 3 | Shadow Dance | 11.9% | 4 s | Grab. Hits them from both sides, blinking back and forth. Goes through blocks. |
 | 4 | Three Shadows | 3×1.7 + 8.4% | 5 s | Finisher. His shadows cut through them one after another, then he sends them flying. |
+| 5 with the orb | Midnight | up to 34% | – | Ultimate. Night falls. Zip disappears and cuts everyone in reach from every side at once; when he turns his back, all the wounds open together. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
 
 Combos:
 
@@ -160,6 +179,8 @@ Lightning. Keeps you away with energy balls and long reach; weak up close. Weigh
 | 2 | Live Wire | 10.2% | 3.5 s | Grab. A long electric lash that catches them, reels them in and shocks them. Goes through blocks. |
 | 3 | Volt Ball | 7.2% | 1.1 s | Fires an energy ball. Two at most. |
 | 4 | Thunderbolt | 15.5% | 6 s | Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him. |
+| 5 with the orb | Storm Dragon | up to 41% | – | Ultimate. Calls a dragon of lightning out of the sky. It rushes across the stage, coils around everyone it caught and strikes through the coil from above. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
 
 Combos:
 

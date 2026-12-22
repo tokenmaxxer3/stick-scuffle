@@ -25,7 +25,13 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'volt m2': ['lash', 0.4],
   'volt m2t': ['zap', 0.35, 1.2],
   'volt m4': ['thunder', 0.45],
+  'ace ult': ['firebird', 0.32],
+  'brick ult': ['colossus', 0.4],
+  'zip ult': ['cuts', 0.4],
+  'volt ult': ['dragon', 0.4],
 };
+/** The last hit of each ultimate. */
+const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt' };
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -124,8 +130,9 @@ export class Sound {
     const go = (name: SoundName, gain: number, rate = 1) => this.start(name, gain, pan, rate);
     switch (e.kind) {
       case 'hit': {
+        if (e.move === 'ult' && (e.dmg ?? 0) > 12) return go('splat', 0.3); // the blast says it all
         const power = Math.min(1, ((e.dmg ?? 5) / 18) * 0.5 + ((e.kb ?? 30) / 120) * 0.5);
-        const gain = 0.35 + power * 0.5;
+        const gain = (0.35 + power * 0.5) * (e.move === 'ult' ? 0.5 : 1);
         if (e.weapon === BULLET) go('bullet', 0.3);
         else if (e.weapon === 1) go('blade', gain * 1.4, 1.1 - power * 0.25);
         else if (e.weapon === 2) go('hammer', gain * 0.7, 1.15 - power * 0.3);
@@ -156,6 +163,10 @@ export class Sound {
       case 'pickup': go(e.weapon === 1 ? 'bladePickup' : e.weapon === 2 ? 'hammerPickup' : 'gunPickup', 0.4); break;
       case 'crate': go('crate', 0.4); break;
       case 'spawn': go('spawn', 0.18); break;
+      case 'orb': go('orb', 0.3); break;
+      case 'catch': go('catch', 0.4); break;
+      case 'ult': go('stop', 0.4); break;
+      case 'blast': go(BLASTS[ROSTER[e.char].id], 0.4); break;
       case 'ko': go('ko', 0.4); break;
     }
   }
