@@ -8,6 +8,7 @@ import { InputReader, ACTIONS, ACTION_LABELS, MOVE_ACTIONS, DEFAULT_BINDINGS, ke
 import { Renderer } from './render/renderer';
 import { Effects } from './render/effects';
 import { LIGHTNING_EVERY } from './render/downpour';
+import { ultOf } from './render/ultimates';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { Brawl, VIEW } from './render/brawl';
@@ -176,7 +177,8 @@ export class App {
   }
 
   private tick() {
-    const m = this.match;
+    const m = this.match, u = m && !(this.paused && m.pausable) ? ultOf(m.state) : null;
+    this.sound.scene(u?.mv.cutscene && u.fr <= u.mv.cutscene ? (u.fr - 1) / 60 : null);
     if (!m) {
       const events = this.brawl.update(this.renderer, this.fx);
       if (this.ui.current === this.main) this.hear(events, 0.2); // quietly, and not while you set the volume or wait in a room

@@ -1,4 +1,4 @@
-// Every sound in the game, computed sample by sample from the recipes below; there are no audio files.
+// Every sound in the game, computed sample by sample from the recipes below; only KJ's cutscene brings its own audio (kj21.mp3).
 // Each recipe imitates what makes the real thing: blasts, struck objects, sparks, splinters, moving air.
 
 export const RATE = 44100;
@@ -214,6 +214,25 @@ export const RECIPES = {
     add(w, 0, thump(glide(230, 70, 0.02), fade(0.8, 0.06)));
     for (const [f, g] of [[82, 1.2], [123, 0.9], [247, 0.6]]) add(w, 0.005, pluck(f * rnd(0.98, 1.02), g, 0.988));
     drive(w, 2.1);
+  }),
+
+  // KJ: dry and close, like a door kicked in, with far more weight than a punch should have.
+  kj: () => build(0.3, (w) => {
+    add(w, 0, air('high', 1500, 0.7, fade(2.6, 0.004)));
+    add(w, 0.003, air('band', 780, 0.9, fade(4.2, 0.018)));
+    add(w, 0, struck([[118, 0.9, 0.05], [196, 0.6, 0.035], [343, 0.4, 0.02]]));
+    drive(w, 2.4);
+    add(w, 0, thump(glide(170, 52, 0.025), fade(0.9, 0.055)));
+  }),
+  // The big ones hang for a moment, then the room falls in.
+  kjHeavy: () => build(1.1, (w) => {
+    add(w, 0, air('high', 1100, 0.7, fade(3, 0.007)));
+    for (const [at, g] of [[0, 3.4], [0.028, 2.4], [0.06, 1.6]]) add(w, at, air('low', glide(5200, 340, 0.05), 0.8, fade(g, 0.075)));
+    add(w, 0, struck([[84, 1, 0.11], [139, 0.7, 0.08], [231, 0.5, 0.05]]));
+    drive(w, 2.8);
+    add(w, 0, thump(glide(120, 31, 0.07), fade(1.2, 0.24)));
+    for (let k = 0; k < 14; k++) add(w, rnd(0.09, 0.7), struck([[rnd(240, 1500), rnd(0.05, 0.2), 0.02]]), 0.15);
+    echo(w, [[0.11, 0.18], [0.24, 0.1]]);
   }),
 
   // Blood: something wet slaps down, then drips.
@@ -454,8 +473,109 @@ export const RECIPES = {
     add(w, 0, thump(glide(210, 55, 0.03), fade(0.8, 0.09)));
   }),
 
+  // ---------- KJ ----------
+
+  // Stoic Bomb: a column of light tears the floor open and lifts him.
+  stoic: () => build(1.3, (w) => {
+    add(w, 0, air('low', glide(6800, 420, 0.1), 0.8, fade(3, 0.16)));
+    add(w, 0, struck([[72, 1, 0.16], [117, 0.7, 0.1]]));
+    drive(w, 2.5);
+    add(w, 0, thump(glide(140, 34, 0.08), fade(1.1, 0.26)));
+    add(w, 0.02, ring((t) => 240 + 900 * t, 1.5, () => 1.6, swell(0.3, 0.7, 0.2)));
+    add(w, 0.02, air('band', (t) => 900 + 2600 * t, 1.5, swell(1.4, 0.75, 0.2)));
+    for (let k = 0; k < 20; k++) add(w, rnd(0.08, 0.9), struck([[rnd(200, 1300), rnd(0.08, 0.26), 0.02]]), 0.15);
+  }),
+  // Ravage ends: straight into the floor.
+  flatten: () => build(1.4, (w) => {
+    add(w, 0, air('high', 900, 0.7, fade(2.4, 0.01)));
+    add(w, 0, air('low', glide(3400, 200, 0.07), 0.9, fade(3.2, 0.13)));
+    add(w, 0, struck([[58, 1, 0.2], [93, 0.8, 0.15], [171, 0.5, 0.09]]));
+    drive(w, 2.8);
+    add(w, 0, thump(glide(96, 27, 0.09), fade(1.3, 0.34)));
+    for (let k = 0; k < 34; k++) add(w, rnd(0.05, 1.1), struck([[rnd(180, 1700), rnd(0.06, 0.28), 0.022]]), 0.16);
+    echo(w, [[0.13, 0.2]]);
+  }),
+  // Five Seasons: fist after fist after fist, each the size of a car going by, and then the last one.
+  seasons: () => build(1.05, (w) => {
+    for (const [k, at] of [0, 0.03, 0.066, 0.1, 0.134, 0.15, 0.2, 0.234, 0.267].entries()) add(w, at, air('band', glide(1700 - k * 60, 260, 0.05), 1.1, swell(3.4, 0.13, 0.3)), 0.2);
+    for (const at of [0, 0.067, 0.134, 0.2, 0.267]) add(w, at, thump(glide(150, 60, 0.03), fade(0.6, 0.05)), 0.25);
+    add(w, 0.2, air('low', (t) => 300 + 5200 * (t / 0.12), 1.2, swell(3, 0.13, 0.9)));
+    drive(w, 1.7);
+    add(w, 0.317, air('low', glide(4200, 240, 0.08), 0.8, fade(2.4, 0.12)));
+    add(w, 0.317, thump(glide(110, 32, 0.08), fade(1, 0.22)));
+  }),
+  // 20 Series: the air gives way before the fist does.
+  twenty: () => build(1.7, (w) => {
+    for (const at of [0, 0.009, 0.02]) add(w, at, air('high', 1200, 0.7, fade(3, 0.008)));
+    add(w, 0.004, air('low', glide(9500, 300, 0.12), 0.8, fade(3.4, 0.2)));
+    add(w, 0, struck([[66, 1, 0.22], [104, 0.7, 0.14], [187, 0.4, 0.07]]));
+    drive(w, 3);
+    add(w, 0, thump(glide(130, 28, 0.1), fade(1.3, 0.4)));
+    add(w, 0.06, air('band', glide(2600, 180, 0.3), 1.1, swell(1.8, 1.1, 0.1)));
+    echo(w, [[0.15, 0.24], [0.33, 0.14]]);
+  }),
+
   // ---------- ultimates ----------
 
+  // KJ goes: the sound arrives after he does.
+  launch: () => build(1.5, (w) => {
+    add(w, 0, air('high', 1000, 0.7, fade(2.6, 0.012)));
+    add(w, 0, air('low', glide(9000, 500, 0.16), 0.8, fade(3, 0.3)));
+    drive(w, 2.6);
+    add(w, 0, thump(glide(125, 30, 0.12), fade(1.1, 0.36)));
+    add(w, 0, ring(glide(2400, 180, 0.22), 1.41, fade(4, 0.3), fade(0.35, 0.3)));
+    echo(w, [[0.12, 0.2], [0.27, 0.12]]);
+  }),
+  // The twenty-first: everything at once, then the sky ringing.
+  flex: () => build(3.4, (w) => {
+    for (const at of [0, 0.012, 0.03, 0.055]) add(w, at, air('high', 900, 0.7, fade(3, 0.015)));
+    add(w, 0, air('low', glide(11000, 190, 0.26), 0.8, fade(3.8, 0.5)));
+    add(w, 0, struck([[47, 1.2, 0.5], [76, 0.9, 0.36], [129, 0.6, 0.2]]));
+    drive(w, 3);
+    add(w, 0, thump(glide(120, 22, 0.16), fade(1.5, 0.8)));
+    add(w, 0.2, air('low', (t) => 420 + 260 * Math.sin(t * 13), 1.1, swell(1.6, 2.7, 0.1)));
+    for (let k = 0; k < 70; k++) { const at = rnd(0.1, 2.6); add(w, at, struck([[rnd(1400, 7600), rnd(0.03, 0.14) * (1 - at / 3), 0.05]]), 0.25); }
+    echo(w, [[0.21, 0.28], [0.47, 0.18]]);
+  }),
+  // The end of KJ's cutscene, cut to the pictures in render/cutscene.ts (from END on).
+  finale: () => build(3.7, (w) => {
+    const part = (at: number, seconds: number, gain: number, make: (p: Wave) => void) => { const p = build(seconds, make); let i = 0; add(w, at, () => gain * (p[i++] ?? 0), seconds); };
+    add(w, 0, air('band', (t) => 300 + 9000 * (t / 0.2) ** 2, 1.1, swell(1.1, 0.21, 0.97)), 0.21); // it fills the screen
+    for (const [at, f] of [[0.34, 66], [0.47, 54], [0.66, 70], [0.78, 56]]) add(w, at, thump(glide(f * 1.6, f, 0.02), fade(0.5, 0.05, 0.004)), 0.3); // a heart
+    add(w, 0.22, (t) => Math.sin(2 * Math.PI * 6800 * t) * swell(0.014, 0.68, 0.4)(t), 0.68); // ears ringing
+    add(w, 0.42, struck([[1870, 0.09, 0.2], [2810, 0.06, 0.16], [4410, 0.03, 0.1]]), 0.5); // he is there
+    part(0.9, 0.74, 0.62, (p) => { // everything is drawn into one fist
+      add(p, 0, thump((t) => 38 + 120 * (t / 0.72) ** 2 + 5 * Math.sin(t * 90), swell(1.1, 0.75, 0.96)));
+      add(p, 0, air('low', (t) => 260 + 5200 * (t / 0.72) ** 3, 1.4, swell(2.6, 0.75, 0.96)));
+      add(p, 0, ring((t) => 170 * 2 ** (t * 3.4), 1.5, () => 1.8, swell(0.4, 0.75, 0.96)));
+      add(p, 0, sparks((t) => 60 + 900 * t, swell(1.2, 0.75, 0.95)));
+      drive(p, 1.8);
+    });
+    part(1.62, 0.13, 0.6, (p) => add(p, 0, air('band', glide(9000, 700, 0.06), 1, swell(3, 0.13, 0.4)))); // and lets go
+    part(1.74, 1.2, 1.2, (p) => {
+      for (const at of [0, 0.006, 0.016]) add(p, at, air('high', 1000, 0.7, fade(3, 0.01)));
+      add(p, 0, air('low', glide(8000, 260, 0.09), 0.8, fade(4.4, 0.2)));
+      add(p, 0, struck([[61, 1.2, 0.26], [97, 0.9, 0.18], [168, 0.6, 0.1]]));
+      drive(p, 3.4);
+      add(p, 0, thump(glide(125, 26, 0.09), fade(1.5, 0.45)));
+    });
+    part(2.02, 1.3, 0.6, (p) => { // the rest of it arrives
+      add(p, 0, air('low', glide(6000, 420, 0.2), 0.8, fade(3, 0.32)));
+      add(p, 0, struck([[52, 1, 0.4], [88, 0.7, 0.26]]));
+      add(p, 0, air('low', (t) => 520 + 240 * Math.sin(t * 34), 1.2, swell(1.9, 1.1, 0.2)));
+      drive(p, 2.8);
+    });
+    part(2.72, 0.95, 0.65, (p) => { // light
+      add(p, 0, ring(glide(5200, 90, 0.1), 1.41, fade(9, 0.3), fade(1.2, 0.3)));
+      add(p, 0, air('low', glide(11000, 900, 0.22), 0.8, fade(2.8, 0.36)));
+      drive(p, 2.2);
+    });
+    for (const [at, n] of [[2.95, 8], [3.13, 14], [3.35, 26]]) part(at, 0.35, 0.5 + n * 0.012, (p) => { // glass giving way
+      add(p, 0, air('high', 3200, 0.7, fade(2.4, 0.005)));
+      add(p, 0, thump(glide(240, 90, 0.02), fade(0.7, 0.03)));
+      for (let k = 0; k < n; k++) add(p, rnd(0, 0.13), struck([[rnd(1900, 8800), rnd(0.15, 0.5), rnd(0.008, 0.03)]]), 0.2);
+    });
+  }),
   // Light is pulled out of the sky: a choir of glass, and under it something far too big.
   gather: () => build(1.9, (w) => {
     for (const [k, f] of [196, 294, 392, 587, 784].entries()) add(w, 0, ring((t) => f * (1 + 0.5 * (t / 1.7) ** 3), 1.002 + k * 0.001, () => 0.7, swell(0.34, 1.8, 0.85)));
@@ -621,6 +741,7 @@ export const RECIPES = {
 
   cometSwing: whoosh(0.2, 2300, 2.2, (w) => add(w, 0.02, ring((t) => 1200 + 4200 * t, 2, () => 1.2, swell(0.35, 0.15, 0.4)))),
   twineSwing: whoosh(0.16, 3900, 5),
+  kjSwing: whoosh(0.13, 620, 1.1, (w) => add(w, 0.03, air('high', 5200, 0.8, swell(0.35, 0.08, 0.3)))),
   aceSwing: whoosh(0.16, 900, 1.3),
   brickSwing: whoosh(0.27, 300, 1),
   zipSwing: whoosh(0.085, 2600, 2.2),

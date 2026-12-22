@@ -2,6 +2,8 @@
 import type { SimEvent } from '../sim/types';
 import { ROSTER } from '../sim/characters';
 import { BULLET, WEB } from '../sim/constants';
+import { SCENE } from '../sim/characters/kj';
+import kj21 from './kj21.mp3';
 import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
 
 const TAKES = 3; // recordings of each sound, so repeats aren't identical
@@ -33,6 +35,11 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'twine m2t': ['tug', 0.42],
   'twine m3': ['weave', 0.32],
   'twine m4': ['cradle', 0.42],
+  'kj m1': ['stoic', 0.4],
+  'kj m2t': ['flatten', 0.42],
+  'kj m3': ['seasons', 0.34],
+  'kj m4': ['twenty', 0.46],
+  'kj ult': ['launch', 0.4],
   'ace ult': ['firebird', 0.32],
   'brick ult': ['colossus', 0.4],
   'zip ult': ['cuts', 0.4],
@@ -41,7 +48,7 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'twine ult': ['puppets', 0.36],
 };
 /** The last hit of each ultimate. */
-const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears' };
+const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex' };
 
 /** The sounds with a volume of their own, and one of each to hear while setting it. */
 export const GROUPS = {
@@ -71,6 +78,8 @@ export class Sound {
   private sampling: AudioBufferSourceNode | undefined;
   private rainGain: GainNode | null = null;
   private raining = false;
+  private clip: AudioBuffer | null = null; // the first part of KJ's cutscene
+  private scenes: { from: number; srcs: AudioBufferSourceNode[]; out: GainNode } | null = null;
 
   /** Browsers only allow audio after a user gesture; call this from one. */
   unlock() {
@@ -98,6 +107,7 @@ export class Sound {
         setTimeout(next, 10);
       };
       next();
+      fetch(kj21).then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).then((b) => { this.clip = b; }).catch((e) => console.warn('no sound for the cutscene', e));
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
@@ -146,6 +156,31 @@ export class Sound {
     src.connect(g).connect(p).connect(this.groups[group]);
     src.start(c.currentTime + delay);
     return src;
+  }
+
+  /** Keeps the sound of KJ's cutscene with its picture: `at` is the second it has reached, null while there is none. */
+  scene(at: number | null) {
+    const c = this.ctx, on = this.scenes;
+    if (!c) return;
+    if (on && (at === null || Math.abs(c.currentTime - on.from - at) > 0.15)) { // over, paused, taken back or out of step
+      on.out.gain.setTargetAtTime(0, c.currentTime, 0.015);
+      for (const s of on.srcs) s.stop(c.currentTime + 0.1);
+      this.scenes = null;
+    }
+    if (at === null || this.scenes || c.state !== 'running') return;
+    const out = c.createGain(), srcs: AudioBufferSourceNode[] = [], end = this.take('finale', 0);
+    out.connect(this.groups.attacks);
+    for (const [buffer, starts, gain] of [[this.clip, 0, 0.5], [end, (SCENE - 1) / 60 - end.duration, 0.5]] as const) {
+      const late = at - starts;
+      if (!buffer || late >= buffer.duration) continue;
+      const src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buffer;
+      g.gain.value = gain;
+      src.connect(g).connect(out);
+      src.start(c.currentTime + Math.max(0, -late), Math.max(0, late));
+      srcs.push(src);
+    }
+    this.scenes = { from: c.currentTime - at, srcs, out };
   }
 
   /** Rain fades in and out with the stage it falls on. */
