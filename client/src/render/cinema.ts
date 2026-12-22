@@ -79,15 +79,11 @@ export function torn(c: Ctx, pts: number[][], amp: number, seed: number, lean?: 
 /** Thin wedges of ink or light lying in one direction. */
 export function streaks(c: Ctx, n: number, seed: number, box: [number, number, number, number], len: number, w: number, color: string, ang = 0) {
   c.fillStyle = color;
-  c.save();
-  c.beginPath();
   const [ca, sa] = [Math.cos(ang), Math.sin(ang)];
   for (let i = 0; i < n; i++) {
     const x = box[0] + hash(seed + i) * box[2], y = box[1] + hash(seed + i + 300) * box[3], l = len * (0.3 + hash(seed + i + 600) * 0.9), h = w * (0.2 + hash(seed + i + 900) ** 2);
-    c.moveTo(x - ca * l, y - sa * l); c.lineTo(x - sa * h, y + ca * h); c.lineTo(x + ca * l, y + sa * l); c.lineTo(x + sa * h, y - ca * h); c.closePath();
+    poly(c, [x - ca * l, y - sa * l], [x - sa * h, y + ca * h], [x + ca * l, y + sa * l], [x + sa * h, y - ca * h]); // one by one: a single shape across the whole picture takes ten times as long
   }
-  c.fill();
-  c.restore();
 }
 export const say = (c: Ctx, text: string) => {
   c.font = '600 19px "Segoe UI", Tahoma, Verdana, sans-serif';
@@ -175,13 +171,11 @@ export function blot(c: Ctx, x: number, y: number, rx: number, ry: number, amp: 
 /** Drops thrown from (x, y) along `ang`: blood, ink or sparks. `k` 0..1 is how far they are. */
 export function spray(c: Ctx, x: number, y: number, ang: number, cone: number, far: number, n: number, seed: number, k: number, color: string, size = 7) {
   c.fillStyle = color;
-  c.beginPath();
   for (let i = 0; i < n; i++) {
     const a = ang + (hash(seed + i) + hash(seed + i + 50) - 1) * cone, d = far * (0.15 + hash(seed + i + 100)) * out(k), r = size * (0.25 + hash(seed + i + 150) ** 2) * (1 - k * 0.55), l = r * (1.4 + hash(seed + i + 200) * 4 * (1 - k));
     const [px, py, ca, sa] = [x + Math.cos(a) * d, y + Math.sin(a) * d + 130 * k * k * hash(seed + i + 250), Math.cos(a), Math.sin(a)];
-    c.moveTo(px + ca * l, py + sa * l); c.lineTo(px - sa * r, py + ca * r); c.lineTo(px - ca * l * 1.6, py - sa * l * 1.6); c.lineTo(px + sa * r, py - ca * r); c.closePath();
+    poly(c, [px + ca * l, py + sa * l], [px - sa * r, py + ca * r], [px - ca * l * 1.6, py - sa * l * 1.6], [px + sa * r, py - ca * r]);
   }
-  c.fill();
 }
 export const RED = '#c3142a', DRY = '#7d0a1c';
 /** Blood: a mist that hangs, and the drops that fly. */

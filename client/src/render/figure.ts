@@ -282,6 +282,7 @@ export class Figure {
       for (const t of this.tail) ctx.lineTo(t.x, t.y);
       ctx.stroke();
     }
+    const solid = alpha === 1 && glow <= 0;
     const limbs = [[1, 3, 4], [2, 7, 8], [1, 2], [2, 9, 10], [1, 5, 6]];
     // KJ and Jun are always red; their player's color runs around them as a rim.
     const flat = color === dark, skin = flat ? color : b.accessory === 'kj' ? RED : SKIN;
@@ -301,7 +302,11 @@ export class Figure {
       for (const chain of limbs) {
         ctx.beginPath();
         ctx.moveTo(P[chain[0]].x, P[chain[0]].y);
-        for (let i = 1; i < chain.length; i++) ctx.lineTo(P[chain[i]].x, P[chain[i]].y);
+        for (let i = 1; i < chain.length; i++) {
+          ctx.lineTo(P[chain[i]].x, P[chain[i]].y);
+          // Bone by bone looks the same and is three times as fast, unless you can see through it.
+          if (solid && i < chain.length - 1) { ctx.stroke(); ctx.beginPath(); ctx.moveTo(P[chain[i]].x, P[chain[i]].y); }
+        }
         ctx.stroke();
       }
       // Fists and feet; the one that strikes swells up.
