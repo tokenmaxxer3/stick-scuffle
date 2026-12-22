@@ -168,7 +168,7 @@ This starts the client at http://localhost:5173/ and the game server on port 808
 | Command | What it does |
 |---|---|
 | `npm run build` | Type-checks everything and builds the client into `client/dist` |
-| `npm test` | Runs the tests (determinism, rollback, combos, blocking, grabs, weapons, server) |
+| `npm test` | Runs the tests (determinism, rollback, combos, blocking, grabs, weapons, animations, connection, server) |
 | `npm run balance` | Plays 100 CPU matches per pairing; fails if one is worse than 65/35. Use `npm run balance -w client -- 300` for more matches |
 | `npm run soak` | Plays 5 minutes per character over a fake 100 ms connection and checks for desyncs |
 

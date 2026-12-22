@@ -1,6 +1,7 @@
 import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
 import { Figure } from '../render/figure';
+import { STANCE } from '../render/poses';
 import { darken } from '../render/renderer';
 import { h } from './dom';
 
@@ -14,7 +15,7 @@ export function figureCanvas(char: number, color: number, size = 110): HTMLCanva
   ctx.scale(dpr * (size / 110), dpr * (size / 110));
   const ch = ROSTER[char];
   const fig = new Figure(ch.body);
-  fig.update(55, 100, 1, ch.poses.idle, true, 0);
+  fig.update(55, 100, 1, { pose: STANCE[ch.id], rot: 0, turn: 0, limp: 0, strike: -1 }, true);
   const hex = COLORS[color % COLORS.length];
   fig.draw(ctx, hex, darken(hex), 1, 1);
   return c;

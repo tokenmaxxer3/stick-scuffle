@@ -3,10 +3,10 @@ import { ST, CRATE_SIZE, POSTURE, BULLET, GUN, IN_AIM } from '../sim/constants';
 import { aimAngle, gunLoaded } from '../sim/sim';
 import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
-import { CROUCH, DIZZY, FALL, GUARD, HURT, JUMP, TUCK } from '../sim/characters/poses';
 import { STAGES, platformX } from '../sim/stages';
-import type { Fighter, GameState, Pose } from '../sim/types';
-import { Figure, lerpPose } from './figure';
+import type { Fighter, GameState } from '../sim/types';
+import { Figure } from './figure';
+import { Motion } from './motion';
 import { drawBackground } from './background';
 import type { Effects } from './effects';
 import { drawHud, type HudInfo } from './hud';
@@ -22,7 +22,7 @@ export interface Camera { x: number; y: number; zoom: number }
 
 interface FighterVisual {
   fig: Figure;
-  runDist: number;
+  motion: Motion;
   char: number;
 }
 
@@ -35,6 +35,13 @@ export function darken(hex: string, k = 0.45): string {
 export function colorOf(f: Fighter): string {
   return COLORS[f.color % COLORS.length];
 }
+
+/** Platform colors: a grassy hill, the festival square and a cloud terrace. */
+const LOOKS = [
+  { body: ['#d99a63', '#8a5540'], seam: 'rgba(80,40,30,0.28)', trim: '#54c95a', shine: '#b9f58a', outline: '#4a2f3a' },
+  { body: ['#ff9a86', '#a3458f'], seam: 'rgba(110,30,100,0.3)', trim: '#ffc53d', shine: '#fff0b0', outline: '#5a2466' },
+  { body: ['#c3cbff', '#8389d8'], seam: 'rgba(70,70,160,0.25)', trim: '#ffffff', shine: '#ffffff', outline: '#4d5299' },
+];
 
 /** A loaded gun is held out where it points, whenever the fighter is free to shoot. */
 function aiming(f: Fighter): boolean {
@@ -62,8 +69,9 @@ export class Renderer {
 
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.W = this.canvas.width = Math.floor(this.canvas.clientWidth * dpr);
-    this.H = this.canvas.height = Math.floor(this.canvas.clientHeight * dpr);
+    // Never zero, even while minimized: everything on screen is scaled by these.
+    this.W = this.canvas.width = Math.max(1, Math.floor(this.canvas.clientWidth * dpr));
+    this.H = this.canvas.height = Math.max(1, Math.floor(this.canvas.clientHeight * dpr));
     this.scale = Math.min(this.W / 1280, this.H / 720);
   }
 
@@ -80,65 +88,23 @@ export class Renderer {
     this.updateCamera(s, false);
     s.fighters.forEach((f, i) => {
       let v = this.visuals[i];
-      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), runDist: 0, char: f.char };
+      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char };
       if (f.state === ST.DEAD || f.state === ST.OUT) {
         v.fig.reset(f.x, f.y);
+        v.motion = new Motion();
         return;
       }
-      if (f.state === ST.RUN) v.runDist += Math.abs(f.vx);
-      let { pose, limp } = this.poseFor(f, v);
-      if (aiming(f)) {
+      const m = v.motion;
+      m.update(f, s, this.time);
+      if (aiming(f) && !m.flung) {
         const recoil = f.state === ST.ATTACK ? Math.max(0, 6 - f.moveFrame) * 6 : 0;
-        pose = pose.map((a, j) => (j === 3 ? 90 + aimAngle(f) + recoil : j === 4 ? 0 : a));
+        m.pose = m.pose.map((a, j) => (j === 3 ? 90 + aimAngle(f) + recoil : j === 4 ? 0 : a));
+        m.rot = 0; // steady while pointing it
       }
-      v.fig.update(f.x, f.y, f.facing, pose, f.grounded, limp);
+      v.fig.update(f.x, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]);
     });
     this.shake *= 0.85;
     if (this.focus && --this.focus.frames <= 0) this.focus = null;
-  }
-
-  private poseFor(f: Fighter, v: FighterVisual): { pose: Pose; limp: number } {
-    const ch = ROSTER[f.char];
-    const idle = ch.poses.idle;
-    switch (f.state) {
-      case ST.IDLE: {
-        const b = Math.sin(this.time * 0.08) * 3;
-        return { pose: idle.map((a, i) => (i === 0 ? a + b * 0.5 : i === 2 || i === 4 ? a + b : a)), limp: 0 };
-      }
-      case ST.RUN: {
-        const run = ch.poses.run;
-        const ph = (v.runDist / 26) % run.length;
-        const i = Math.floor(ph);
-        return { pose: lerpPose(run[i], run[(i + 1) % run.length], ph - i), limp: 0 };
-      }
-      case ST.JUMPSQUAT:
-      case ST.LAND:
-        return { pose: CROUCH, limp: 0 };
-      case ST.AIR:
-      case ST.RESPAWN:
-        return { pose: f.vy < 0 ? JUMP : FALL, limp: 0 };
-      case ST.HITSTUN:
-        return { pose: HURT, limp: 1 };
-      case ST.GRABBED:
-        return { pose: HURT, limp: 0.6 };
-      case ST.BLOCK:
-        return { pose: GUARD, limp: 0 };
-      case ST.BREAK:
-        return { pose: DIZZY.map((a, i) => a + Math.sin(this.time * 0.12 + i) * 8), limp: 0.3 };
-      case ST.DODGE:
-        return { pose: TUCK, limp: 0 };
-      case ST.ATTACK: {
-        const mv = ch.moveList[f.move];
-        const ap = ch.poses.attacks[mv.pose];
-        if (!ap) return { pose: idle, limp: 0 };
-        const df = f.moveFrame;
-        if (df <= mv.startup) return { pose: lerpPose(idle, ap.wind, mv.hold ? 1 : Math.min(1, df / Math.max(1, mv.startup - 1))), limp: 0 };
-        if (df <= mv.startup + mv.active) return { pose: ap.hit, limp: 0 };
-        const t = (df - mv.startup - mv.active) / Math.max(1, mv.recovery);
-        return { pose: lerpPose(ap.hit, f.grounded ? idle : FALL, t * t), limp: 0 };
-      }
-    }
-    return { pose: idle, limp: 0 };
   }
 
   private snapCamera(s: GameState) {
@@ -197,11 +163,16 @@ export class Renderer {
   draw(s: GameState, o: DrawOpts) {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time);
+    drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer);
+    if (o.fx.dim > 0.02) {
+      ctx.fillStyle = `rgba(28,12,66,${o.fx.dim * 0.6})`;
+      ctx.fillRect(0, 0, this.W, this.H);
+    }
     this.beginWorld();
     this.drawStage(s);
     this.drawCrates(s);
     this.drawProjectiles(s);
+    o.fx.drawSmoke(ctx);
     s.fighters.forEach((f, i) => this.drawFighter(f, this.visuals[i]));
     o.fx.draw(ctx, false);
     if (o.debug) drawDebugWorld(ctx, s);
@@ -287,35 +258,48 @@ export class Renderer {
 
   private drawStage(s: GameState) {
     const ctx = this.ctx;
+    const look = LOOKS[s.stage];
     for (const p of STAGES[s.stage].platforms) {
       const x = platformX(p, s.frame);
-      if (p.soft) {
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect(x + 6, p.y + 8, p.w - 12, 8);
-        ctx.fillStyle = '#9aa3d8';
-        roundRect(ctx, x, p.y, p.w, p.h, 6);
-        ctx.fill();
-        ctx.fillStyle = '#e4e8ff';
-        ctx.fillRect(x + 4, p.y, p.w - 8, 3);
-      } else {
-        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-        g.addColorStop(0, '#363c5c');
-        g.addColorStop(1, '#151829');
-        ctx.fillStyle = g;
-        roundRect(ctx, x, p.y, p.w, p.h, 10);
-        ctx.fill();
-        ctx.fillStyle = '#d6dcff';
-        roundRect(ctx, x, p.y, p.w, 6, 3);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-        ctx.lineWidth = 2;
-        for (let yy = p.y + 30; yy < p.y + p.h - 10; yy += 28) {
-          ctx.beginPath();
-          ctx.moveTo(x + 14, yy);
-          ctx.lineTo(x + p.w - 14, yy);
-          ctx.stroke();
+      const h = p.soft ? p.h : Math.min(p.h, 520);
+      const g = ctx.createLinearGradient(0, p.y, 0, p.y + h);
+      g.addColorStop(0, look.body[0]);
+      g.addColorStop(1, look.body[1]);
+      ctx.fillStyle = g;
+      ctx.strokeStyle = look.outline;
+      ctx.lineWidth = 4;
+      roundRect(ctx, x, p.y, p.w, h, p.soft ? 6 : 14);
+      ctx.stroke();
+      ctx.fill();
+      const drip = p.soft ? 5 : 9; // half-round trim hanging over the edge
+      if (!p.soft) {
+        // Staggered stone blocks.
+        ctx.strokeStyle = look.seam;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let row = 0, y = p.y + 34; y < p.y + h - 8; row++, y += 30) {
+          ctx.moveTo(x + 5, y);
+          ctx.lineTo(x + p.w - 5, y);
+          for (let bx = x + (row % 2 ? 32 : 64); bx < x + p.w - 8; bx += 64) {
+            ctx.moveTo(bx, y);
+            ctx.lineTo(bx, Math.min(y + 30, p.y + h - 4));
+          }
         }
+        ctx.stroke();
       }
+      const n = Math.round(p.w / (drip * 2));
+      ctx.fillStyle = look.trim;
+      ctx.beginPath();
+      ctx.roundRect(x - 3, p.y, p.w + 6, drip, 4);
+      for (let i = 0; i < n; i++) {
+        const cx = x + ((i + 0.5) * p.w) / n;
+        ctx.moveTo(cx + drip, p.y + drip - 1);
+        ctx.arc(cx, p.y + drip - 1, drip * (i % 3 === 1 ? 1.25 : 1), 0, Math.PI);
+      }
+      ctx.fill();
+      ctx.fillStyle = look.shine;
+      roundRect(ctx, x - 3, p.y, p.w + 6, 4, 2);
+      ctx.fill();
     }
   }
 
@@ -337,7 +321,7 @@ export class Renderer {
     const jitter = f.hitstop > 0 && f.state === ST.HITSTUN ? (Math.random() - 0.5) * 6 : 0;
     ctx.save();
     ctx.translate(jitter, 0);
-    v.fig.draw(ctx, color, darken(color), f.facing, alpha, glow);
+    v.fig.draw(ctx, color, darken(color, 0.28), f.facing, alpha, glow, v.motion.mood);
     if (f.weapon && v.fig.pts.length) {
       // Held in the front hand, pointing along the forearm.
       const [el, hand] = [v.fig.pts[5], v.fig.pts[6]];
@@ -363,6 +347,14 @@ export class Renderer {
       ctx.lineTo(f.x + dx * f.facing * 230, y - up * 230);
       ctx.stroke();
       ctx.restore();
+    }
+    if (f.state === ST.BREAK) {
+      // Seeing stars.
+      const h = v.fig.pts[0];
+      for (let i = 0; i < 4; i++) {
+        const a = this.time * 0.1 + (i / 4) * Math.PI * 2;
+        star(ctx, h.x + Math.cos(a) * 24, h.y - 20 + Math.sin(a) * 6, 5.5, '#ffe75e');
+      }
     }
     this.drawPosture(f, color);
   }
@@ -391,6 +383,20 @@ export class Renderer {
     ctx.fillStyle = f.state === ST.BREAK || left < 0.35 ? '#ff6b6b' : '#ffd23f';
     ctx.fillRect(f.x - 21, f.y + 9, 42 * left, 4);
   }
+}
+
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#5a3a10';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    ctx.lineTo(x + Math.cos(a) * r * (i % 2 ? 0.45 : 1), y + Math.sin(a) * r * (i % 2 ? 0.45 : 1));
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }
 
 /** Sword (1), hammer (2) or gun (3) lying along +x from (x, y). grip > 0 adds the hand's overlap behind the guard. */

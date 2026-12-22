@@ -1,9 +1,9 @@
 :root {
-  --ink: rgba(16, 18, 40, 0.9);
-  --ink-solid: #121429;
+  --ink: rgba(33, 25, 88, 0.92);
+  --ink-solid: #211958;
   --chalk: #f2f4ff;
-  --muted: #a3a9d4;
-  --line: #3a3f6b;
+  --muted: #bdb9ec;
+  --line: #5a50a0;
   --red: #ff4d5e;
   --blue: #3fa9ff;
   --yellow: #ffd23f;
@@ -24,10 +24,10 @@ input { font: inherit; }
 /* ---------- screens ---------- */
 .screen {
   position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: safe center;
-  padding: clamp(20px, 5vw, 72px); gap: 18px; overflow-y: auto;
-  background: linear-gradient(90deg, rgba(8, 10, 24, 0.82) 0%, rgba(8, 10, 24, 0.55) 45%, rgba(8, 10, 24, 0) 75%);
+  padding: min(5vh, 48px) clamp(20px, 5vw, 72px); gap: 18px; overflow-y: auto;
+  background: linear-gradient(90deg, rgba(38, 24, 104, 0.78) 0%, rgba(38, 24, 104, 0.4) 34%, rgba(38, 24, 104, 0) 58%);
 }
-.screen.dim { background: rgba(8, 10, 24, 0.78); }
+.screen.dim { background: rgba(24, 18, 72, 0.5); }
 .logo { display: block; margin: 0 0 8px -6px; max-width: 90vw; }
 
 .menu { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -104,7 +104,7 @@ input { font: inherit; }
 .movelist-wrap { max-height: 62vh; overflow-y: auto; }
 
 /* ---------- training side panel ---------- */
-.side-panel { margin: 12px; background: var(--ink); border-left: 4px solid var(--green); padding: 12px 14px; width: 260px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.side-panel { margin: 12px; background: var(--ink); border-left: 4px solid var(--green); padding: 12px 14px; width: 300px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
 .side-panel h3 { margin: 0; font-size: 18px; font-weight: 600; }
 .side-panel .row button { border: 2px solid var(--line); padding: 2px 10px; font-size: 16px; }
 .side-panel .row button:hover { border-color: var(--yellow); }

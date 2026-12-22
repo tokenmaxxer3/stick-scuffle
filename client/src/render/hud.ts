@@ -4,7 +4,7 @@ import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState } from '../sim/types';
 import { drawAccessory } from './figure';
 import { darken, drawWeapon, type Renderer } from './renderer';
-import type { Effects } from './effects';
+import { CHEER_FRAMES, type Effects } from './effects';
 
 export const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif';
 
@@ -84,13 +84,17 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
     const color = COLORS[f.color % COLORS.length];
     const out = f.state === ST.OUT;
     ctx.globalAlpha = out ? 0.4 : 1;
+    ctx.fillStyle = 'rgba(24,18,66,0.62)';
+    ctx.beginPath();
+    ctx.roundRect(x, baseY - 84 * u, plateW * 0.88, 96 * u, 8 * u);
+    ctx.fill();
     // color bar
     ctx.fillStyle = color;
     ctx.fillRect(x, baseY - 64 * u, 5 * u, 60 * u);
     drawHead(ctx, f, x + 32 * u, baseY - 44 * u, 17 * u);
     const sh = fx.hudShake[i] * u;
     const pct = Math.floor(f.percent);
-    const pctStr = f.state === ST.DEAD ? '—' : out ? 'OUT' : `${pct}%`;
+    const pctStr = f.state === ST.DEAD ? 'KO' : out ? 'OUT' : `${pct}%`;
     text(ctx, pctStr, x + 58 * u + (Math.random() - 0.5) * sh, baseY - 22 * u + (Math.random() - 0.5) * sh, 46 * u, percentColor(f.percent));
     text(ctx, info.names[i] ?? `P${i + 1}`, x + 14 * u, baseY, 15 * u, '#dfe3ff', 'left', 600);
     // stocks
@@ -116,6 +120,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
   });
 
   drawMoves(ctx, r, s.fighters[info.me], info.keys);
+  if (s.stocks > 0 && n > 1 && s.phase === PHASE.PLAY) drawScore(ctx, r, s, CHEER_FRAMES - fx.cheer);
 
   // Timer
   if (s.timer) {
@@ -134,6 +139,27 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
   ctx.restore();
 }
 
+/** Everyone's stocks across the screen for a moment after a KO. */
+function drawScore(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState, age: number) {
+  if (age >= 90) return;
+  const u = r.scale;
+  const slide = Math.min(1, age / 8, (90 - age) / 8);
+  const [y, h, gap] = [r.H * 0.2, 104 * u, 150 * u];
+  ctx.save();
+  ctx.globalAlpha = slide;
+  ctx.fillStyle = 'rgba(24,18,66,0.5)';
+  ctx.beginPath();
+  ctx.moveTo(0, y + 14 * u); ctx.lineTo(r.W, y - 14 * u); ctx.lineTo(r.W, y + h - 14 * u); ctx.lineTo(0, y + h + 14 * u);
+  ctx.fill();
+  s.fighters.forEach((f, i) => {
+    const k = i - (s.fighters.length - 1) / 2;
+    const x = r.W / 2 + k * gap + (1 - slide) * Math.sign(k) * r.W * 0.3;
+    if (i) text(ctx, '–', x - gap / 2, y + 76 * u, 60 * u, '#ffffff', 'center', 800);
+    text(ctx, `${f.stocks}`, x, y + 84 * u, 92 * u, COLORS[f.color % COLORS.length], 'center', 800);
+  });
+  ctx.restore();
+}
+
 /** The local player's moves in the lower left corner, plus the weapon's while holding one; a cooling-down one refills from the left. */
 function drawMoves(ctx: CanvasRenderingContext2D, r: Renderer, f: Fighter | undefined, keys: string[]) {
   if (!f || f.state === ST.OUT) return;
@@ -146,7 +172,7 @@ function drawMoves(ctx: CanvasRenderingContext2D, r: Renderer, f: Fighter | unde
     const mv = ch.moves[i < 4 ? `m${i + 1}` : `w${f.weapon}`];
     const y = top + i * (h + gap);
     const left = f.cds[i];
-    ctx.fillStyle = 'rgba(8,10,24,0.6)';
+    ctx.fillStyle = 'rgba(24,18,66,0.68)';
     ctx.fillRect(x, y, w, h);
     if (left > 0) {
       ctx.fillStyle = 'rgba(255,255,255,0.14)';

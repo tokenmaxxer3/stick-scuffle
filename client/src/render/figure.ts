@@ -1,6 +1,8 @@
 // Visual-only stick figure: poses are turned into joint targets, and verlet points chase them
 // for the floppy look. Nothing here feeds back into the simulation.
-import type { Body, Pose } from '../sim/types';
+import type { Body } from '../sim/types';
+import type { Pose } from './poses';
+import type { Mood } from './motion';
 
 // Joints: 0 head, 1 neck, 2 hip, 3 back elbow, 4 back hand, 5 front elbow, 6 front hand,
 //         7 back knee, 8 back foot, 9 front knee, 10 front foot
@@ -9,11 +11,15 @@ const RAD = Math.PI / 180;
 
 interface Pt { x: number; y: number; px: number; py: number }
 
-export function lerpPose(a: Pose, b: Pose, t: number): Pose {
-  return a.map((v, i) => v + (b[i] - v) * t);
+export interface Shape {
+  pose: Pose;
+  rot: number; // whole-body somersault in degrees, positive = forward
+  turn: number; // around the vertical axis
+  limp: number;
+  strike: number; // joint leaving a trail, or -1
 }
 
-/** Joint positions in local space (x toward facing, y up) with the lowest foot at y = 0 if grounded. */
+/** Joint positions in local space (x toward facing, y up), resting on y = 0 if grounded. */
 export function solvePose(p: Pose, b: Body, grounded: boolean): [number, number][] {
   const hip: [number, number] = [0, 0];
   const limb = (o: [number, number], a1: number, a2: number, l1: number, l2: number): [[number, number], [number, number]] => {
@@ -28,13 +34,34 @@ export function solvePose(p: Pose, b: Body, grounded: boolean): [number, number]
   const [bk, bf] = limb(hip, p[5], p[5] - p[6], b.thigh, b.shin);
   const [fk, ff] = limb(hip, p[7], p[7] - p[8], b.thigh, b.shin);
   const pts = [head, neck, hip, be, bh, fe, fh, bk, bf, fk, ff];
-  const lift = grounded ? -Math.min(bf[1], ff[1], bk[1], fk[1]) : (b.thigh + b.shin) * 0.92;
+  const lift = grounded ? -Math.min(...pts.slice(1).map((q) => q[1]), head[1] - b.headR) : (b.thigh + b.shin) * 0.92;
   for (const q of pts) q[1] += lift;
   return pts;
 }
 
+/** Spins the whole body: `turn` around its long axis (seen from the side it narrows), then `rot` head over heels. */
+function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean) {
+  if (!s.rot && !s.turn) return;
+  const [c, n, w] = [Math.cos(s.rot * RAD), Math.sin(s.rot * RAD), Math.cos(s.turn * RAD)];
+  const mid = pts[2][1] + b.torso * 0.35;
+  const hop = grounded ? Math.abs(Math.sin((s.rot * RAD) / 2)) * 16 : 0;
+  for (const q of pts) {
+    const [x, y] = [q[0] * w, q[1] - mid];
+    q[0] = x * c + y * n;
+    q[1] = mid + hop - x * n + y * c;
+  }
+}
+
+const TRAIL_STEPS = 4; // points per frame
+
 export class Figure {
   pts: Pt[] = [];
+  /** Where the striking limb or weapon has just been: its tip, and the same moment nearer the body. */
+  private trail: [x: number, y: number, ix: number, iy: number][] = [];
+  private tip: [angle: number, dist: number, x: number, y: number] | null = null; // around the shoulder or hip, last frame
+  private turned = 0; // `turn` last frame
+  private whirl = 0; // 1 while spinning around like a top, then fades
+  private strike = -1;
   tail: Pt[] = []; // headband tails / scarf
   lastX = 0;
   lastY = 0;
@@ -42,12 +69,16 @@ export class Figure {
 
   reset(x: number, y: number) {
     this.pts = [];
+    this.trail = [];
     this.lastX = x;
     this.lastY = y;
   }
 
-  update(x: number, y: number, facing: number, pose: Pose, grounded: boolean, limp: number) {
-    const local = solvePose(pose, this.body, grounded);
+  /** `reach` is how far a held weapon sticks out of the front hand. */
+  update(x: number, y: number, facing: number, s: Shape, grounded: boolean, reach = 0) {
+    const { limp } = s;
+    const local = solvePose(s.pose, this.body, grounded);
+    spinBody(local, s, this.body, grounded);
     const targets = local.map(([lx, ly]) => [x + lx * facing, y - ly] as [number, number]);
     if (this.pts.length === 0) {
       this.pts = targets.map(([tx, ty]) => ({ x: tx, y: ty, px: tx, py: ty }));
@@ -60,12 +91,14 @@ export class Figure {
     const dy = (y - this.lastY) * carry;
     this.lastX = x;
     this.lastY = y;
-    const k = 0.55 - limp * 0.47;
+    const striking = s.strike >= 0;
+    const k = striking ? 0.85 : 0.55 - limp * 0.47; // strikes land on time, the rest swings loosely
+    const keep = striking ? 0.3 : 0.7;
     for (let i = 0; i < this.pts.length; i++) {
       const p = this.pts[i];
       p.x += dx; p.y += dy; p.px += dx; p.py += dy;
-      const vx = (p.x - p.px) * 0.7;
-      const vy = (p.y - p.py) * 0.7 + limp * 0.6;
+      const vx = (p.x - p.px) * keep;
+      const vy = (p.y - p.py) * keep + limp * 0.6;
       p.px = p.x; p.py = p.y;
       p.x += vx + (targets[i][0] - p.x) * k;
       p.y += vy + (targets[i][1] - p.y) * k;
@@ -81,6 +114,36 @@ export class Figure {
       }
     }
     this.updateTail(facing);
+    const spinning = Math.abs(s.turn - this.turned) > 25 && s.strike >= 0;
+    this.turned = s.turn;
+    this.whirl = spinning ? 1 : this.whirl * 0.75;
+    this.updateTrail(spinning ? -1 : s.strike, reach);
+    this.strike = s.strike;
+  }
+
+  private updateTrail(strike: number, reach: number) {
+    if (strike < 0 || strike !== this.strike) this.tip = null;
+    if (strike >= 0) {
+      const p = this.pts[strike];
+      const mid = this.pts[strike - 1];
+      const o = this.pts[strike > 6 ? 2 : 1];
+      const k = reach && strike === 6 ? reach / (Math.hypot(p.x - mid.x, p.y - mid.y) || 1) : 0;
+      const [x, y] = [p.x + (p.x - mid.x) * k - o.x, p.y + (p.y - mid.y) * k - o.y];
+      const to: NonNullable<typeof this.tip> = [Math.atan2(y, x), Math.hypot(x, y), o.x, o.y];
+      const from = this.tip ?? to;
+      const turn = Math.atan2(Math.sin(to[0] - from[0]), Math.cos(to[0] - from[0]));
+      // Fill in the arc between two frames.
+      for (let i = 1; i <= TRAIL_STEPS; i++) {
+        const t = i / TRAIL_STEPS;
+        const a = from[0] + turn * t;
+        const d = from[1] + (to[1] - from[1]) * t;
+        const [c, n] = [Math.cos(a) * d, Math.sin(a) * d];
+        const [ox, oy] = [from[2] + (o.x - from[2]) * t, from[3] + (o.y - from[3]) * t];
+        this.trail.push([ox + c, oy + n, ox + c * 0.3, oy + n * 0.3]);
+      }
+      this.tip = to;
+    }
+    this.trail.splice(0, Math.max(strike >= 0 ? 0 : TRAIL_STEPS, this.trail.length - 7 * TRAIL_STEPS));
   }
 
   private updateTail(facing: number) {
@@ -104,7 +167,7 @@ export class Figure {
   }
   private tailAnchor = { x: 0, y: 0 };
 
-  draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0) {
+  draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0, mood: Mood = 'calm') {
     if (!this.pts.length) return;
     const b = this.body;
     const P = this.pts;
@@ -116,6 +179,39 @@ export class Figure {
       ctx.shadowColor = '#ffffff';
       ctx.shadowBlur = 18 * glow;
     }
+    // The swoosh: a crescent of the fighter's color with a white edge, widest where the strike is now.
+    const T = this.trail;
+    if (T.length > 1) {
+      for (const [c, depth, a] of [[color, 1, 0.6], ['#ffffff', 0.38, 0.95]] as const) {
+        ctx.fillStyle = ctx.strokeStyle = c;
+        ctx.globalAlpha = alpha * a;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        T.forEach((q) => ctx.lineTo(q[0], q[1]));
+        for (let i = T.length - 1; i >= 0; i--) {
+          const k = depth * (i / (T.length - 1));
+          ctx.lineTo(T[i][0] + (T[i][2] - T[i][0]) * k, T[i][1] + (T[i][3] - T[i][1]) * k);
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    // Spinning like a top: rings of wind around the body.
+    if (this.whirl > 0.1) {
+      for (const [c, w] of [[color, 7], ['#ffffff', 3.5]] as const) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.globalAlpha = alpha * this.whirl * 0.9;
+        [P[0], P[1], P[2], P[8]].forEach((q, i) => {
+          const r = b.upperArm + b.foreArm + [2, 9, 4, -4][i];
+          const a = this.turned * RAD * 0.5 + i * 2;
+          ctx.beginPath();
+          ctx.ellipse(P[2].x, q.y, r, r * 0.26, 0, a, a + 4);
+          ctx.stroke();
+        });
+      }
+    }
+    ctx.globalAlpha = alpha;
     // Tail behind the body.
     if (this.tail.length) {
       ctx.strokeStyle = b.accessory === 'scarf' ? '#f4f4f4' : dark;
@@ -128,12 +224,19 @@ export class Figure {
     const limbs = [[1, 3, 4], [2, 7, 8], [1, 2], [2, 9, 10], [1, 5, 6]];
     for (const pass of [0, 1]) {
       ctx.strokeStyle = pass ? color : dark;
-      ctx.lineWidth = b.line + (pass ? 0 : 3);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = b.line + (pass ? 0 : 4);
       for (const chain of limbs) {
         ctx.beginPath();
         ctx.moveTo(P[chain[0]].x, P[chain[0]].y);
         for (let i = 1; i < chain.length; i++) ctx.lineTo(P[chain[i]].x, P[chain[i]].y);
         ctx.stroke();
+      }
+      // Fists and feet; the one that strikes swells up.
+      for (const j of [4, 8, 10, 6]) {
+        ctx.beginPath();
+        ctx.arc(P[j].x, P[j].y, (b.line * 0.55 + 2) * (j === this.strike ? 1.45 : 1) + (pass ? 0 : 2), 0, Math.PI * 2);
+        ctx.fill();
       }
     }
     // Head
@@ -146,13 +249,38 @@ export class Figure {
     ctx.fill();
     ctx.stroke();
     ctx.shadowBlur = 0;
-    drawAccessory(ctx, b, h.x, h.y, facing, dark, color);
-    // Eye shows facing.
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(h.x + facing * b.headR * 0.45, h.y - b.headR * 0.15, Math.max(1.6, b.headR * 0.2), 0, Math.PI * 2);
-    ctx.fill();
+    ctx.translate(h.x, h.y);
+    ctx.rotate(Math.atan2(h.x - P[1].x, P[1].y - h.y)); // the head turns over with the body
+    drawAccessory(ctx, b, 0, 0, facing, dark, color);
+    drawEye(ctx, facing * b.headR * 0.45, -b.headR * 0.1, b.headR * 0.24, facing, mood, dark);
     ctx.restore();
+  }
+}
+
+/** The eye shows where they face and how it is going. */
+function drawEye(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, facing: number, mood: Mood, dark: string) {
+  ctx.strokeStyle = ctx.fillStyle = '#fff';
+  ctx.lineWidth = Math.max(1.5, r * 0.75);
+  ctx.beginPath();
+  if (mood === 'hurt') { // >
+    ctx.moveTo(x + facing * r * 1.1, y - r * 1.3); ctx.lineTo(x - facing * r * 0.9, y); ctx.lineTo(x + facing * r * 1.1, y + r * 1.3);
+    ctx.stroke();
+  } else if (mood === 'dizzy') { // x
+    ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r);
+    ctx.stroke();
+  } else if (mood === 'happy') { // ^
+    ctx.moveTo(x - r * 1.2, y + r * 0.6); ctx.lineTo(x, y - r * 0.9); ctx.lineTo(x + r * 1.2, y + r * 0.6);
+    ctx.stroke();
+  } else {
+    ctx.ellipse(x, y, r, r * 1.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (mood === 'angry') {
+      ctx.strokeStyle = dark;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - facing * r * 1.8, y - r * 2.1); ctx.lineTo(x + facing * r * 1.7, y - r * 0.8);
+      ctx.stroke();
+    }
   }
 }
 

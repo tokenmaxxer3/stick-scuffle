@@ -172,7 +172,6 @@ export interface MoveDef {
   active: number;
   recovery: number;
   hitboxes: Hitbox[];
-  pose: string; // key into the character's attack poses
   heavy?: boolean;
   cd?: number; // cooldown in frames
   armor?: number; // during startup: hits below this damage cause no hitstun
@@ -193,14 +192,6 @@ export interface MoveDef {
   invulnTo?: number;
   /** Move frames during which projectiles pass through (other attacks still hit). */
   shotProof?: { from: number; to: number };
-}
-
-/** Joint angles in degrees: [torso lean, back shoulder, back elbow, front shoulder, front elbow, back hip, back knee, front hip, front knee]. */
-export type Pose = number[];
-
-export interface AttackPose {
-  wind: Pose;
-  hit: Pose;
 }
 
 export interface Body {
@@ -236,7 +227,6 @@ export interface CharacterDef {
   bars: { speed: number; power: number; weight: number; range: number };
   stats: Stats;
   body: Body;
-  poses: { idle: Pose; run: Pose[]; attacks: Record<string, AttackPose> };
   /** m1..m4 are the moves, a1.. the basic string, up the uptilt; other keys are throws and counter strikes. */
   moves: Record<string, MoveDef>;
   hooks: Hooks;
