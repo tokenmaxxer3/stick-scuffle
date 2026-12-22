@@ -45,6 +45,27 @@ function struck(modes: [number, number, number][], pitch = 1): Curve {
   return (t) => m.reduce((sum, [w, g, tau]) => sum + Math.sin(w * t) * g * Math.exp(-t / tau), 0);
 }
 
+/** A plucked string: a burst of noise running around a loop as long as the note, duller every time. `damp` near 1 rings on. */
+function pluck(freq: number, gain: number, damp = 0.994, bright = 0.5): Curve {
+  const loop = Float32Array.from({ length: Math.round(RATE / freq) }, () => Math.random() * 2 - 1);
+  let i = 0;
+  return () => {
+    const j = (i + 1) % loop.length, v = loop[i];
+    loop[i] = damp * (v * bright + loop[j] * (1 - bright));
+    i = j;
+    return v * gain;
+  };
+}
+/** Two notes bending each other: bells, lasers and light. */
+function ring(freq: Curve, ratio: number, depth: Curve, gain: Curve): Curve {
+  let a = 0, b = 0;
+  return (t) => {
+    const f = freq(t);
+    b += (2 * Math.PI * f * ratio) / RATE;
+    return Math.sin((a += (2 * Math.PI * f) / RATE) + depth(t) * Math.sin(b)) * gain(t);
+  };
+}
+
 /** Electric arcing: random sparks, `rate` of them per second, in stuttering bursts. */
 function sparks(rate: Curve, gain: Curve): Curve {
   let v = 0, prev = 0, on = true, flip = 0.014;
@@ -164,6 +185,35 @@ export const RECIPES = {
     add(w, 0, buzz(120, fade(0.35, 0.13)));
     drive(w, 1.6);
     add(w, 0, thump(glide(180, 60, 0.03), fade(0.5, 0.06)));
+  }),
+
+  // Comet: a flash of light with weight behind it, and bits of it tinkling away.
+  comet: () => build(0.3, (w) => {
+    add(w, 0, ring(glide(1900, 320, 0.02), 1.41, fade(4, 0.03), fade(1, 0.035)));
+    add(w, 0, air('band', 1300, 0.8, fade(2.4, 0.012)));
+    add(w, 0, thump(glide(240, 95, 0.02), fade(0.6, 0.035)));
+    drive(w, 1.5);
+    for (let k = 0; k < 4; k++) add(w, 0.02 + k * 0.03, struck([[rnd(3200, 6400), 0.13, 0.04]]), 0.4);
+  }),
+  cometHeavy: () => build(0.7, (w) => {
+    add(w, 0, ring(glide(2600, 130, 0.045), 1.41, fade(6, 0.07), fade(1.2, 0.09)));
+    add(w, 0, air('low', glide(4200, 420, 0.05), 0.8, fade(2.4, 0.07)));
+    drive(w, 2);
+    add(w, 0, thump(glide(180, 48, 0.04), fade(0.9, 0.1)));
+    for (let k = 0; k < 12; k++) add(w, rnd(0.03, 0.4), struck([[rnd(2600, 7600), rnd(0.06, 0.18), 0.05]]), 0.4);
+  }),
+  // Twine: a string pulled tight and let go against something.
+  twine: () => build(0.3, (w) => {
+    add(w, 0, air('high', 2600, 0.7, fade(1.7, 0.004)));
+    add(w, 0.004, pluck(rnd(185, 215), 1.1, 0.975));
+    add(w, 0.004, pluck(rnd(560, 620), 0.5, 0.96));
+    drive(w, 1.7);
+  }),
+  twineHeavy: () => build(0.75, (w) => {
+    add(w, 0, air('high', 1800, 0.7, fade(2.6, 0.006)));
+    add(w, 0, thump(glide(230, 70, 0.02), fade(0.8, 0.06)));
+    for (const [f, g] of [[82, 1.2], [123, 0.9], [247, 0.6]]) add(w, 0.005, pluck(f * rnd(0.98, 1.02), g, 0.988));
+    drive(w, 2.1);
   }),
 
   // Blood: something wet slaps down, then drips.
@@ -321,8 +371,126 @@ export const RECIPES = {
     add(w, 0.05, thump((t) => 46 + 7 * Math.sin(t * 9), swell(0.5, 3.4, 0.15)));
   }),
 
+  // ---------- starlight ----------
+
+  // Off like a shooting star: a rising streak with glitter in its wake.
+  streak: () => build(0.65, (w) => {
+    add(w, 0, ring((t) => 380 + 2600 * Math.min(1, t / 0.4) ** 0.6, 0.5, () => 1.4, swell(0.6, 0.45, 0.2)));
+    add(w, 0, air('band', (t) => 900 + 6000 * t, 1.6, swell(3, 0.5, 0.2)));
+    for (let k = 0; k < 14; k++) add(w, 0.08 + k * 0.035, struck([[2400 + k * 330 + rnd(-200, 200), 0.24, 0.05]]), 0.4);
+  }),
+  // One small star leaves his palm.
+  spark: () => build(0.22, (w) => {
+    add(w, 0, ring(glide(2700, 420, 0.045), 2, fade(2.4, 0.05), fade(0.9, 0.055)));
+    add(w, 0, air('high', 3600, 0.7, fade(0.8, 0.012)));
+  }),
+  // Both fists come down with a star between them.
+  starfall: () => build(1.1, (w) => {
+    add(w, 0, ring(glide(3400, 90, 0.06), 1.5, fade(7, 0.1), fade(1.3, 0.13)));
+    add(w, 0, air('low', glide(6500, 340, 0.07), 0.8, fade(2.8, 0.13)));
+    drive(w, 2.2);
+    add(w, 0, thump(glide(120, 36, 0.07), fade(1, 0.24)));
+    for (let k = 0; k < 16; k++) add(w, rnd(0.06, 0.7), struck([[rnd(2200, 7000), rnd(0.05, 0.16), 0.07]]), 0.4);
+  }),
+  // One more step fuller; it plays faster and higher the more he holds.
+  charge: () => build(0.3, (w) => {
+    add(w, 0, ring((t) => 300 + 500 * t, 2.01, swell(2.2, 0.28, 0.5), swell(0.9, 0.28, 0.4)));
+    add(w, 0, air('band', (t) => 700 + 5000 * t, 3, swell(1.4, 0.28, 0.6)));
+  }),
+  // It cannot hold any more.
+  brim: () => build(0.8, (w) => {
+    for (const [at, f] of [[0, 1047], [0.05, 1568], [0.1, 2093]]) add(w, at, struck([[f, 0.7, 0.25], [f * 2.76, 0.3, 0.12], [f * 5.4, 0.14, 0.06]]));
+    add(w, 0, air('high', 5000, 0.7, fade(0.6, 0.09)));
+  }),
+  // The star between his hands goes off.
+  nova: () => build(1.5, (w) => {
+    add(w, 0, ring(glide(5200, 70, 0.08), 1.41, fade(9, 0.16), fade(1.5, 0.22)));
+    add(w, 0, air('low', glide(8000, 300, 0.12), 0.8, fade(3, 0.22)));
+    drive(w, 2.4);
+    add(w, 0, thump(glide(140, 32, 0.09), fade(1.1, 0.35)));
+    add(w, 0.04, air('high', 6000, 0.8, swell(0.7, 1, 0.1)));
+    for (let k = 0; k < 24; k++) add(w, rnd(0.08, 1.1), struck([[rnd(1800, 7600), rnd(0.05, 0.17), 0.08]]), 0.4);
+    echo(w, [[0.15, 0.2], [0.34, 0.12]]);
+  }),
+
+  // ---------- thread ----------
+
+  // A line shoots up, bites, and winds him in.
+  cable: () => build(0.65, (w) => {
+    add(w, 0, air('band', (t) => 1600 + 5200 * t, 3, swell(2.8, 0.18, 0.4)));
+    add(w, 0.12, struck(LATCH), 0.1);
+    add(w, 0.12, pluck(110, 0.8, 0.99));
+    let a = 0;
+    add(w, 0.14, (t) => Math.sign(Math.sin((a += (2 * Math.PI * (46 + 130 * t)) / RATE))) * swell(0.16, 0.45, 0.3)(t)); // the winch
+    add(w, 0.14, air('band', (t) => 1500 + 2600 * t, 6, swell(2.4, 0.48, 0.4)));
+  }),
+  // Lines fly out of his fingers.
+  lines: () => build(0.35, (w) => {
+    for (let k = 0; k < 5; k++) { const f = rnd(2600, 6200); add(w, k * 0.014, air('band', (t) => f * (0.6 + 5 * t), 7, swell(2.4, 0.16, 0.3)), 0.2); add(w, k * 0.014, pluck(220 * 1.335 ** k, 0.22, 0.98)); }
+  }),
+  // The last tug: every line goes tight together.
+  tug: () => build(0.8, (w) => {
+    for (const [k, f] of [98, 147, 196, 294, 392].entries()) add(w, k * 0.007, pluck(f, 0.7, 0.99, 0.45));
+    add(w, 0, air('band', glide(5200, 900, 0.04), 1.4, fade(3, 0.035)));
+    drive(w, 1.7);
+  }),
+  // A web opens in the air, sticky and springy.
+  weave: () => build(0.6, (w) => {
+    for (let k = 0; k < 9; k++) add(w, k * 0.026, pluck(300 * 1.122 ** (k * 2 % 9), 0.34, 0.985, 0.4));
+    add(w, 0, air('band', (t) => 2400 - 2600 * t, 2.4, swell(1.6, 0.35, 0.3)));
+  }),
+  // Somebody is stuck in it.
+  stuck: () => build(0.5, (w) => {
+    for (const f of [131, 196, 277]) { let a = 0; add(w, 0, (t) => Math.sin((a += (2 * Math.PI * f * (1 + 0.24 * Math.sin(t * 92) * Math.exp(-t / 0.12))) / RATE)) * 0.6 * Math.exp(-t / 0.12)); }
+    add(w, 0, air('low', glide(1900, 500, 0.03), 2.2, fade(1.5, 0.035)));
+    drive(w, 1.4);
+  }),
+  // The cat's cradle: strings tighten one by one, then all of it snaps shut.
+  cradle: () => build(0.9, (w) => {
+    for (let k = 0; k < 11; k++) add(w, k * 0.006, pluck(150 * 1.19 ** (k * 4 % 11), 0.5, 0.988));
+    add(w, 0, air('high', 1700, 0.7, fade(3, 0.008)));
+    for (let k = 0; k < 3; k++) add(w, 0.018 * k, air('band', glide(8600, 1500, 0.04), 3, swell(3, 0.16, 0.1)));
+    drive(w, 1.9);
+    add(w, 0, thump(glide(210, 55, 0.03), fade(0.8, 0.09)));
+  }),
+
   // ---------- ultimates ----------
 
+  // Light is pulled out of the sky: a choir of glass, and under it something far too big.
+  gather: () => build(1.9, (w) => {
+    for (const [k, f] of [196, 294, 392, 587, 784].entries()) add(w, 0, ring((t) => f * (1 + 0.5 * (t / 1.7) ** 3), 1.002 + k * 0.001, () => 0.7, swell(0.34, 1.8, 0.85)));
+    add(w, 0, thump((t) => 42 + 40 * (t / 1.7) ** 2 + 3 * Math.sin(t * 60), swell(0.9, 1.85, 0.85)));
+    add(w, 0, air('band', (t) => 500 + 4200 * (t / 1.7) ** 2, 1.6, swell(2.4, 1.8, 0.85)));
+    for (let k = 0; k < 34; k++) { const at = 1.5 * Math.sqrt(k / 34); add(w, at, struck([[1500 + 3800 * (at / 1.6) + rnd(-500, 500), 0.13, 0.05]])); }
+    drive(w, 1.3);
+  }),
+  // The star lands.
+  newstar: () => build(3.2, (w) => {
+    add(w, 0, air('high', 1200, 0.7, fade(2.2, 0.018)));
+    add(w, 0, ring(glide(6400, 46, 0.12), 1.41, fade(12, 0.3), fade(1.5, 0.45)));
+    add(w, 0, air('low', glide(9000, 240, 0.22), 0.8, fade(3.2, 0.42)));
+    drive(w, 2.6);
+    add(w, 0, thump(glide(105, 25, 0.14), fade(1.3, 0.65)));
+    for (const f of [392, 587, 784, 1175]) add(w, 0.12, ring(() => f, 1.003, () => 0.8, swell(0.13, 2.8, 0.1)));
+    for (let k = 0; k < 46; k++) add(w, rnd(0.2, 2.4), struck([[rnd(1700, 7800), rnd(0.03, 0.12), 0.1]]), 0.4);
+    echo(w, [[0.2, 0.24], [0.45, 0.15]]);
+  }),
+  // The show begins: a music box out of tune, and huge joints creaking over it.
+  puppets: () => build(1.7, (w) => {
+    [659, 784, 988, 932, 784, 1319, 1245, 988, 1568, 1480].forEach((f, k) => add(w, k * 0.13, struck([[f, 0.6, 0.18], [f * 2.98, 0.24, 0.07], [f * 5.1, 0.1, 0.03]]), 0.6));
+    for (const at of [0.05, 0.62, 1.1]) add(w, at, air('band', (t) => 340 + 260 * Math.sin(t * 9), 9, (t) => swell(9, 0.42, 0.4)(t) * (Math.sin(t * (170 + 120 * t)) > 0.2 ? 1 : 0.1)));
+    for (let k = 0; k < 9; k++) add(w, 0.08 + k * 0.16, pluck(98 * 1.26 ** (k * 2 % 5), 0.6, 0.99));
+  }),
+  // The shears close, and every string in the house lets go.
+  shears: () => build(2.6, (w) => {
+    add(w, 0, air('band', (t) => 3200 + 9000 * t, 3, swell(3, 0.14, 0.7)));
+    add(w, 0.1, struck(BLADE.map(([f, g, tau]) => [f * 0.62, g * 1.6, tau * 7])));
+    add(w, 0.1, air('low', glide(7000, 260, 0.07), 0.8, fade(2.6, 0.13)));
+    drive(w, 2.1);
+    add(w, 0.1, thump(glide(150, 34, 0.08), fade(1.1, 0.35)));
+    for (let k = 0; k < 40; k++) add(w, 0.1 + 0.9 * (k / 40) ** 2, pluck(rnd(70, 620), rnd(0.15, 0.5), 0.988, 0.45), 0.8);
+    echo(w, [[0.17, 0.2], [0.38, 0.12]]);
+  }),
   // The orb drifts in: glass bowls rubbed one after another.
   orb: () => build(2.2, (w) => {
     [622, 932, 1244, 1865].forEach((f, k) => {
@@ -451,6 +619,8 @@ export const RECIPES = {
 
   // ---------- swings ----------
 
+  cometSwing: whoosh(0.2, 2300, 2.2, (w) => add(w, 0.02, ring((t) => 1200 + 4200 * t, 2, () => 1.2, swell(0.35, 0.15, 0.4)))),
+  twineSwing: whoosh(0.16, 3900, 5),
   aceSwing: whoosh(0.16, 900, 1.3),
   brickSwing: whoosh(0.27, 300, 1),
   zipSwing: whoosh(0.085, 2600, 2.2),

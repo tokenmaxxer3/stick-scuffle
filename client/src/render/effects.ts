@@ -159,8 +159,41 @@ export class Effects {
         this.dim = 0.8;
         r.shake = 26;
         break;
+      case 'comet m1':
+        this.add({ x, y: y - 30, life: 16, max: 16, kind: 'ring', color: ELEMENT.comet[1], size: 60, eff });
+        this.spray(12, eff, x, y - 10, Math.PI / 2, 1.8, 9, (i) => ({ life: 20, max: 20, color: ELEMENT.comet[i % 3], size: 4 }));
+        break;
+      case 'comet m2t': {
+        const [cx, cy] = [x + face * 30, y + 60]; // the floor they are hammered into
+        this.explode(s, cx, cy, 100, ELEMENT.comet, eff, false);
+        this.spray(18, eff, cx, cy - 8, -Math.PI / 2, 2.6, 13, (i) => ({ life: 24, max: 24, color: ELEMENT.comet[i % 3], size: 4 }));
+        chips(8, cx, cy, 10);
+        r.shake = Math.min(26, r.shake + 13);
+        break;
+      }
+      case 'comet m4': {
+        const full = s.fighters[e.slot].charge / ROSTER[e.char].moves.m4.charge!.max;
+        const [cx, size] = [x + face * (60 + 25 * full), 90 + 110 * full];
+        this.explode(s, cx, y, size, ELEMENT.comet, eff, false);
+        this.spray(20 + Math.round(full * 26), eff, cx, y - 40, 0, 7, 12 + full * 12, (i) => ({ life: 26, max: 26, color: ELEMENT.comet[i % 3], size: 4 + full * 2 }));
+        if (full > 0.5) chips(12, cx, y, 14);
+        this.dim = 0.4 + full * 0.6;
+        this.flash = 0.35 * full;
+        this.flashColor = '#ffe3f2';
+        r.shake = Math.min(26, r.shake + 8 + full * 18);
+        break;
+      }
+      case 'twine m2t':
+        this.add({ x: x + face * 44, y: y - 100, life: 14, max: 14, kind: 'ring', color: ELEMENT.twine[1], size: 60, eff });
+        this.spray(10, eff, x + face * 44, y - 100, 0, 7, 9, (i) => ({ life: 18, max: 18, color: ELEMENT.twine[i % 3], size: 3 }));
+        break;
+      case 'twine m4':
+        for (const [i, cx] of [60, 84, 108].entries()) this.add({ x: x + face * cx, y: y - 44, wait: i, life: 13, max: 13, kind: 'slash', size: 60, facing: face, char: e.char, ang: i * 1.1, eff });
+        this.spray(18, eff, x + face * 90, y - 44, 0, 7, 12, (i) => ({ life: 20, max: 20, color: ELEMENT.twine[i % 3], size: 3 }));
+        r.shake = Math.min(26, r.shake + 9);
+        break;
       case 'zip m2':
-        this.add({ x: x + face * 8, y: y - 34, life: 15, max: 15, kind: 'slash', size: 54, facing: face, eff });
+        this.add({ x: x + face * 8, y: y - 34, life: 15, max: 15, kind: 'slash', size: 54, facing: face, char: e.char, eff });
         break;
       case 'volt m4': {
         const cx = x + face * 56;
@@ -183,10 +216,10 @@ export class Effects {
   private blast(e: SimEvent, s: GameState, r: Renderer) {
     const { x, y, id: eff } = e;
     const id = ROSTER[e.char].id;
-    const [ahead, up] = { ace: [0, 0], brick: [170, 0], zip: [130, 80], volt: [210, 0] }[id] ?? [0, 0];
+    const [ahead, up] = { ace: [0, 0], brick: [170, 0], zip: [130, 80], volt: [210, 0], comet: [165, -196], twine: [180, 110] }[id] ?? [0, 0];
     const [cx, cy] = [x + s.fighters[e.slot].facing * ahead, y - up];
     const colors = id === 'brick' ? GRAVITY : ELEMENT[id];
-    if (id !== 'zip') this.explode(s, cx, cy, 200, colors, eff, id === 'ace');
+    if (id !== 'zip' && id !== 'twine') this.explode(s, cx, cy, 200, colors, eff, id === 'ace');
     for (const k of [2, 3.4]) this.add({ x: cx, y: cy - 30, life: 16 * k, max: 16 * k, kind: 'ring', color: colors[2], size: 150 * k, eff });
     this.spray(46, eff, cx, cy - 20, -Math.PI / 2, id === 'zip' ? 7 : 3, 30, (i) => ({ life: 34, max: 34, color: colors[i % 3], size: 4 + Math.random() * 5 }));
     if (id === 'brick') this.spray(34, eff, cx, cy - 10, -Math.PI / 2, 2.4, 24, () => ({ kind: 'rock', life: 70, max: 70, size: 5 + Math.random() * 14 }));
@@ -345,7 +378,7 @@ export class Effects {
         break;
       case 'catch':
         for (const k of [1, 1.7, 2.6]) this.add({ x: e.x, y: e.y, life: 16 * k, max: 16 * k, kind: 'ring', color: ALL[Math.floor(k * 4)], size: 60 * k, eff: id });
-        this.spray(34, id, e.x, e.y, 0, 7, 15, (i) => ({ life: 26, max: 26, color: ALL[i % 12], size: 4 }));
+        this.spray(34, id, e.x, e.y, 0, 7, 15, (i) => ({ life: 26, max: 26, color: ALL[i % ALL.length], size: 4 }));
         this.flash = 0.35;
         this.flashColor = '#ffffff';
         break;
@@ -356,7 +389,14 @@ export class Effects {
         this.blast(e, s, r);
         break;
       case 'shoot':
-        this.add({ x: e.x, y: e.y - 36, life: 8, max: 8, kind: 'ring', color: '#aef8ff', size: 26, eff: id });
+        this.add({ x: e.x, y: e.y - 36, life: 8, max: 8, kind: 'ring', color: ELEMENT[ROSTER[e.char].id][1], size: 26, eff: id });
+        break;
+      case 'charge':
+        if (e.charge! < 1) break;
+        this.add({ x: e.x, y: e.y - 40, life: 14, max: 14, kind: 'ring', color: '#ffffff', size: 90, eff: id });
+        this.flash = 0.12;
+        this.flashColor = '#ffe3f2';
+        r.shake = Math.min(20, r.shake + 6);
         break;
     }
   }
@@ -364,7 +404,7 @@ export class Effects {
   /** Per-frame: move particles, add launch trails. */
   update(s: GameState) {
     const plats = STAGES[s.stage].platforms;
-    if (s.orb && Math.random() < 0.5) this.spray(1, '', s.orb.x, s.orb.y, 0, 7, 2, () => ({ life: 26, max: 26, color: ALL[Math.floor(Math.random() * 12)], size: 2.6 }));
+    if (s.orb && Math.random() < 0.5) this.spray(1, '', s.orb.x, s.orb.y, 0, 7, 2, () => ({ life: 26, max: 26, color: ALL[Math.floor(Math.random() * ALL.length)], size: 2.6 }));
     for (const f of s.fighters) {
       const key = f.state === ST.ATTACK && f.hitstop === 0 ? `${ROSTER[f.char].id} ${ROSTER[f.char].moveKeys[f.move]}` : '';
       if ((key === 'ace m1' && f.moveFrame < 20) || key === 'ace m2t') this.spray(2, '', f.x, f.y - 16, Math.PI / 2, 2, 2, () => ({ kind: 'flame', life: 16, max: 16, size: 8 }));
@@ -548,7 +588,8 @@ export class Effects {
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.scale(p.facing, 1);
-          slash(ctx, 0, 0, p.size, -2.2, 1.1, 1 - t, [ELEMENT.zip[0], ELEMENT.zip[1], '#ffffff']);
+          ctx.rotate(p.ang);
+          slash(ctx, 0, 0, p.size, -2.2, 1.1, 1 - t, [...ELEMENT[ROSTER[p.char].id].slice(0, 2), '#ffffff']);
           ctx.restore();
           break;
         case 'dust':

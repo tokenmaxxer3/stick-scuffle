@@ -24,6 +24,7 @@ export interface Fighter {
   hitMask: number; // bit per victim slot already hit by the current move
   target: number; // slot last hit, who a combo carries on against
   chase: number; // slot being chased during this move's startup, -1 if none
+  charge: number; // frames the current move has been held back to charge it
   cds: number[]; // frames until each slot is ready: moves 1-5, basic, uptilt
   grab: number; // slot being held by the current throw, -1 if none
   posture: number; // what blocking can still take
@@ -71,7 +72,7 @@ export interface Fighter {
 export interface Projectile {
   id: number;
   owner: number;
-  kind: number; // 0 energy ball, 1-3 thrown weapon, 4 bullet
+  kind: number; // 0 energy ball, 1-3 thrown weapon, 4 bullet, 5 web
   x: number;
   y: number;
   vx: number;
@@ -132,7 +133,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'blast';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'blast' | 'charge';
   frame: number;
   slot: number;
   x: number;
@@ -140,6 +141,7 @@ export interface SimEvent {
   char: number;
   dmg?: number;
   kb?: number;
+  charge?: number; // 0..1, how far a move is charged
   move?: string; // which of the character's moves it came from
   dx?: number; // direction for hits / KOs, how far a teleport went
   dy?: number;
@@ -199,7 +201,13 @@ export interface MoveDef {
   armor?: number; // during startup: hits below this damage cause no hitstun
   counter?: { from: number; to: number; strike: string };
   lunge?: { frame: number; vx: number; vy: number; add?: boolean }[];
-  projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number };
+  projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number;
+    volley?: [number, number][]; // [frame, direction in degrees from ahead] of each shot, instead of one at `frame`
+    web?: boolean; // slows down, then hangs in the air until someone touches it
+  };
+  /** Stays on frame `at` while 4 is held, up to `max` frames. Reach, damage and knockback grow by up to `power`; full, it breaks a block. */
+  charge?: { at: number; max: number; power: number };
+  leash?: number; // a grab that also catches anyone this near who is on his thread (see `strung`)
   aimed?: boolean; // the projectile is a bullet that flies where the gun points
   /** Vanishes on these frames. Reappears `behind` whoever he holds, chases or has within `dist` ahead (straight ahead if nobody), otherwise up, or diagonally with a direction held. */
   teleport?: { at: number[]; dist: number; behind?: boolean };
@@ -226,7 +234,7 @@ export interface Body {
   thigh: number;
   shin: number;
   line: number; // stroke width
-  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna';
+  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat';
 }
 
 export interface CpuProfile {
@@ -256,7 +264,7 @@ export interface CharacterDef {
   cpu: CpuProfile;
   /** Verified combos (see combos.test.ts), measured from up close on Ace. */
   combos: ComboDef[];
-  sound: 'ace' | 'brick' | 'zip' | 'volt';
+  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine';
 }
 
 export interface ComboDef {

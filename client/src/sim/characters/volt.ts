@@ -36,7 +36,7 @@ export default defineCharacter({
       gravity: 0.1, noDrift: true, hold: [[1, 62, 2], [9, 28, 6], [21, 28, 8]],
       hitboxes: [hurt(10, 1.8), hurt(14, 1.8), hurt(18, 1.8), { ...hurt(21, 4.8), base: 48, growth: 24, angle: 66 }] },
     m3: { name: 'Volt Ball', desc: 'Fires an energy ball. Two at most.', startup: 11, active: 1, recovery: 22, heavy: true, cd: 66,
-      gravity: 0.4, projectile: { frame: 11, speed: 7.5, r: 13, dmg: 7.2, base: 42, growth: 40, angle: 48, life: 110, max: 2 },
+      gravity: 0.4, projectile: { frame: 11, speed: 7.5, r: 13, dmg: 6.6, base: 42, growth: 30, angle: 48, life: 110, max: 2 },
       hitboxes: [] },
     m4: { name: 'Thunderbolt', desc: 'Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him.', startup: 12, active: 4, recovery: 24, heavy: true, cd: 360,
       gravity: 0.15, noDrift: true,

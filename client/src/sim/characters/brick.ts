@@ -13,7 +13,7 @@ export default defineCharacter({
   playstyle: 'Stone and gravity. A heavyweight: slow, but KOs early. Weak hits do not stop his 2, 3 and 4.',
   bars: { speed: 1, power: 5, weight: 5, range: 4 },
   stats: {
-    weight: 1.3, runSpeed: 5.5, runAccel: 0.65, dashSpeed: 13, friction: 0.8,
+    weight: 1.34, runSpeed: 5.5, runAccel: 0.65, dashSpeed: 13, friction: 0.8,
     airSpeed: 4.0, airAccel: 0.35, airFriction: 0.06,
     jumpVel: 13.8, shortHopVel: 9.0, airJumpVel: 14.2,
     gravity: 0.66, maxFall: 12, fastFall: 17, airJumps: 1,

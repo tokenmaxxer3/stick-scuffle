@@ -1,7 +1,7 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
   ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
-  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, ORB, ULT_DRAG, ULT_HITSTOP,
+  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
@@ -45,6 +45,13 @@ function canBeHit(v: Fighter): boolean {
   return v.state !== ST.RESPAWN && !isInvulnerable(v);
 }
 
+/** `v` was hit by `a` a moment ago, so a grab with a `leash` can reel them in from afar. */
+export function strung(s: GameState, a: Fighter, v: Fighter, leash: number): boolean {
+  if (v.lastHitBy !== a.slot || s.frame - v.lastHitFrame > STRUNG || v.state === ST.DEAD || v.state === ST.OUT || v.state === ST.RESPAWN) return false;
+  const dx = v.x - a.x, dy = v.y - a.y;
+  return dx * dx + dy * dy <= leash * leash;
+}
+
 export function resolveCombat(s: GameState, emit: Emit) {
   const hits: { a: Fighter; v: Fighter; p: HitParams }[] = [];
   for (const a of s.fighters) {
@@ -54,6 +61,7 @@ export function resolveCombat(s: GameState, emit: Emit) {
     const w = WEAPON_MULT[weapon];
     const held = heldBy(s, a);
     const last = mv.hitboxes[mv.hitboxes.length - 1];
+    const power = mv.charge ? 1 + (mv.charge.power * a.charge) / mv.charge.max : 1;
     for (const hb of mv.hitboxes) {
       const start = hb.start ?? mv.startup + 1;
       const end = hb.end ?? mv.startup + mv.active;
@@ -70,7 +78,7 @@ export function resolveCombat(s: GameState, emit: Emit) {
         continue;
       }
       if (a.moveFrame < start || a.moveFrame > end) continue;
-      const range = mv.grab ? 1 : w.range; // a weapon doesn't lengthen the arms
+      const range = mv.grab ? 1 : w.range * power; // a weapon doesn't lengthen the arms
       const cx = a.x + a.facing * hb.x * range;
       const cy = a.y - hb.y;
       const r = hb.r * range;
@@ -78,7 +86,8 @@ export function resolveCombat(s: GameState, emit: Emit) {
       if (o && (cx - o.x) * (cx - o.x) + (cy - o.y) * (cy - o.y) <= (r + ORB.r) * (r + ORB.r)) catchOrb(s, a, emit);
       for (const v of s.fighters) {
         if (v === a || a.hitMask & (1 << v.slot) || !canBeHit(v)) continue;
-        if (!touches(cx, cy, r, v)) continue;
+        const reeled = mv.leash && a.moveFrame === start && strung(s, a, v, mv.leash);
+        if (!reeled && !touches(cx, cy, r, v)) continue;
         a.hitMask |= 1 << v.slot;
         const st = ROSTER[v.char].stats;
         const hitX = Math.max(v.x - st.width / 2, Math.min(cx, v.x + st.width / 2));
@@ -86,9 +95,9 @@ export function resolveCombat(s: GameState, emit: Emit) {
         hits.push({
           a, v, p: {
             dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
-            moveId: a.slot * 64 + a.move, mult: w.dmg, weapon, kbMult: w.kb,
+            moveId: a.slot * 64 + a.move, mult: w.dmg * power, weapon, kbMult: w.kb * power,
             push: hb.push ?? 1, carry: !!hb.every, melee: true, x: hitX, y: hitY,
-            grab: mv.grab, pull: hb.pull, breaks: mv.breaks, ult: mv.ult, to: hb.to,
+            grab: mv.grab, pull: hb.pull, breaks: mv.breaks || (mv.charge && a.charge === mv.charge.max), ult: mv.ult, to: hb.to,
           },
         });
       }
@@ -107,6 +116,7 @@ export function resolveCombat(s: GameState, emit: Emit) {
 function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emit: Emit) {
   if (v.state !== ST.HITSTUN && v.state !== ST.GRABBED) endCombo(v);
   for (const h of s.fighters) if (h.grab === v.slot) h.grab = -1;
+  if (Math.abs(v.x - a.x) > 30) a.facing = v.x > a.x ? 1 : -1; // reeled in from behind
   startMove(s, a, throwKey, emit);
   a.grab = v.slot;
   a.vx *= 0.2;
@@ -247,9 +257,10 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
 
 // ---------- projectiles ----------
 
-export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
+/** `toward` is in degrees from straight ahead. */
+export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, toward: number, emit: Emit) {
   const pd = mv.projectile!;
-  const kind = mv.aimed ? BULLET : 0;
+  const kind = mv.aimed ? BULLET : pd.web ? WEB : 0;
   let mine = 0;
   for (const p of s.projectiles) if (p.owner === f.slot && p.kind === kind) mine++;
   if (mine >= pd.max) return;
@@ -268,14 +279,15 @@ export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, emit: Emi
     emit({ kind: 'gun', slot: f.slot, x, y, dx: dx * f.facing, dy: -up, char: f.char, tag: `${s.nextId}` });
     return;
   }
+  const [dx, up] = dir(toward);
   s.projectiles.push({
     id: s.nextId++,
     owner: f.slot,
     kind,
     x: f.x + f.facing * (st.width / 2 + 8),
     y: f.y - st.height * 0.55,
-    vx: f.facing * pd.speed,
-    vy: 0,
+    vx: f.facing * dx * pd.speed,
+    vy: -up * pd.speed,
     r: pd.r,
     dmg: pd.dmg * mult,
     base: pd.base * mult,
@@ -291,7 +303,8 @@ export function updateProjectiles(s: GameState, emit: Emit) {
   if (!s.projectiles.length) return;
   const plats = STAGES[s.stage].platforms;
   for (const p of s.projectiles) {
-    if (p.kind > 0 && p.kind !== BULLET) p.vy += 0.35; // thrown weapons arc down
+    if (p.kind === WEB) p.vx *= WEB_DRAG;
+    else if (p.kind > 0 && p.kind !== BULLET) p.vy += 0.35; // thrown weapons arc down
     p.x += p.vx;
     p.y += p.vy;
     p.life--;

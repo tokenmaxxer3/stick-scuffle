@@ -193,6 +193,68 @@ it("Brick's pillar hits someone standing right in front of him", () => {
   expect(play(1, IN_MOVES[0], 0, 60, 0, 40).kinds).toContain('hit');
 });
 
+describe('Comet and Twine', () => {
+  const comet = ROSTER.findIndex((c) => c.id === 'comet');
+  const twine = ROSTER.findIndex((c) => c.id === 'twine');
+  function duel(char: number, gap: number) {
+    const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
+    s.phase = PHASE.PLAY;
+    const [a, v] = s.fighters;
+    a.x = -100; v.x = a.x + gap; a.facing = 1; v.facing = -1;
+    return { s, a, v };
+  }
+
+  it('Supernova held longer is stronger and reaches farther, and full it breaks a block', () => {
+    const nova = (held: number, gap: number, other = 0) => {
+      const { s, v } = duel(comet, gap);
+      let broke = false;
+      for (let t = 0; t < 120; t++) { step(s, [t < held ? IN_MOVES[3] : 0, t > 40 ? other : 0], null); broke ||= v.state === ST.BREAK; }
+      return { dmg: v.percent, broke };
+    };
+    expect(nova(70, 60).dmg).toBeGreaterThan(nova(3, 60).dmg * 1.3);
+    expect([nova(3, 135).dmg, nova(70, 135).dmg > 0]).toEqual([0, true]);
+    expect(nova(80, 60, IN_BLOCK).broke).toBe(true);
+  });
+
+  it("Comet's jab links after the hammer, though he is above them", () => {
+    const { s, a, v } = duel(comet, 40);
+    const hits: string[] = [];
+    for (let t = 0; t < 90; t++) {
+      const ev: SimEvent[] = [];
+      const hammered = ROSTER[comet].moveKeys[a.move] === 'm2t' && a.moveFrame >= 24;
+      step(s, [t < 3 ? IN_MOVES[1] : hammered && t % 2 ? IN_ATTACK : 0, 0], ev);
+      hits.push(...ev.filter((e) => e.kind === 'hit').map((e) => e.move!));
+    }
+    expect(hits.slice(0, 4)).toEqual(['m2t', 'm2t', 'a1', 'a2']);
+    expect(v.comboCount).toBe(hits.length); // one combo from start to finish
+  });
+
+  it('Puppet Show only reaches across the stage for someone on the thread', () => {
+    const grabbed = (strung: boolean) => {
+      const { s, a, v } = duel(twine, 330);
+      if (strung) Object.assign(v, { lastHitBy: 0, lastHitFrame: s.frame });
+      const ev: SimEvent[] = [];
+      for (let t = 0; t < 80; t++) step(s, [t < 3 ? IN_MOVES[1] : 0, 0], ev);
+      return ev.some((e) => e.kind === 'grab') && Math.abs(v.x - a.x) < 200;
+    };
+    expect([grabbed(false), grabbed(true)]).toEqual([false, true]);
+  });
+
+  it('a Tripwire hangs in the air until somebody walks into it, two at most', () => {
+    const { s, a, v } = duel(twine, 420);
+    for (let t = 0; t < 120; t++) step(s, [t < 3 ? IN_MOVES[2] : 0, 0], null);
+    const [web] = s.projectiles;
+    expect(Math.abs(web.vx)).toBeLessThan(0.1);
+    v.x = web.x + 90;
+    for (let t = 0; t < 40 && !v.percent; t++) step(s, [0, IN_LEFT], null);
+    expect([v.percent > 0, s.projectiles.length, v.lastHitBy]).toEqual([true, 0, a.slot]);
+    v.x = 500;
+    let most = 0;
+    for (let t = 0; t < 700; t++) { a.x = -300; step(s, [t % 4 ? IN_MOVES[2] : 0, 0], null); most = Math.max(most, s.projectiles.length); }
+    expect(most).toBeLessThanOrEqual(2);
+  });
+});
+
 describe('weapon abilities', () => {
   it('5 does nothing without a weapon', () => expect(play(0, IN_MOVES[4], 0).kinds).not.toContain('attack'));
 

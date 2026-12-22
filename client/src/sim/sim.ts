@@ -58,7 +58,7 @@ export function newFighter(slot: number, char: number, color: number, x: number,
   return {
     slot, char, color, x, y, vx: 0, vy: 0, lvx: 0, lvy: 0,
     facing: x <= 0 ? 1 : -1, grounded: true, ground: 0, state: ST.IDLE, stateFrame: 0, timer: 0,
-    move: -1, moveFrame: 0, moveHold: 0, moveHit: false, hitMask: 0, target: -1, chase: -1, cds: [0, 0, 0, 0, 0, 0, 0], grab: -1, posture: POSTURE,
+    move: -1, moveFrame: 0, moveHold: 0, moveHit: false, hitMask: 0, target: -1, chase: -1, charge: 0, cds: [0, 0, 0, 0, 0, 0, 0], grab: -1, posture: POSTURE,
     percent: 0, stocks: stocks || 1,
     jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, airDashUsed: false, recoveryUsed: false, wallJumpUsed: false,
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, dashCd: 0, tap: 0, invuln: 0, hitstun: 0, hitstop: 0,
@@ -531,6 +531,7 @@ export function startMove(s: GameState, f: Fighter, key: string, emit: Emit, cha
   f.moveFrame = 1;
   f.moveHold = mv.ult ? 0 : WEAPON_MULT[f.weapon].slow;
   f.chase = chase;
+  f.charge = 0;
   f.moveHit = false;
   f.hitMask = 0;
   f.grab = -1;
@@ -552,7 +553,7 @@ function updateAttack(s: GameState, f: Fighter, hx: number, down: boolean, press
   const inRecovery = f.moveFrame > mv.startup + mv.active;
   // Once a move has landed (all of it, for multi-hits) it can go straight into another.
   const last = mv.hitboxes[mv.hitboxes.length - 1];
-  const linked = f.moveHit && f.moveFrame >= (last?.start ?? last?.end ?? 0);
+  const linked = f.moveHit && f.moveFrame >= (last?.start ?? last?.end ?? mv.projectile?.volley?.at(-1)![0] ?? 0);
   const hit = f.moveHit ? s.fighters[f.target] : null;
   const prey = hit && Math.abs(hit.x - f.x) < CHASE_RANGE ? hit : null;
 
@@ -571,8 +572,11 @@ function updateAttack(s: GameState, f: Fighter, hx: number, down: boolean, press
   if (f.grounded) friction(f, st.friction);
   else if (!mv.noDrift) airMove(f, hx, pressed, st.airAccel * 0.8);
 
+  const c = mv.charge;
   if (f.moveHold > 0) {
     f.moveHold--;
+  } else if (c && f.moveFrame === c.at && f.charge < c.max && f.chase < 0 && f.prevInput & IN_MOVES[3]) {
+    if (f.charge++ % 10 === 0 || f.charge === c.max) emit({ kind: 'charge', slot: f.slot, x: f.x, y: f.y, char: f.char, charge: f.charge / c.max, tag: 'c' });
   } else {
     f.moveFrame++;
     if (f.moveFrame > mv.startup + mv.active + mv.recovery) {
@@ -639,14 +643,15 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
   }
   if (mv.ult && fr === mv.hitboxes[mv.hitboxes.length - 1].start) emit({ kind: 'blast', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'u' });
   if (mv.teleport?.at.includes(fr)) teleport(s, f, mv, emit);
-  if (mv.projectile && fr === mv.projectile.frame) spawnProjectile(s, f, mv, emit);
+  const shots = mv.projectile?.volley ?? (mv.projectile ? [[mv.projectile.frame, 0]] : []);
+  for (const [at, angle] of shots) if (fr === at) spawnProjectile(s, f, mv, angle, emit);
 }
 
 function teleport(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
   const { dist, behind } = mv.teleport!;
   const { x, y } = f;
   if (!behind) {
-    const dx = horiz(f.prevInput);
+    const dx = heldBy(s, f) ? 0 : horiz(f.prevInput); // straight up with someone in hand
     const diag = dx !== 0 ? SQRT1_2 : 1;
     glide(s, f, dx * diag, -diag, dist);
     if (dx !== 0) f.facing = dx;
@@ -734,7 +739,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
       if (f.fastFall && f.state !== ST.HITSTUN) f.vy = Math.max(f.vy, st.fastFall);
       else {
         f.vy += st.gravity * (mv?.gravity ?? 1) * (f.state === ST.HITSTUN ? HITSTUN_GRAVITY : 1);
-        if (f.vy > st.maxFall && !mv?.ult) f.vy = st.maxFall;
+        if (f.vy > st.maxFall && !mv?.ult && f.chase < 0) f.vy = st.maxFall;
       }
     }
   }

@@ -1,9 +1,10 @@
 // What the powers look like: fire, stone and gravity, wind and shadows, lightning.
 // Everything here is drawn from the fighter's move and frame, so a rollback corrects it by itself.
 // What stays behind after a move (craters, rubble, bolts) is in effects.ts.
-import { ST } from '../sim/constants';
+import { ST, STRUNG } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import { heldBy } from '../sim/sim';
+import { strung } from '../sim/combat';
 import type { Body, Fighter, GameState, MoveDef } from '../sim/types';
 import { BONES, solvePose } from './figure';
 import type { Pose } from './poses';
@@ -17,6 +18,8 @@ export const ELEMENT: Record<string, [string, string, string]> = {
   brick: ['#8a5a3c', '#c98f5c', '#ffe0a8'],
   zip: ['#3a2a7a', '#35d6b4', '#e6fff7'],
   volt: ['#2f7bff', '#6df0ff', '#ffffff'],
+  comet: ['#ff3fa4', '#ffd35c', '#ffffff'],
+  twine: ['#0f8a54', '#5effa0', '#f2fff8'],
 };
 export const GRAVITY = ['#6a2bd9', '#b46bff', '#f3e2ff'] as const;
 
@@ -94,6 +97,66 @@ export function bolt(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, w
     ctx.lineTo(x1, y1);
     ctx.stroke();
   });
+  ctx.restore();
+}
+
+/** A star with four long points. */
+export function twinkle(ctx: Ctx, x: number, y: number, r: number, rot: number, color: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU;
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.lineTo(Math.cos(a + TAU / 8) * r * 0.2, Math.sin(a + TAU / 8) * r * 0.2);
+  }
+  ctx.fill();
+  ctx.restore();
+}
+/** A glowing thread that sags by `sag` in the middle. */
+export function thread(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, sag = 0, w = 1.6, colors: readonly string[] = ELEMENT.twine) {
+  ctx.save();
+  const clear = ctx.globalAlpha;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1);
+  for (const [i, k, a] of [[0, 3.4, 0.4], [1, 1.7, 0.85], [2, 0.7, 1]]) {
+    ctx.strokeStyle = colors[i];
+    ctx.lineWidth = w * k;
+    ctx.globalAlpha = clear * a;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+let webSheet: HTMLCanvasElement | null = null;
+/** Twine's web, `r` across from the middle to its anchors. */
+export function web(ctx: Ctx, x: number, y: number, r: number, rot: number) {
+  if (!webSheet) {
+    webSheet = document.createElement('canvas');
+    webSheet.width = webSheet.height = 256;
+    const c = webSheet.getContext('2d')!;
+    c.translate(128, 128);
+    glow(c, 0, 0, 126, ELEMENT.twine[1], 0.35);
+    const at = (i: number, d: number): [number, number] => { const a = (i / 9) * TAU + hash(i) * 0.24, k = d * (0.88 + 0.12 * hash(i + 20)); return [Math.cos(a) * k, Math.sin(a) * k]; };
+    c.beginPath();
+    for (let i = 0; i < 9; i++) { c.moveTo(0, 0); c.lineTo(...at(i, 122)); }
+    for (const d of [22, 42, 63, 85, 107]) for (let i = 0; i < 9; i++) {
+      const [p, q] = [at(i, d), at((i + 1) % 9, d)];
+      c.moveTo(...p);
+      c.quadraticCurveTo((p[0] + q[0]) * 0.4, (p[1] + q[1]) * 0.4, ...q);
+    }
+    for (const [i, w] of [[0, 9], [1, 4.5], [2, 1.8]]) { c.strokeStyle = ELEMENT.twine[i]; c.globalAlpha = i ? 0.95 : 0.4; c.lineWidth = w; c.stroke(); }
+    c.fillStyle = '#ffffff'; // dew
+    c.globalAlpha = 1;
+    for (let i = 0; i < 9; i++) { const [px, py] = at(i, [63, 107, 85][i % 3]); c.fillRect(px - 3, py - 3, 6, 6); }
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.drawImage(webSheet, -r, -r, r * 2, r * 2);
   ctx.restore();
 }
 
@@ -240,6 +303,18 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
       for (let i = 0; i < 3; i++) {
         const a = hash(Math.floor(time / 2) + i * 9) * TAU;
         bolt(ctx, x, y, x + Math.cos(a) * 24, y + Math.sin(a) * 24, 4, Math.floor(time / 2) * 7 + i);
+      }
+      break;
+    case 'comet':
+      glow(ctx, x, y, 24, ELEMENT.comet[0], 0.9);
+      flame(ctx, x, y, 8, away, time, ELEMENT.comet, 3.4);
+      twinkle(ctx, x, y, 17 + 3 * Math.sin(time * 0.9), time * 0.12, ELEMENT.comet[2]);
+      break;
+    case 'twine':
+      glow(ctx, x, y, 18, ELEMENT.twine[1], 0.8);
+      for (let i = 0; i < 4; i++) {
+        const a = away + (i - 1.5) * 0.42 + Math.sin(time * 0.3 + i) * 0.12;
+        thread(ctx, x, y, x + Math.cos(a) * 34, y + Math.sin(a) * 34, 6 * Math.sin(time * 0.4 + i), 1);
       }
       break;
   }
@@ -524,7 +599,151 @@ const charge: Power['front'] = (ctx, { on, wind, time }) => {
   }
 };
 
+// ---------- Comet ----------
+
+/** He is the head of a shooting star, and its tail is as long as he is fast. */
+const shootingStar: Power['back'] = (ctx, { f, on, fade, wind, time }) => {
+  if (on < 0) {
+    glow(ctx, 0, -20, 30 + 40 * wind, ELEMENT.comet[0], wind);
+    return;
+  }
+  const back = Math.atan2(-f.vy, -f.vx * f.facing);
+  glow(ctx, 6, -36, 80 * fade, ELEMENT.comet[0], 0.8);
+  for (let i = -1; i <= 1; i++) flame(ctx, 6 - Math.sin(back) * i * 13, -36 + Math.cos(back) * i * 13, (25 - Math.abs(i) * 8) * fade, back, time + i * 9, ELEMENT.comet, 8 - Math.abs(i) * 2.5);
+  for (let i = 0; i < 7; i++) {
+    const k = (time * 0.05 + i / 7) % 1, d = 30 + k * 150, off = (hash(i) - 0.5) * 50 * (0.4 + k);
+    twinkle(ctx, 6 + Math.cos(back) * d - Math.sin(back) * off, -36 + Math.sin(back) * d + Math.cos(back) * off, 9 * (1 - k) * fade, time * 0.1 + i, i % 2 ? ELEMENT.comet[1] : '#ffffff');
+  }
+};
+/** Light gathers over his clasped fists, then comes down with them. */
+const hammer: Power['front'] = (ctx, { fr, held, f, time }) => {
+  if (fr < 12 || fr > 26) return;
+  const down = clamp01((fr - 17) / 5), r = 8 + clamp01((fr - 11) / 6) * 16;
+  if (held && down) { // a column of light drives them into the ground
+    const x = (held.x - f.x) * f.facing, y = held.y - f.y - 30;
+    flame(ctx, x, y, 26, -Math.PI / 2, time, ELEMENT.comet, 5);
+    glow(ctx, x, y, 60, ELEMENT.comet[1], 0.8);
+  }
+  const [x, y] = [30 * down, -96 + 74 * down];
+  glow(ctx, x, y, r * 2.6, ELEMENT.comet[0], 0.9);
+  disc(ctx, x, y, r * 0.6, ELEMENT.comet[2]);
+  twinkle(ctx, x, y, r * 2, time * 0.1, ELEMENT.comet[1]);
+};
+const barrage: Power['front'] = (ctx, { mv, fr, time }) => {
+  for (const [i, [at]] of mv.projectile!.volley!.entries()) {
+    const k = (fr - at) / 5;
+    if (k < 0 || k > 1) continue;
+    const y = i % 2 ? -46 : -40;
+    glow(ctx, 34, y, 34 * (1 - k), ELEMENT.comet[1], 1);
+    twinkle(ctx, 34, y, 34 * (1 - k * 0.6), time * 0.2 + i, '#ffffff');
+  }
+};
+/** Drawn before it can hit: a star between his hands that swells for as long as he holds it. */
+const supernova: Power['front'] = (ctx, { f, on, wind, fade, mv, time }) => {
+  const full = f.charge / mv.charge!.max, [pink, gold, white] = ELEMENT.comet;
+  if (on < 0) {
+    const r = 4 + wind * 9 + full * 21 + Math.sin(time * 0.9) * (1 + full * 2), [x, y] = [30 + full * 8, -43 - full * 6];
+    glow(ctx, x, y, r * 3.6, pink, 0.9);
+    // Light falls in from all around, faster and from farther the fuller it is.
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9 + Math.round(full * 12); i++) {
+      const k = 1 - ((time * (0.035 + full * 0.03) + hash(i)) % 1), a = hash(i + 9) * TAU, d = r + k * (44 + full * 90);
+      ctx.strokeStyle = i % 3 ? gold : white;
+      ctx.globalAlpha = 1 - k;
+      ctx.lineWidth = 1.4 + full * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+      ctx.lineTo(x + Math.cos(a + 0.12) * (d + 10 + 20 * full), y + Math.sin(a + 0.12) * (d + 10 + 20 * full));
+      ctx.stroke();
+    }
+    ctx.restore();
+    disc(ctx, x, y, r, pink);
+    disc(ctx, x, y, r * 0.8, gold);
+    disc(ctx, x, y, r * 0.56, white);
+    twinkle(ctx, x, y, r * (2 + full * 0.5), time * 0.06, white);
+    if (full) for (let i = 0; i < 2; i++) { // rings run around it
+      ctx.strokeStyle = i ? white : gold;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.6, r * 0.45, time * (i ? -0.05 : 0.07) + i, 0, TAU);
+      ctx.stroke();
+    }
+    return;
+  }
+  const power = 1 + mv.charge!.power * full, r = 44 * power * easeOut((on + 2) / 4), [x, y] = [60 * power, -40];
+  if (fade < 0.05) return;
+  ctx.save();
+  ctx.globalAlpha *= fade;
+  glow(ctx, x, y, r * 2, pink, 1);
+  for (let i = 0; i < 10; i++) flame(ctx, x + Math.cos(i * 0.628) * r * 0.6, y + Math.sin(i * 0.628) * r * 0.6, r * 0.42, i * 0.628, time + i * 5, ELEMENT.comet, 2.4);
+  disc(ctx, x, y, r * 0.92, gold);
+  disc(ctx, x, y, r * 0.7 * (on < mv.active ? 1 : fade), white);
+  twinkle(ctx, x, y, r * 2.3, 0.2 + on * 0.02, white);
+  twinkle(ctx, x, y, r * 1.5, 0.98 - on * 0.03, gold);
+  ctx.restore();
+};
+
+// ---------- Twine ----------
+
+const needle = (y: number, up = 0): Power['front'] => (ctx, { on, fade }) => {
+  if (on < 0) return;
+  const far = 34 + 22 * easeOut((on + 1) / 2) * fade, tip = y - up * easeOut((on + 1) / 4);
+  thread(ctx, 26, y + 6, far, tip, 5 * (1 - fade), 1.4);
+  twinkle(ctx, far + 4, tip, 13 * fade, 0, ELEMENT.twine[2]);
+};
+const skyhook: Power['back'] = (ctx, { on, wind, fade, time }) => {
+  const h = on < 0 ? easeOut(wind) : 1;
+  ctx.save();
+  ctx.globalAlpha *= on < 0 ? 1 : fade;
+  for (const d of [-3, 3]) thread(ctx, 8 + d, -92, 8 + 90 * h, -92 - 620 * h, Math.sin(time * 0.5 + d) * 4 * fade, 1.5);
+  ctx.restore();
+};
+const cast: Power['front'] = (ctx, { on, wind, fade, time }) => {
+  if (on < 0) { // drawn out between his hands behind him
+    for (let i = 0; i < 4; i++) thread(ctx, -26 - i * 3, -52 - i * 9, -40 - i * 2, -78 + i * 4, 10 * wind, wind);
+    return;
+  }
+  for (let i = -2; i <= 2; i++) thread(ctx, 30, -48, 30 + 56 * easeOut((on + 1) / 2) * fade, -42 + i * 11 * fade, Math.sin(time * 0.6 + i) * 9, 1.4 * fade + 0.1);
+};
+/** Where his hands are while he makes someone dance, following the pose. */
+const HANDS: [number, number, number][] = [[1, 34, -52], [9, 12, -104], [16, 40, -34], [22, 10, -106], [28, -38, -46], [31, -36, -48], [37, 14, -102], [99, 18, -96]];
+const puppet: Power['front'] = (ctx, { f, held, fr, time }) => {
+  let i = 0;
+  while (HANDS[i + 1][0] <= fr) i++;
+  const [a, b] = [HANDS[i], HANDS[i + 1]], k = (fr - a[0]) / (b[0] - a[0]);
+  const [hx, hy] = [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  glow(ctx, hx, hy, 24, ELEMENT.twine[1], 0.8);
+  if (!held) return;
+  const [x, y] = [(held.x - f.x) * f.facing, held.y - f.y];
+  const loose = Math.sin(time * 0.6) * 5;
+  [[0, -62], [-17, -36], [17, -36], [-11, -8], [11, -8]].forEach(([dx, dy], n) => thread(ctx, hx + (n - 2) * 3, hy, x + dx, y + dy, loose * (n - 2) * 0.5, 1.3));
+};
+const flick: Power['front'] = (ctx, { on, wind, fade, time }) => {
+  if (on < 0) return web(ctx, -22 + 10 * wind, -70 - 18 * wind, 8 + wind * 7, time * 0.25);
+  if (on < 8) for (let i = -1; i <= 1; i++) thread(ctx, 32, -46, 32 + 70 * fade, -40 + i * 12, Math.sin(time + i) * 6, fade);
+};
+const STRANDS = 13;
+/** A net spun strand by strand while he winds up; then it is pulled shut. */
+const cradle: Power['front'] = (ctx, { on, wind, fade, time }) => {
+  const shut = on < 0 ? 0 : easeOut((on + 1) / 3);
+  const flat = 1 - shut * 0.62;
+  const at = (i: number): [number, number] => { const a = (i / STRANDS) * TAU, d = 1 - shut * 0.18; return [80 + Math.cos(a) * 62 * d, -44 + Math.sin(a) * 50 * flat]; };
+  ctx.save();
+  ctx.globalAlpha *= fade;
+  if (on >= 0) { glow(ctx, 84, -44, 110, ELEMENT.twine[1], 0.75 * fade); }
+  for (let i = 0; i < STRANDS * wind; i++) {
+    const [p, q] = [at(i * 5), at((i + 1) * 5)];
+    thread(ctx, p[0], p[1], q[0], q[1], on < 0 ? 4 * Math.sin(time * 0.5 + i) : 0, 1.2 + shut * 1.6 * fade);
+  }
+  for (const d of [-5, 5]) thread(ctx, on < 0 ? 28 : -18, -48 + d, ...at(6), on < 0 ? 8 : 0, 1.4);
+  if (on >= 0 && on < 7) for (const [x, r] of [[112, 46], [74, 30], [40, 20]]) twinkle(ctx, x, -44, r * fade * (1 - on / 9), 0.4, ELEMENT.twine[2]);
+  ctx.restore();
+};
+
 const POWERS: Record<string, Record<string, Power>> = {
+  comet: { m1: { back: shootingStar }, m2t: { front: hammer }, m3: { front: barrage }, m4: { front: supernova } },
+  twine: { a1: { front: needle(-48) }, a2: { front: needle(-46) }, a3: { front: needle(-52, 56) }, m1: { back: skyhook }, m2: { front: cast }, m2t: { front: puppet }, m3: { front: flick }, m4: { front: cradle } },
   ace: { m1: { back: wings }, m2t: { back: comet }, m3: { back: fireRing(false), front: fireRing(true) }, m4: { front: sunCannon } },
   brick: { a3: { front: stonePop }, m2: { front: gripReach }, m2t: { front: gripHold }, m4: { front: meteor } },
   zip: { m1: { back: cyclone(false), front: cyclone(true) }, m4: { front: shadows } },
@@ -534,6 +753,13 @@ const POWERS: Record<string, Record<string, Power>> = {
 /** The power a fighter is using right now, behind (`back`) or in front of everyone. */
 export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front') {
   for (const f of s.fighters) {
+    const leash = ROSTER[f.char].moves.m2.leash;
+    // Whoever is on his thread can see it, and so can he. It gets thinner until it breaks.
+    if (leash && layer === 'back') for (const v of s.fighters) {
+      if (v === f || heldBy(s, f) === v || !strung(s, f, v, leash)) continue;
+      const left = 1 - (s.frame - v.lastHitFrame) / STRUNG, far = Math.hypot(v.x - f.x, v.y - f.y);
+      thread(ctx, f.x + f.facing * 26, f.y - 46, v.x, v.y - ROSTER[v.char].stats.height * 0.55, (1 - far / leash) * 60 + Math.sin(time * 0.2) * 5, 0.5 + left * 1.1);
+    }
     if (f.state !== ST.ATTACK) continue;
     const ch = ROSTER[f.char];
     const mv = ch.moveList[f.move];

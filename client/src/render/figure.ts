@@ -385,6 +385,35 @@ export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number,
         ctx.fill();
       }
       break;
+    case 'spikes': // hair swept up and back like a flame
+      for (const [c, k] of [[dark, 1], [color, 0.55]] as const) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.moveTo(x + facing * r * 0.95 * k, y - r * 0.45);
+        for (const [tx, ty, bx, by] of [[0.95, 1.75, 0.45, 1.05], [0.3, 2.45, -0.05, 1.2], [-0.75, 2.6, -0.5, 1.0], [-1.6, 2.0, -0.8, 0.55], [-1.9, 1.05, -0.95, 0.0]]) {
+          ctx.lineTo(x + facing * r * tx * (k + (1 - k) * 0.35), y - r * (0.5 + (ty - 0.5) * (k + (1 - k) * 0.25)));
+          ctx.lineTo(x + facing * r * bx * k, y - r * by * (k + (1 - k) * 0.6));
+        }
+        ctx.lineTo(x - facing * r * 0.7 * k, y + r * 0.1);
+        ctx.fill();
+      }
+      break;
+    case 'tophat': // tall, and broken in the middle
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.85, y - r * 0.6);
+      ctx.lineTo(x - r * 0.8 - facing * r * 0.1, y - r * 1.7);
+      ctx.lineTo(x - r * 0.95 - facing * r * 0.75, y - r * 2.9);
+      ctx.lineTo(x + r * 0.75 - facing * r * 0.75, y - r * 3.1);
+      ctx.lineTo(x + r * 0.8 - facing * r * 0.1, y - r * 1.75);
+      ctx.lineTo(x + r * 0.85, y - r * 0.6);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x, y - r * 0.6, r * 1.6, r * 0.3, facing * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.fillRect(x - r * 0.84, y - r * 1.16, r * 1.68, r * 0.36);
+      break;
     case 'antenna': {
       ctx.strokeStyle = dark;
       ctx.lineWidth = 2;

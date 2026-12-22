@@ -1,5 +1,5 @@
 import { COLORS } from '@stick/shared';
-import { ST, CRATE_SIZE, POSTURE, BULLET, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
+import { ST, CRATE_SIZE, POSTURE, BULLET, WEB, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
 import { aimAngle, gunLoaded } from '../sim/sim';
 import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
@@ -12,7 +12,7 @@ import { drawFrontRain, drawRooftop } from './downpour';
 import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects } from './effects';
-import { aura, drawPowers, ELEMENT } from './powers';
+import { aura, drawPowers, ELEMENT, flame, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf, vanished } from './ultimates';
 import { drawHud, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
@@ -43,14 +43,13 @@ export function colorOf(f: Fighter): string {
   return COLORS[f.color % COLORS.length];
 }
 
+/** Platform colors: a grassy hill, the festival square and a cloud terrace. Downpour draws its own. */
 /** The stages painted in a file of their own, and what passes in front of the fighters there. */
 const PLACES: Record<string, { stage: typeof drawRooftop; front: typeof drawFrontRain }> = {
   downpour: { stage: drawRooftop, front: drawFrontRain },
   undertow: { stage: drawWreck, front: drawFrontWater },
   singularity: { stage: drawHulk, front: drawFrontDebris },
 };
-
-/** Platform colors: a grassy hill, the festival square and a cloud terrace. Downpour draws its own. */
 const LOOKS = [
   { body: ['#d99a63', '#8a5540'], seam: 'rgba(80,40,30,0.28)', trim: '#54c95a', shine: '#b9f58a', outline: '#4a2f3a' },
   { body: ['#ff9a86', '#a3458f'], seam: 'rgba(110,30,100,0.3)', trim: '#ffc53d', shine: '#fff0b0', outline: '#5a2466' },
@@ -146,7 +145,7 @@ export class Renderer {
     if (u && !snap && u.fr < u.blast + 12) {
       // Up close while time stands still, then far enough back to see all of it.
       const close = u.fr <= ULT_FREEZE;
-      const [x, y, zoom, k] = close ? [u.f.x + u.f.facing * 20, u.f.y + 12, 2.2, 0.2] : [u.ox + u.f.facing * 150, u.oy - 165, 0.98, 0.45];
+      const [x, y, zoom, k] = close ? [u.f.x + u.f.facing * 20, u.f.y + 12, 2.2, 0.2] : [u.ox + u.f.facing * 150, u.oy - (u.id === 'comet' ? 205 : 165), u.id === 'comet' ? 0.86 : 0.98, 0.45]; // his star needs the room
       this.cam.x += (x - this.cam.x) * k;
       this.cam.y += (y - this.cam.y) * k;
       this.cam.zoom += (zoom - this.cam.zoom) * k;
@@ -253,6 +252,26 @@ export class Renderer {
           ctx.stroke();
         }
         ctx.restore();
+        continue;
+      }
+      const char = ROSTER[s.fighters[p.owner].char].id;
+      if (p.kind === WEB) {
+        const life = ROSTER[s.fighters[p.owner].char].moveList[p.move].projectile!.life;
+        const open = Math.min(1, (life - p.life) / 9);
+        ctx.save();
+        if (p.life < 60 && p.life % 12 < 5) ctx.globalAlpha = 0.45; // about to fall apart
+        for (const [dx, dy] of [[-1, -1.5], [1, -1.3], [-1.2, 1], [1.1, 1.2]]) thread(ctx, p.x, p.y, p.x + dx * 46 * open, p.y + dy * 40 * open, Math.sin(this.time * 0.1 + dx) * 4, 0.7); // hung from nothing
+        web(ctx, p.x, p.y, (p.r + 9) * open * (1 + 0.04 * Math.sin(this.time * 0.12 + p.id)), Math.sin(this.time * 0.03 + p.id) * 0.2 + (1 - open) * 3);
+        ctx.fillStyle = colorOf(s.fighters[p.owner]);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+      if (char === 'comet' && !p.kind) {
+        flame(ctx, p.x, p.y, p.r * 0.85, Math.atan2(-p.vy, -p.vx), this.time + p.id * 7, ELEMENT.comet, 5);
+        twinkle(ctx, p.x, p.y, p.r * 2, this.time * 0.3 + p.id, '#ffffff');
         continue;
       }
       if (p.kind > 0) {

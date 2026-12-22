@@ -5,6 +5,7 @@ import { ROSTER } from '../sim/characters';
 import { STAGES } from '../sim/stages';
 import { gunLoaded, touchesCrate, touchesOrb } from '../sim/sim';
 import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT, POSTURE } from '../sim/constants';
+import { strung } from '../sim/combat';
 import type { GameState, Fighter } from '../sim/types';
 
 export const CPU_LEVELS = [
@@ -143,7 +144,9 @@ export class Cpu {
       this.plan = [];
       if (me.queue.length || this.rand() > 0.02 + 0.2 * this.skill * this.skill) return 0;
       if (ch.moveList[me.move].next) return press(ready(6) && this.rand() < 0.3 ? 6 : 0);
-      const links = [0, 1, 2, 3, 5, 6].filter(ready);
+      // Hit from afar, only the longer moves get there in time.
+      const far = Math.abs(s.fighters[me.target].x - me.x) > 90;
+      const links = (far ? [1, 2, 5] : [0, 1, 2, 3, 5, 6]).filter(ready);
       const kill = ready(4) && (!links.length || (s.fighters[me.target].percent > 80 && this.rand() < this.skill));
       return kill ? press(4) : links.length ? press(links[Math.floor(this.rand() * links.length)]) : 0;
     }
@@ -228,6 +231,10 @@ export class Cpu {
       if (mine < 2 && ready(3) && this.rand() < p.aggression * 0.35) return this.queue([toward | press(3), 0]);
     }
 
+    // Reel in someone who is on the thread and out of reach.
+    const leash = ch.moves.m2.leash;
+    if (leash && adx > 100 && ready(2) && strung(s, me, s.fighters[target], leash) && this.rand() < 0.02 + 0.1 * this.skill) return this.queue([toward | press(2), 0]);
+
     // Rushing off the stage with no way back is a self-destruct.
     const risky = !me.grounded && me.recoveryUsed && (toward === IN_RIGHT ? right - me.x : me.x - left) < 250;
     const favorites = me.weapon && !me.ult ? [...p.favorites, { move: 5, range: [0, 130, 80, 50][me.weapon], height: 0 }] : p.favorites;
@@ -237,7 +244,10 @@ export class Cpu {
       // Once the target is at KO percent, smarter CPUs go for the finisher.
       const killing = t.percent > 95 && opts.some((fv) => fv.move === 4) && this.rand() < 0.6 * this.skill;
       const fv = opts[Math.floor(this.rand() * opts.length)];
-      return this.attack(killing ? 4 : fv.move, toward, dy, me.grounded);
+      const move = killing ? 4 : fv.move;
+      // Now and then it charges a finisher for a while.
+      const hold = move === 4 && ch.moves.m4.charge ? Math.floor(this.rand() * this.rand() * 50) : 0;
+      return this.attack(move, toward, dy, me.grounded, hold);
     }
 
     // ----- movement -----
@@ -264,9 +274,9 @@ export class Cpu {
   }
 
   /** Inputs that perform a move, jumping first if the target is above. */
-  private attack(move: number, toward: number, dy: number, grounded: boolean): number {
+  private attack(move: number, toward: number, dy: number, grounded: boolean, hold = 0): number {
     const input = toward | press(move);
     if (grounded && dy > 40 && move !== 1) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward, input, 0]);
-    return this.queue([input, 0]);
+    return this.queue([...Array(hold).fill(input), input, 0]);
   }
 }

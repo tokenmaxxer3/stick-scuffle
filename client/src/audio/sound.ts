@@ -1,7 +1,7 @@
 // Plays the sounds from synth.ts. They follow sim events, which the rollback layer already dedupes, so each plays once.
 import type { SimEvent } from '../sim/types';
 import { ROSTER } from '../sim/characters';
-import { BULLET } from '../sim/constants';
+import { BULLET, WEB } from '../sim/constants';
 import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
 
 const TAKES = 3; // recordings of each sound, so repeats aren't identical
@@ -25,13 +25,23 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'volt m2': ['lash', 0.4],
   'volt m2t': ['zap', 0.35, 1.2],
   'volt m4': ['thunder', 0.45],
+  'comet m1': ['streak', 0.28],
+  'comet m2t': ['starfall', 0.42],
+  'comet m4': ['nova', 0.45],
+  'twine m1': ['cable', 0.32],
+  'twine m2': ['lines', 0.35],
+  'twine m2t': ['tug', 0.42],
+  'twine m3': ['weave', 0.32],
+  'twine m4': ['cradle', 0.42],
   'ace ult': ['firebird', 0.32],
   'brick ult': ['colossus', 0.4],
   'zip ult': ['cuts', 0.4],
   'volt ult': ['dragon', 0.4],
+  'comet ult': ['gather', 0.24],
+  'twine ult': ['puppets', 0.36],
 };
 /** The last hit of each ultimate. */
-const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt' };
+const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears' };
 
 /** The sounds with a volume of their own, and one of each to hear while setting it. */
 export const GROUPS = {
@@ -172,6 +182,7 @@ export class Sound {
         const power = Math.min(1, ((e.dmg ?? 5) / 18) * 0.5 + ((e.kb ?? 30) / 120) * 0.5);
         const gain = (0.35 + power * 0.5) * (e.move === 'ult' ? 0.5 : 1);
         if (e.weapon === BULLET) go('bullet', 0.3);
+        else if (e.weapon === WEB) go('stuck', 0.4);
         else if (e.weapon === 1) go('blade', gain * 1.4, 1.1 - power * 0.25);
         else if (e.weapon === 2) go('hammer', gain * 0.7, 1.15 - power * 0.3);
         else go(power > 0.5 ? `${voice}Heavy` : voice, voice === 'zip' ? gain * 0.65 : gain); // his hits come in bunches
@@ -184,9 +195,10 @@ export class Sound {
         else go(e.weapon === 1 ? 'bladeSwing' : e.weapon === 2 ? 'hammerSwing' : `${voice}Swing`, e.heavy ? 0.1 : 0.06, e.heavy ? 0.8 : 1);
         break;
       }
-      case 'blink': go(voice === 'zip' ? 'vanish' : voice === 'volt' ? 'warp' : 'puff', voice === 'volt' ? 0.3 : 0.12); break;
+      case 'blink': go(voice === 'volt' || voice === 'comet' ? 'warp' : voice === 'ace' ? 'puff' : 'vanish', voice === 'volt' ? 0.3 : 0.12); break;
       case 'gun': go('gun', 0.8); break;
-      case 'shoot': go('shoot', 0.35); break;
+      case 'shoot': go(voice === 'comet' ? 'spark' : 'shoot', voice === 'comet' ? 0.22 : 0.35); break;
+      case 'charge': e.charge! < 1 ? go('charge', 0.12 + 0.12 * e.charge!, 0.8 + e.charge!) : go('brim', 0.3); break;
       case 'block': go('block', 0.35); break;
       case 'break': go('break', 1); break;
       case 'armor': go('armor', 0.5); break;

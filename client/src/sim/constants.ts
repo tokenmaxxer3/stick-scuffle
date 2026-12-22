@@ -123,3 +123,8 @@ export const GUN = 3;
 export const AMMO = 6;
 /** Projectile kind of a bullet; 0 is an energy ball and 1-3 are thrown weapons. */
 export const BULLET = 4;
+/** One that stops and hangs in the air. */
+export const WEB = 5;
+export const WEB_DRAG = 0.86;
+/** Frames someone stays on the thread of a fighter with a leash after a hit. */
+export const STRUNG = 150;

@@ -8,12 +8,13 @@ import { stamp } from './effects';
 import { drawAccessory } from './figure';
 import { FONT } from './hud';
 import { hash, poly, TAU, type Ctx } from './paint';
-import { bolt, DASH, ELEMENT, flame, GRAVITY, silhouette, spike } from './powers';
+import { bolt, DASH, ELEMENT, flame, GRAVITY, silhouette, spike, thread, twinkle } from './powers';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (t: number) => 1 - (1 - clamp(t)) ** 3;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const VIOLET = halo('176,107,255'), CYAN = halo('110,220,255'), WHITE = halo('255,255,255'), MOONLIT = halo('150,190,255'), FIRE = halo('255,90,20');
+const VIOLET = halo('176,107,255'), CYAN = halo('110,220,255'), WHITE = halo('255,255,255'), MOONLIT = halo('150,190,255'), FIRE = halo('255,90,20'), PINK = halo('255,80,170'), GOLD = halo('255,215,110'), GREEN = halo('80,255,160');
+const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN };
 
 export interface Ult {
   f: Fighter;
@@ -24,6 +25,7 @@ export interface Ult {
   age: number; // frames since then, counting those everybody is frozen for
   alpha: number; // how far the other world has opened
   ox: number; oy: number; // where it started, for the one who flies off
+  foes: Fighter[]; // everyone it has caught
 }
 
 /** Where the move's own speed has taken its user by frame `fr`, forward and down. */
@@ -51,6 +53,7 @@ export function ultOf(s: GameState): Ult | null {
       f, mv, fr, blast, id: ROSTER[f.char].id, age: fr - blast + (fr >= blast && f.hitMask ? ULT_HITSTOP - f.hitstop : 0),
       alpha: clamp(Math.min(fr / 5, (mv.startup + mv.active + mv.recovery - fr) / 16)),
       ox: f.x - dx * f.facing, oy: f.y - dy,
+      foes: s.fighters.filter((v) => v !== f && v.lastHitBy === f.slot && v.state === ST.HITSTUN),
     };
   }
   return best;
@@ -175,6 +178,134 @@ const TEMPEST = picture(['#03040f', '#0a1236', '#1d2f74', '#4a6fc4'], (c) => {
   grain(c, 0.3);
 });
 
+/** Gas lit from inside, folded over itself. */
+const NEBULA = once(() => {
+  const [w, h] = [640, 320];
+  const warp = field(w, h, 3, 1), gas = field(w, h, 5, 1), dust = field(w, h, 9, 1, true);
+  const at = (f: Float32Array | number[], x: number, y: number) => f[Math.max(0, Math.min(h - 1, Math.round(y))) * w + ((Math.round(x) % w) + w) % w];
+  return texture(w, h, (x, y) => {
+    const v = (at(warp, x, y) - 0.5) * 150, k = at(gas, x + v, y - v * 0.6), hot = clamp((k - 0.42) * 2.6 + (at(dust, x + v * 1.6, y) - 0.4) * 0.7);
+    const belt = Math.exp(-(((y - 120 - (x - 320) * 0.16) / 92) ** 2)); // along one slanting belt
+    return [70 + hot * 185, 26 + hot ** 2 * 120, 120 + hot * 86, clamp(hot * 1.15 + 0.12) * belt * 235];
+  });
+});
+const EARTH = { x: 640, y: 1640, r: 1090 };
+const ORBIT = picture(['#04030f', '#0b0826', '#221046', '#4a1c5e'], (c) => {
+  for (let i = 0; i < 420; i++) {
+    c.fillStyle = ['#ffffff', '#ffd9ec', '#cfe0ff'][i % 3];
+    c.globalAlpha = 0.2 + hash(i) * 0.75;
+    const r = 0.6 + hash(i + 50) ** 6 * 2.6;
+    c.fillRect(hash(i + 100) * SW, hash(i + 200) * 600, r, r);
+  }
+  c.globalAlpha = 1;
+  c.drawImage(NEBULA(), 0, 0, SW, 640);
+  glow(c, PINK, 640, 150, 520, 0.35);
+  // Curtains of light over the pole.
+  c.globalCompositeOperation = 'lighter';
+  for (let x = 0; x < SW; x += 3) {
+    const w = Math.sin(x * 0.011) * 0.5 + Math.sin(x * 0.027 + 1) * 0.3 + Math.sin(x * 0.12) * 0.16, h = 90 + 120 * Math.max(0, w + 0.4), y = EARTH.y - Math.sqrt(EARTH.r ** 2 - (x - EARTH.x) ** 2) - 8 + w * 12;
+    const g = c.createLinearGradient(0, y - h, 0, y);
+    g.addColorStop(0, 'rgba(255,70,190,0)'); g.addColorStop(0.55, 'rgba(180,80,255,0.16)'); g.addColorStop(1, 'rgba(80,255,190,0.34)');
+    c.fillStyle = g;
+    c.globalAlpha = clamp(0.35 + w * 0.8);
+    c.fillRect(x, y - h, 3, h);
+  }
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = 1;
+  // The world, seen from orbit just before morning.
+  c.save();
+  c.beginPath();
+  c.arc(EARTH.x, EARTH.y, EARTH.r, 0, TAU);
+  const g = c.createRadialGradient(EARTH.x, EARTH.y, EARTH.r - 170, EARTH.x, EARTH.y, EARTH.r);
+  g.addColorStop(0, '#050a22'); g.addColorStop(0.7, '#0d2148'); g.addColorStop(1, '#3a6fb0');
+  c.fillStyle = g;
+  c.fill();
+  c.clip();
+  bank(c, NIGHT, -200, 540, 620, 130, 0.55);
+  bank(c, NIGHT, -80, 610, 480, 120, 0.45);
+  for (let i = 0; i < 900; i++) { // cities, strung along their coasts
+    const n = Math.floor(i / 45), a = hash(n + 3) * 6, k = (i % 45) / 45;
+    const [x, y] = [hash(n) * SW + Math.cos(a) * k * 170 + (hash(i) - 0.5) * 24, 590 + hash(n + 9) * 130 + Math.sin(a * 3 + k * 5) * 16 + (hash(i + 7) - 0.5) * 11];
+    c.fillStyle = hash(i + 5) > 0.3 ? '#ffc56e' : '#fff3d0';
+    c.globalAlpha = 0.35 + hash(i + 2) * 0.65;
+    c.fillRect(x, y, 1.7, 1.3);
+    if (i % 45 === 20) glow(c, AMBER, x, y, 42, 0.45);
+  }
+  c.restore();
+  c.globalAlpha = 1;
+  for (const [w, s] of [[26, 'rgba(90,170,255,0.12)'], [13, 'rgba(120,200,255,0.24)'], [5, 'rgba(255,190,220,0.6)'], [1.8, '#ffffff']] as const) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.arc(EARTH.x, EARTH.y, EARTH.r + 1, 0, TAU); c.stroke(); }
+  grain(c, 0.2);
+});
+/** One half of the theatre's curtain, gathered in folds. */
+const DRAPE = once(() => {
+  const [cv, c] = canvas(700, 720);
+  for (let x = 0; x < 700; x++) {
+    const f = Math.sin(x * 0.115 + Math.sin(x * 0.021) * 2.4), l = clamp(0.42 + f * 0.36 + 0.16 * Math.sin(x * 0.43));
+    c.fillStyle = `rgb(${36 + l * 172},${4 + l * 22},${14 + l * 30})`;
+    c.fillRect(x, 0, 1, 690 + f * 7);
+    c.fillStyle = `rgb(${110 + l * 145},${70 + l * 130},${20 + l * 70})`; // gold hem
+    c.fillRect(x, 640 + f * 6, 1, 13);
+    c.fillRect(x, 664 + f * 7, 1, x % 5 < 3 ? 27 : 12);
+  }
+  const g = c.createLinearGradient(0, 0, 0, 720);
+  g.addColorStop(0, 'rgba(6,0,8,0.8)'); g.addColorStop(0.4, 'rgba(6,0,8,0.12)'); g.addColorStop(1, 'rgba(6,0,8,0.45)');
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = g;
+  c.fillRect(0, 0, 700, 720);
+  return cv;
+});
+const THEATRE = picture(['#0a0616', '#1b1038', '#33205a', '#4a2f66'], (c) => {
+  // The painted scenery: a paper night over paper hills.
+  glow(c, GOLD, 640, 250, 420, 0.5);
+  c.fillStyle = '#f3dc9a';
+  c.beginPath();
+  c.arc(640, 236, 104, 0, TAU);
+  c.fill();
+  c.fillStyle = '#2a1a4c';
+  c.beginPath();
+  c.arc(690, 206, 92, 0, TAU);
+  c.fill();
+  for (let i = 0; i < 26; i++) { const [x, y] = [190 + hash(i) * 900, 80 + hash(i + 40) * 290]; c.strokeStyle = 'rgba(243,220,154,0.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, y); c.stroke(); twinkle(c, x, y, 8 + hash(i + 9) * 13, 0, '#f3dc9a'); }
+  for (const [y, h, s, e] of [[440, 60, '#2b3a6b', '#7f8fd0'], [500, 74, '#1f4a55', '#63b0a4'], [566, 60, '#163a35', '#4e9a7c']] as const) {
+    c.fillStyle = s; c.strokeStyle = e; c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-10, 720);
+    for (let x = -10; x <= 1300; x += 10) c.lineTo(x, y + Math.sin(x * 0.012 + y) * h * 0.5 - Math.abs(Math.sin(x * 0.031 + y)) * h * 0.4);
+    c.lineTo(1300, 720);
+    c.fill();
+    c.stroke();
+  }
+  // Boards running away from the lights.
+  const g = c.createLinearGradient(0, 590, 0, 720);
+  g.addColorStop(0, '#5a3420'); g.addColorStop(1, '#2a150e');
+  c.fillStyle = g;
+  c.fillRect(0, 594, SW, 126);
+  c.strokeStyle = 'rgba(12,4,6,0.7)';
+  c.lineWidth = 2;
+  c.beginPath();
+  for (let i = -22; i <= 22; i++) { c.moveTo(640 + i * 34, 594); c.lineTo(640 + i * 78, 720); }
+  c.stroke();
+  grain(c, 0.35);
+});
+const CHANDELIER = once(() => {
+  const [cv, c] = canvas(260, 260);
+  glow(c, GOLD, 130, 150, 128, 0.85);
+  c.strokeStyle = '#c9923c';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(130, 0); c.lineTo(130, 150);
+  for (const w of [104, 62]) { c.moveTo(130 - w, 142 - w * 0.2); c.quadraticCurveTo(130, 224 - w * 0.5, 130 + w, 142 - w * 0.2); }
+  c.stroke();
+  for (const w of [-104, -62, -24, 24, 62, 104]) {
+    const y = 142 - Math.abs(w) * 0.2;
+    c.fillStyle = '#fff6dc';
+    c.fillRect(126 + w, y - 16, 8, 16);
+    flame(c, 130 + w, y - 22, 5, -Math.PI / 2, w, ELEMENT.ace, 2.4);
+    for (let k = 0; k < 4; k++) twinkle(c, 130 + w, y + 10 + k * 11, 6 - k, 0, k % 2 ? '#ffffff' : '#ffe6a0');
+  }
+  return cv;
+});
+
 /** A burning star: a boiling surface, white hot in the middle. */
 const SUN = once(() => {
   const w = 256, d = field(w, w, 8, 1, true);
@@ -182,6 +313,15 @@ const SUN = once(() => {
     const r = Math.hypot(x - 128, y - 128) / 126;
     const heat = clamp(1.25 - r * 0.95 + (d[y * w + x] - 0.35) * 0.9);
     return [255, 70 + heat * 185, 10 + heat ** 3 * 215, clamp((1 - r) * 14) * 255];
+  });
+});
+/** The same, made of other people's light. */
+const STAR = once(() => {
+  const w = 256, d = field(w, w, 7, 1, true);
+  return texture(w, w, (x, y) => {
+    const r = Math.hypot(x - 128, y - 128) / 126;
+    const heat = clamp(1.45 - r * 1.15 + (d[y * w + x] - 0.35) * 0.9);
+    return [255, 60 + heat * 195, 170 - Math.sin(heat * Math.PI) * 60 + heat ** 3 * 85, clamp((1 - r) * 14) * 255];
   });
 });
 const MOON = once(() => {
@@ -285,6 +425,76 @@ const WORLDS: Record<string, World> = {
       if (!low) rain(c, hw, 720, time, 26, NEAR_RAIN);
       if (fr > 56) glow(c, CYAN, 0, 60, 520, 0.35);
     },
+  },
+};
+
+WORLDS.comet = {
+  still: ORBIT, parts: [STAR], tint: '10,4,30',
+  live: (c, hw, { fr, age }, time, low) => {
+    // Everybody down there gives a little of their light.
+    const n = low ? 26 : 80;
+    for (let i = 0; i < n; i++) {
+      const k = (time * 0.008 * (0.7 + hash(i) * 0.7) + hash(i + 5)) % 1, x0 = (hash(i + 9) * 2 - 1) * hw, bend = k * k;
+      const [x, y] = [x0 * (1 - bend), 690 - 610 * k ** 1.4], r = (1.5 + hash(i + 3) * 3.5) * (1 - k * 0.5);
+      c.globalAlpha = Math.min(1, k * 6, (1 - k) * 4) * clamp((fr - 10) / 30);
+      c.fillStyle = i % 3 ? ELEMENT.comet[1] : i % 2 ? '#ffffff' : ELEMENT.comet[0];
+      c.fillRect(x, y, r, r * (2 + k * 7));
+    }
+    for (let i = 0; i < 3; i++) { // and stars fall
+      const k = (time * 0.011 + i * 0.37) % 1, seed = Math.floor(time * 0.011 + i * 0.37) * 7 + i, x = (hash(seed) * 2 - 1) * hw + k * 340, y = 40 + hash(seed + 1) * 220 + k * 130;
+      c.globalAlpha = Math.sin(k * Math.PI);
+      c.fillStyle = '#ffffff';
+      poly(c, [x, y - 2], [x + 4, y], [x - 110, y - 42]);
+    }
+    c.globalAlpha = 1;
+    if (age >= 0) { // morning
+      const k = out(age / 26);
+      glow(c, GOLD, 0, 560, 900 * k, 1);
+      glow(c, WHITE, 0, 556, 260 * k, 1);
+    }
+  },
+};
+WORLDS.twine = {
+  still: THEATRE, parts: [DRAPE, CHANDELIER], tint: '14,4,18',
+  live: (c, hw, { fr, age }, time, low) => {
+    for (const x of [-396, 396]) { c.save(); c.translate(x, 34); c.rotate(Math.sin(time * 0.02 + x) * 0.05); c.drawImage(CHANDELIER(), -110, 0, 220, 220); c.restore(); }
+    // Spotlights look for the performers.
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < (low ? 2 : 4); i++) {
+      const x0 = (i - 1.5) * hw * 0.5, x1 = Math.sin(time * 0.021 + i * 1.9) * hw * 0.42 * (fr > 56 ? 0.45 : 1);
+      const g = c.createLinearGradient(x0, 0, x1, 660);
+      g.addColorStop(0, 'rgba(255,246,206,0.4)'); g.addColorStop(1, i % 2 ? 'rgba(120,255,180,0.07)' : 'rgba(255,230,170,0.09)');
+      c.fillStyle = g;
+      poly(c, [x0 - 9, -4], [x0 + 9, -4], [x1 + 116, 660], [x1 - 116, 660]);
+      c.beginPath();
+      c.ellipse(x1, 660, 116, 20, 0, 0, TAU);
+      c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+    // The curtain goes up as the name disappears.
+    const open = out((fr - 26) / 34), wide = hw * 1.12;
+    for (const side of [-1, 1]) { c.save(); c.scale(side, 1); c.drawImage(DRAPE(), hw - wide + wide * 0.78 * open + Math.sin(time * 0.03) * 3, -16, wide, 748); c.restore(); }
+    c.drawImage(DRAPE(), 0, 420, 700, 300, -hw, -14, hw * 1.02, 118); // the pelmet
+    c.save(); c.scale(-1, 1); c.drawImage(DRAPE(), 0, 420, 700, 300, -hw, -14, hw * 1.02, 118); c.restore();
+    // The front row. None of them blink together.
+    for (let i = 0; i < 15; i++) {
+      const x = -hw + ((i + 0.5) / 15) * hw * 2, bob = Math.sin(time * 0.09 + i * 1.7) * (age >= 0 ? 9 : 2);
+      c.fillStyle = '#07030c';
+      c.beginPath();
+      c.arc(x, 690 + bob, 27, 0, TAU);
+      c.rect(x - 34, 706 + bob, 68, 50);
+      c.fill();
+      if (hash(i + Math.floor(time / 50 + i * 0.37)) > 0.2) for (const d of [-9, 9]) { c.fillStyle = ELEMENT.twine[1]; c.fillRect(x + d - 3, 684 + bob, 6, 4); }
+    }
+    if (age >= 0) for (let i = 0; i < (low ? 26 : 80); i++) { // roses for the maestro
+      const y = -30 + ((age * (3 + hash(i) * 4) + hash(i + 5) * 500) % 800), x = (hash(i + 2) * 2 - 1) * hw + Math.sin(age * 0.06 + i) * 26;
+      c.save();
+      c.translate(x, y);
+      c.rotate(age * 0.07 + i);
+      c.fillStyle = i % 3 ? '#e0243f' : i % 2 ? '#ffd9df' : ELEMENT.twine[1];
+      c.fillRect(-6, -3 * Math.abs(Math.sin(age * 0.09 + i)) - 1, 12, 6 * Math.abs(Math.sin(age * 0.09 + i)) + 2);
+      c.restore();
+    }
   },
 };
 
@@ -745,7 +955,180 @@ const storm = (c: Ctx, u: Ult, time: number, front: boolean) => {
   for (let i = 0; i < 8; i++) { const d = i % 2 ? 1 : -1; fork(c, COIL[0], -8, COIL[0] + d * (140 + i * 46) * out(age / 6), -8 - hash(seed + i) * 40, 9 * k + 1, seed + i * 3); }
 };
 
-const SETS: Record<string, (c: Ctx, u: Ult, time: number, front: boolean) => void> = { ace: phoenix, brick: colossus, zip: midnight, volt: storm };
+// ---------- the star ----------
+
+const LAND: Pt = [165, 196]; // where it comes down, from the height he throws it at
+const newStar = (c: Ctx, u: Ult, time: number, front: boolean) => {
+  const { fr, blast, age } = u;
+  if (fr <= 58) {
+    if (front) return;
+    const k = clamp(fr / 46);
+    glow(c, PINK, 0, -40, 70 + 110 * k, 0.9);
+    for (let i = 0; i < 9; i++) { const t = (time * 0.03 + i / 9) % 1, a = i * 0.7 + time * 0.12; flame(c, Math.cos(a) * 58 * (1 - t * 0.5), -t * 150, 12 * (1 - t) * k, -Math.PI / 2, time + i, ELEMENT.comet, 3); }
+    return;
+  }
+  if (age < 0) {
+    const full = clamp((fr - 58) / 58), go = clamp((fr - blast + 9) / 9) ** 1.6;
+    const r = 14 + 128 * full ** 0.8 + Math.sin(time * 0.5) * 3, [x, y] = [mix(0, LAND[0], go), mix(-104 - r, LAND[1] - r * 0.4, go)];
+    if (front === !go) return; // over his head behind him, then in front of everyone
+    glow(c, PINK, x, y, r * 3, 1);
+    // Light comes in from every side, on long curves.
+    if (!go) for (let i = 0; i < 46; i++) {
+      const t = 1 - ((time * 0.021 * (0.7 + hash(i) * 0.6) + hash(i + 4)) % 1), a = hash(i + 8) * TAU + t * 0.9, d = r * 0.8 + t * t * 900, w = 2 + 5 * (1 - t);
+      const b = a + 0.05 + t * 0.05, e = d + 30 + t * 110;
+      c.fillStyle = ELEMENT.comet[i % 3];
+      c.globalAlpha = Math.min(1, (1 - t) * 3);
+      poly(c, [x + Math.cos(a) * d - w / 2, y + Math.sin(a) * d], [x + Math.cos(a) * d + w / 2, y + Math.sin(a) * d], [x + Math.cos(b) * e, y + Math.sin(b) * e]);
+    }
+    else for (let i = -1; i <= 1; i++) flame(c, x + i * r * 0.5, y - r * 0.2, r * (0.8 - Math.abs(i) * 0.24), Math.atan2(-300 - r, -LAND[0]), time + i * 9, ELEMENT.comet, 4.4);
+    c.globalAlpha = 1;
+    for (let i = 0; i < 12; i++) flame(c, x + Math.cos(i * 0.524 + time * 0.03) * r * 0.86, y + Math.sin(i * 0.524 + time * 0.03) * r * 0.86, r * 0.24, i * 0.524 + time * 0.03, time + i * 5, ELEMENT.comet, 2.6);
+    c.save();
+    c.translate(x, y);
+    c.rotate(time * 0.02);
+    c.drawImage(STAR(), -r, -r, r * 2, r * 2);
+    c.restore();
+    twinkle(c, x, y, r * 2.1, time * 0.01, 'rgba(255,255,255,0.75)');
+    return;
+  }
+  const gone = clamp((age - 22) / 26), r = 300 * out(age / 9), [x, y] = [LAND[0], u.oy - u.f.y];
+  if (front || gone >= 1) return;
+  c.globalAlpha = 1 - gone;
+  const w = 190 * out(age / 6) * (1 - gone * 0.7); // a pillar up to where it came from
+  for (const [col, k] of [[ELEMENT.comet[0], 1], [ELEMENT.comet[1], 0.72], ['#ffffff', 0.42]] as const) { c.fillStyle = col; poly(c, [x - w * k, y], [x - w * k * 0.6, -1700], [x + w * k * 0.6, -1700], [x + w * k, y]); }
+  glow(c, PINK, x, y - 40, r * 2, 1);
+  for (let i = 0; i < 15; i++) { const a = -Math.PI + (i / 14) * Math.PI; flame(c, x + Math.cos(a) * r * 0.84, y + Math.sin(a) * r * 0.84, 52 * (1 - gone * 0.5), a, time + i * 3, ELEMENT.comet, 3); }
+  c.save();
+  c.beginPath();
+  c.rect(x - r, y - r, r * 2, r);
+  c.clip();
+  c.translate(x, y);
+  c.rotate(age * 0.015);
+  c.drawImage(STAR(), -r, -r, r * 2, r * 2);
+  c.restore();
+  for (const [i, k] of [1.3, 1.9, 2.6].entries()) { const R = r * k * out(age / 16); c.drawImage(stamp('ring', ELEMENT.comet[2 - i]), x - R, y - R * 0.4, R * 2, R * 0.8); }
+  twinkle(c, x, y - 60, 620 * out(age / 7) * (1 - gone), 0, '#ffffff');
+  c.globalAlpha = 1;
+};
+
+// ---------- the theatre ----------
+
+/** Where the puppeteer's hands hang while they make everyone dance, frame by frame. */
+const DANCE: [number, number, number][] = [[50, 180, -760], [64, 180, -430], [72, 200, -420], [82, 300, -440], [88, 280, -400], [98, 70, -440], [104, 90, -390], [113, 300, -340], [120, 180, -440], [140, 180, -460], [168, 180, -860]];
+function wrist(fr: number): Pt {
+  const i = Math.max(1, DANCE.findIndex((d) => d[0] > fr)), [a, b] = [DANCE[i - 1], DANCE[i]], k = clamp((fr - a[0]) / (b[0] - a[0]));
+  const e = k * k * (3 - 2 * k);
+  return [mix(a[1], b[1], e), mix(a[2], b[2], e)];
+}
+/** A white glove as big as a house. Returns where its fingers end. */
+function glove(c: Ctx, x: number, y: number, side: number, time: number, tense: number): Pt[] {
+  const tips: Pt[] = [];
+  c.save();
+  c.lineCap = c.lineJoin = 'round';
+  const fingers = [-2, -1, 0, 1, 2].map((i) => {
+    const sway = Math.sin(time * 0.24 + i * 1.3 + side) * 15 * tense, root: Pt = [x + i * 25, y + 22 - Math.abs(i) * 4];
+    const knee: Pt = [x + i * 38 + sway * 0.4, y + 62 - Math.abs(i) * 9 - (i === 2 * side ? 26 : 0)], tip: Pt = [x + i * 41 + sway, y + 112 - Math.abs(i) * 13 + Math.cos(time * 0.24 + i) * 11 * tense - (i === 2 * side ? 34 : 0)];
+    tips.push(tip);
+    return [root, knee, tip];
+  });
+  for (const [s, w, off] of [['#1c1526', 33, 0], ['#8d86a8', 27, 0], ['#efeaf8', 17, -4]] as const) {
+    c.strokeStyle = s;
+    c.lineWidth = w;
+    c.beginPath();
+    for (const [a, b, t] of fingers) { c.moveTo(a[0] + off, a[1]); c.quadraticCurveTo(b[0] + off, b[1], t[0] + off, t[1]); }
+    c.stroke();
+    c.fillStyle = s;
+    c.beginPath();
+    c.ellipse(x + off, y - 6 + off, 74 - (33 - w) * 0.5, 50 - (33 - w) * 0.5, 0, 0, TAU);
+    c.fill();
+  }
+  c.strokeStyle = '#a49dc0'; // the seams on its back
+  c.lineWidth = 3;
+  c.beginPath();
+  for (const i of [-1, 0, 1]) { c.moveTo(x + i * 25, y - 32); c.lineTo(x + i * 26, y + 8); }
+  c.stroke();
+  // Cuff, button and a sleeve that goes on forever.
+  const g = c.createLinearGradient(x - 90, 0, x + 90, 0);
+  g.addColorStop(0, '#08160f'); g.addColorStop(0.4, '#1f6b47'); g.addColorStop(1, '#06100b');
+  c.fillStyle = g;
+  poly(c, [x - 66, y - 62], [x + 66, y - 62], [x + 128 + side * 60, y - 900], [x - 128 + side * 60, y - 900]);
+  c.fillStyle = '#f7f3ff';
+  c.beginPath(); c.roundRect(x - 78, y - 82, 156, 36, 10); c.fill();
+  c.fillStyle = '#c9c3dd';
+  c.fillRect(x - 78, y - 56, 156, 8);
+  c.fillStyle = '#ffd35c';
+  c.beginPath(); c.arc(x + 48 * side, y - 66, 9, 0, TAU); c.fill();
+  c.restore();
+  return tips;
+}
+/** Golden shears, `open` radians wide. */
+function shears(c: Ctx, x: number, y: number, open: number) {
+  c.save();
+  c.translate(x, y);
+  for (const way of [1, -1]) {
+    c.save();
+    c.rotate(way * open);
+    const g = c.createLinearGradient(0, -20, 0, 20);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#b9c4dc'); g.addColorStop(1, '#5d6680');
+    c.fillStyle = '#12101e';
+    poly(c, [40, -way * 6 - 24], [40, -way * 6 + 24], [-480, 5], [-486, -5]);
+    c.fillStyle = g;
+    poly(c, [34, -way * 5 - 18], [34, -way * 5 + 18], [-466, 2], [-470, -3]);
+    c.strokeStyle = '#12101e'; c.lineWidth = 34;
+    const grip = () => { c.beginPath(); c.moveTo(30, 0); c.lineTo(130, way * 26); c.moveTo(262, way * 58); c.ellipse(196, way * 58, 66, 44, 0, 0, TAU); c.stroke(); };
+    grip();
+    c.strokeStyle = '#e2a93c'; c.lineWidth = 24;
+    grip();
+    c.restore();
+  }
+  c.fillStyle = '#ffe9a8';
+  c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill();
+  c.restore();
+}
+const curtainCall = (c: Ctx, u: Ult, time: number, front: boolean) => {
+  const { fr, f, blast, age, foes } = u;
+  if (fr <= 56) {
+    if (front) return;
+    glow(c, GREEN, 0, -40, 90 + 70 * clamp(fr / 46), 0.8);
+    for (let i = 0; i < 9; i++) { const a = i * 0.7 + time * 0.03, k = clamp(fr / 40 - i * 0.05); thread(c, Math.cos(a) * 30, -46, Math.cos(a) * 60, -46 - 900 * k, 0, 1.1); } // sewn to the sky
+    return;
+  }
+  const [hx, hy] = wrist(fr), cut = age >= 0;
+  if (!front) {
+    if (age > 30) return;
+    const tips = [-1, 1].flatMap((side) => glove(c, hx + side * 150, hy + side * Math.sin(time * 0.1) * 14, side, time, cut ? 0.2 : 1));
+    if (cut) return;
+    foes.forEach((v, n) => {
+      const [x, y] = [(v.x - f.x) * f.facing, v.y - f.y], sit = 0.4 + clamp((fr - 57) / 10);
+      [[-17, -40], [-12, -10], [0, -62], [0, -62], [17, -40], [12, -10], [0, -36]].forEach(([dx, dy], i) => { const t = tips[(i + 1 + n) % 10]; thread(c, t[0], t[1], x + dx, y + dy, Math.sin(time * 0.5 + i) * 7, sit); });
+    });
+    return;
+  }
+  const close = clamp((fr - blast + 20) / 20);
+  if (close > 0 && age < 26) { // the shears come in, and shut
+    const bite = clamp((fr - blast + 5) / 5);
+    c.globalAlpha = age < 0 ? 1 : 1 - clamp((age - 12) / 14);
+    shears(c, mix(1100, 520, out(close)), -272, 0.42 * (1 - bite * bite) + 0.02);
+    c.globalAlpha = 1;
+  }
+  if (!cut || age > 40) return;
+  const k = out(age / 8), gone = clamp((age - 10) / 28);
+  c.globalAlpha = 1 - gone;
+  glow(c, GREEN, 180, -110, 480 * k, 1);
+  glow(c, WHITE, 180, -110, 260 * k, 1);
+  c.fillStyle = '#ffffff'; // where the blades met
+  poly(c, [180 - 900 * k, -272], [180, -272 - 16 * (1 - gone)], [180 + 900 * k, -272], [180, -272 + 16 * (1 - gone)]);
+  for (let i = 0; i < 34; i++) { // every thread flies loose
+    const a = hash(i) * TAU, d = (90 + hash(i + 3) * 420) * k, l = 60 + hash(i + 6) * 110, b = a + (hash(i + 9) - 0.5) * 2.2;
+    const [x, y] = [180 + Math.cos(a) * d, -110 + Math.sin(a) * d + age * age * 0.16];
+    thread(c, x, y, x + Math.cos(b) * l, y + Math.sin(b) * l, 24 * Math.sin(age * 0.2 + i), 1.4 * (1 - gone) + 0.1);
+  }
+  for (const m of [1, 1.7]) { const R = 260 * m * k; c.drawImage(stamp('ring', ELEMENT.twine[m > 1 ? 2 : 1]), 180 - R, -110 - R, R * 2, R * 2); }
+  twinkle(c, 180, -110, 520 * k * (1 - gone), 0.3, '#ffffff');
+  c.globalAlpha = 1;
+};
+
+const SETS: Record<string, (c: Ctx, u: Ult, time: number, front: boolean) => void> = { comet: newStar, twine: curtainCall,  ace: phoenix, brick: colossus, zip: midnight, volt: storm };
 /** What happens around the stage, drawn from the fighter's feet: `front` covers the fighters. */
 export function drawUlt(c: Ctx, u: Ult, time: number, front: boolean) {
   c.save();
@@ -862,7 +1245,7 @@ function glare(c: Ctx, x: number, y: number, r: number, u: Ult, color: string, d
     const [cx, cy, l, t] = [face * ex * r, -r * 0.02, w * r, 0.2 * r * wake];
     c.fillStyle = 'rgba(4,2,14,0.85)';
     poly(c, [cx - face * l * 1.25, cy - t * 1.9], [cx + face * l * 1.2, cy - t * 0.3], [cx + face * l * 0.7, cy + t * 1.05], [cx - face * l * 0.9, cy + t * 0.9]);
-    glow(c, { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN }[u.id]!, cx, cy, l * 2.6, 0.9 * wake);
+    glow(c, GLOWS[u.id], cx, cy, l * 2.6, 0.9 * wake);
     c.fillStyle = '#ffffff';
     poly(c, [cx - face * l, cy - t * 1.1], [cx + face * l, cy], [cx + face * l * 0.5, cy + t * 0.72], [cx - face * l * 0.75, cy + t * 0.55]);
     c.fillStyle = mid;
@@ -885,14 +1268,14 @@ function glare(c: Ctx, x: number, y: number, r: number, u: Ult, color: string, d
 // ---------- the orb ----------
 
 const HUES = Object.values(ELEMENT).map((e) => e[1]);
-/** A bubble with all four elements chasing each other inside. */
+/** A bubble with every element chasing the others inside. */
 export function drawOrb(c: Ctx, x: number, y: number, r: number, time: number) {
   const beat = 1 + 0.06 * Math.sin(time * 0.12);
   c.save();
   c.translate(x, y);
   glow(c, WHITE, 0, 0, r * 3.4 * beat, 0.5);
   HUES.forEach((h, i) => {
-    const a = time * 0.06 + (i / 4) * TAU;
+    const a = time * 0.06 + (i / HUES.length) * TAU;
     c.fillStyle = h;
     c.globalAlpha = 0.85;
     c.beginPath(); // a comma of color curling into the middle
@@ -932,7 +1315,7 @@ export function drawOrb(c: Ctx, x: number, y: number, r: number, time: number) {
 /** Someone who holds an ultimate burns with it. */
 export function drawCharged(c: Ctx, f: Fighter, time: number) {
   const id = ROSTER[f.char].id, el = id === 'brick' ? GRAVITY : ELEMENT[id];
-  glow(c, { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN }[id]!, f.x, f.y - 36, 82 + 8 * Math.sin(time * 0.2), 0.8);
+  glow(c, GLOWS[id], f.x, f.y - 36, 82 + 8 * Math.sin(time * 0.2), 0.8);
   for (let i = 0; i < 6; i++) {
     const t = (time * 0.028 + hash(i)) % 1;
     flame(c, f.x + Math.sin(i * 2.4) * 25, f.y - 6 - t * 74, 9 * Math.sin(t * Math.PI), -Math.PI / 2, time + i * 4, el, 3);
