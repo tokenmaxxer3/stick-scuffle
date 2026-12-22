@@ -16,7 +16,7 @@ import { Brawl, VIEW } from './render/brawl';
 import { UI, type Screen, h, btn, slider, stepper } from './ui/dom';
 import { logoCanvas } from './ui/logo';
 import { Select } from './ui/select';
-import { Cpu, CPU_LEVELS } from './game/cpu';
+import { Cpu } from './game/cpu';
 import { moveListTable } from './ui/movelist';
 import { loadSettings, saveSettings, cleanName } from './settings';
 import { RollbackSession } from './net/rollback';
