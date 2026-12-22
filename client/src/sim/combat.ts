@@ -1,7 +1,7 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
   MARKS, ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
-  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, CLONE, CLONE_SIGHT, CLONE_STAY, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
+  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, CLONE, CLONE_SIGHT, CLONE_STAY, LATE, LATE_GAP, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
@@ -187,10 +187,11 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   }
   const hitstop = !p.ult ? Math.min(20, Math.floor(3 + dmg * 0.5)) : p.carry ? 0 : ULT_HITSTOP;
 
-  // Armor: while winding up, weak hits only deal damage.
-  if (vm?.armor && !p.ult && v.state === ST.ATTACK && v.moveFrame <= vm.startup && dmg < vm.armor) {
+  // Armor: while winding up, weak hits only deal damage. Nobody braces for a hit that is already over.
+  if (vm?.armor && !p.ult && p.weapon !== LATE && v.state === ST.ATTACK && v.moveFrame <= vm.startup && dmg < vm.armor) {
     v.hitstop = hitstop;
     if (p.melee) a.hitstop = hitstop;
+    if (mark?.fuse && !v.marks) Object.assign(v, { marks: 3, markBy: a.slot, markLeft: LATE_GAP }); // but the second one is on its way
     emit({ kind: 'armor', slot: a.slot, x: p.x, y: p.y, char: a.char, victim: v.slot, dmg, tag: `${p.moveId}-${v.slot}` });
     return;
   }
@@ -258,7 +259,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   } else if (mark && MARKING.test(key) && !v.comboMoves.includes(p.moveId)) {
     v.marks = v.markBy === a.slot ? Math.min(MARKS.max, v.marks + 1) : 1;
     v.markBy = a.slot;
-    v.markLeft = MARKS.life;
+    v.markLeft = mark.fuse ?? MARKS.life;
   }
   v.comboMoves.push(p.moveId);
   if (v.comboCount >= 2) a.longestCombo = Math.max(a.longestCombo, v.comboCount);
@@ -273,6 +274,17 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     if (o === a || o === v || a.hitMask & (1 << o.slot) || !canBeHit(o) || cx * cx + cy * cy > mark!.chain ** 2) continue;
     applyHit(s, a, o, { ...p, dmg: 5, base: 44, growth: 40, melee: false, dirX: cx < 0 ? -1 : 1, x: o.x, y: o.y - 36 }, emit);
   }
+}
+
+/** A blow that was faster than the pain arrives (see Mark.fuse), from the left and from the right in turn. */
+export function landLate(s: GameState, v: Fighter, emit: Emit) {
+  const a = s.fighters[v.markBy], dirX = v.marks % 2 ? 1 : -1;
+  v.marks--;
+  if (!canBeHit(v)) return; // dodged it
+  applyHit(s, a, v, {
+    dmg: ROSTER[a.char].mark!.dmg, base: 32, growth: 2, angle: 80, dirX, moveId: a.slot * 64 + 62, // stale-move slot of its own
+    mult: 1, weapon: LATE, kbMult: 1, push: 0.7, carry: false, melee: false, x: v.x - dirX * 8, y: v.y - 38 - v.marks * 6,
+  }, emit);
 }
 
 // ---------- projectiles ----------

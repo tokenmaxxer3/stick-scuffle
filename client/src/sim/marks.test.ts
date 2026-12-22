@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
 import { ROSTER } from './characters';
-import { IN_BLOCK, IN_MOVES, MARKS, PHASE, ST } from './constants';
+import { IN_ATTACK, IN_BLOCK, IN_DODGE, IN_MOVES, LATE, MARKS, PHASE, ST } from './constants';
 import type { SimEvent } from './types';
 
 const by = (id: string) => ROSTER.findIndex((c) => c.id === id);
@@ -71,5 +71,42 @@ describe('marks', () => {
       for (let t = 0; t < 14; t++) step(s, [t < 2 ? IN_MOVES[1] : 0, 0], null);
       expect(v.state === ST.GRABBED).toBe(marks > 0);
     }
+  });
+
+  describe('of Shinji go off by themselves', () => {
+    const late = (press: (t: number) => number, frames = 90) => {
+      const s = game(by('shinji')), [a, v] = s.fighters, ev: SimEvent[] = [];
+      Object.assign(v, { marks: 3, markBy: 0, markLeft: 20 });
+      a.x = -300; // long gone
+      for (let t = 0; t < frames; t++) step(s, [0, press(t)], ev);
+      return { v, hits: ev.filter((e) => e.kind === 'hit' && e.weapon === LATE), ev };
+    };
+    it('one after another, from both sides, as one combo', () => {
+      const { v, hits, ev } = late(() => 0);
+      expect(hits.map((e) => Math.sign(e.dx!))).toEqual([1, -1, 1]);
+      expect([v.marks, v.lastHitBy, ev.filter((e) => e.kind === 'pop').length]).toEqual([0, 0, 0]);
+      expect(v.percent).toBeGreaterThan(ROSTER[by('shinji')].mark!.dmg * 2.5);
+    });
+    it('unless they are blocked, or dodged in time', () => {
+      const blocked = late(() => IN_BLOCK);
+      expect([blocked.v.percent, blocked.ev.filter((e) => e.kind === 'block').length]).toEqual([0, 3]);
+      expect(late((t) => (t === 14 ? IN_DODGE : 0)).hits.length).toBeLessThan(3);
+    });
+    it('and get through armor that shrugged off the first blow', () => {
+      const s = createGame({ stage: 1, stocks: 3, timer: false, weapons: false, seed: 5, players: [{ char: by('shinji'), color: 0 }, { char: by('brick'), color: 1 }] }), ev: SimEvent[] = [];
+      s.phase = PHASE.PLAY;
+      const [a, v] = s.fighters;
+      Object.assign(a, { x: -20, facing: 1 }); Object.assign(v, { x: 15, facing: -1 });
+      for (let t = 0; t < 30; t++) step(s, [t === 6 ? IN_ATTACK : 0, t < 2 ? IN_MOVES[3] : 0], ev);
+      expect(ev.map((e) => e.kind)).toContain('armor');
+      expect(ev.some((e) => e.kind === 'hit' && e.weapon === LATE && e.victim === 1)).toBe(true);
+      expect(v.state).toBe(ST.HITSTUN);
+    });
+    it('and wait while somebody holds them or time stands still', () => {
+      const s = game(by('shinji')), v = s.fighters[1];
+      Object.assign(v, { marks: 1, markBy: 0, markLeft: 20, hitstop: 50 });
+      for (let t = 0; t < 45; t++) step(s, [0, 0], null);
+      expect([v.marks, v.markLeft]).toEqual([1, 20]);
+    });
   });
 });

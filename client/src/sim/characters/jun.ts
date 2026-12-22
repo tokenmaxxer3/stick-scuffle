@@ -46,7 +46,7 @@ export default defineCharacter({
       gravity: 0.08, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }], teleport: { at: [28], dist: 0, behind: true },
       hold: [[1, 30, 6], [7, 56, 24], [33, 56, 28]],
       hitboxes: [hurt(11, 1.4), hurt(15, 1.4), hurt(19, 1.4), hurt(23, 1.4), { ...hurt(33, 7), base: 50, growth: 30, angle: 64 }] },
-    m3: { name: 'Pack of One', desc: 'One hand seal, a cloud of white smoke, and five of him. They appear all around whoever is near and rush in one after another, the last from the sky.', startup: 8, active: 17, recovery: 18, heavy: true, cd: 300,
+    m3: { name: 'Pack of One', desc: 'One hand seal, a burst of black smoke, and five of him. They appear all around whoever is near and rush in one after another, the last from the sky.', startup: 8, active: 17, recovery: 18, heavy: true, cd: 300,
       gravity: 0.1, noDrift: true,
       projectile: { frame: 8, speed: 16, r: 19, dmg: 2.3, base: 32, growth: 8, angle: 72, life: 0, max: 5, clones: 112, volley: [[8, 180], [12, 0], [16, 140], [20, 40], [24, 90]] },
       hitboxes: [] },

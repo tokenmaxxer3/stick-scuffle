@@ -136,3 +136,6 @@ export const CLONE_STAY = 7;
 export const STRUNG = 150;
 /** What moves 1-3 leave behind (see `Mark`): how many fit on one victim, and how long they stay. */
 export const MARKS = { max: 3, life: 300, burnEvery: 30 };
+/** What a hit is made of when it is a mark with a `fuse` going off, and the frames between one and the next. */
+export const LATE = 7;
+export const LATE_GAP = 8;

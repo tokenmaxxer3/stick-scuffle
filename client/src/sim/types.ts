@@ -151,7 +151,7 @@ export interface SimEvent {
   dy?: number;
   victim?: number;
   heavy?: boolean;
-  weapon?: number; // what hit, swung or was picked up: numbered like Fighter.weapon, or a Projectile's kind
+  weapon?: number; // what hit, swung or was picked up: numbered like Fighter.weapon, or a Projectile's kind, or LATE
 }
 
 // ---------- Character data ----------
@@ -214,8 +214,8 @@ export interface MoveDef {
   charge?: { at: number; max: number; power: number };
   leash?: number; // a grab that also catches anyone this near who is on his thread (see `strung`)
   aimed?: boolean; // the projectile is a bullet that flies where the gun points
-  /** Vanishes on these frames. Reappears `behind` whoever he holds, chases or has within `dist` ahead (straight ahead if nobody), otherwise up, or diagonally with a direction held. */
-  teleport?: { at: number[]; dist: number; behind?: boolean };
+  /** Vanishes on these frames. Reappears `behind` whoever he holds, chases or has within `dist` ahead (straight ahead if nobody), otherwise up, or diagonally with a direction held; `zig` alternates between the two sides on the way. */
+  teleport?: { at: number[]; dist: number; behind?: boolean; zig?: boolean };
   next?: string; // string: attacking again continues here
   grab?: string; // catches instead of hitting (also through a block) and goes on with this throw
   /** A throw: [frame, forward, up] keys for where the victim is held. Its hitboxes hurt only the victim, each on its `start` frame; the last one lets go. */
@@ -240,7 +240,7 @@ export interface Body {
   thigh: number;
   shin: number;
   line: number; // stroke width
-  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj' | 'jun';
+  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj' | 'jun' | 'shinji';
 }
 
 export interface CpuProfile {
@@ -264,6 +264,7 @@ export interface Mark {
   chain?: number; // setting them off also strikes everyone this close to the victim
   refresh?: number; // frames taken off all cooldowns per mark
   leash?: boolean; // keeps them on his thread
+  fuse?: number; // this many frames after the last one was left they go off by themselves, one after another, as hits that nobody has to be there for; armor that shrugs off a hit gets three of them
 }
 
 export interface Hooks {
@@ -287,7 +288,7 @@ export interface CharacterDef {
   cpu: CpuProfile;
   /** Verified combos (see combos.test.ts), measured from up close on Ace. */
   combos: ComboDef[];
-  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun';
+  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji';
 }
 
 export interface ComboDef {

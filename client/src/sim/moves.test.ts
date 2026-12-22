@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { PHASE, ST, IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, POSTURE } from './constants';
+import { PHASE, ST, IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, LATE, POSTURE } from './constants';
 import { ROSTER } from './characters';
 import { STAGES } from './stages';
 import type { SimEvent } from './types';
@@ -277,6 +277,41 @@ describe("Jun's clones", () => {
     const at = s.projectiles.map((p) => p.x);
     expect(at.length).toBeGreaterThan(0);
     for (const x of at) expect(Math.abs(x - a.x - 120)).toBeLessThan(130);
+  });
+});
+
+describe("Shinji's steps", () => {
+  const SHINJI = ROSTER.findIndex((c) => c.id === 'shinji');
+  /** The sides of `v` he was on, one after the other, for as long as the move lasts. */
+  const sides = (press: number, gap = 60) => {
+    const { s, a, v } = duel(SHINJI, gap), ev: SimEvent[] = [], seen: number[] = [];
+    let last = 0; // their % when he is done walking through them
+    for (let t = 0; t < 70; t++) {
+      step(s, [t < 2 ? press : 0, 0], ev);
+      const side = Math.sign(a.x - v.x);
+      if (a.state === ST.ATTACK && side && side !== seen[seen.length - 1]) { seen.push(side); last = v.percent; }
+    }
+    return { seen, last, late: ev.filter((e) => e.kind === 'hit' && e.weapon === LATE).length };
+  };
+  it('Skybreak zigzags up through whoever is there', () => {
+    const { s, a } = duel(SHINJI, 30), jumps: number[] = [];
+    let was = a.x;
+    for (let t = 0; t < 40; t++) { step(s, [t < 2 ? IN_MOVES[0] : 0, 0], []); if (Math.abs(a.x - was) > 30) jumps.push(Math.sign(a.x - was)); was = a.x; }
+    expect(a.y).toBeLessThan(-180);
+    expect(jumps).toEqual([1, -1, 1, -1]);
+  });
+  it('Before You Fall comes from another side each time', () => expect(sides(IN_MOVES[1]).seen.length).toBeGreaterThanOrEqual(4));
+  it('Nothing Happened goes through them five times, and only then does it hurt', () => {
+    const r = sides(IN_MOVES[2]);
+    expect(r.seen).toEqual([-1, 1, -1, 1, -1, 1]);
+    expect(r.last).toBeLessThan(4);
+    expect(r.late).toBe(3);
+  });
+  it('Nothing Happened does not carry him off the stage', () => {
+    const { s, a, v } = duel(SHINJI, 60), edge = Math.max(...STAGES[1].platforms.map((p) => p.x + p.w));
+    a.x = edge - 50; v.x = edge - 10;
+    for (let t = 0; t < 90; t++) step(s, [t < 2 ? IN_MOVES[2] : 0, 0], []);
+    expect(a.state === ST.DEAD || a.y > 200).toBe(false);
   });
 });
 

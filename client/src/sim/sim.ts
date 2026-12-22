@@ -6,9 +6,9 @@ import {
   POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, TAP_FRAMES, DASH_FRAMES, DASH_DECAY, DASH_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
-  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO, ORB, ULT_FREEZE,
+  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO, ORB, ULT_FREEZE, LATE_GAP,
 } from './constants';
-import { resolveCombat, touches, updateProjectiles, spawnProjectile } from './combat';
+import { landLate, resolveCombat, touches, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
 import { ROSTER } from './characters';
 import type { Crate, Fighter, GameState, SimEvent, MoveDef } from './types';
@@ -89,7 +89,7 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
   holdVictims(s);
   resolveCombat(s, emit);
   if (!s.fighters.some(stopsTime)) {
-    for (const f of s.fighters) wearMarks(s, f);
+    for (const f of s.fighters) wearMarks(s, f, emit);
     updateProjectiles(s, emit);
     if (s.weapons) {
       updateCrates(s, emit);
@@ -129,8 +129,13 @@ export function isInvulnerable(f: Fighter): boolean {
 /** The kind of marks somebody has on them. */
 export const markOn = (s: GameState, f: Fighter) => (f.marks ? ROSTER[s.fighters[f.markBy].char].mark : undefined);
 
-function wearMarks(s: GameState, f: Fighter) {
+function wearMarks(s: GameState, f: Fighter, emit: Emit) {
   if (!f.marks) return;
+  if (markOn(s, f)?.fuse) {
+    if (f.hitstop > 0 || f.state === ST.GRABBED || --f.markLeft > 0) return;
+    f.markLeft = LATE_GAP;
+    return landLate(s, f, emit);
+  }
   const burn = markOn(s, f)?.burn; // in the menu's fight whoever left them may have been replaced
   if (burn && f.markLeft % MARKS.burnEvery === 0) {
     f.percent = Math.min(MAX_PERCENT, f.percent + burn * f.marks);
@@ -668,10 +673,11 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
 }
 
 function teleport(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
-  const { dist, behind } = mv.teleport!;
+  const { at, dist, behind, zig } = mv.teleport!;
   const { x, y } = f;
   if (!behind) {
-    const dx = heldBy(s, f) ? 0 : horiz(f.prevInput); // straight up with someone in hand
+    const way = heldBy(s, f) ? 0 : horiz(f.prevInput), n = at.indexOf(f.moveFrame); // straight up with someone in hand
+    const dx = !zig ? way : way ? (n % 2 ? 0 : way) : n ? -f.facing : f.facing;
     const diag = dx !== 0 ? SQRT1_2 : 1;
     glide(s, f, dx * diag, -diag, dist);
     if (dx !== 0) f.facing = dx;
