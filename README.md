@@ -4,7 +4,7 @@ A stick-figure platform fighter for 2–4 players, each on their own computer, i
 
 **Play: https://tokenmaxxer3.github.io/stick-scuffle/**
 
-Everything here is original: characters, art (drawn in code) and sounds (synthesized in code).
+The art is drawn in code and the sounds are synthesized in code. Everything is original except KJ, who comes from an animation (see [Credits](#credits)).
 
 ## Play online
 
@@ -22,7 +22,7 @@ Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **So
 
 ## Controls
 
-Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -80,7 +80,7 @@ The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for 
 
 A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
 
-Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, and it knocks out most fighters from about 60 to 90%.
+Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, and it knocks out most fighters from about 60 to 90%. KJ's is different: his dash has to catch somebody. If it misses, it is used up; if it catches someone, they are out, whatever their damage.
 
 | Fighter | Ultimate | What happens |
 |---|---|---|
@@ -90,6 +90,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Volt | Storm Dragon | A dragon of lightning rushes across the stage, coils around everyone it caught and strikes from above. |
 | Comet | Morning Star | High above the world he gathers a little light from everything alive into a new star, and drops it on everybody. |
 | Twine | Curtain Call | The stage becomes a puppet theatre. Two giant hands dance everyone he caught through the air, then golden shears cut the strings. |
+| KJ | Unlimited Flex Works | The 21 Series. He dashes, grabs the first person in his way, and the whole match stands still for a 20-second cutscene that ends in one punch. |
 
 ## Maps
 
@@ -238,6 +239,29 @@ Combos:
 - **Opening act** (7 hits): J J J 2 4
 - **Tangled up** (12 hits): J J W+J J J J 1 3 2 4
 
+### KJ
+
+Bare fists. Slower to start than most, but every hit is heavy. His ultimate has to catch someone, and whoever it catches is gone. Weight 1.1, 2 air jumps.
+
+| Press | Move | Damage | Cooldown | What it does |
+|---|---|---|---|---|
+| J | Straight | 3.2% | – | One plain punch. Keep pressing for the string. |
+| J, J | Backfist | 3.2% | – | Spins and brings the back of his other hand around. |
+| J, J, J | Swift Sweep | 3.2% | – | Drops low and takes their legs away. |
+| J, J, J, J | Knee | 6% | 1 s | Pops them up, ready for any move. |
+| W + J | Skyward | 4.6% | 1.6 s | An uppercut that takes both of you into the air. |
+| 1 | Stoic Bomb | 9.2% | 2.1 s | Folds his arms and goes off like a bomb, straight up on a pillar of light. Gets him back to the stage. |
+| 2 | Ravage | 13.9% | 4 s | Grab. Three blows to the body, then he drives them into the floor and it cracks. Goes through blocks. |
+| 3 | Five Seasons | 5×2 + 6.5% | 5.5 s | More fists than anyone can count, each bigger than a man, all straight ahead. |
+| 4 | 20 Series | 17% | 6.7 s | Finisher. One punch, thrown with his whole body. The air in front of his fist hits as hard as the fist. |
+| 5 with the orb | Unlimited Flex Works | 100% | – | Ultimate. The 21 Series. A dash that grabs the first person in its way. If it misses, that was it. If it catches someone, no one can help them any more, whatever their %. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+
+Combos:
+
+- **Bored already** (9 hits): J J J J 2 4
+- **All the seasons** (18 hits): J J W+J J J J J 1 3 2 4
+
 ## Run it locally
 
 You need [Node.js](https://nodejs.org) 20 or newer.
@@ -276,6 +300,10 @@ To set up your own copy:
 3. Under **Settings > Secrets and variables > Actions > Variables**, add `VITE_SERVER_URL` with your server's address, such as `wss://stick-scuffle-server.onrender.com`.
 4. Under **Actions**, run **Deploy client to GitHub Pages** again.
 
+## Credits
+
+KJ and the 21 Series come from the animation *KJ's Final Ride*: animation by Stealth (Da Sassy Owl) and King, voice by Sora, character by KJ (kilojoule19). The cutscene of his ultimate is redrawn in code after that scene (`client/src/render/cutscene.ts`). Its sound (`client/src/audio/kj21.mp3`) is taken from the animation; the music in it is *God only knows* by A-One (composer ELEMENTAS, lyricist Yassie).
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except KJ and `client/src/audio/kj21.mp3`, which belong to the people named above.
