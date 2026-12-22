@@ -261,6 +261,16 @@ export class Sound {
     this.start('menu', n > 0 ? 'ready' : 'fight', n > 0 ? 0.5 : 0.6);
   }
 
+  /** The versus screen: a fighter's slab lands, "VS" crashes in, the slabs fly apart. */
+  intro(cue: 'panel' | 'versus' | 'open') {
+    this.start('menu', cue, { panel: 0.4, versus: 0.45, open: 0.2 }[cue]);
+  }
+
+  /** A fighter is chosen. */
+  pick() {
+    this.start('menu', 'panel', 0.2, 0, 1.35);
+  }
+
   /** Menu buttons. */
   click() {
     this.start('menu', 'click', 0.15);

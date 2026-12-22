@@ -6,6 +6,7 @@ import type { Hitbox } from '../types';
 export default defineCharacter({
   id: 'volt',
   name: 'Volt',
+  title: 'The living storm',
   playstyle: 'Lightning. Keeps you away with energy balls and long reach; weak up close.',
   bars: { speed: 3, power: 2, weight: 3, range: 5 },
   stats: {

@@ -38,7 +38,9 @@ export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstu
 export const PHASE = { COUNTDOWN: 0, PLAY: 1, OVER: 2 } as const;
 
 export const FPS = 60;
-export const COUNTDOWN_FRAMES = 90;
+export const INTRO_FRAMES = 200; // the versus screen; offline it can be skipped
+export const READY_FRAMES = 90; // Ready, Set, Fight!
+export const COUNTDOWN_FRAMES = INTRO_FRAMES + READY_FRAMES;
 export const TIMER_FRAMES = 3 * 60 * FPS;
 
 export const BUFFER_FRAMES = 6;

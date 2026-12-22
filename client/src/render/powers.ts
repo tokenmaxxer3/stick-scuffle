@@ -84,22 +84,19 @@ export function bolt(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, w
   const len = Math.hypot(x1 - x0, y1 - y0) || 1;
   const n = Math.max(3, Math.round(len / 20));
   const [nx, ny] = [-(y1 - y0) / len, (x1 - x0) / len];
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
+  // Filled from one side back along the other: stroking something this long and jagged is many times slower.
+  const offs = Array.from({ length: n + 1 }, (_, i) => (i % n ? (hash(seed + i * 3.3) - 0.5) * Math.min(34, 8 + len * 0.13) : 0));
+  const to = (i: number, w: number) => ctx.lineTo(x0 + ((x1 - x0) * i) / n + nx * (offs[i] + w), y0 + ((y1 - y0) * i) / n + ny * (offs[i] + w));
+  const was = ctx.fillStyle;
   colors.forEach((c, k) => {
-    ctx.strokeStyle = c;
-    ctx.lineWidth = width * [1, 0.6, 0.28][k];
+    const w = width * [0.62, 0.37, 0.17][k];
+    ctx.fillStyle = c;
     ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    for (let i = 1; i < n; i++) {
-      const off = (hash(seed + i * 3.3) - 0.5) * Math.min(34, 8 + len * 0.13);
-      ctx.lineTo(x0 + ((x1 - x0) * i) / n + nx * off, y0 + ((y1 - y0) * i) / n + ny * off);
-    }
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
+    for (let i = 0; i <= n; i++) to(i, w);
+    for (let i = n; i >= 0; i--) to(i, -w);
+    ctx.fill();
   });
-  ctx.restore();
+  ctx.fillStyle = was;
 }
 
 /** A star with four long points. */
@@ -121,15 +118,17 @@ export function twinkle(ctx: Ctx, x: number, y: number, r: number, rot: number, 
 export function thread(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, sag = 0, w = 1.6, colors: readonly string[] = ELEMENT.twine) {
   ctx.save();
   const clear = ctx.globalAlpha;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1);
-  for (const [i, k, a] of [[0, 3.4, 0.4], [1, 1.7, 0.85], [2, 0.7, 1]]) {
-    ctx.strokeStyle = colors[i];
-    ctx.lineWidth = w * k;
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1, [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2 + sag * 2];
+  for (const [i, k, a] of [[0, 3.4, 0.4], [1, 1.7, 0.85], [2, 0.7, 1]]) { // filled, like the bolt
+    const nx = (-(y1 - y0) / len) * w * k * 0.5, ny = ((x1 - x0) / len) * w * k * 0.5;
+    ctx.fillStyle = colors[i];
     ctx.globalAlpha = clear * a;
-    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx, y0 + ny);
+    ctx.quadraticCurveTo(mx + nx, my + ny, x1 + nx, y1 + ny);
+    ctx.lineTo(x1 - nx, y1 - ny);
+    ctx.quadraticCurveTo(mx - nx, my - ny, x0 - nx, y0 - ny);
+    ctx.fill();
   }
   ctx.restore();
 }

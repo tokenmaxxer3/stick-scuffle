@@ -7,7 +7,7 @@ import { SCENE } from '../sim/characters/kj';
 import { glow, halo } from './downpour';
 import { Figure, solvePose } from './figure';
 import { ball, blend, blob, claw, curve, face, fist, flare, flesh, galaxy, ink, letters, LINE, LOOK, outline, PINK_SPACE, RED, SHADE, SPEED, tube, type Look, type Pt, type Skin } from './kj';
-import { canvas, darken, hash, once, poly, TAU, type Ctx } from './paint';
+import { calm, canvas, darken, hash, once, poly, TAU, type Ctx } from './paint';
 import type { Pose } from './poses';
 
 const W = 800, H = 390;
@@ -901,7 +901,6 @@ const SHOTS: [number, (c: Ctx, t: number, foe: Foe) => void][] = [
   [12.28, (c) => show(c, CONTACT)], [12.315, (c) => show(c, RINGS)], [12.65, meet], [12.89, tiny], [14.655, title], [15.12, (c) => show(c, WEB)], [END, (c, t) => coat(c, t)], [Infinity, ending],
 ];
 const LINES: [number, number, string][] = [[0.53, 1.46, 'Because with this...'], [1.73, 3.16, "It's over!"], [4.1, 5.53, "KJ's..."], [5.55, 7.15, '21 Series.']];
-const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let reel: { cv: HTMLCanvasElement; c: Ctx; shown: string } | null = null;
 /** One frame of it, over the whole screen. Like the clip it has 30 pictures a second, so each is drawn once, at a sensible size, and shown twice. */

@@ -1,5 +1,5 @@
 import { COLORS } from '@stick/shared';
-import { ST, CRATE_SIZE, POSTURE, BULLET, WEB, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
+import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
 import { aimAngle, gunLoaded } from '../sim/sim';
 import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
@@ -16,7 +16,8 @@ import type { Effects } from './effects';
 import { aura, drawPowers, ELEMENT, flame, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf, vanished } from './ultimates';
 import { darken } from './paint';
-import { drawHud, type HudInfo } from './hud';
+import { beats, drawIntro } from './intro';
+import { drawHud, HudState, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
 
 export interface DrawOpts {
@@ -35,7 +36,7 @@ interface FighterVisual {
   char: number;
 }
 
-export function colorOf(f: Fighter): string {
+export function colorOf(f: { color: number }): string {
   return COLORS[f.color % COLORS.length];
 }
 
@@ -66,17 +67,27 @@ export class Renderer {
   scale = 1; // screen pixels per world unit at zoom 1
   time = 0;
   shake = 0;
+  /** Pushes the picture one way; it swings back. World units. */
+  kick = { x: 0, y: 0 };
   private foe: Foe = { char: 0, color: 0 }; // who the cutscene is about
+  private warm = false; // the stage was painted once since the last reset: that takes a moment, so it comes before the intro moves
   /** Low detail: fewer pixels and a still background, for slow computers. */
   low = false;
   /** Close-up on one fighter (the match-winning KO), for a number of sim frames. */
   focus: { slot: number; frames: number } | null = null;
   /** Set: the camera stays here. */
   still: Camera | null = null;
+  hud = new HudState();
   private visuals: (FighterVisual | undefined)[] = [];
 
-  constructor(readonly canvas: HTMLCanvasElement) {
+  /** Fills its place on the page, or is always `size` pixels. */
+  constructor(readonly canvas: HTMLCanvasElement, size?: [number, number]) {
     this.ctx = canvas.getContext('2d')!;
+    if (size) {
+      [this.W, this.H] = [canvas.width, canvas.height] = size;
+      this.scale = Math.min(this.W / 1280, this.H / 720);
+      return;
+    }
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -92,9 +103,11 @@ export class Renderer {
   /** Reset per-match visual state (call when a new match starts). */
   reset(s: GameState) {
     this.visuals = [];
+    this.hud = new HudState();
     this.focus = null;
     this.snapCamera(s);
     prepare(s);
+    this.warm = false;
   }
 
   /** Hands over a fighter's figure as it is now; whoever has the slot next gets a new one. */
@@ -126,6 +139,7 @@ export class Renderer {
       v.fig.update(f.x, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]);
     });
     this.shake *= 0.85;
+    this.kick = { x: this.kick.x * -0.72, y: this.kick.y * -0.72 };
     if (this.focus && --this.focus.frames <= 0) this.focus = null;
   }
 
@@ -136,6 +150,10 @@ export class Renderer {
   private updateCamera(s: GameState, snap: boolean) {
     if (this.still) {
       this.cam = { ...this.still };
+      return;
+    }
+    if (s.phase === PHASE.COUNTDOWN && s.phaseTimer > READY_FRAMES) { // from up close, once the versus screen opens
+      this.cam = { x: 0, y: -60, zoom: 2.1 };
       return;
     }
     const u = ultOf(s);
@@ -191,8 +209,8 @@ export class Renderer {
 
   beginWorld() {
     const z = this.cam.zoom * this.scale;
-    const sx = (Math.random() - 0.5) * this.shake;
-    const sy = (Math.random() - 0.5) * this.shake;
+    const sx = (Math.random() - 0.5) * this.shake + this.kick.x * this.scale;
+    const sy = (Math.random() - 0.5) * this.shake + this.kick.y * this.scale;
     this.ctx.setTransform(z, 0, 0, z, this.W / 2 - this.cam.x * z + sx, this.H / 2 - this.cam.y * z + sy);
   }
 
@@ -200,6 +218,11 @@ export class Renderer {
     const ctx = this.ctx;
     const u = ultOf(s), scene = u?.mv.cutscene;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const intro = o.hud && s.phase === PHASE.COUNTDOWN && s.phaseTimer > READY_FRAMES ? COUNTDOWN_FRAMES - s.phaseTimer : -1;
+    if (this.warm && intro >= 0 && intro < beats(s.fighters.length).leave) { // nothing of the stage can be seen yet
+      drawIntro(ctx, this, s, intro, o.hud!);
+      return;
+    }
     if (u && scene && u.fr <= scene) { // nothing else is on screen until it is over
       if (u.f.grab >= 0) this.foe = s.fighters[u.f.grab];
       if (u.fr > scene - 15) drawShatter(ctx, this.W, this.H, -1, this.foe, this.low); // nothing moves now, so there is time
@@ -238,7 +261,9 @@ export class Renderer {
     o.fx.drawFlash(ctx, this.W, this.H);
     if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
     if (u && scene) drawShatter(ctx, this.W, this.H, u.age, this.foe, this.low);
-    if (o.hud && !(u && u.fr <= ULT_FREEZE)) drawHud(ctx, this, s, o.hud, o.fx);
+    this.warm = true;
+    if (intro >= 0) drawIntro(ctx, this, s, intro, o.hud!);
+    else if (o.hud && !(u && u.fr <= ULT_FREEZE)) drawHud(ctx, this, s, o.hud, o.fx);
     if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
   }
 

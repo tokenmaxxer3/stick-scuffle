@@ -5,6 +5,7 @@ import { defineCharacter, hurt, reach } from './define';
 export default defineCharacter({
   id: 'comet',
   name: 'Comet',
+  title: 'The last wish',
   playstyle: 'Starlight. Rushes in, blinks around and shoots volleys. Hold his 4 to charge it into the biggest blast there is.',
   bars: { speed: 4, power: 3, weight: 2, range: 4 },
   stats: {

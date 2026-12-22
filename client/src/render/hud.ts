@@ -1,14 +1,17 @@
-import { COLORS } from '@stick/shared';
-import { ST, PHASE, FPS, GUN, AMMO } from '../sim/constants';
+// The fight screen's display: a plate for every fighter, your moves, combos, the score, the clock and the big words.
+import { ST, PHASE, FPS, GUN, AMMO, READY_FRAMES } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState } from '../sim/types';
-import { drawAccessory } from './figure';
-import { darken } from './paint';
-import { drawWeapon, type Renderer } from './renderer';
-import { CHEER_FRAMES, type Effects } from './effects';
+import type { Effects } from './effects';
+import { drawAccessory, Figure } from './figure';
+import { burst, FONT, HALFTONE, INK, land, LEAN, letter, placard, slab, sprite, swift } from './lettering';
+import { sample } from './motion';
+import { CHEER_FRAMES, darken, hash, poly, TAU, type Ctx } from './paint';
+import { animOf, STANCE } from './poses';
+import { colorsOf, portrait, tint, type Face } from './portrait';
+import { ELEMENT, flame } from './powers';
+import { colorOf, drawWeapon, type Renderer } from './renderer';
 import { drawOrb } from './ultimates';
-
-export const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif';
 
 export interface HudInfo {
   names: string[];
@@ -16,17 +19,42 @@ export interface HudInfo {
   /** The fighter whose moves are shown, and the keys bound to them. */
   me: number;
   keys: string[];
+  /** The key that skips the versus screen, if it can be skipped. */
+  skip?: string;
 }
 
-export function percentColor(p: number): string {
-  // white -> yellow at 60% -> red at 140%+
-  const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * Math.max(0, Math.min(1, t)));
-  if (p < 60) return `rgb(255,255,${lerp(255, 70, p / 60)})`;
-  return `rgb(255,${lerp(220, 50, (p - 60) / 80)},${lerp(70, 50, (p - 60) / 80)})`;
+interface Plate {
+  percent: number;
+  shown: number; // the number rolls up to `percent`
+  hitAt: number;
+  power: number; // of that hit, 0 to 1
+  stocks: number;
+  koAt: number;
+  cds: number[];
+  readyAt: number[];
+  combo: { n: number; dmg: number; by: number; at: number; over: number; x: number; y: number };
+}
+/** What the display remembers between frames, to animate what changed. Times are on the renderer's clock. */
+export class HudState {
+  plates: Plate[] = [];
+  overAt = -1;
+  last = 0;
+}
+const LONG_AGO = -1000;
+
+const gone = (f: Fighter) => f.state === ST.DEAD || f.state === ST.OUT;
+
+/** White, then yellow, orange, red and at last a red that is nearly black. */
+const HEAT: [number, number, number, number][] = [[0, 255, 255, 255], [35, 255, 240, 150], [70, 255, 186, 48], [110, 255, 92, 40], [160, 226, 24, 44], [240, 150, 8, 40]];
+export function percentColor(p: number, k = 1): string {
+  let i = 1;
+  while (i < HEAT.length - 1 && HEAT[i][0] < p) i++;
+  const [a, b] = [HEAT[i - 1], HEAT[i]], t = Math.max(0, Math.min(1, (p - a[0]) / (b[0] - a[0])));
+  return `rgb(${[1, 2, 3].map((j) => Math.round((a[j] + (b[j] - a[j]) * t) * k)).join(',')})`;
 }
 
-export function drawHead(ctx: CanvasRenderingContext2D, f: { char: number; color: number }, x: number, y: number, r: number, facing = 1) {
-  const color = COLORS[f.color % COLORS.length];
+export function drawHead(ctx: Ctx, f: { char: number; color: number }, x: number, y: number, r: number, facing = 1) {
+  const color = colorOf(f);
   const body = { ...ROSTER[f.char].body };
   const k = r / body.headR;
   ctx.save();
@@ -36,201 +64,395 @@ export function drawHead(ctx: CanvasRenderingContext2D, f: { char: number; color
   ctx.strokeStyle = darken(color);
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(0, 0, body.headR, 0, Math.PI * 2);
+  ctx.arc(0, 0, body.headR, 0, TAU);
   ctx.fill();
   ctx.stroke();
   drawAccessory(ctx, body, 0, 0, facing, darken(color), color);
   ctx.fillStyle = '#fff';
   ctx.beginPath();
-  if (body.accessory !== 'kj') ctx.arc(facing * body.headR * 0.45, -body.headR * 0.15, Math.max(1.6, body.headR * 0.2), 0, Math.PI * 2);
+  if (body.accessory !== 'kj') ctx.arc(facing * body.headR * 0.45, -body.headR * 0.15, Math.max(1.6, body.headR * 0.2), 0, TAU);
   ctx.fill();
   ctx.restore();
 }
+/** The same as a picture with the head in the middle, `r` wide; for stocks. */
+const headIcon = (f: { char: number; color: number }, r: number) => sprite(`head ${f.char} ${f.color}`, r * 5, r * 5, (c) => {
+  for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) c.drawImage(sprite(`headshape ${f.char}`, r * 5, r * 5, (d) => { drawHead(d, f, r * 2.5, r * 2.8, r); d.globalCompositeOperation = 'source-in'; d.fillStyle = INK; d.fillRect(0, 0, r * 5, r * 5); }), x * r * 0.24, y * r * 0.24);
+  drawHead(c, f, r * 2.5, r * 2.8, r);
+});
+/** Head and shoulders, `w` wide. */
+export const bust = (f: { char: number; color: number }, mood: Face, w: number, flip = false) => sprite(`bust ${f.char} ${f.color} ${mood} ${flip}`, w, w, (c) => c.drawImage(portrait(f.char, f.color, mood, flip), 74, 36, 540, 540, 0, 0, w, w));
 
-function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', weight = 700) {
-  ctx.font = `${weight} ${size}px ${FONT}`;
-  ctx.textAlign = align;
-  ctx.textBaseline = 'alphabetic';
-  ctx.lineWidth = Math.max(2, size / 7);
-  ctx.strokeStyle = 'rgba(8,10,24,0.85)';
-  ctx.lineJoin = 'round';
-  ctx.strokeText(s, x, y);
-  ctx.fillStyle = color;
-  ctx.fillText(s, x, y);
-}
-
-export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState, info: HudInfo, fx: Effects) {
-  const { W, H } = r;
-  const u = r.scale;
+export function drawHud(ctx: Ctx, r: Renderer, s: GameState, info: HudInfo, fx: Effects) {
+  const st = r.hud, u = r.scale;
+  const steps = Math.max(0, Math.min(10, r.time - st.last));
+  st.last = r.time;
   ctx.save();
+  s.fighters.forEach((f, i) => watch(st, f, i, r, steps));
+  if (s.phase === PHASE.OVER ? st.overAt < 0 : true) st.overAt = s.phase === PHASE.OVER ? r.time : -1;
 
-  // Combo counters near victims.
-  for (const f of s.fighters) {
-    if (f.comboCount < 2 || f.state === ST.DEAD || f.state === ST.OUT) continue;
-    const [sx, sy] = r.toScreen(f.x, f.y - ROSTER[f.char].stats.height - 40);
-    const attacker = s.fighters[f.comboBy];
-    const c = attacker ? COLORS[attacker.color % COLORS.length] : '#fff';
-    text(ctx, `${f.comboCount} HITS`, sx, sy, 26 * u, c, 'center', 800);
-    text(ctx, `${Math.round(f.comboDmg)}%`, sx, sy + 20 * u, 17 * u, '#fff', 'center', 600);
-  }
-
+  s.fighters.forEach((f, i) => drawCombo(ctx, r, s, st.plates[i], f));
   drawEdgeBubbles(ctx, r, s);
 
-  // Player plates along the bottom.
   const n = s.fighters.length;
-  const plateW = Math.min(250 * u, (W - 40 * u) / Math.max(n, 1));
-  const startX = W / 2 - (plateW * n) / 2;
-  const baseY = H - 22 * u;
-  s.fighters.forEach((f, i) => {
-    const x = startX + plateW * i + plateW * 0.12;
-    const color = COLORS[f.color % COLORS.length];
-    const out = f.state === ST.OUT;
-    ctx.globalAlpha = out ? 0.4 : 1;
-    ctx.fillStyle = 'rgba(24,18,66,0.62)';
-    ctx.beginPath();
-    ctx.roundRect(x, baseY - 84 * u, plateW * 0.88, 96 * u, 8 * u);
-    ctx.fill();
-    // color bar
-    ctx.fillStyle = color;
-    ctx.fillRect(x, baseY - 64 * u, 5 * u, 60 * u);
-    drawHead(ctx, f, x + 32 * u, baseY - 44 * u, 17 * u);
-    const sh = fx.hudShake[i] * u;
-    const pct = Math.floor(f.percent);
-    const pctStr = f.state === ST.DEAD ? 'KO' : out ? 'OUT' : `${pct}%`;
-    text(ctx, pctStr, x + 58 * u + (Math.random() - 0.5) * sh, baseY - 22 * u + (Math.random() - 0.5) * sh, 46 * u, percentColor(f.percent));
-    text(ctx, info.names[i] ?? `P${i + 1}`, x + 14 * u, baseY, 15 * u, '#dfe3ff', 'left', 600);
-    // stocks
-    if (s.stocks > 0) {
-      for (let k = 0; k < f.stocks; k++) drawHead(ctx, f, x + 66 * u + k * 15 * u, baseY - 72 * u, 5.5 * u);
+  const w = Math.min(262 * u, (r.W - 60 * u) / Math.max(n, 1));
+  s.fighters.forEach((f, i) => drawPlate(ctx, r, s, f, st.plates[i], r.W / 2 + (i - n / 2) * w - 6 * u, w - 20 * u, arrival(s, 4 * i), info, fx, i));
+  drawMoves(ctx, r, s, s.fighters[info.me], st.plates[info.me], info.keys);
+  if (s.stocks > 0 && n > 1 && s.phase === PHASE.PLAY) drawScore(ctx, r, s, CHEER_FRAMES - fx.cheer, st);
+  if (s.timer) drawTimer(ctx, r, s);
+  if (s.phase === PHASE.COUNTDOWN) drawCountdown(ctx, r, s.phaseTimer);
+  if (st.overAt >= 0) bigWord(ctx, r, 'Game!', r.time - st.overAt - 30, 70, '#ffffff', '#ff4d5e');
+  ctx.restore();
+}
+
+/** Everything flies in as the countdown starts: 0 away, 1 in place. */
+const arrival = (s: GameState, late: number) => (s.phase === PHASE.COUNTDOWN ? land((READY_FRAMES - s.phaseTimer - late) / 16) : 1);
+
+/** Notices what has changed since the last picture. */
+function watch(st: HudState, f: Fighter, i: number, r: Renderer, steps: number) {
+  const now = r.time;
+  const p = (st.plates[i] ??= { percent: f.percent, shown: f.percent, hitAt: LONG_AGO, power: 0, stocks: f.stocks, koAt: LONG_AGO, cds: [...f.cds], readyAt: f.cds.map(() => LONG_AGO), combo: { n: 0, dmg: 0, by: 0, at: 0, over: LONG_AGO, x: 0, y: 0 } });
+  if (f.percent > p.percent + 0.5) { p.hitAt = now; p.power = Math.min(1, (f.percent - p.percent) / 16); }
+  p.percent = f.percent;
+  p.shown += (f.percent - p.shown) * (f.percent < p.shown ? 1 : 1 - 0.7 ** steps);
+  if (f.stocks < p.stocks) p.koAt = now;
+  p.stocks = f.stocks;
+  f.cds.forEach((left, k) => {
+    if (!left && p.cds[k] > 0) p.readyAt[k] = now;
+    p.cds[k] = left;
+  });
+  const c = p.combo;
+  if (f.comboCount >= 2 && !gone(f)) {
+    if (f.comboCount !== c.n || c.over > LONG_AGO) c.at = now;
+    Object.assign(c, { n: f.comboCount, dmg: f.comboDmg, by: f.comboBy, over: LONG_AGO });
+    const [x, y] = r.toScreen(f.x, f.y - ROSTER[f.char].stats.height - 46), k = c.x ? 1 - 0.75 ** steps : 1;
+    c.x += (x - c.x) * k;
+    c.y += (y - c.y) * k;
+  } else if (c.n && c.over === LONG_AGO) c.over = now;
+}
+
+// ---------- plates ----------
+
+function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x: number, w: number, here: number, info: HudInfo, fx: Effects, i: number) {
+  const u = r.scale, now = r.time, color = colorOf(f), out = f.state === ST.OUT, dead = gone(f);
+  const [h, strip] = [58 * u, 22 * u], base = r.H - 34 * u + (1 - here) * 170 * u;
+  const hit = Math.max(0, 1 - (now - p.hitAt) / 14), ko = now - p.koAt, sh = fx.hudShake[i] * u;
+  ctx.save();
+  if (out) ctx.globalAlpha = 0.6;
+  ctx.translate((Math.random() - 0.5) * sh * 0.5, (Math.random() - 0.5) * sh * 0.5 + (ko < 16 ? Math.sin(ko * 1.6) * (16 - ko) * u * 0.6 : 0));
+
+  if (f.ult) { // the charge shines out from behind
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ['#ff4a1c', '#ffa21f', '#b46bff', '#35d6b4', '#6df0ff'].forEach((c, k) => {
+      ctx.strokeStyle = c;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = (7 + 4 * Math.sin(now * 0.15 + k * 1.3)) * u;
+      slab(ctx, x + Math.sin(now * 0.07 + k * 1.3) * 5 * u, base + Math.cos(now * 0.09 + k * 2.1) * 4 * u, w, h);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  const m = 8 * u; // room around the slab in its picture
+  const back = sprite(`plate ${f.color} ${dead}`, w + h * LEAN + m * 2, h + m * 2, (c) => {
+    const g = c.createLinearGradient(0, 0, w, h * 0.5), top = dead ? '#5d5a75' : color;
+    g.addColorStop(0, top); g.addColorStop(0.42, darken(dead ? '#5d5a75' : color, 0.42)); g.addColorStop(1, '#150d24');
+    slab(c, m, m + h, w, h);
+    c.lineJoin = 'round';
+    c.strokeStyle = INK; c.lineWidth = 9 * u; c.stroke();
+    c.strokeStyle = dead ? '#8d8aa6' : tint(color, 0.35); c.lineWidth = 4 * u; c.stroke();
+    c.save();
+    c.fillStyle = g; c.fill(); c.clip();
+    c.globalAlpha = 0.6;
+    for (let k = 0; k < w; k += h * 1.4) c.drawImage(HALFTONE(), k, m, h * 1.4, h);
+    c.globalAlpha = 0.16; c.fillStyle = '#ffffff';
+    for (const [a, b] of [[0.46, 0.05], [0.54, 0.022], [0.93, 0.03]]) { slab(c, w * a, m + h, w * b, h, 0.7); c.fill(); }
+    c.restore();
+  });
+  ctx.drawImage(back, x - m, base - h - m);
+
+  if (!r.low && f.percent >= 90 && !dead) { // the higher, the hotter
+    const heat = Math.min(1, (f.percent - 90) / 90);
+    for (let k = 0; k < 7; k++) flame(ctx, x + h * LEAN + (0.42 + k * 0.085) * w, base - h - 1 * u, (4 + 9 * heat) * u * (0.7 + 0.5 * hash(k + 3)), -Math.PI / 2 + 0.1 * Math.sin(now * 0.1 + k), now + k * 11, ELEMENT.ace, 1.8 + heat);
+  }
+
+  const mood: Face = dead ? 'out' : f.state === ST.HITSTUN || f.state === ST.BREAK || hit > 0 ? 'hurt' : 'angry';
+  const bw = 100 * u, squash = 1 + 0.12 * hit * p.power;
+  const img = bust(f, mood, bw);
+  // It ends where the strip begins.
+  ctx.drawImage(img, x - 8 * u - (bw * (squash - 1)) / 2, base - bw * 0.93 * (2 - squash) + (dead ? 5 * u : Math.sin(now * 0.06 + i * 2) * 1.2 * u), bw * squash, bw * (2 - squash));
+
+  // The name on a strip of ink, and what is left of their stocks.
+  ctx.drawImage(sprite(`strip ${info.names[i]} ${f.color} ${dead}`, w + strip + m * 2, strip + m * 2, (c) => {
+    slab(c, m, m + strip, w, strip);
+    c.fillStyle = INK; c.strokeStyle = INK; c.lineWidth = 5 * u; c.lineJoin = 'round'; c.stroke(); c.fill();
+    slab(c, m, m + strip, 7 * u, strip);
+    c.fillStyle = dead ? '#8d8aa6' : color; c.fill();
+    placard(c, info.names[i] ?? `P${i + 1}`, m + 14 * u, m + strip - 6 * u, 15.5 * u, { fill: dead ? '#a5a2c0' : '#ffffff', depth: 0, max: w * 0.4 });
+  }), x - 9 * u - m, base + 16 * u - strip - m);
+  const [sx, sy, gap] = [x + w * 0.52, base + 5 * u, 17 * u];
+  if (s.stocks > 0) {
+    for (let k = 0; k < s.stocks; k++) {
+      const cx = sx + k * gap;
+      if (k < f.stocks) ctx.drawImage(headIcon(f, 6 * u), cx - 15 * u, sy - 16.8 * u);
+      else { ctx.fillStyle = '#3a3350'; ctx.beginPath(); ctx.arc(cx, sy, 2.6 * u, 0, TAU); ctx.fill(); }
     }
-    if (f.weapon) {
-      ctx.save();
-      ctx.translate(x + plateW * 0.62, baseY - 70 * u);
-      ctx.rotate(-Math.PI / 5);
-      drawWeapon(ctx, f.weapon, -10 * u, 0, 0.55 * u, 0);
-      ctx.restore();
-      if (f.weapon === GUN) {
-        for (let k = 0; k < AMMO; k++) {
-          ctx.fillStyle = k < f.ammo ? '#ffd23f' : 'rgba(255,255,255,0.18)';
-          ctx.fillRect(x + plateW * 0.62 + (16 + k * 7) * u, baseY - 78 * u, 4 * u, 11 * u);
-        }
+    if (ko < 50) { // the one they just lost breaks in two
+      const cx = sx + f.stocks * gap, img2 = headIcon(f, 6 * u), half = img2.width / 2;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(cx + side * ko * 0.9 * u, sy - ko * 2.6 * u + ko * ko * 0.09 * u);
+        ctx.rotate(side * ko * 0.09);
+        const big = 1 + 1.4 * Math.max(0, 1 - ko / 10);
+        ctx.drawImage(img2, side < 0 ? 0 : half, 0, half, img2.height, side < 0 ? -half * big : 0, (-img2.height / 2) * big, half * big, img2.height * big);
+        ctx.restore();
       }
     }
-    if (f.ult) drawOrb(ctx, x + plateW * 0.88, baseY - 84 * u, 13 * u, r.time);
-    const ping = info.pings[i];
-    if (ping !== null && ping !== undefined) text(ctx, `${ping} ms`, x + plateW * 0.76, baseY, 12 * u, ping < 80 ? '#8ef0a8' : ping < 150 ? '#ffd23f' : '#ff7a7a', 'right', 500);
-    ctx.globalAlpha = 1;
-  });
+  }
+  const ping = info.pings[i];
+  if (ping !== null && ping !== undefined) letter(ctx, `${ping} ms`, x + w - 4 * u, base + 9 * u, 11 * u, { fill: ping < 80 ? '#8ef0a8' : ping < 150 ? '#ffd23f' : '#ff7a7a', align: 'right', depth: 0 });
 
-  drawMoves(ctx, r, s.fighters[info.me], info.keys);
-  if (s.stocks > 0 && n > 1 && s.phase === PHASE.PLAY) drawScore(ctx, r, s, CHEER_FRAMES - fx.cheer);
-
-  // Timer
-  if (s.timer) {
-    const secs = Math.ceil(s.timeLeft / FPS);
-    const str = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    text(ctx, str, W / 2, 46 * u, 34 * u, secs <= 10 ? '#ff6b6b' : '#fff', 'center');
+  // Damage.
+  const nx = x + w - 6 * u, ny = base - 11 * u;
+  if (dead) letter(ctx, out ? 'Out' : 'KO', nx, ny, 42 * u, { fill: out ? '#a5a2c0' : ['#ff8b6b', '#d3122a'], align: 'right' });
+  else {
+    if (hit > 0.5 && !r.low) { ctx.fillStyle = hit > 0.75 ? '#ffffff' : percentColor(f.percent); burst(ctx, nx - 40 * u, ny - 16 * u, (30 + 44 * p.power) * u, p.hitAt, 11, 0.45); }
+    const size = 47 * u * (1 + (0.18 + 0.4 * p.power) * hit * hit), jit = () => (Math.random() - 0.5) * sh * 1.4;
+    const pulse = f.percent >= 120 ? 0.85 + 0.15 * Math.sin(now * 0.2) : 1;
+    const fill = hit > 0.72 ? '#ffffff' : [percentColor(p.shown, pulse), percentColor(p.shown + 40, pulse * 0.92)] as const;
+    const [px, py] = [nx + jit(), ny + jit()];
+    letter(ctx, '%', px, py, size * 0.5, { fill, align: 'right' });
+    letter(ctx, `${Math.floor(p.shown + 0.01)}`, px - size * 0.44, py, size, { fill, align: 'right' });
   }
 
-  // Countdown
-  if (s.phase === PHASE.COUNTDOWN) {
-    const t = s.phaseTimer;
-    const label = t > 60 ? 'Ready' : t > 30 ? 'Set' : 'Fight!';
-    const pop = 1 + ((t % 30) / 30) * 0.25;
-    text(ctx, label, W / 2, H * 0.42, 88 * u * pop, '#ffffff', 'center', 800);
+  if (f.weapon) {
+    ctx.save();
+    ctx.translate(x + w * 0.45 + h * LEAN, base - h + 4 * u);
+    ctx.rotate(-Math.PI / 5);
+    drawWeapon(ctx, f.weapon, 0, 0, 0.75 * u, 0);
+    ctx.restore();
+    if (f.weapon === GUN) for (let k = 0; k < AMMO; k++) {
+      ctx.fillStyle = INK; slab(ctx, x + w * 0.62 + k * 9 * u - 1.5 * u, base - h + 4.5 * u, 8 * u, 14 * u); ctx.fill();
+      ctx.fillStyle = k < f.ammo ? '#ffd23f' : '#4a4066'; slab(ctx, x + w * 0.62 + k * 9 * u, base - h + 3 * u, 5 * u, 11 * u); ctx.fill();
+    }
   }
+  if (f.ult) drawOrb(ctx, x + w + 2 * u, base - h, 15 * u, now);
+  if (ko < 12) { ctx.globalAlpha = 1 - ko / 12; ctx.fillStyle = ko < 4 ? '#ffffff' : '#ff4d5e'; slab(ctx, x, base, w, h); ctx.fill(); }
   ctx.restore();
 }
 
-/** Everyone's stocks across the screen for a moment after a KO. */
-function drawScore(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState, age: number) {
-  if (age >= 90) return;
-  const u = r.scale;
-  const slide = Math.min(1, age / 8, (90 - age) / 8);
-  const [y, h, gap] = [r.H * 0.2, 104 * u, 150 * u];
-  ctx.save();
-  ctx.globalAlpha = slide;
-  ctx.fillStyle = 'rgba(24,18,66,0.5)';
-  ctx.beginPath();
-  ctx.moveTo(0, y + 14 * u); ctx.lineTo(r.W, y - 14 * u); ctx.lineTo(r.W, y + h - 14 * u); ctx.lineTo(0, y + h + 14 * u);
-  ctx.fill();
-  s.fighters.forEach((f, i) => {
-    const k = i - (s.fighters.length - 1) / 2;
-    const x = r.W / 2 + k * gap + (1 - slide) * Math.sign(k) * r.W * 0.3;
-    if (i) text(ctx, '–', x - gap / 2, y + 76 * u, 60 * u, '#ffffff', 'center', 800);
-    text(ctx, `${f.stocks}`, x, y + 84 * u, 92 * u, COLORS[f.color % COLORS.length], 'center', 800);
-  });
-  ctx.restore();
-}
+// ---------- your moves ----------
 
-/** The local player's moves in the lower left corner, plus the weapon's while holding one, or the ultimate; a cooling-down one refills from the left. */
-function drawMoves(ctx: CanvasRenderingContext2D, r: Renderer, f: Fighter | undefined, keys: string[]) {
-  if (!f || f.state === ST.OUT) return;
-  const u = r.scale;
-  const ch = ROSTER[f.char];
-  const [x, w, h, gap] = [14 * u, 168 * u, 30 * u, 5 * u];
+/** The move itself, caught at the moment it lands. */
+const moveIcon = (f: Fighter, move: string, size: number) => sprite(`move ${f.char} ${f.color} ${move}`, size, size, (c) => {
+  const ch = ROSTER[f.char], [deep, mid, hot] = colorsOf(f.char), color = colorOf(f), k = size / 100;
+  c.scale(k, k);
+  slab(c, 4, 96, 74, 92);
+  c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 8; c.stroke();
+  c.save(); c.clip();
+  const g = c.createLinearGradient(0, 100, 60, 0);
+  g.addColorStop(0, darken(deep, 0.35)); g.addColorStop(1, deep);
+  c.fillStyle = g; c.fillRect(0, 0, 110, 110);
+  c.fillStyle = mid; c.globalAlpha = 0.5;
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; poly(c, [46, 54], [46 + Math.cos(a - 0.13) * 120, 54 + Math.sin(a - 0.13) * 120], [46 + Math.cos(a + 0.13) * 120, 54 + Math.sin(a + 0.13) * 120]); }
+  c.globalAlpha = 1;
+  if (move[0] === 'w') {
+    c.translate(24, 74); c.rotate(-Math.PI / 4);
+    drawWeapon(c, Number(move[1]), 0, 0, 1.75, 1);
+  } else if (move === 'ult') c.drawImage(portrait(f.char, f.color), 74, 60, 500, 500, -4, 4, 100, 100);
+  else {
+    const anim = animOf(ch.id, move, false), rest = STANCE[ch.id];
+    c.drawImage(HALFTONE(), 0, 30, 110, 70);
+    c.translate(44, 90); c.scale(1.02, 1.02);
+    for (const [at, a] of [[0.62, 0.2], [0.8, 0.35], [1.02, 1]]) {
+      const { pose, rot, turn } = sample(anim, at, rest), fig = new Figure(ch.body);
+      for (let i = 0; i < 6; i++) fig.update(0, 0, 1, { pose, rot, turn, limp: 0, strike: -1 }, true);
+      const tip = fig.pts[anim.limb] ?? fig.pts[6];
+      if (a === 1) { c.fillStyle = hot; burst(c, tip.x, tip.y, 24, move.charCodeAt(1), 9, 0.4); c.fillStyle = mid; burst(c, tip.x, tip.y, 13, move.charCodeAt(1), 9, 0.4); }
+      fig.draw(c, a === 1 ? color : '#ffffff', a === 1 ? INK : 'rgba(255,255,255,0)', 1, a, 0, 'angry');
+    }
+  }
+  c.restore();
+  slab(c, 4, 96, 74, 92);
+  c.strokeStyle = move === 'ult' ? '#ffffff' : hot; c.lineWidth = 3; c.stroke();
+});
+
+/** The local player's moves in the lower left corner, plus the weapon's while holding one, or the ultimate; a cooling-down one fills up from below. */
+function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, p: Plate | undefined, keys: string[]) {
+  if (!f || !p || f.state === ST.OUT) return;
+  const u = r.scale, now = r.time, ch = ROSTER[f.char], [size, gap] = [50 * u, 6 * u];
   const shown = f.weapon || f.ult ? keys : keys.slice(0, 4);
-  const top = r.H - 96 * u - shown.length * (h + gap); // above the player plates
   shown.forEach((key, i) => {
-    const ult = i === 4 && f.ult;
-    const mv = ch.moves[i < 4 ? `m${i + 1}` : ult ? 'ult' : `w${f.weapon}`];
-    const y = top + i * (h + gap);
-    const left = f.cds[i];
-    ctx.fillStyle = 'rgba(24,18,66,0.68)';
-    ctx.fillRect(x, y, w, h);
+    const ult = i === 4 && f.ult, id = i < 4 ? `m${i + 1}` : ult ? 'ult' : `w${f.weapon}`, mv = ch.moves[id];
+    const y = r.H - 132 * u - (shown.length - 1 - i) * (size + gap), left = f.cds[i], using = f.state === ST.ATTACK && ch.moveKeys[f.move]?.startsWith(id);
+    const ready = Math.max(0, 1 - (now - p.readyAt[i]) / 16), here = arrival(s, 4 * i);
+    ctx.save();
+    ctx.translate(14 * u + (shown.length - 1 - i) * 3 * u - (1 - here) * 240 * u + (using ? 9 * u : 0), y);
+    // Name
+    const label = letterWidth(ctx, mv.name, 14 * u);
+    ctx.fillStyle = left ? 'rgba(11,7,20,0.62)' : 'rgba(11,7,20,0.86)';
+    slab(ctx, size * 0.6, -6 * u, label + 32 * u, 22 * u); ctx.fill();
+    if (using || ready > 0) { ctx.fillStyle = using ? colorOf(f) : `rgba(255,255,255,${ready * 0.7})`; ctx.fill(); }
     if (ult) {
-      const shine = ctx.createLinearGradient(x, 0, x + w, 0);
-      ['#ff4a1c', '#ffa21f', '#b46bff', '#35d6b4', '#6df0ff'].forEach((c, k) => shine.addColorStop((k / 5 + r.time * 0.008) % 1, c));
-      ctx.fillStyle = shine;
-      ctx.fillRect(x, y, w, h);
-      drawOrb(ctx, x + w + 18 * u, y + h / 2, 12 * u, r.time);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ['#ff4a1c', '#ffa21f', '#b46bff', '#35d6b4', '#6df0ff'].forEach((c, k) => { ctx.strokeStyle = c; ctx.lineWidth = (4 + 3 * Math.sin(now * 0.2 + k)) * u; slab(ctx, 2 * u + Math.sin(now * 0.1 + k * 1.3) * 3 * u, -2 * u + Math.cos(now * 0.12 + k * 2) * 3 * u, size * 0.74, size * 0.92); ctx.stroke(); });
+      ctx.restore();
     }
-    if (left > 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      ctx.fillRect(x, y, w * Math.max(0, 1 - left / (mv.cd ?? 60)), h);
-    }
-    const color = left > 0 ? '#8b91b8' : '#ffffff';
-    ctx.fillStyle = left > 0 ? '#5a6088' : COLORS[f.color % COLORS.length];
-    ctx.fillRect(x, y, 4 * u, h);
-    text(ctx, key, x + 18 * u, y + 21 * u, 17 * u, color, 'center', 800);
-    text(ctx, mv.name, x + 34 * u, y + 20.5 * u, 14 * u, color, 'left', 600);
-    if (left > 0) text(ctx, (left / FPS).toFixed(1), x + w - 6 * u, y + 20.5 * u, 14 * u, '#ffd23f', 'right', 700);
+    // Picture
+    const img = moveIcon(f, id, size), k = 1 + 0.28 * ready * ready + (using ? 0.08 : 0), full = left ? 1 - left / (mv.cd ?? 60) : 1;
+    ctx.save();
+    ctx.translate(size / 2, -size / 2);
+    ctx.scale(k, k);
+    if (left) { ctx.globalAlpha = 0.4; ctx.drawImage(img, -size / 2, -size / 2, size, size); ctx.globalAlpha = 0.85; }
+    const cut = img.height * (1 - full);
+    if (cut < img.height - 1) ctx.drawImage(img, 0, cut, img.width, img.height - cut, -size / 2, -size / 2 + size * (1 - full), size, size * full);
+    if (ready > 0) { ctx.globalAlpha = ready; ctx.fillStyle = '#ffffff'; slab(ctx, -size * 0.46, size * 0.46, size * 0.74, size * 0.92); ctx.fill(); }
+    ctx.restore();
+    if (left) letter(ctx, (left / FPS).toFixed(1), size * 0.5, -size * 0.32, 20 * u, { fill: '#ffd23f', align: 'center' });
+    placard(ctx, mv.name, size * 0.6 + 22 * u, -12 * u, 14 * u, { fill: left ? '#8f8aa8' : '#ffffff', depth: 0 });
+    // Key
+    ctx.fillStyle = left ? '#4a4066' : '#ffffff';
+    slab(ctx, -5 * u, -size + 13 * u, 17 * u, 17 * u); ctx.strokeStyle = INK; ctx.lineWidth = 4 * u; ctx.stroke(); ctx.fill();
+    ctx.font = `700 ${13 * u}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = left ? '#b5b0cc' : INK;
+    ctx.fillText(key, 5 * u, -size + 9 * u, 17 * u);
+    ctx.restore();
   });
+}
+const widths = new Map<string, number>();
+function letterWidth(c: Ctx, s: string, size: number) {
+  const key = `${s} ${size}`;
+  let w = widths.get(key);
+  if (w === undefined) { c.font = `700 ${size}px ${FONT}`; widths.set(key, (w = c.measureText(s).width)); }
+  return w;
+}
+
+// ---------- in the middle of the fight ----------
+
+const RANKS: [number, string][] = [[11, 'Merciless'], [8, 'Brutal'], [6, 'Savage'], [4, 'Nasty']];
+function drawCombo(ctx: Ctx, r: Renderer, s: GameState, p: Plate, f: Fighter) {
+  const c = p.combo, u = r.scale, live = c.over === LONG_AGO, late = r.time - c.over;
+  if (!c.n || (!live && late > 46)) { if (!live && late > 46) Object.assign(c, { n: 0, x: 0, over: LONG_AGO }); return; }
+  const by = s.fighters[c.by], color = by ? colorOf(by) : '#ffffff', pop = Math.max(0, 1 - (r.time - c.at) / 10), rank = RANKS.find(([n]) => c.n >= n);
+  const x = Math.max(120 * u, Math.min(r.W - 120 * u, c.x)), y = Math.max(96 * u, Math.min(r.H - 200 * u, c.y)) - (live ? 0 : late * 0.5 * u);
+  ctx.save();
+  ctx.globalAlpha = live ? 1 : Math.min(1, (46 - late) / 12);
+  ctx.translate(x, y);
+  ctx.rotate(-0.06);
+  const big = Math.min(1.5, 0.9 + c.n * 0.05), k = big * (1 + 0.55 * pop * pop);
+  if (pop > 0.55) { ctx.fillStyle = color; burst(ctx, -8 * u, -14 * u, 60 * u * k, c.n, 12, 0.4); }
+  const num = 48 * u * k;
+  letter(ctx, `${c.n}`, -4 * u, 0, num, { align: 'right', fill: pop > 0.6 ? '#ffffff' : [tint(color, 0.55), color], edge: undefined });
+  letter(ctx, 'hits', 4 * u, -14 * u * big, 21 * u * big, { fill: '#ffffff' });
+  letter(ctx, `${Math.round(c.dmg)}%`, 0, 5 * u * big, 17 * u * big, { fill: percentColor(c.dmg * 2.4) });
+  if (rank) {
+    const since = live ? r.time - c.at : 99, in2 = c.n === rank[0] ? swift(since / 7) : 1;
+    ctx.globalAlpha *= in2;
+    ctx.translate(0, 27 * u * big);
+    ctx.scale(2.2 - 1.2 * in2, 2.2 - 1.2 * in2);
+    letter(ctx, rank[1], 0, 0, 24 * u, { align: 'center', fill: ['#ffffff', color], edge: '#d3122a' });
+  }
+  ctx.restore();
+}
+
+/** Everyone's stocks across the screen for a moment after a KO; the lost one is knocked off the number. */
+function drawScore(ctx: Ctx, r: Renderer, s: GameState, age: number, st: HudState) {
+  if (age >= 134 || age < 40) return; // the knockout itself comes first
+  const u = r.scale, a = age - 40, n = s.fighters.length, open = swift(a / 7) * swift((94 - a) / 7);
+  const [y, h] = [r.H * 0.31, 112 * u * open], tilt = -0.035, cell = Math.min(250 * u, (r.W * 0.92) / n);
+  ctx.save();
+  ctx.translate(r.W / 2, y);
+  ctx.rotate(tilt);
+  ctx.fillStyle = 'rgba(11,7,20,0.88)';
+  ctx.fillRect(-r.W, -h / 2, r.W * 2, h);
+  s.fighters.forEach((f, i) => { ctx.fillStyle = colorOf(f); ctx.fillRect((i - n / 2) * (r.W / n) * 1.04, -h / 2 - 4 * u, (r.W / n) * 1.04, 4 * u * open); ctx.fillRect((n / 2 - i - 1) * (r.W / n) * 1.04, h / 2, (r.W / n) * 1.04, 4 * u * open); });
+  ctx.beginPath(); ctx.rect(-r.W, -h / 2, r.W * 2, h); ctx.clip();
+  s.fighters.forEach((f, i) => {
+    const side = Math.sign(i - (n - 1) / 2) || 1, come = swift((a - 2) / 10), x = (i - (n - 1) / 2) * cell + (1 - come) * side * r.W * 0.5;
+    const lost = r.time - st.plates[i].koAt < 140, flip = lost ? a - 22 : 99; // the moment their number drops
+    const size = 132 * u, img = bust(f, lost || gone(f) ? 'out' : 'angry', size, i >= n / 2);
+    ctx.save();
+    ctx.translate(x - 42 * u, 0);
+    if (i >= n / 2) ctx.scale(-1, 1); // everybody looks at the middle
+    ctx.drawImage(img, -size / 2, -size * 0.47, size, size);
+    ctx.restore();
+    const num = flip < 0 ? f.stocks + 1 : f.stocks, slam = flip >= 0 && flip < 8 ? 1 + 1.3 * (1 - flip / 8) ** 2 : 1;
+    if (flip >= 0 && flip < 6) { ctx.fillStyle = '#ffffff'; burst(ctx, x + 44 * u, -4 * u, 88 * u, i, 14, 0.5); }
+    letter(ctx, `${num}`, x + 44 * u, 36 * u * slam, 100 * u * slam, { align: 'center', fill: lost && flip >= 0 ? ['#ff9d86', '#d3122a'] : [tint(colorOf(f), 0.6), colorOf(f)] });
+  });
+  ctx.restore();
+}
+
+function drawTimer(ctx: Ctx, r: Renderer, s: GameState) {
+  const u = r.scale, secs = Math.ceil(s.timeLeft / FPS), hurry = secs <= 10, beat = hurry ? (s.timeLeft % FPS) / FPS : 0;
+  const str = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  ctx.fillStyle = 'rgba(11,7,20,0.86)';
+  slab(ctx, r.W / 2 - 62 * u, 50 * u, 114 * u, 44 * u); ctx.fill();
+  ctx.fillStyle = hurry ? '#ff4d5e' : '#ffd23f';
+  slab(ctx, r.W / 2 - 63 * u, 55 * u, 114 * u, 4 * u); ctx.fill();
+  letter(ctx, str, r.W / 2, 41 * u + beat * 7 * u, 34 * u * (1 + 0.35 * beat * beat), { align: 'center', fill: hurry ? ['#ffb09e', '#e2182c'] : '#ffffff' });
+}
+
+/** A word that crashes onto the screen over a band of ink and flies apart `life` frames later. */
+function bigWord(ctx: Ctx, r: Renderer, word: string, age: number, life: number, fill: string, color: string, size = 150) {
+  if (age < 0 || age >= life) return;
+  const u = r.scale, come = Math.min(1, age / 5), go = Math.max(0, (age - life + 7) / 7), y = r.H * 0.42;
+  ctx.save();
+  ctx.translate(r.W / 2, y);
+  ctx.rotate(-0.05);
+  const band = size * 0.86 * u * swift(age / 4) * (1 - go);
+  ctx.fillStyle = 'rgba(11,7,20,0.78)';
+  ctx.beginPath(); // a stroke of a wide brush: ragged at both ends
+  for (let i = 0; i <= 12; i++) ctx.lineTo(-r.W * 0.5 + (hash(i) * 0.12 - 0.09) * r.W, -band / 2 + (band * i) / 12);
+  for (let i = 12; i >= 0; i--) ctx.lineTo(r.W * 0.5 + (hash(i + 20) * 0.12 - 0.03) * r.W, -band / 2 + (band * i) / 12);
+  ctx.fill();
+  ctx.fillStyle = color;
+  for (const side of [-1, 1]) ctx.fillRect(-r.W * 0.44 * swift(age / 8), side * band * 0.5 - 3 * u, r.W * 0.88 * swift(age / 8), 6 * u * (1 - go));
+  if (age < 9 && !r.low) { // knocked out of the letters as they land
+    ctx.fillStyle = age < 3 ? '#ffffff' : color;
+    for (let i = 0; i < 26; i++) { const a = hash(i) * TAU, d = (60 + age * 60 * (0.5 + hash(i + 5))) * u; poly(ctx, [Math.cos(a) * d * 1.8, Math.sin(a) * d * 0.7], [Math.cos(a + 0.02) * (d + 90 * u) * 1.8, Math.sin(a + 0.02) * (d + 90 * u) * 0.7], [Math.cos(a - 0.03) * (d + 20 * u) * 1.8, Math.sin(a - 0.03) * (d + 20 * u) * 0.7]); }
+  }
+  ctx.globalAlpha = come * (1 - go);
+  const k = 1 + 2.2 * (1 - come) ** 2 + 0.03 * swift(age / life) + go * 0.5;
+  ctx.transform(1 + go * 1.4, 0, 0, 1 - go * 0.55, 0, 0);
+  ctx.translate(age < 9 ? (Math.random() - 0.5) * (9 - age) * 3 * u : 0, age < 9 ? (Math.random() - 0.5) * (9 - age) * 3 * u : 0);
+  placard(ctx, word, 0, size * 0.36 * u * k, size * u, { align: 'center', fill: [fill, tint(color, 0.25)] }, k);
+  ctx.restore();
+}
+function drawCountdown(ctx: Ctx, r: Renderer, left: number) {
+  const age = 30 - (((left - 1) % 30) + 1);
+  if (left > 30) bigWord(ctx, r, left > 60 ? 'Ready' : 'Set', age, 30, '#ffffff', left > 60 ? '#3fa9ff' : '#ffa21f', 118);
+  else bigWord(ctx, r, 'Fight!', age, 30, '#fff3b0', '#ff3b1c', 176);
 }
 
 /** Fighters outside the camera view appear as bubbles at the screen edge. */
-function drawEdgeBubbles(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState) {
+function drawEdgeBubbles(ctx: Ctx, r: Renderer, s: GameState) {
   const u = r.scale;
-  const m = 46 * u;
+  const m = 52 * u;
   for (const f of s.fighters) {
-    if (f.state === ST.DEAD || f.state === ST.OUT) continue;
+    if (gone(f)) continue;
     const [sx, sy] = r.toScreen(f.x, f.y - 32);
     if (sx > 0 && sx < r.W && sy > 0 && sy < r.H) continue;
     const bx = Math.max(m, Math.min(r.W - m, sx));
     const by = Math.max(m, Math.min(r.H - m, sy));
     const dist = Math.hypot(sx - bx, sy - by);
-    const rad = Math.max(18, 34 - dist / 60) * u;
-    const color = COLORS[f.color % COLORS.length];
+    const rad = Math.max(22, 40 - dist / 60) * u;
+    const color = colorOf(f), a = Math.atan2(sy - by, sx - bx), beat = 1 + 0.25 * Math.sin(r.time * 0.3);
     ctx.save();
-    ctx.fillStyle = 'rgba(12,14,32,0.8)';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3 * u;
-    ctx.beginPath();
-    ctx.arc(bx, by, rad, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    const a = Math.atan2(sy - by, sx - bx);
+    ctx.translate(bx, by);
     ctx.fillStyle = color;
+    poly(ctx, [Math.cos(a) * (rad + 15 * u * beat), Math.sin(a) * (rad + 15 * u * beat)], [Math.cos(a + 0.5) * rad, Math.sin(a + 0.5) * rad], [Math.cos(a - 0.5) * rad, Math.sin(a - 0.5) * rad]);
+    ctx.fillStyle = INK;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4 * u;
     ctx.beginPath();
-    ctx.moveTo(bx + Math.cos(a) * (rad + 10 * u), by + Math.sin(a) * (rad + 10 * u));
-    ctx.lineTo(bx + Math.cos(a + 0.4) * rad, by + Math.sin(a + 0.4) * rad);
-    ctx.lineTo(bx + Math.cos(a - 0.4) * rad, by + Math.sin(a - 0.4) * rad);
+    ctx.arc(0, 0, rad, 0, TAU);
+    ctx.stroke();
     ctx.fill();
-    drawHead(ctx, f, bx, by, rad * 0.55, f.facing);
+    ctx.scale(f.facing, 1);
+    ctx.drawImage(sprite(`bubble ${f.char} ${f.color}`, 80 * u, 80 * u, (c) => {
+      c.beginPath(); c.arc(40 * u, 40 * u, 38 * u, 0, TAU); c.clip();
+      c.drawImage(portrait(f.char, f.color, 'hurt'), 74, 30, 540, 540, 0, 0, 80 * u, 80 * u);
+    }), -rad * 0.95, -rad * 0.95, rad * 1.9, rad * 1.9);
     ctx.restore();
   }
-}
-
-export function fighterLabel(f: Fighter) {
-  return ROSTER[f.char].name;
 }

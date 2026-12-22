@@ -5,6 +5,7 @@ import { defineCharacter, hurt, reach } from './define';
 export default defineCharacter({
   id: 'zip',
   name: 'Zip',
+  title: 'The ninth shadow',
   playstyle: 'Wind and shadows. Teleports, and has the longest combos, but light. His 2 is ready again whenever it hits.',
   bars: { speed: 5, power: 1, weight: 1, range: 2 },
   stats: {

@@ -10,6 +10,7 @@ const quake = (side: number): Hitbox[] => [[30, 12.2, 30], [74, 9, 26], [114, 7,
 export default defineCharacter({
   id: 'brick',
   name: 'Brick',
+  title: 'The falling mountain',
   playstyle: 'Stone and gravity. A heavyweight: slow, but KOs early. Weak hits do not stop his 2, 3 and 4.',
   bars: { speed: 1, power: 5, weight: 5, range: 4 },
   stats: {

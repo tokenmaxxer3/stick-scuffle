@@ -8,6 +8,7 @@ export const SCENE = 1236;
 export default defineCharacter({
   id: 'kj',
   name: 'KJ',
+  title: 'The undefeated',
   playstyle: 'Bare fists. Slower to start than most, but every hit is heavy. His ultimate has to catch someone, and whoever it catches is gone.',
   bars: { speed: 3, power: 5, weight: 4, range: 3 },
   stats: {

@@ -8,9 +8,13 @@ export interface Layer {
   paint?: (c: Ctx, v: View) => void; // still scenery, painted once per screen size
   live?: (c: Ctx, v: View) => void; // what moves, drawn every frame
 }
+/** How long the scenery reacts to a KO. */
+export const CHEER_FRAMES = 260;
 export interface Theme { sky: string[]; layers: Layer[] }
 
 export const TAU = Math.PI * 2;
+/** The computer is set to show less motion. */
+export const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const hash = (n: number) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
 export function gradient(c: Ctx, y0: number, y1: number, ...stops: string[]) {

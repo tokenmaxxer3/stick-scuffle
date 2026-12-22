@@ -2,8 +2,7 @@
 // Clouds and grime come from noise, so nothing here is a flat shape with a flat color.
 
 import { STAGES, platformX, type Platform } from '../sim/stages';
-import { CHEER_FRAMES } from './effects';
-import { canvas, dot, gradient, hash, once, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { CHEER_FRAMES, canvas, dot, gradient, hash, once, poly, TAU, type Ctx, type Theme, type View } from './paint';
 
 export { canvas, once };
 export const rolls = (seed: number) => { let i = 0; return () => hash(seed * 31.7 + ++i * 1.37); };

@@ -6,6 +6,8 @@ import type { Renderer } from './renderer';
 import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
 import { SPEED } from './kj';
+import { CHEER_FRAMES } from './paint';
+import { drawKnockout, KO_FRAMES, type Knockout } from './knockout';
 import { bolt, DASH, ELEMENT, flame, GRAVITY, hash, rock, silhouette, slash, spike } from './powers';
 
 const ALL = Object.values(ELEMENT).flat();
@@ -13,7 +15,7 @@ const ALL = Object.values(ELEMENT).flat();
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
-  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'beam' | 'blood' | 'splat' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink';
+  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'splat' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink';
   color: string;
   size: number;
   ang: number;
@@ -26,7 +28,6 @@ interface Particle {
   eff: string; // id of the event that made it, so rolled-back events can be removed
 }
 
-export const CHEER_FRAMES = 260;
 const BLOOD = ['#d3122a', '#a80a1f', '#f0394a'];
 const MAX_STAINS = 80;
 const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'spike', 'pillar']); // drawn behind the fighters
@@ -60,6 +61,7 @@ const LOOSE = new Set<Particle['kind'] | undefined>([undefined, 'spark', 'dust',
 
 export class Effects {
   parts: Particle[] = [];
+  kos: Knockout[] = [];
   low = false;
   flash = 0;
   flashColor = '#fff';
@@ -73,6 +75,7 @@ export class Effects {
 
   clear() {
     this.parts = [];
+    this.kos = [];
     this.flash = this.dim = this.cheer = 0;
   }
 
@@ -261,6 +264,7 @@ export class Effects {
   cancel(effId: string) {
     if (effId === this.cheerFor) this.cheer = 0;
     this.parts = this.parts.filter((p) => p.eff !== effId);
+    this.kos = this.kos.filter((k) => k.eff !== effId);
   }
 
   handle(e: SimEvent, s: GameState, r: Renderer) {
@@ -332,16 +336,16 @@ export class Effects {
         const m = 30;
         const cx = Math.max(m, Math.min(r.W - m, sx));
         const cy = Math.max(m, Math.min(r.H - m, sy));
-        const inward = Math.atan2(r.H / 2 - cy, r.W / 2 - cx);
+        const inward = Math.atan2(r.H / 2 - cy, r.W / 2 - cx), u = r.scale;
+        this.kos.push({ eff: id, age: 0, x: cx / r.W, y: cy / r.H, top: (e.dy ?? 0) < 0, char: e.char, color: s.fighters[e.slot].color, seed: Math.floor(Math.random() * 1000) });
         for (let i = 0; i < 28; i++) {
           const a = inward + (Math.random() - 0.5) * 2.4;
-          const sp = 8 + Math.random() * 22;
-          this.add({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 26, max: 26, kind: 'burst', color: i % 2 ? color : '#ffffff', size: 6 + Math.random() * 6, ang: a, screen: true, eff: id });
+          const sp = (10 + Math.random() * 34) * u;
+          this.add({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 26, max: 26, kind: 'burst', color: i % 2 ? color : '#ffffff', size: (5 + Math.random() * 7) * u, ang: a, screen: true, eff: id });
         }
-        this.spray(16, id, cx, cy, inward, 2, 20, (i) => ({ life: 30, max: 30, kind: 'burst', color: BLOOD[i % 3], size: 6, screen: true }));
-        this.add({ x: cx, y: cy, life: 24, max: 24, kind: 'ring', color, size: 220, screen: true, eff: id });
-        this.add({ x: cx, y: cy, life: 34, max: 34, kind: 'beam', color, size: Math.hypot(r.W, r.H) * 0.6, ang: inward, screen: true, eff: id });
-        r.shake = 30;
+        this.spray(20, id, cx, cy, inward, 2, 26 * u, (i) => ({ life: 30, max: 30, kind: 'burst', color: BLOOD[i % 3], size: 6 * u, screen: true }));
+        r.shake = 34;
+        r.kick = { x: Math.cos(inward) * -46, y: Math.sin(inward) * -46 };
         this.flash = 0.2;
         this.flashColor = color;
         this.cheer = CHEER_FRAMES;
@@ -480,6 +484,8 @@ export class Effects {
       p.life--;
     }
     this.parts = this.parts.filter((p) => p.life > 0 && !(p.kind === 'stain' && stains-- > (this.low ? 20 : MAX_STAINS))); // the oldest stains go first
+    for (const k of this.kos) k.age++;
+    this.kos = this.kos.filter((k) => k.age < KO_FRAMES);
     this.flash *= 0.8;
     this.dim *= 0.9;
     if (this.cheer > 0) this.cheer--;
@@ -647,22 +653,6 @@ export class Effects {
             ctx.fill();
           }
           break;
-        case 'beam': // a pillar of light from where a fighter was knocked out
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.ang);
-          for (const [c, k, y] of [[p.color, 1, 0], ['#ffffff', 0.62, 0], ['#ffe75e', 0.12, 0.62], ['#4de1ff', 0.12, -0.62]] as const) {
-            const w = p.size * 0.13 * k * Math.sqrt(t);
-            const len = p.size * (1.25 - t * 0.5);
-            const g = ctx.createLinearGradient(0, 0, len, 0);
-            g.addColorStop(0, c);
-            g.addColorStop(1, `${c}00`);
-            ctx.fillStyle = g;
-            ctx.globalAlpha = Math.min(0.85, t * 1.6);
-            ctx.fillRect(-60, y * p.size * 0.13 - w, len + 60, w * 2);
-          }
-          ctx.restore();
-          break;
         case 'ring':
           if (p.size > 80) {
             const r = p.size * (1 - t * 0.7);
@@ -681,6 +671,7 @@ export class Effects {
   }
 
   drawFlash(ctx: CanvasRenderingContext2D, W: number, H: number) {
+    for (const k of this.kos) drawKnockout(ctx, W, H, k, this.low);
     if (this.flash < 0.02) return;
     ctx.save();
     ctx.globalAlpha = this.flash;

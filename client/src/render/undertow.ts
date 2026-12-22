@@ -2,8 +2,7 @@
 // Built like downpour.ts: noise textures, scenery painted once, and sprites for everything that swims.
 import { STAGES } from '../sim/stages';
 import { AMBER, canvas, clamp, drift, field, glow, halo, once, rolls, sink, texture, weather } from './downpour';
-import { CHEER_FRAMES } from './effects';
-import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { CHEER_FRAMES, dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
 
 export type Rgb = [number, number, number];
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;

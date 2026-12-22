@@ -569,6 +569,13 @@ function paintLayers(stage: number, W: number, H: number, u: number, low: boolea
   return p;
 }
 
+/** For a picture of its own: what it paints doesn't push out what the game keeps. */
+export function apart(draw: () => void) {
+  const keep = [...painted];
+  draw();
+  painted.splice(0, painted.length, ...keep);
+}
+
 /** Low detail: the whole view as one still picture, so a frame only has to copy it. */
 function flatten(stage: number, W: number, H: number, u: number, images: (HTMLCanvasElement | null)[]): HTMLCanvasElement {
   const theme = THEMES[stage];

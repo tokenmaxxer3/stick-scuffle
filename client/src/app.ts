@@ -1,11 +1,12 @@
 import { COLORS, DEFAULT_SETTINGS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
 import { createGame, step, type MatchConfig } from './sim/sim';
-import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO } from './sim/constants';
+import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO, COUNTDOWN_FRAMES, INTRO_FRAMES, READY_FRAMES } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
 import { InputReader, ACTIONS, ACTION_LABELS, MOVE_ACTIONS, DEFAULT_BINDINGS, keyLabel, padLabel, saveBindings, type Action } from './input/input';
 import { Renderer } from './render/renderer';
+import { beats, LEAVE } from './render/intro';
 import { Effects } from './render/effects';
 import { LIGHTNING_EVERY } from './render/downpour';
 import { ultOf } from './render/ultimates';
@@ -14,7 +15,7 @@ import { LocalMatch, type InputSource } from './game/local';
 import { Brawl, VIEW } from './render/brawl';
 import { UI, type Screen, h, btn, slider, stepper } from './ui/dom';
 import { logoCanvas } from './ui/logo';
-import { charCard, randomCard } from './ui/cards';
+import { Select } from './ui/select';
 import { Cpu, CPU_LEVELS } from './game/cpu';
 import { moveListTable } from './ui/movelist';
 import { loadSettings, saveSettings, cleanName } from './settings';
@@ -22,7 +23,9 @@ import { RollbackSession } from './net/rollback';
 import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
 import { Connection, type Status } from './net/socket';
-import { lobbyScreen, resultsScreen, type LobbyState } from './ui/lobby';
+import { lobbyModel, type LobbyState } from './ui/lobby';
+import { performer } from './ui/pictures';
+import { resultsScreen } from './ui/results';
 import { GROUPS, Sound, type Group } from './audio/sound';
 
 const STEP = 1000 / 60;
@@ -86,6 +89,7 @@ export class App {
   settings = loadSettings();
   sound = new Sound();
   private countdownStep = -1;
+  private introAt = 0; // how much of the versus screen has been heard
   match: Controller | null = null;
   brawl = new Brawl();
   private main: Screen | null = null;
@@ -111,6 +115,8 @@ export class App {
   lobby: LobbyState | null = null;
   mySlot = -1;
   online: { players: StartPlayer[]; session: RollbackSession } | null = null;
+  private room: Select | null = null;
+  private waiting = 0; // who trains while you wait for the server
   private banner: HTMLElement | null = null;
   private toastEl: HTMLElement | null = null;
 
@@ -194,6 +200,7 @@ export class App {
     for (const e of events) this.fx.handle(e, m.state, this.renderer);
     this.hear(events);
     if (this.slowmo > 0) this.slowmo--;
+    if (m.pausable && events.some((e) => e.kind === 'ko')) this.slowmo = Math.max(this.slowmo, 8); // the hardest frames of a knockout linger
     this.watchFinalBlow(m, events);
     this.countdownBeeps(m.state);
     this.adv.onEvents(events);
@@ -252,10 +259,18 @@ export class App {
     }
   }
 
-  /** Beeps on Ready, Set and Fight. */
+  /** The versus screen's sounds, then beeps on Ready, Set and Fight. */
   private countdownBeeps(s: GameState) {
     if (s.phase !== PHASE.COUNTDOWN) {
       this.countdownStep = -1;
+      return;
+    }
+    if (s.phaseTimer > READY_FRAMES) {
+      const t = COUNTDOWN_FRAMES - s.phaseTimer, { slams, vs, leave } = beats(s.fighters.length), now = (at: number) => at > this.introAt && at <= t;
+      if (slams.some(now)) this.sound.intro('panel');
+      if (now(vs)) this.sound.intro('versus');
+      if (now(leave)) this.sound.intro('open');
+      this.introAt = Math.max(this.introAt, t);
       return;
     }
     const step = s.phaseTimer > 60 ? 2 : s.phaseTimer > 30 ? 1 : 0;
@@ -267,7 +282,8 @@ export class App {
     const m = this.match;
     const s = m ? m.state : this.brawl.state;
     const keys = MOVE_ACTIONS.map((a) => keyLabel(this.input.bindings.keys[a][0] ?? ''));
-    const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys });
+    const skip = m?.pausable ? keyLabel(this.input.bindings.keys.attack[0] ?? 'Enter') : undefined;
+    const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys, skip });
     this.renderer.draw(s, {
       fx: this.fx,
       behind: m ? undefined : this.brawl.draw,
@@ -320,6 +336,7 @@ export class App {
     }
     if (this.ui.handleKey(e)) return;
     if (!this.match) return;
+    if (!e.repeat && ['Enter', 'Space', ...this.input.bindings.keys.attack].includes(e.code)) this.skipIntro();
     if (e.code === 'Escape') this.pause();
     else if (this.training && e.code === 'KeyR') this.trainingReset();
   }
@@ -349,6 +366,7 @@ export class App {
       if (edge('a')) this.ui.activate();
       if (edge('b')) this.ui.back();
     } else if (this.match && edge('start')) this.pause();
+    else if (edge('a')) this.skipIntro();
     this.padPrev = now;
   }
 
@@ -360,9 +378,18 @@ export class App {
     this.paused = false;
     this.fx.clear();
     this.adv = new FrameAdvTracker();
+    this.introAt = 0;
     this.renderer.still = null;
     this.renderer.reset(c.state);
     this.ui.hide();
+  }
+
+  /** Offline only: online, everybody watches the versus screen together. */
+  private skipIntro() {
+    const s = this.match?.pausable ? this.match.state : null;
+    if (!s || s.phase !== PHASE.COUNTDOWN || s.phaseTimer <= READY_FRAMES + LEAVE) return;
+    s.phaseTimer = READY_FRAMES + LEAVE; // the slabs still fly apart
+    this.introAt = INTRO_FRAMES - LEAVE - 1; // and nothing that was skipped is heard
   }
 
   endMatch() {
@@ -480,6 +507,7 @@ export class App {
   }
 
   private connect(hello: ClientMsg) {
+    this.waiting = Math.floor(Math.random() * ROSTER.length);
     this.showConnecting('Connecting…');
     this.conn.start(hello);
   }
@@ -490,6 +518,7 @@ export class App {
         h('div', { class: 'panel', style: `--accent:${COLORS[2]}` },
           h('h1', {}, title),
           detail ? h('p', {}, detail) : null,
+          performer(this.waiting, 2, 'performer wide'),
           h('div', { class: 'actions' }, btn('Cancel', () => this.leaveOnline(true))),
         )),
       back: () => this.leaveOnline(true),
@@ -553,18 +582,16 @@ export class App {
     }
   }
 
+  /** The room stays on screen between messages; only what changed is redone. */
   private showLobby() {
-    if (!this.lobby) return;
-    const panel = lobbyScreen(this.lobby, this.mySlot, (msg) => this.conn.send(msg), { copyLink: () => this.copyInvite(), leave: () => this.leaveOnline() });
-    if (!panel) return;
-    const prev = this.ui.current?.el;
-    const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.k;
-    const scroll = prev?.dataset.view === 'lobby' ? prev.scrollTop : 0;
-    const screen = h('div', { class: 'screen dim', 'data-view': 'lobby' }, panel);
+    const model = () => this.lobby && lobbyModel(this.lobby, this.mySlot, (msg) => this.conn.send(msg), { copyLink: () => this.copyInvite(), leave: () => this.leaveOnline() });
+    let last = model();
+    if (!last) return;
+    if (this.viewIs('lobby')) return this.room!.update();
+    this.room = new Select(() => (last = model() ?? last)!);
+    this.room.el.dataset.view = 'lobby';
     // No back action: K and Esc are game buttons too, so leaving takes the Leave room button.
-    this.ui.show({ el: screen });
-    screen.scrollTop = scroll;
-    if (focusKey) screen.querySelector<HTMLElement>(`[data-k="${focusKey}"]`)?.focus();
+    this.ui.show({ el: this.room.el });
   }
 
   private copyInvite() {
@@ -598,7 +625,7 @@ export class App {
     this.conn.send({ t: 'over' });
     this.online = null;
     this.endMatch();
-    this.ui.show({ el: h('div', { class: 'screen dim', 'data-view': 'results' }, resultsScreen(state, names, [['Back to lobby', () => this.showLobby()]])), sudden: true });
+    this.ui.show({ el: resultsScreen(state, names, [['Back to lobby', () => this.showLobby()]]), sudden: true });
   }
 
   private endOnline(msg: string) {
@@ -632,6 +659,7 @@ export class App {
         h('div', { class: 'panel' },
           h('h1', {}, `${ch.name} moves`),
           h('p', {}, ch.playstyle),
+          performer(ROSTER.indexOf(ch), this.match?.state.fighters.find((f) => ROSTER[f.char] === ch)?.color ?? 0),
           moveListTable(ch),
           h('p', {}, 'When something hits, press J or a number right away to link it: you glide to the target on your own. 4 hits hardest, so save it for last. Hold F to block, but only briefly; grabs go through it.'),
           ch.combos.length ? h('h2', {}, 'Combos') : null,
@@ -642,46 +670,45 @@ export class App {
     });
   }
 
-  private pickRow(label: string, value: number, color: number, onPick: (i: number) => void) {
-    return h('div', {}, h('h2', {}, label), h('div', { class: 'cards' }, ...ROSTER.map((_, i) => charCard(i, color, i === value, () => onPick(i)))));
-  }
-
   // ---------- practice vs CPU ----------
 
   practiceSetup() {
-    const p = this.practice;
-    const rerender = () => {
-      const i = this.ui.focusIndex();
-      this.practiceSetup();
-      this.ui.focusAt(i);
-    };
-    const charOpts = [-1, ...ROSTER.map((_, i) => i)];
-    const charName = (c: number) => (c < 0 ? 'Random' : ROSTER[c].name);
+    const p = this.practice, back = () => this.mainMenu();
+    let active = 0; // whose fighter is being picked
+    const seat = (i: number) => (i ? p.cpus[i - 1] : null);
     this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'panel', style: `--accent:${COLORS[1]}` },
-          h('h1', {}, 'Practice vs CPU'),
-          h('h2', {}, 'You'),
-          h('div', { class: 'cards' },
-            ...ROSTER.map((_, i) => charCard(i, 0, i === p.me, () => { p.me = i; rerender(); })),
-            randomCard(0, p.me < 0, () => { p.me = -1; rerender(); })),
-          h('h2', {}, 'Opponents'),
-          ...p.cpus.map((c, k) => h('div', { class: 'cpu-row', style: `--accent:${COLORS[k + 1]}` },
-            stepper(`CPU ${k + 1}`, charOpts, c.char, charName, (v) => { c.char = v; }),
-            stepper('Level', [0, 1, 2], c.level, (v) => CPU_LEVELS[v].name, (v) => { c.level = v; }),
-            p.cpus.length > 1 ? btn('Remove', () => { p.cpus.splice(k, 1); rerender(); }) : null)),
-          p.cpus.length < 3 ? h('div', { class: 'cpu-row', style: '--accent:var(--line)' }, btn('Add a CPU', () => { p.cpus.push({ char: -1, level: p.cpus[p.cpus.length - 1].level }); rerender(); })) : null,
-          h('h2', {}, 'Rules'),
-          stepper('Stage', STAGES.map((_, i) => i), p.stage, (i) => STAGES[i].name, (i) => { p.stage = i; }),
-          stepper('Stocks', [1, 2, 3, 4, 5], p.stocks, String, (v) => { p.stocks = v; }),
-          stepper('Timer', [false, true], p.timer, (v) => (v ? '3 minutes' : 'Off'), (v) => { p.timer = v; }),
-          stepper('Weapons and orbs', [true, false], p.weapons, (v) => (v ? 'On' : 'Off'), (v) => { p.weapons = v; }),
-          h('div', { class: 'actions' },
-            btn('Start match', () => this.startPractice(), { class: 'primary' }),
-            btn('Back', () => this.mainMenu()),
-          ),
-        )),
-      back: () => this.mainMenu(),
+      el: new Select(() => ({
+        title: active ? `Choose a fighter for CPU ${active}` : 'Choose your fighter',
+        seats: [
+          { who: this.settings.name || 'You', color: 0, char: p.me },
+          ...p.cpus.map((c, k) => ({ who: `CPU ${k + 1}`, color: k + 1, char: c.char, level: c.level })),
+          ...(p.cpus.length < 3 ? [null] : []),
+        ],
+        active,
+        pick: (c) => {
+          const s = seat(active);
+          if (s) s.char = c; else p.me = c;
+          this.sound.pick();
+          if (active === p.cpus.length) return true;
+          active++; // on to the next one
+          return false;
+        },
+        random: true,
+        choose: (i) => { active = i; },
+        open: 'Add a CPU',
+        add: () => { p.cpus.push({ char: -1, level: p.cpus[p.cpus.length - 1].level }); active = p.cpus.length; },
+        remove: p.cpus.length > 1 ? (i) => { p.cpus.splice(i - 1, 1); active = Math.min(active, p.cpus.length); } : undefined,
+        setLevel: (i, v) => { seat(i)!.level = v; },
+        stage: p.stage,
+        setStage: (i) => { p.stage = i; },
+        rules: [
+          { label: 'Stocks', value: p.stocks, options: [1, 2, 3, 4, 5], show: String, set: (v) => { p.stocks = v; } },
+          { label: 'Timer', value: p.timer, options: [false, true], show: (v) => (v ? '3 minutes' : 'Off'), set: (v) => { p.timer = v; } },
+          { label: 'Weapons and orbs', value: p.weapons, options: [true, false], show: (v) => (v ? 'On' : 'Off'), set: (v) => { p.weapons = v; } },
+        ],
+        buttons: [{ label: 'Back', run: back }, { label: 'Fight!', fight: true, run: () => this.startPractice() }],
+      })).el,
+      back,
     });
   }
 
@@ -705,31 +732,37 @@ export class App {
     const names = m.names;
     this.endMatch();
     this.ui.show({
-      el: h('div', { class: 'screen dim' }, resultsScreen(state, names, [
+      el: resultsScreen(state, names, [
         ['Play again', () => this.startPractice()],
         ['Change setup', () => this.practiceSetup()],
         ['Main menu', () => this.mainMenu()],
-      ])),
+      ]),
       back: () => this.practiceSetup(),
       sudden: true,
     });
   }
 
   trainingSetup(me = 0, dummy = 0, stage = DEFAULT_STAGE) {
-    const rerender = () => this.trainingSetup(me, dummy, stage);
+    const back = () => this.mainMenu();
+    let active = 0;
     this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'panel', style: `--accent:${COLORS[3]}` },
-          h('h1', {}, 'Training'),
-          this.pickRow('You', me, 0, (i) => { me = i; rerender(); }),
-          this.pickRow('Dummy', dummy, 1, (i) => { dummy = i; rerender(); }),
-          stepper('Stage', STAGES.map((_, i) => i), stage, (i) => STAGES[i].name, (i) => { stage = i; }),
-          h('div', { class: 'actions' },
-            btn('Start training', () => this.startTraining(me, dummy, stage), { class: 'primary' }),
-            btn('Back', () => this.mainMenu()),
-          ),
-        )),
-      back: () => this.mainMenu(),
+      el: new Select(() => ({
+        title: active ? 'Choose a fighter for the dummy' : 'Choose your fighter',
+        seats: [{ who: this.settings.name || 'You', color: 0, char: me }, { who: 'Dummy', color: 1, char: dummy }],
+        active,
+        pick: (c) => {
+          if (active) dummy = c; else me = c;
+          this.sound.pick();
+          return !!active || !(active = 1);
+        },
+        random: false,
+        choose: (i) => { active = i; },
+        stage,
+        setStage: (i) => { stage = i; },
+        rules: [],
+        buttons: [{ label: 'Back', run: back }, { label: 'Train!', fight: true, run: () => this.startTraining(me, dummy, stage) }],
+      })).el,
+      back,
     });
   }
 

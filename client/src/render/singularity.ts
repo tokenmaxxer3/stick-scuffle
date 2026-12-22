@@ -2,8 +2,7 @@
 // Built like downpour.ts: noise textures, scenery painted once, and sprites for everything that turns.
 import { STAGES, platformX } from '../sim/stages';
 import { AMBER, canvas, clamp, field, glow, halo, once, rolls, steel, texture, weather } from './downpour';
-import { CHEER_FRAMES } from './effects';
-import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { CHEER_FRAMES, dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
 import { blend, mass, stone, type Rgb } from './undertow';
 
 const ORANGE = halo('255,120,40'), VIOLET = halo('150,90,255'), ICE = halo('140,220,255'), WHITE = halo('255,244,220'), ROSE = halo('255,80,130');

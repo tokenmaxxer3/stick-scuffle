@@ -888,6 +888,27 @@ export const RECIPES = {
     add(w, 0, air('high', 4200, 0.8, fade(0.9, 0.38)));
     add(w, 0, struck([[417, 0.12, 0.4], [633, 0.12, 0.35], [951, 0.1, 0.3], [1477, 0.1, 0.25], [2239, 0.08, 0.2]]));
   }),
+  // Versus screen: a slab of iron dropped into place, two blades meeting over a deep boom, and the slabs tearing away.
+  panel: () => build(0.9, (w) => {
+    add(w, 0, air('low', glide(3200, 240, 0.05), 0.8, fade(2.6, 0.06)));
+    add(w, 0, struck([[96, 0.9, 0.2], [171, 0.7, 0.16], [259, 0.5, 0.13], [402, 0.35, 0.1], [677, 0.22, 0.07]]));
+    drive(w, 2);
+    add(w, 0, thump(glide(110, 38, 0.06), fade(0.9, 0.16)));
+    add(w, 0.03, air('high', 5200, 0.8, fade(0.35, 0.16)));
+  }),
+  versus: () => build(2.6, (w) => {
+    add(w, 0, air('low', glide(5200, 180, 0.09), 0.8, fade(2.8, 0.16)));
+    drive(w, 2.2);
+    add(w, 0, thump(glide(92, 29, 0.16), fade(1.1, 0.5)));
+    add(w, 0, struck(BLADE.map(([f, g, tau]) => [f * 0.82, g * 1.1, tau * 3.4])));
+    add(w, 0.045, struck(BLADE.map(([f, g, tau]) => [f * 1.07, g * 0.8, tau * 3])));
+    add(w, 0, air('high', 3800, 0.7, fade(0.5, 0.5)));
+    echo(w, [[0.21, 0.25], [0.43, 0.14]]);
+  }),
+  open: () => build(0.7, (w) => {
+    add(w, 0, air('band', (t) => 380 + 4200 * t * t, 0.9, swell(1.6, 0.6, 0.55)));
+    add(w, 0.05, air('low', 500, 0.8, swell(0.9, 0.5, 0.4)));
+  }),
   // Menu buttons.
   click: () => build(0.035, (w) => add(w, 0, struck([[1450, 1, 0.005], [2620, 0.5, 0.0035]]))),
 } satisfies Record<string, () => Wave>;

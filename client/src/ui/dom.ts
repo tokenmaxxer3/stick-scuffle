@@ -20,6 +20,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return el;
 }
 
+/** Heavy slanted letters with an ink outline; the outline is a copy behind them. */
+export const lettering = (text: string, cls = '') => h('span', { class: `lettering ${cls}`, 'data-t': text }, text);
+
 /** A focusable menu button. */
 export function btn(label: string, onClick: () => void, opts: { accent?: string; disabled?: boolean; class?: string } = {}) {
   const b = h('button', { class: `nav ${opts.class ?? ''}`, disabled: !!opts.disabled, onclick: () => onClick() }, label);
@@ -68,20 +71,49 @@ export interface Screen {
   sudden?: boolean;
 }
 
-type NavEl = HTMLElement & { navLeft?: () => void; navRight?: () => void };
+export type NavEl = HTMLElement & { navLeft?: () => void; navRight?: () => void };
+
+type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+/** Which of `all` you get to from `from` going (dx, dy): close by, and preferably straight ahead. -1 if there is none. */
+export function nearest(from: Box, all: Box[], dx: number, dy: number): number {
+  let best = -1, least = Infinity;
+  all.forEach((b, i) => {
+    const mid = (p: Box) => [(p.left + p.right) / 2, (p.top + p.bottom) / 2], [[ax, ay], [bx, by]] = [mid(from), mid(b)];
+    const ahead = (bx - ax) * dx + (by - ay) * dy;
+    if (ahead <= 1 || (dx ? Math.min(from.bottom, b.bottom) - Math.max(from.top, b.top) <= 0 : dy > 0 ? b.top < from.bottom - 8 : b.bottom > from.top + 8)) return;
+    const aside = dx ? Math.abs(by - ay) : Math.max(0, Math.max(from.left, b.left) - Math.min(from.right, b.right)) * 2 + Math.abs(bx - ax) * 0.2;
+    const cost = ahead + aside;
+    if (cost < least) { least = cost; best = i; }
+  });
+  return best;
+}
 
 /** Screen container with keyboard / gamepad navigation over `.nav` elements. */
 export class UI {
   private root = document.getElementById('ui')!;
   current: Screen | null = null;
   private readyAt = 0;
+  private view: string | null = null;
 
   show(screen: Screen) {
+    // Flies in when it is a new screen, not when the same one is drawn again.
+    const view = screen.el.dataset.view ?? screen.el.querySelector('h1')?.textContent ?? 'menu', fresh = view !== this.view;
+    if (fresh) screen.el.classList.add('enter');
     this.root.replaceChildren(screen.el);
+    if (fresh && (this.view || screen.sudden)) this.wipe(screen.el);
+    this.view = view;
     this.current = screen;
     this.readyAt = screen.sudden ? performance.now() + 700 : 0;
-    const first = screen.el.querySelector<HTMLElement>('.nav:not([disabled]), input');
-    first?.focus();
+    const first = screen.el.querySelector<HTMLElement>('[data-first]') ?? screen.el.querySelector<HTMLElement>('.nav:not([disabled]), input');
+    first?.focus({ preventScroll: true }); // start at the top, even if the first button is at the bottom
+  }
+
+  /** Stripes in the new screen's color race across. */
+  private wipe(to: HTMLElement) {
+    const color = getComputedStyle(to.querySelector('.panel') ?? to).getPropertyValue('--accent');
+    const el = h('div', { class: 'wipe', 'aria-hidden': 'true', style: color && `--accent:${color}` }, h('i'), h('i'), h('i'));
+    this.root.append(el);
+    setTimeout(() => el.remove(), 600);
   }
 
   /** Position of the focused element among the screen's controls (to restore it after a re-render). */
@@ -96,7 +128,7 @@ export class UI {
 
   hide() {
     this.root.replaceChildren();
-    this.current = null;
+    this.current = this.view = null;
   }
 
   get open() {
@@ -116,7 +148,14 @@ export class UI {
       if (dx < 0 && active.navLeft) return active.navLeft();
       if (dx > 0 && active.navRight) return active.navRight();
     }
-    const d = dy !== 0 ? dy : dx;
+    if (i >= 0) {
+      const near = nearest(els[i].getBoundingClientRect(), els.map((e) => e.getBoundingClientRect()), dx, dy);
+      if (near >= 0) return els[near].focus();
+      const page = this.current!.el, was = page.scrollTop;
+      page.scrollTop += dy * 160; // nothing to press there, but maybe something to read
+      if (page.scrollTop !== was) return;
+    }
+    const d = dy !== 0 ? dy : dx; // nothing further that way: around to the other end
     const next = i < 0 ? 0 : (i + d + els.length) % els.length;
     els[next].focus();
   }

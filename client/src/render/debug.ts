@@ -2,7 +2,7 @@
 import { ST, STATE_NAMES, WEAPON_MULT } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import type { GameState, SimEvent } from '../sim/types';
-import { FONT } from './hud';
+import { FONT } from './lettering';
 import type { Renderer } from './renderer';
 
 export interface NetDebug {

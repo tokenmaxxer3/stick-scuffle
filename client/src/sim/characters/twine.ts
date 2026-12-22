@@ -6,6 +6,7 @@ import { defineCharacter, hurt, reach } from './define';
 export default defineCharacter({
   id: 'twine',
   name: 'Twine',
+  title: 'The smiling puppeteer',
   playstyle: 'Living thread. A puppeteer: anyone he hits is on his string for a while, and his 2 yanks them back from across the stage.',
   bars: { speed: 2, power: 3, weight: 2, range: 5 },
   stats: {

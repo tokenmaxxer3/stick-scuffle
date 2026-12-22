@@ -254,6 +254,8 @@ export interface Hooks {
 export interface CharacterDef {
   id: string;
   name: string;
+  /** What they are called on the versus screen. */
+  title: string;
   playstyle: string;
   /** 1..5 bars on the select screen */
   bars: { speed: number; power: number; weight: number; range: number };

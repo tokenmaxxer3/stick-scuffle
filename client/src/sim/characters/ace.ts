@@ -5,6 +5,7 @@ import { defineCharacter, hurt, reach } from './define';
 export default defineCharacter({
   id: 'ace',
   name: 'Ace',
+  title: 'The burning fist',
   playstyle: 'Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport.',
   bars: { speed: 3, power: 3, weight: 3, range: 4 },
   stats: {

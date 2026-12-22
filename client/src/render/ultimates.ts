@@ -6,7 +6,7 @@ import type { Fighter, GameState, MoveDef } from '../sim/types';
 import { AMBER, canvas, field, glow, halo, NEAR_RAIN, once, rain, texture } from './downpour';
 import { stamp } from './effects';
 import { drawAccessory } from './figure';
-import { FONT } from './hud';
+import { FONT } from './lettering';
 import { hash, poly, TAU, type Ctx } from './paint';
 import { CUTSCENE_PARTS } from './cutscene';
 import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED } from './kj';
