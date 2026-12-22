@@ -777,6 +777,7 @@ export class App {
     fresh.phase = PHASE.PLAY;
     fresh.fighters[this.training.dummy].percent = this.training.percent;
     fresh.fighters[0].weapon = m.state.fighters[0].weapon;
+    fresh.fighters[0].ult = m.state.fighters[0].ult;
     m.match.state = fresh;
     this.fx.clear();
     this.renderer.reset(fresh);

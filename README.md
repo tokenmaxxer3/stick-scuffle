@@ -18,6 +18,8 @@ If your connection drops during a match, the game reconnects by itself for up to
 
 No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump or block, plus weapons, your ultimate, hitboxes (F1) and position reset (R).
 
+Runs slowly? Set **Detail** to low in Settings or the pause menu.
+
 ## Controls
 
 Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
