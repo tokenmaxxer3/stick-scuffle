@@ -113,7 +113,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink';
   frame: number;
   slot: number;
   x: number;
@@ -121,7 +121,8 @@ export interface SimEvent {
   char: number;
   dmg?: number;
   kb?: number;
-  dx?: number; // direction for hits / KOs
+  move?: string; // which of the character's moves it came from
+  dx?: number; // direction for hits / KOs, how far a teleport went
   dy?: number;
   victim?: number;
   heavy?: boolean;
@@ -179,7 +180,8 @@ export interface MoveDef {
   lunge?: { frame: number; vx: number; vy: number; add?: boolean }[];
   projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number };
   aimed?: boolean; // the projectile is a bullet that flies where the gun points
-  teleport?: { frame: number; dist: number };
+  /** Vanishes on these frames. Reappears `behind` whoever he holds, chases or has within `dist` ahead (straight ahead if nobody), otherwise up, or diagonally with a direction held. */
+  teleport?: { at: number[]; dist: number; behind?: boolean };
   next?: string; // string: attacking again continues here
   grab?: string; // catches instead of hitting (also through a block) and goes on with this throw
   /** A throw: [frame, forward, up] keys for where the victim is held. Its hitboxes hurt only the victim, each on its `start` frame; the last one lets go. */
@@ -190,8 +192,6 @@ export interface MoveDef {
   noDrift?: boolean;
   invulnFrom?: number;
   invulnTo?: number;
-  /** Move frames during which projectiles pass through (other attacks still hit). */
-  shotProof?: { from: number; to: number };
 }
 
 export interface Body {

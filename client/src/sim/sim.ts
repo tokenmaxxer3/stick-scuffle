@@ -2,7 +2,7 @@
 // No Date/performance/Math.random/DOM/audio here, and no trig or pow (see dirs.ts).
 import {
   IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT,
-  ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, JUMPSQUAT_FRAMES, LAND_LAG,
+  ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, HOLD_PULL, BEHIND, JUMPSQUAT_FRAMES, LAND_LAG,
   POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
@@ -401,12 +401,12 @@ function faceFoe(f: Fighter, v: Fighter | null) {
   if (v && Math.abs(v.x - f.x) > 4) f.facing = v.x > f.x ? 1 : -1;
 }
 
-function nearbyFoe(s: GameState, f: Fighter): Fighter | null {
+function nearbyFoe(s: GameState, f: Fighter, reach = 150, ahead = false): Fighter | null {
   let best: Fighter | null = null;
   for (const v of s.fighters) {
-    if (v === f || v.state === ST.DEAD || v.state === ST.OUT) continue;
+    if (v === f || v.state === ST.DEAD || v.state === ST.OUT || (ahead && (v.x - f.x) * f.facing < 0)) continue;
     const d = Math.abs(v.x - f.x);
-    if (d < 150 && Math.abs(v.y - f.y) < 110 && (!best || d < Math.abs(best.x - f.x))) best = v;
+    if (d < reach && Math.abs(v.y - f.y) < 110 && (!best || d < Math.abs(best.x - f.x))) best = v;
   }
   return best;
 }
@@ -418,7 +418,9 @@ export function heldBy(s: GameState, h: Fighter): Fighter | null {
   return v.state === ST.GRABBED ? v : null;
 }
 
-/** Keeps held victims at the throw's current hold point. */
+const cap = (n: number, max: number) => Math.max(-max, Math.min(max, n));
+
+/** Moves held victims to the throw's current hold point. */
 function holdVictims(s: GameState) {
   for (const f of s.fighters) {
     const v = heldBy(s, f);
@@ -429,8 +431,8 @@ function holdVictims(s: GameState) {
     const [at, x, y] = keys[i];
     const [to, nx, ny] = keys[Math.min(i + 1, keys.length - 1)];
     const t = to > at ? Math.max(0, f.moveFrame - at) / (to - at) : 0;
-    v.x = f.x + f.facing * (x + (nx - x) * t);
-    v.y = f.y - (y + (ny - y) * t);
+    v.x += cap(f.x + f.facing * (x + (nx - x) * t) - v.x, HOLD_PULL);
+    v.y += cap(f.y - (y + (ny - y) * t) - v.y, HOLD_PULL);
   }
 }
 
@@ -524,7 +526,6 @@ function updateAttack(s: GameState, f: Fighter, hx: number, down: boolean, press
 /** Combo assist: through the startup, glide so that the move's first hitbox meets the launched opponent. */
 function chase(s: GameState, f: Fighter, mv: MoveDef) {
   const v = s.fighters[f.chase];
-  const cap = (n: number, max: number) => Math.max(-max, Math.min(max, n));
   if (v.state !== ST.HITSTUN || f.moveFrame >= mv.startup) {
     // Arrived: drift along with them through the hit, but never fast enough to fly off.
     f.chase = -1;
@@ -569,32 +570,63 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
     }
   }
   if (fr === mv.startup + 1 && mv.hitboxes.length) {
-    emit({ kind: 'attack', slot: f.slot, x: f.x, y: f.y, char: f.char, heavy: !!mv.heavy, weapon: f.weapon, tag: `${f.move}` });
+    emit({ kind: 'attack', slot: f.slot, x: f.x, y: f.y, char: f.char, move: ROSTER[f.char].moveKeys[f.move], heavy: !!mv.heavy, weapon: f.weapon, tag: `${f.move}` });
   }
-  if (mv.teleport && fr === mv.teleport.frame) teleport(s, f, mv.teleport.dist);
+  if (mv.teleport?.at.includes(fr)) teleport(s, f, mv, emit);
   if (mv.projectile && fr === mv.projectile.frame) spawnProjectile(s, f, mv, emit);
 }
 
-function teleport(s: GameState, f: Fighter, dist: number) {
-  const input = f.prevInput;
-  const dx = horiz(input);
-  const dy = -1;
-  const diag = dx !== 0 ? SQRT1_2 : 1;
-  const st = ROSTER[f.char].stats;
-  const stepLen = 8;
-  const steps = Math.floor(dist / stepLen);
-  // Walk in small steps and stop before entering solid ground.
-  for (let i = 0; i < steps; i++) {
-    const nx = f.x + dx * diag * stepLen;
-    const ny = f.y + dy * diag * stepLen;
-    if (overlapsSolid(s, nx, ny, st.width, st.height)) break;
-    f.x = nx;
-    f.y = ny;
+function teleport(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
+  const { dist, behind } = mv.teleport!;
+  const { x, y } = f;
+  if (!behind) {
+    const dx = horiz(f.prevInput);
+    const diag = dx !== 0 ? SQRT1_2 : 1;
+    glide(s, f, dx * diag, -diag, dist);
+    if (dx !== 0) f.facing = dx;
+    f.vx = dx * diag * 2;
+    f.vy = -diag * 2;
+    if (f.grounded) leaveGround(f);
+  } else {
+    const held = heldBy(s, f);
+    const v = held ?? (f.chase >= 0 ? s.fighters[f.chase] : nearbyFoe(s, f, dist, true));
+    f.vx = f.vy = 0;
+    if (v) appearBehind(s, f, v, !!held);
+    else glide(s, f, f.facing, 0, dist);
+    if (f.grounded) {
+      const p = STAGES[s.stage].platforms[f.ground];
+      f.x = Math.max(platformX(p, s.frame), Math.min(platformX(p, s.frame) + p.w, f.x)); // not off a cliff
+    }
   }
-  if (dx !== 0) f.facing = dx;
-  f.vx = dx * diag * 2;
-  f.vy = dy * diag * 2;
-  if (f.grounded) leaveGround(f);
+  emit({ kind: 'blink', slot: f.slot, x, y, dx: f.x - x, dy: f.y - y, char: f.char, move: ROSTER[f.char].moveKeys[f.move], tag: `${f.moveFrame}` });
+}
+
+/** Moves in small steps and stops before entering solid ground. */
+function glide(s: GameState, f: Fighter, dx: number, dy: number, dist: number) {
+  const st = ROSTER[f.char].stats;
+  for (let i = 0; i < Math.floor(dist / 8); i++) {
+    if (overlapsSolid(s, f.x + dx * 8, f.y + dy * 8, st.width, st.height)) break;
+    f.x += dx * 8;
+    f.y += dy * 8;
+  }
+}
+
+/** Puts `f` on the far side of `v`, facing them, or on this side if there is a wall. */
+function appearBehind(s: GameState, f: Fighter, v: Fighter, held: boolean) {
+  const st = ROSTER[f.char].stats;
+  const side = Math.abs(v.x - f.x) < 1 ? f.facing : v.x > f.x ? 1 : -1;
+  const gap = held ? Math.abs(v.x - f.x) : BEHIND;
+  const y = held ? f.y : v.y; // someone held is off the floor
+  for (const d of [side, -side]) {
+    if (overlapsSolid(s, v.x + d * gap, y, st.width, st.height)) continue;
+    f.x = v.x + d * gap;
+    f.y = y;
+    f.facing = -d;
+    break;
+  }
+  if (held || !f.grounded) return;
+  if (v.grounded) f.ground = v.ground;
+  else leaveGround(f);
 }
 
 function overlapsSolid(s: GameState, x: number, y: number, w: number, h: number): boolean {

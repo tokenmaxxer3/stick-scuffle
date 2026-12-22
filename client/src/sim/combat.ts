@@ -122,7 +122,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   if (vm?.counter && v.state === ST.ATTACK && v.moveFrame >= vm.counter.from && v.moveFrame <= vm.counter.to) {
     v.facing = a.x >= v.x ? 1 : -1;
     if (p.melee) a.hitstop = 14;
-    startMove(s, v, vm.counter.strike, emit);
+    startMove(s, v, vm.counter.strike, emit, a.slot);
     v.invuln = Math.max(v.invuln, 20);
     emit({ kind: 'counter', slot: v.slot, x: v.x, y: v.y - 40, char: v.char, tag: `${a.slot}` });
     return;
@@ -145,6 +145,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     return;
   }
 
+  const key = ROSTER[a.char].moveKeys[p.moveId % 64];
   const comboing = v.state === ST.HITSTUN || v.state === ST.GRABBED;
   if (!comboing) endCombo(v);
   const n = Math.min(v.comboCount, 63); // hits before this one
@@ -177,7 +178,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     v.comboCount = n + 1;
     v.comboDmg += dmg;
     v.comboBy = a.slot;
-    emit({ kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, kb: 30, dx: p.dirX, dy: 0, weapon: p.weapon, tag: `${p.moveId}-${v.slot}` });
+    emit({ kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, move: key, dmg, kb: 30, dx: p.dirX, dy: 0, weapon: p.weapon, tag: `${p.moveId}-${v.slot}` });
     return;
   }
 
@@ -226,10 +227,9 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   v.comboMoves.push(p.moveId);
   if (v.comboCount >= 2) a.longestCombo = Math.max(a.longestCombo, v.comboCount);
 
-  const key = ROSTER[a.char].moveKeys[p.moveId % 64];
   ROSTER[a.char].hooks.onHit?.(a, v, s, key);
   emit({
-    kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, kb,
+    kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, move: key, dmg, kb,
     dx: v.lvx, dy: v.lvy, heavy: kb > 90, weapon: p.weapon, tag: `${p.moveId}-${v.slot}`,
   });
 }
@@ -304,8 +304,6 @@ export function updateProjectiles(s: GameState, emit: Emit) {
     if (p.life <= 0) continue;
     for (const v of s.fighters) {
       if (v.slot === p.owner || !canBeHit(v) || !touches(p.x, p.y, p.r, v)) continue;
-      const vm = v.state === ST.ATTACK && v.move >= 0 ? ROSTER[v.char].moveList[v.move] : null;
-      if (vm?.shotProof && v.moveFrame >= vm.shotProof.from && v.moveFrame <= vm.shotProof.to) continue;
       const a = s.fighters[p.owner];
       applyHit(s, a, v, {
         dmg: p.dmg, base: p.base, growth: p.growth, angle: p.angle, dirX: p.vx >= 0 ? 1 : -1,

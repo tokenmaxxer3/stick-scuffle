@@ -157,8 +157,6 @@ export class Cpu {
 
     // ----- defense: dodge attacks and incoming projectiles -----
     const shot = s.projectiles.some((pr) => pr.owner !== this.slot && Math.abs(pr.y - (me.y - 30)) < 50 && Math.sign(me.x - pr.x) === Math.sign(pr.vx) && Math.abs(me.x - pr.x) < 110);
-    // Zip's Dart passes through projectiles.
-    if (shot && ch.moves.m2.shotProof && ready(2) && this.rand() < 0.5 * this.skill) return this.queue([toward | press(2), 0]);
     if (shot && me.grounded && this.rand() < 0.25 + 0.35 * this.skill) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward]);
     if (me.dodgeCd === 0 && ((t.attacking && adx < 95 && Math.abs(dy) < 90) || shot) && this.rand() < p.dodgeChance * this.skill) {
       return this.queue([me.grounded ? IN_DODGE : IN_DODGE | away, 0]);

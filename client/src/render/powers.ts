@@ -1,0 +1,530 @@
+// What the powers look like: fire, stone and gravity, wind and shadows, lightning.
+// Everything here is drawn from the fighter's move and frame, so a rollback corrects it by itself.
+// What stays behind after a move (craters, rubble, bolts) is in effects.ts.
+import { ST } from '../sim/constants';
+import { ROSTER } from '../sim/characters';
+import { heldBy } from '../sim/sim';
+import type { Body, Fighter, GameState, MoveDef } from '../sim/types';
+import { BONES, solvePose } from './figure';
+import type { Pose } from './poses';
+
+type Ctx = CanvasRenderingContext2D;
+const TAU = Math.PI * 2;
+
+/** Each fighter's element: outside, middle and core. */
+export const ELEMENT: Record<string, [string, string, string]> = {
+  ace: ['#ff4a1c', '#ffa21f', '#fff3b0'],
+  brick: ['#8a5a3c', '#c98f5c', '#ffe0a8'],
+  zip: ['#3a2a7a', '#35d6b4', '#e6fff7'],
+  volt: ['#2f7bff', '#6df0ff', '#ffffff'],
+};
+export const GRAVITY = ['#6a2bd9', '#b46bff', '#f3e2ff'] as const;
+
+/** 0..1, always the same for the same seed, so shapes don't change while the game stands still. */
+export const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const easeOut = (t: number) => 1 - (1 - clamp01(t)) ** 3;
+
+// ---------- building blocks ----------
+
+/** A flame of radius `r` licking toward `ang` (screen radians). */
+export function flame(ctx: Ctx, x: number, y: number, r: number, ang: number, time: number, colors: readonly string[] = ELEMENT.ace, long = 2.2) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  colors.forEach((c, i) => {
+    const k = [1, 0.72, 0.42][i] * r;
+    const tip = k * (long + 0.5 * Math.sin(time * 0.9 + x * 0.1 + i * 2));
+    const sway = Math.sin(time * 0.6 + y * 0.1 + i) * k * 0.45;
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(0, k);
+    ctx.quadraticCurveTo(tip * 0.55, k * 0.95 + sway, tip, sway);
+    ctx.quadraticCurveTo(tip * 0.55, -k * 0.95 + sway, 0, -k);
+    ctx.arc(0, 0, k, -Math.PI / 2, Math.PI / 2, true);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+/** A jagged bolt that jumps to a new shape every few frames. */
+export function bolt(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, width: number, seed: number, colors: readonly string[] = ELEMENT.volt) {
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const n = Math.max(3, Math.round(len / 20));
+  const [nx, ny] = [-(y1 - y0) / len, (x1 - x0) / len];
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  colors.forEach((c, k) => {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = width * [1, 0.6, 0.28][k];
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    for (let i = 1; i < n; i++) {
+      const off = (hash(seed + i * 3.3) - 0.5) * Math.min(34, 8 + len * 0.13);
+      ctx.lineTo(x0 + ((x1 - x0) * i) / n + nx * off, y0 + ((y1 - y0) * i) / n + ny * off);
+    }
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/** A chunk of stone. */
+export function rock(ctx: Ctx, x: number, y: number, r: number, rot: number, seed: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const at = (i: number, k: number): [number, number] => {
+    const a = (i / 7) * TAU;
+    const d = r * k * (0.8 + 0.35 * hash(seed + i));
+    return [Math.cos(a) * d, Math.sin(a) * d];
+  };
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = ELEMENT.brick[0];
+  ctx.strokeStyle = '#3d2620';
+  ctx.lineWidth = Math.max(1.5, r * 0.16);
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) ctx.lineTo(...at(i, 1));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = ELEMENT.brick[1]; // the lit side
+  ctx.beginPath();
+  for (const i of [3, 4, 5, 6]) ctx.lineTo(...at(i, 0.82));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A stone spike standing on (x, y), `h` tall. */
+export function spike(ctx: Ctx, x: number, y: number, w: number, h: number, lean: number, seed: number) {
+  if (h < 2) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#3d2620';
+  ctx.lineWidth = 3;
+  const tip = lean * h * 0.35;
+  const side = (hash(seed) - 0.5) * w * 0.4;
+  ctx.fillStyle = ELEMENT.brick[0];
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, 3);
+  ctx.lineTo(-w * 0.36 + tip * 0.4, -h * 0.55);
+  ctx.lineTo(tip, -h);
+  ctx.lineTo(w * 0.34 + tip * 0.5, -h * 0.5);
+  ctx.lineTo(w / 2, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = ELEMENT.brick[1];
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.4, 1);
+  ctx.lineTo(-w * 0.3 + tip * 0.4, -h * 0.53);
+  ctx.lineTo(tip, -h + 4);
+  ctx.lineTo(side + tip * 0.3, -h * 0.4);
+  ctx.lineTo(side * 0.6, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A figure in one flat color: shadows and afterimages. */
+export function silhouette(ctx: Ctx, b: Body, pose: Pose, x: number, y: number, facing: number, color: string, alpha: number, grounded = true) {
+  const p = solvePose(pose, b, grounded);
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y);
+  ctx.scale(facing, -1);
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = b.line + 2;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const [i, j] of BONES) {
+    ctx.moveTo(...p[i]);
+    ctx.lineTo(...p[j]);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(p[0][0], p[0][1], b.headR + 1, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A crescent, as if a blade had passed: centered on (x, y), swept from a0 to a1, `t` 0 to 1. */
+export function slash(ctx: Ctx, x: number, y: number, r: number, a0: number, a1: number, t: number, colors: readonly string[]) {
+  const from = a0 + (a1 - a0) * easeOut(t * 1.4 - 0.4);
+  const to = a0 + (a1 - a0) * easeOut(t * 2.2);
+  ctx.save();
+  colors.forEach((c, i) => {
+    const w = r * [0.42, 0.28, 0.13][i] * (1 - t * 0.7);
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    for (let k = 0; k <= 12; k++) {
+      const a = from + ((to - from) * k) / 12;
+      ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    for (let k = 12; k >= 0; k--) {
+      const a = from + ((to - from) * k) / 12;
+      const d = r - w * Math.sin((k / 12) * Math.PI);
+      ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function glow(ctx: Ctx, x: number, y: number, r: number, color: string, alpha: number) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, `${color}00`);
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+}
+
+/** The element around a fist or foot that is striking. */
+export function aura(ctx: Ctx, char: string, move: string, x: number, y: number, vx: number, vy: number, time: number) {
+  const away = Math.hypot(vx, vy) > 2 ? Math.atan2(-vy, -vx) : -Math.PI / 2;
+  switch (char) {
+    case 'ace':
+      flame(ctx, x, y, 11, away, time);
+      break;
+    case 'brick':
+      if (move === 'm4' || move.startsWith('m2')) glow(ctx, x, y, 26, GRAVITY[1], 0.9); // he moves these without touching them
+      else rock(ctx, x, y, 12.5, Math.atan2(vy, vx), 4);
+      break;
+    case 'zip':
+      ctx.save();
+      ctx.strokeStyle = ELEMENT.zip[1];
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        ctx.lineWidth = 3.5 - i;
+        ctx.beginPath();
+        ctx.arc(x, y, 7 + i * 5, time * 0.8 + i * 2, time * 0.8 + i * 2 + 2.4);
+        ctx.stroke();
+      }
+      ctx.restore();
+      break;
+    case 'volt':
+      glow(ctx, x, y, 20, ELEMENT.volt[1], 0.7);
+      for (let i = 0; i < 3; i++) {
+        const a = hash(Math.floor(time / 2) + i * 9) * TAU;
+        bolt(ctx, x, y, x + Math.cos(a) * 24, y + Math.sin(a) * 24, 4, Math.floor(time / 2) * 7 + i);
+      }
+      break;
+  }
+}
+
+// ---------- powers ----------
+
+interface Cast {
+  f: Fighter;
+  mv: MoveDef;
+  fr: number; // move frame
+  on: number; // frames since it can hit; negative while winding up
+  wind: number; // 0..1 through the windup
+  fade: number; // 1 until it stops hitting, then down to 0
+  held: Fighter | null;
+  time: number;
+}
+/** Drawn at the fighter's feet with +x the way he faces, behind him and in front of him. */
+type Power = { back?: (c: Ctx, p: Cast) => void; front?: (c: Ctx, p: Cast) => void };
+
+const wings: Power['back'] = (ctx, { on, fade, time, wind }) => {
+  const open = on < 0 ? wind * 0.4 : fade;
+  const flap = Math.sin(time * 0.75) * 0.45;
+  for (const side of [-1, 1]) {
+    for (let i = 4; i >= 0; i--) {
+      const a = -Math.PI / 2 + side * (0.55 + i * 0.36 + flap * (0.5 + i * 0.16));
+      flame(ctx, side * 5 + Math.cos(a) * 10, -48 + Math.sin(a) * 10, (13 - i * 1.3) * open, a, time + i * 5, ELEMENT.ace, 4.6 - i * 0.35);
+    }
+  }
+};
+
+/** The two of them wrapped in fire on the way down. */
+const comet: Power['back'] = (ctx, { f, fr, time }) => {
+  const heat = clamp01((fr - 8) / 8);
+  if (!heat || fr > 27) return;
+  const up = f.vy < 0 ? 1 : -1;
+  glow(ctx, 14, -34, 92 * heat, ELEMENT.ace[1], 0.7);
+  for (let i = 0; i < 5; i++) flame(ctx, 14 + (i - 2) * 13, -34 - up * 14, (24 - Math.abs(i - 2) * 5) * heat, (up * Math.PI) / 2, time + i * 7, ELEMENT.ace, 3.4);
+};
+
+const fireRing = (front: boolean): Power['back'] => (ctx, { on, fade, wind, time }) => {
+  const r = on < 0 ? 16 + wind * 14 : 40;
+  const size = on < 0 ? 4 + wind * 4 : 12 * fade;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + time * 0.34;
+    if (Math.sin(a) > 0 !== front) continue;
+    flame(ctx, Math.cos(a) * r, -34 + Math.sin(a) * r * 0.42, size, -Math.PI / 2 - Math.cos(a + 0.6) * 0.5, time + i * 3, ELEMENT.ace, 2.8);
+  }
+};
+
+const sunCannon: Power['front'] = (ctx, { on, fade, wind, mv, time }) => {
+  if (on < 0) {
+    // Gathering the heat at his hip.
+    const r = 5 + wind * 13 + Math.sin(time) * 1.5;
+    glow(ctx, -14, -34, r * 3.2, ELEMENT.ace[1], 0.8);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + time * 0.2;
+      const d = r + 26 * (1 - ((time * 0.07 + i / 6) % 1));
+      flame(ctx, -14 + Math.cos(a) * d, -34 + Math.sin(a) * d, 4, a, time + i, ELEMENT.ace, 2.4);
+    }
+    ELEMENT.ace.forEach((c, i) => disc(ctx, -14, -34, r * [1, 0.75, 0.45][i], c));
+    return;
+  }
+  const len = 168 * easeOut((on + 1) / 3);
+  const w = (on < mv.active ? 25 + Math.sin(time * 1.7) * 2.5 : 25 * fade * fade);
+  if (w < 1) return;
+  glow(ctx, 34, -38, 70 * fade, ELEMENT.ace[1], 0.8);
+  ELEMENT.ace.forEach((c, i) => {
+    const h = w * [1, 0.7, 0.36][i];
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(24, -38);
+    ctx.quadraticCurveTo(30, -38 - h, 52, -38 - h);
+    for (let k = 1; k <= 8; k++) ctx.lineTo(52 + ((len - 44) * k) / 8, -38 - h * (0.9 + 0.22 * Math.sin(k * 1.9 - time * 1.3 + i)));
+    ctx.arc(8 + len, -38, h, -Math.PI / 2, Math.PI / 2);
+    for (let k = 8; k >= 1; k--) ctx.lineTo(52 + ((len - 44) * k) / 8, -38 + h * (0.9 + 0.22 * Math.sin(k * 2.3 - time * 1.3 + i)));
+    ctx.lineTo(52, -38 + h);
+    ctx.quadraticCurveTo(30, -38 + h, 24, -38);
+    ctx.fill();
+  });
+  for (let i = 0; i < 5; i++) {
+    const a = ((i - 2) / 2) * 1.1;
+    flame(ctx, 10 + len + Math.cos(a) * w * 0.6, -38 + Math.sin(a) * w, w * 0.42, a, time + i * 4, ELEMENT.ace, 2.6);
+  }
+};
+
+function disc(ctx: Ctx, x: number, y: number, r: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(0, r), 0, TAU);
+  ctx.fill();
+}
+
+/** Rings that close in on whoever is in the grip. */
+function gravityWell(ctx: Ctx, x: number, y: number, r: number, time: number, alpha: number) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  glow(ctx, x, y, r * 1.5, GRAVITY[1], 0.75);
+  for (let i = 0; i < 3; i++) {
+    const t = (time * 0.045 + i / 3) % 1;
+    ctx.strokeStyle = GRAVITY[i % 3];
+    ctx.lineWidth = 2 + t * 3;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * (1.35 - t), r * (1.35 - t) * 0.55, time * 0.05 + i, 0, TAU);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + time * 0.11;
+    rock(ctx, x + Math.cos(a) * r * 1.1, y + Math.sin(a) * r * 0.7, 4 + (i % 3) * 1.5, time * 0.1 + i, i);
+  }
+  ctx.restore();
+}
+
+const gripReach: Power['front'] = (ctx, { on, wind, fade, time }) => {
+  // The pull travels out from his palm.
+  const far = on < 0 ? 30 + wind * wind * 96 : 126;
+  const alpha = on < 0 ? wind : fade;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) {
+    ctx.strokeStyle = GRAVITY[(i + 2) % 3];
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 9]);
+    ctx.lineDashOffset = time * 2.4;
+    ctx.beginPath();
+    ctx.moveTo(34, -46);
+    ctx.quadraticCurveTo(34 + far * 0.4, -46 + i * 14, far + 10, -42 + i * 8);
+    ctx.stroke();
+  }
+  ctx.restore();
+  gravityWell(ctx, far, -42, 24, time, alpha);
+};
+
+const gripHold: Power['front'] = (ctx, { f, held, time }) => {
+  if (!held) return;
+  const [x, y] = [(held.x - f.x) * f.facing, held.y - f.y - 34];
+  ctx.save();
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = time * 2;
+  ctx.strokeStyle = GRAVITY[1];
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(22, -60);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  ctx.restore();
+  gravityWell(ctx, x, y, 40, time, 1);
+};
+
+const meteor: Power['front'] = (ctx, { f, on, wind, time }) => {
+  if (on >= 0) return; // the rest is the explosion in effects.ts
+  const t = clamp01((wind - 0.25) / 0.75) ** 2;
+  // Where it will land.
+  ctx.save();
+  ctx.globalAlpha *= f.grounded ? 0.35 + 0.4 * wind : 0;
+  ctx.fillStyle = '#40180e';
+  ctx.beginPath();
+  ctx.ellipse(58, -1, 14 + 30 * t, 4 + 5 * t, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  if (!t) return;
+  const [x, y] = [58 - 210 * (1 - t), -34 - 430 * (1 - t)];
+  const back = Math.atan2(-430, -210);
+  glow(ctx, x, y, 90, ELEMENT.ace[1], 0.75);
+  for (let i = -1; i <= 1; i++) flame(ctx, x - Math.sin(back) * i * 14, y + Math.cos(back) * i * 14, 26 - Math.abs(i) * 6, back, time + i * 9, ELEMENT.ace, 5);
+  rock(ctx, x, y, 27, time * 0.14, 2);
+};
+
+const stonePop: Power['front'] = (ctx, { f, on, fade }) => {
+  if (on < 0) return;
+  if (!f.grounded) return rock(ctx, 25, -26 - 34 * easeOut((on + 1) / 4), 17 * fade, on * 0.2, 3);
+  spike(ctx, 26, 0, 30, 66 * easeOut((on + 1) / 3) * fade, 0.25, 3);
+  spike(ctx, 9, 0, 18, 32 * easeOut(on / 3) * fade, -0.2, 5);
+};
+
+const cyclone = (front: boolean): Power['back'] => (ctx, { on, wind, fade, time }) => {
+  const open = on < 0 ? wind * 0.7 : fade;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const y = 12 - i * 11;
+    const r = (9 + i * 5.2) * open;
+    const x = Math.sin(time * 0.35 + i * 0.7) * (9 - i) * 0.8;
+    const a = time * 0.55 + i * 1.3;
+    for (const [c, w] of [[ELEMENT.zip[1], 7], [ELEMENT.zip[2], 3]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w * open;
+      ctx.globalAlpha = 0.9 * open;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 0.27, 0, front ? 0.15 + (a % 0.6) : Math.PI + 0.1, front ? 2.4 + (a % 0.6) : TAU - 0.2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+};
+
+export const DASH: Pose = [58, -118, 8, 96, 0, -62, 14, 66, 30];
+/** Three copies of him rush in from behind, one per hit. */
+const shadows: Power['front'] = (ctx, { f, on, fr, wind }) => {
+  const b = ROSTER[f.char].body;
+  for (let i = 0; i < 3; i++) {
+    const t = (fr - (9 + i * 3) + 5) / 10; // passes through the target on its hit
+    if (on < 0) silhouette(ctx, b, DASH, -26 - i * 13 * wind, 0, 1, ELEMENT.zip[0], 0.6 * wind);
+    if (t <= 0 || t >= 1) continue;
+    const x = -30 + 135 * t;
+    const y = [-4, -20, 8][i] * Math.sin(t * Math.PI);
+    for (let k = 3; k >= 0; k--) silhouette(ctx, b, DASH, x - k * 13, y, 1, k ? ELEMENT.zip[1] : ELEMENT.zip[0], k ? 0.34 - k * 0.08 : 0.92);
+    slash(ctx, 36, -34 + (i - 1) * 6, 44, -2.4 + i * 1.7, -0.2 + i * 1.7, clamp01(t * 1.6 - 0.5), [ELEMENT.zip[0], ELEMENT.zip[1], '#ffffff']);
+  }
+  if (on > 9) slash(ctx, 22, -34, 58, -1.9, 1.3, clamp01((on - 9) / 8), [ELEMENT.zip[0], ELEMENT.zip[1], '#ffffff']);
+};
+
+const lash: Power['front'] = (ctx, { on, wind, fade, time }) => {
+  const seed = Math.floor(time / 2) * 11;
+  if (on < 0) {
+    // Whirling over his head before it cracks.
+    const a = -2.6 + wind * 2.2;
+    bolt(ctx, -12, -72, -12 + Math.cos(a) * 46, -72 + Math.sin(a) * 34, 5 * wind + 1, seed);
+    return;
+  }
+  const len = 78 * easeOut((on + 1) / 2) * fade;
+  for (let i = 0; i < 2; i++) bolt(ctx, 24, -42, 24 + len, -36, 9 * fade + 1, seed + i * 5);
+  glow(ctx, 24 + len, -36, 26, ELEMENT.volt[1], fade);
+};
+
+const lashHold: Power['front'] = (ctx, { f, held, fr, time }) => {
+  if (!held) return;
+  const seed = Math.floor(time / 2) * 11;
+  const [x, y] = [(held.x - f.x) * f.facing, held.y - f.y - 36];
+  bolt(ctx, 20, -42, x, y, 8, seed);
+  // Wound around them, brighter on every shock.
+  const hot = [10, 14, 18, 21].some((n) => fr >= n && fr < n + 2);
+  glow(ctx, x, y, hot ? 70 : 40, ELEMENT.volt[1], 0.9);
+  for (let i = 0; i < (hot ? 7 : 3); i++) {
+    const a = hash(seed + i * 5) * TAU;
+    const b = a + 1.6 + hash(seed + i);
+    bolt(ctx, x + Math.cos(a) * 24, y + Math.sin(a) * 32, x + Math.cos(b) * 24, y + Math.sin(b) * 32, hot ? 7 : 4, seed + i);
+  }
+};
+
+const shock: Power['front'] = (ctx, { on, wind, fade, time }) => {
+  const r = on < 0 ? 14 * wind : 40;
+  const seed = Math.floor(time / 2) * 13;
+  if (on > 2) return; // he has blinked away
+  glow(ctx, 2, -34, r * 1.7, ELEMENT.volt[1], on < 0 ? wind : fade);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + hash(seed) * 2;
+    bolt(ctx, 2 + Math.cos(a) * 8, -34 + Math.sin(a) * 8, 2 + Math.cos(a) * r, -34 + Math.sin(a) * r, 5, seed + i);
+  }
+};
+
+const stormCall: Power['front'] = (ctx, { on, wind, time }) => {
+  if (on >= 0) return; // the strike itself is in effects.ts
+  const seed = Math.floor(time / 2) * 17;
+  const w = easeOut(wind * 1.4);
+  // A small storm cloud gathers over the spot.
+  for (const [c, dy, k] of [['#2b2f63', 0, 1], ['#4b55a8', -5, 0.8]] as const) {
+    for (let i = -2; i <= 2; i++) disc(ctx, 56 + i * 19 * w, -212 + dy + Math.abs(i) * 3, (19 - Math.abs(i) * 4) * w * k, c);
+  }
+  if (wind > 0.4) bolt(ctx, 56 - 24, -205, 56 + 24, -200, 4, seed);
+  bolt(ctx, 14, -92, 52, -196, 2 + wind * 3, seed + 3);
+  ctx.save();
+  ctx.globalAlpha *= wind;
+  ctx.strokeStyle = ELEMENT.volt[1];
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(56, -1, 38 - 20 * wind, 8 - 3 * wind, 0, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+};
+
+const charge: Power['front'] = (ctx, { on, wind, time }) => {
+  if (on >= 0) return;
+  const seed = Math.floor(time / 2) * 19;
+  const [x, y] = [-24 + 40 * wind ** 4, -62 - 8 * wind];
+  glow(ctx, x, y, 14 + 22 * wind, ELEMENT.volt[1], 0.9);
+  disc(ctx, x, y, 3 + 9 * wind, ELEMENT.volt[2]);
+  for (let i = 0; i < 3; i++) {
+    const a = hash(seed + i) * TAU;
+    bolt(ctx, x, y, x + Math.cos(a) * 26 * wind, y + Math.sin(a) * 26 * wind, 4, seed + i);
+  }
+};
+
+const POWERS: Record<string, Record<string, Power>> = {
+  ace: { m1: { back: wings }, m2t: { back: comet }, m3: { back: fireRing(false), front: fireRing(true) }, m4: { front: sunCannon } },
+  brick: { a3: { front: stonePop }, m2: { front: gripReach }, m2t: { front: gripHold }, m4: { front: meteor } },
+  zip: { m1: { back: cyclone(false), front: cyclone(true) }, m4: { front: shadows } },
+  volt: { m1: { front: shock }, m2: { front: lash }, m2t: { front: lashHold }, m3: { front: charge }, m4: { front: stormCall } },
+};
+
+/** The power a fighter is using right now, behind (`back`) or in front of everyone. */
+export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front') {
+  for (const f of s.fighters) {
+    if (f.state !== ST.ATTACK) continue;
+    const ch = ROSTER[f.char];
+    const mv = ch.moveList[f.move];
+    const draw = POWERS[ch.id][ch.moveKeys[f.move]]?.[layer];
+    if (!draw) continue;
+    const on = f.moveFrame - mv.startup - 1;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.scale(f.facing, 1);
+    draw(ctx, {
+      f, mv, on, time, fr: f.moveFrame,
+      wind: clamp01(f.moveFrame / (mv.startup + 1)),
+      fade: on < mv.active ? 1 : clamp01(1 - (on - mv.active + 1) / Math.min(12, mv.recovery)),
+      held: heldBy(s, f),
+    });
+    ctx.restore();
+  }
+}

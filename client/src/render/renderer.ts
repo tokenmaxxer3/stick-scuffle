@@ -9,6 +9,7 @@ import { Figure } from './figure';
 import { Motion } from './motion';
 import { drawBackground } from './background';
 import type { Effects } from './effects';
+import { aura, drawPowers, ELEMENT } from './powers';
 import { drawHud, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
 
@@ -172,8 +173,10 @@ export class Renderer {
     this.drawStage(s);
     this.drawCrates(s);
     this.drawProjectiles(s);
-    o.fx.drawSmoke(ctx);
+    o.fx.drawBack(ctx, s);
+    drawPowers(ctx, s, this.time, 'back');
     s.fighters.forEach((f, i) => this.drawFighter(f, this.visuals[i]));
+    drawPowers(ctx, s, this.time, 'front');
     o.fx.draw(ctx, false);
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -321,13 +324,16 @@ export class Renderer {
     const jitter = f.hitstop > 0 && f.state === ST.HITSTUN ? (Math.random() - 0.5) * 6 : 0;
     ctx.save();
     ctx.translate(jitter, 0);
-    v.fig.draw(ctx, color, darken(color, 0.28), f.facing, alpha, glow, v.motion.mood);
+    const el = ROSTER[f.char].id;
+    v.fig.draw(ctx, color, darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, f.weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
+    const hot = f.weapon ? null : v.fig.pts[v.motion.strike];
+    if (hot) aura(ctx, el, ROSTER[f.char].moveKeys[f.move], hot.x, hot.y, hot.x - hot.px, hot.y - hot.py, this.time);
     if (f.weapon && v.fig.pts.length) {
       // Held in the front hand, pointing along the forearm.
-      const [el, hand] = [v.fig.pts[5], v.fig.pts[6]];
+      const [elbow, hand] = [v.fig.pts[5], v.fig.pts[6]];
       ctx.globalAlpha = alpha;
       ctx.translate(hand.x, hand.y);
-      ctx.rotate(Math.atan2(hand.y - el.y, hand.x - el.x));
+      ctx.rotate(Math.atan2(hand.y - elbow.y, hand.x - elbow.x));
       if (f.weapon === GUN) ctx.scale(1, aiming(f) && aimAngle(f) > 90 ? -f.facing : f.facing); // grip down
       drawWeapon(ctx, f.weapon, 0, 0, 1, 1);
     }

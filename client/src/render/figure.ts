@@ -87,6 +87,11 @@ export class Figure {
     }
     // Carry the figure along with the body, slightly less when limp so limbs trail.
     const carry = 1 - limp * 0.2;
+    if (Math.hypot(x - this.lastX, y - this.lastY) > 45) { // teleported: nothing trails behind
+      this.trail = [];
+      this.tip = null;
+      for (const t of this.tail) { t.x += x - this.lastX; t.px += x - this.lastX; t.y += y - this.lastY; t.py += y - this.lastY; }
+    }
     const dx = (x - this.lastX) * carry;
     const dy = (y - this.lastY) * carry;
     this.lastX = x;
@@ -125,8 +130,8 @@ export class Figure {
     if (strike < 0 || strike !== this.strike) this.tip = null;
     if (strike >= 0) {
       const p = this.pts[strike];
-      const mid = this.pts[strike - 1];
-      const o = this.pts[strike > 6 ? 2 : 1];
+      const mid = this.pts[strike ? strike - 1 : 1];
+      const o = this.pts[strike > 6 || !strike ? 2 : 1];
       const k = reach && strike === 6 ? reach / (Math.hypot(p.x - mid.x, p.y - mid.y) || 1) : 0;
       const [x, y] = [p.x + (p.x - mid.x) * k - o.x, p.y + (p.y - mid.y) * k - o.y];
       const to: NonNullable<typeof this.tip> = [Math.atan2(y, x), Math.hypot(x, y), o.x, o.y];
@@ -167,7 +172,8 @@ export class Figure {
   }
   private tailAnchor = { x: 0, y: 0 };
 
-  draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0, mood: Mood = 'calm') {
+  /** `swoosh`: the colors of the trail and the wind around a spin, edge and core. */
+  draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0, mood: Mood = 'calm', swoosh = [color, '#ffffff']) {
     if (!this.pts.length) return;
     const b = this.body;
     const P = this.pts;
@@ -179,10 +185,10 @@ export class Figure {
       ctx.shadowColor = '#ffffff';
       ctx.shadowBlur = 18 * glow;
     }
-    // The swoosh: a crescent of the fighter's color with a white edge, widest where the strike is now.
+    // The swoosh: a crescent with a bright edge, widest where the strike is now.
     const T = this.trail;
     if (T.length > 1) {
-      for (const [c, depth, a] of [[color, 1, 0.6], ['#ffffff', 0.38, 0.95]] as const) {
+      for (const [c, depth, a] of [[swoosh[0], 1, 0.75], [swoosh[1], 0.38, 0.95]] as const) {
         ctx.fillStyle = ctx.strokeStyle = c;
         ctx.globalAlpha = alpha * a;
         ctx.lineWidth = 3;
@@ -198,7 +204,7 @@ export class Figure {
     }
     // Spinning like a top: rings of wind around the body.
     if (this.whirl > 0.1) {
-      for (const [c, w] of [[color, 7], ['#ffffff', 3.5]] as const) {
+      for (const [c, w] of [[swoosh[0], 7], [swoosh[1], 3.5]] as const) {
         ctx.strokeStyle = c;
         ctx.lineWidth = w;
         ctx.globalAlpha = alpha * this.whirl * 0.9;

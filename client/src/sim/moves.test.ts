@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
 import { PHASE, ST, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, POSTURE } from './constants';
 import { ROSTER } from './characters';
+import { STAGES } from './stages';
 import type { SimEvent } from './types';
 
 /** Slot 0 next to slot 1; presses its input once, slot 1 holds `other`. Returns the events. */
@@ -75,6 +76,56 @@ describe('grabs', () => {
     expect(freed).toBe(true);
     expect(v.percent).toBe(0);
   });
+});
+
+describe('teleports', () => {
+  const zip = ROSTER.findIndex((c) => c.id === 'zip');
+  const volt = ROSTER.findIndex((c) => c.id === 'volt');
+
+  it('Flash Step ends behind whoever is in range, and just ahead when nobody is', () => {
+    const near = play(zip, IN_MOVES[1], 0, 13, 0, 80); // up to the moment it can hit
+    expect(near.kinds).toContain('blink');
+    expect(near.a.x).toBeGreaterThan(near.v.x);
+    expect(near.a.facing).toBe(-1);
+    const alone = play(zip, IN_MOVES[1], 0, 13, 0, 300);
+    expect(alone.a.x).toBeGreaterThan(-40);
+    expect(alone.a.x).toBeLessThan(alone.v.x);
+  });
+
+  it('Flash Step does not carry anyone off the edge or into the ground', () => {
+    const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char: zip, color: 0 }, { char: 0, color: 1 }] });
+    s.phase = PHASE.PLAY;
+    const [a, v] = s.fighters;
+    const p = STAGES[1].platforms[a.ground];
+    a.x = p.x + 30; a.facing = -1; v.x = p.x + p.w - 20;
+    for (let t = 0; t < 40; t++) step(s, [t < 3 ? IN_MOVES[1] : 0, 0], null);
+    expect([a.grounded, a.x >= p.x]).toEqual([true, true]);
+  });
+
+  it('Shadow Dance hits from both sides', () => {
+    const r = play(zip, IN_MOVES[2], 0, 120);
+    const sides = r.ev.filter((e) => e.kind === 'hit').map((e) => Math.sign(e.dx!));
+    expect(sides.length).toBe(5);
+    expect(new Set(sides).size).toBe(2);
+  });
+
+  it('Mirage answers a shot from across the stage by appearing behind the shooter', () => {
+    const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char: 0, color: 0 }, { char: volt, color: 1 }] });
+    s.phase = PHASE.PLAY;
+    const [a, v] = s.fighters;
+    a.x = -150; v.x = 100; a.facing = 1; v.facing = -1;
+    const ev: SimEvent[] = [];
+    for (let t = 0; t < 90 && !ev.some((e) => e.kind === 'blink'); t++) {
+      const incoming = s.projectiles.some((q) => q.x - a.x < 60);
+      step(s, [incoming ? IN_MOVES[2] : 0, t < 3 ? IN_MOVES[2] : 0], ev);
+    }
+    expect(ev.map((e) => e.kind)).toContain('counter');
+    expect(a.x).toBeGreaterThan(v.x);
+  });
+});
+
+it("Brick's pillar hits someone standing right in front of him", () => {
+  expect(play(1, IN_MOVES[0], 0, 60, 0, 40).kinds).toContain('hit');
 });
 
 describe('weapon abilities', () => {
