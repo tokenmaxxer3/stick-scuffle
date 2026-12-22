@@ -216,7 +216,8 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
       break;
     case ST.GRABBED:
       if (s.fighters.some((h) => heldBy(s, h) === f)) return; // holdVictims moves him
-      setState(f, ST.AIR);
+      setState(f, ST.AIR); // whoever held him was hit
+      endCombo(f);
       break;
     case ST.DODGE:
       if (f.grounded) friction(f, st.friction);

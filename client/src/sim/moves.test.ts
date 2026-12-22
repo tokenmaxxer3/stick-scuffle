@@ -89,3 +89,13 @@ describe('weapon abilities', () => {
 
   it('hammer: breaks a block outright', () => expect(play(0, IN_MOVES[4], IN_BLOCK, 60, 2).states).toContain(ST.BREAK));
 });
+
+it('dropping someone who was caught in a combo ends the combo', () => {
+  const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char: 0, color: 0 }, { char: 0, color: 1 }] });
+  s.phase = PHASE.PLAY;
+  const v = s.fighters[1];
+  v.state = ST.GRABBED; // and nobody is holding on
+  v.comboCount = 3;
+  step(s, [0, 0], []);
+  expect([v.state, v.comboCount]).toEqual([ST.AIR, 0]);
+});

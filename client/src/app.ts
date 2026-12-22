@@ -86,7 +86,7 @@ export class App {
   debug = false;
   paused = false;
   adv = new FrameAdvTracker();
-  training: { dummy: number; mode: DummyMode; percent: number; lastState: number; panel: HTMLElement } | null = null;
+  training: { dummy: number; mode: DummyMode; percent: number; lastState: number; panel: HTMLElement; weaponBtn: HTMLElement } | null = null;
   private acc = 0;
   private last = performance.now();
   private lastRaf = 0;
@@ -133,11 +133,11 @@ export class App {
   // ---------- loop ----------
 
   private loop = (now: number) => {
+    requestAnimationFrame(this.loop); // first, so an error in one frame can't stop the game
     this.lastRaf = performance.now();
     this.pollPad();
     this.advance(now);
     this.draw();
-    requestAnimationFrame(this.loop);
   };
 
   private advance(now: number) {
@@ -414,6 +414,7 @@ export class App {
       }
       this.connect({ t: 'join', code: c, name: s.name || 'Player' });
     };
+    codeIn.addEventListener('keydown', (e) => { if (e.code === 'Enter') join(); });
     this.ui.show({
       el: h('div', { class: 'screen dim' },
         h('div', { class: 'panel', style: `--accent:${COLORS[0]}` },
@@ -547,7 +548,7 @@ export class App {
     this.conn.send({ t: 'over' });
     this.online = null;
     this.endMatch();
-    this.ui.show({ el: h('div', { class: 'screen dim', 'data-view': 'results' }, resultsScreen(state, names, [['Back to lobby', () => this.showLobby()]])) });
+    this.ui.show({ el: h('div', { class: 'screen dim', 'data-view': 'results' }, resultsScreen(state, names, [['Back to lobby', () => this.showLobby()]])), sudden: true });
   }
 
   private endOnline(msg: string) {
@@ -660,6 +661,7 @@ export class App {
         ['Main menu', () => this.mainMenu()],
       ])),
       back: () => this.practiceSetup(),
+      sudden: true,
     });
   }
 
@@ -695,7 +697,7 @@ export class App {
   private openTraining() {
     const side = document.getElementById('side')!;
     const pct = h('span', { class: 'big' }, '0');
-    const t = { dummy: 1, mode: 'stand' as DummyMode, percent: 0, lastState: -1, panel: h('div', {}) };
+    const t = { dummy: 1, mode: 'stand' as DummyMode, percent: 0, lastState: -1, panel: h('div', {}), weaponBtn: h('button', {}) };
     const setPct = (p: number) => {
       t.percent = Math.max(0, Math.min(300, p));
       pct.textContent = String(t.percent);
@@ -708,12 +710,11 @@ export class App {
       modeBtn.textContent = `Dummy: ${t.mode}`;
       modeBtn.blur();
     });
-    const weaponBtn = h('button', {}, 'Weapon: none');
+    const { weaponBtn } = t;
     weaponBtn.addEventListener('click', () => {
       const f = this.match!.state.fighters[0];
       f.weapon = (f.weapon + 1) % 4;
       f.ammo = AMMO;
-      weaponBtn.textContent = `Weapon: ${['none', 'sword', 'hammer', 'gun'][f.weapon]}`;
       weaponBtn.blur();
     });
     const tiny = (label: string, fn: () => void) => h('button', { onclick: (e: Event) => { fn(); (e.currentTarget as HTMLElement).blur(); } }, label);
@@ -751,6 +752,8 @@ export class App {
     // After a KO the dummy comes back at the chosen %.
     if (d.state === ST.RESPAWN && t.lastState !== ST.RESPAWN) d.percent = t.percent;
     t.lastState = d.state;
+    const weapon = `Weapon: ${['none', 'sword', 'hammer', 'gun'][s.fighters[0].weapon]}`;
+    if (t.weaponBtn.textContent !== weapon) t.weaponBtn.textContent = weapon; // it can be thrown or lost
   }
 
   controls(waiting: { action: Action; kind: 'keys' | 'pad' } | null = null) {

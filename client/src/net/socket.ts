@@ -116,10 +116,10 @@ export class Connection {
       if (!this.lostAt) this.lostAt = now;
       if (now - this.lostAt > RECONNECT_GRACE_MS) return this.fail('Lost the connection to the server.');
       this.setStatus('reconnecting');
-      window.setTimeout(() => this.dial(), 1000);
+      this.timers.push(window.setTimeout(() => this.dial(), 1000));
     } else {
       if (now - this.firstAt > WAKE_TIMEOUT_MS) return this.fail('Could not reach the game server. Try again in a minute.');
-      window.setTimeout(() => this.dial(), 2000);
+      this.timers.push(window.setTimeout(() => this.dial(), 2000));
     }
   }
 

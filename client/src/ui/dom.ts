@@ -48,6 +48,8 @@ export function stepper<T>(label: string, options: T[], value: T, fmt: (v: T) =>
 export interface Screen {
   el: HTMLElement;
   back?: () => void;
+  /** Appears in the middle of a fight, so the first moment of button mashing must not press anything. */
+  sudden?: boolean;
 }
 
 type NavEl = HTMLElement & { navLeft?: () => void; navRight?: () => void };
@@ -56,10 +58,12 @@ type NavEl = HTMLElement & { navLeft?: () => void; navRight?: () => void };
 export class UI {
   private root = document.getElementById('ui')!;
   current: Screen | null = null;
+  private readyAt = 0;
 
   show(screen: Screen) {
     this.root.replaceChildren(screen.el);
     this.current = screen;
+    this.readyAt = screen.sudden ? performance.now() + 700 : 0;
     const first = screen.el.querySelector<HTMLElement>('.nav:not([disabled]), input');
     first?.focus();
   }
@@ -103,11 +107,11 @@ export class UI {
 
   activate() {
     const a = document.activeElement as HTMLElement | null;
-    if (a && this.current?.el.contains(a)) a.click();
+    if (a && this.current?.el.contains(a) && performance.now() >= this.readyAt) a.click();
   }
 
   back() {
-    this.current?.back?.();
+    if (performance.now() >= this.readyAt) this.current?.back?.();
   }
 
   /** Keyboard navigation; returns true if the key was used by the menu. */
@@ -121,7 +125,7 @@ export class UI {
     else if ((k === 'ArrowRight' && !typing) || (!typing && k === 'KeyD')) this.move(1, 0);
     else if (k === 'Enter' || (!typing && (k === 'Space' || k === 'KeyJ'))) {
       if (typing) (e.target as HTMLInputElement).blur();
-      else this.activate();
+      else if (!e.repeat) this.activate();
     } else if (k === 'Escape' || (!typing && (k === 'KeyK' || k === 'Backspace'))) this.back();
     else return false;
     e.preventDefault();
