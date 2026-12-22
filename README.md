@@ -10,11 +10,13 @@ The art is drawn in code and the sounds are synthesized in code. Everything is o
 
 1. Open the link above, enter a name and choose **Play online**, then **Create room**.
 2. Send the 5-letter code or the invite link (**Copy invite link**) to 1–3 friends. They open the link, or choose **Play online** and enter the code.
-3. Everyone picks a character and presses **Ready**. The host sets the stage, stocks and timer, turns weapons and orbs on or off, then starts.
+3. Everyone picks a fighter (or **Random**) and a color, and presses **Ready**. The host sets the stage, stocks and timer, turns weapons and orbs on or off, then starts.
 
 The game server sleeps when nobody has used it for a while. The first connection can then take up to a minute; the game keeps trying and says so.
 
 If your connection drops during a match, the game reconnects by itself for up to 10 seconds. Matches use rollback netcode with 2 frames of input delay, which you can change in Settings.
+
+Every fight opens with a versus screen that introduces the fighters. Against the CPU you can skip it with **J** or **Enter** (A on a gamepad).
 
 No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump or block, plus weapons, your ultimate, hitboxes (F1) and position reset (R).
 
