@@ -4,7 +4,9 @@ A stick-figure platform fighter for 2–4 players, each on their own computer, i
 
 **Play: https://tokenmaxxer3.github.io/stick-scuffle/**
 
-The art is drawn in code and the sounds are synthesized in code. Everything is original except KJ, who comes from an animation, and Jun, who is modeled on one (see [Credits](#credits)).
+The art is drawn in code and the sounds are synthesized in code. Everything is original except KJ, who comes from an animation, and Jun and Shinji, who are modeled on some (see [Credits](#credits)).
+
+The fights are bloody, and so are the cutscenes.
 
 ## Play online
 
@@ -24,7 +26,7 @@ Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **So
 
 ## Controls
 
-Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -73,6 +75,7 @@ Everyone but KJ leaves something on the people they hit. The first hit of each *
 | Comet | Stars | Each one takes a second off his cooldowns when it goes off |
 | Twine | Stitches | Keep them on his thread for Puppet Show |
 | Jun | Pressure Points | Nothing yet, until One Inch wakes them all up |
+| Shinji | Late Blows | Land by themselves half a second after the hit, unless they are blocked or dodged |
 
 ### Blocking and grabs
 
@@ -96,7 +99,7 @@ The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for 
 
 A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
 
-Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, the whole match stands still for a cutscene of about eight seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds and Jun's 17, and whoever they catch is out, whatever their damage.
+Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, the whole match stands still for a cutscene of about eight seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds, Jun's 17 and Shinji's 16, and whoever they catch is out, whatever their damage.
 
 | Fighter | Ultimate | How he catches you | What happens then |
 |---|---|---|---|
@@ -108,6 +111,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Twine | Curtain Call | Nine threads, almost as far as the screen | You have the leading part in his puppet theatre, until the golden shears close. |
 | KJ | Unlimited Flex Works | A dash that grabs the first person in his way | The 21 Series, ending in one punch. |
 | Jun | No More Games | He and his clones run low; he grabs the first person in his way | He throws you, stops everything you try, takes you apart with his claws, and puts everything he knows into two open hands. |
+| Shinji | Last Sunrise | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, in a desert nobody comes to, until the only light left is in his fist. |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
 
@@ -308,7 +312,7 @@ Open hands, a dagger and his own clones. Attacks from every side at once, but ha
 | W + J | Jawbreaker | 4% | 1.5 s | An uppercut that shows everyone their skull. Takes both of you into the air. |
 | 1 | Follow the Knife | 7% | 2.3 s | Throws his dagger and is there to catch it, twice, cutting around him each time. Goes up; hold a direction to go diagonally. Gets him back to the stage. |
 | 2 | Lights Out | 12.6% | 3.9 s | Grab. Draws the dagger and the world goes black. Thin white lines go through them, he is behind them, and the blade is back in its sheath. Goes through blocks. |
-| 3 | Pack of One | 5×2.3% | 5 s | One hand seal, a cloud of white smoke, and five of him. They appear all around whoever is near and rush in one after another, the last from the sky. |
+| 3 | Pack of One | 5×2.3% | 5 s | One hand seal, a burst of black smoke, and five of him. They appear all around whoever is near and rush in one after another, the last from the sky. |
 | 4 | One Inch | 17% | 5.8 s | Finisher. His fist is already touching them. It moves one inch. |
 | 5 with the orb | No More Games | 100% | – | Ultimate. Runs low with the whole pack around him and grabs the first person in his way. If he misses, that was it. If he catches someone, they do not get up again, whatever their %. |
 | J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
@@ -317,6 +321,31 @@ Combos:
 
 - **Surrounded** (12 hits): J J J J 3 4
 - **Every bone** (21 hits): J J W+J J J J J 1 3 2 4
+
+### Shinji
+
+Lightning in his legs and the sun in his fist. The fastest hands there are: he is never where the last hit came from, and every hit lands twice. Fast and fragile. Weight 0.94, 2 air jumps.
+
+**Late Blows:** Every move but the finisher lands once more by itself, a moment later. They can still be blocked or dodged. Daybreaker lands all of them at once.
+
+| Press | Move | Damage | Cooldown | What it does |
+|---|---|---|---|---|
+| J | Left | 2.4% | – | One straight punch, there before you see it. Keep pressing for the string. |
+| J, J | Right | 2.4% | – | The other one, with his whole back in it. |
+| J, J, J | And the Rest | 5×0.95% | – | Five more, too fast to count. |
+| J, J, J, J | Wrong Side | 4.4% | 1 s | He is already behind them, and kicks them into the air from there. Ready for any move. |
+| W + J | Knee to Heaven | 3.8% | 1.5 s | Drives his knee up through their chin. Takes both of you into the air. |
+| 1 | Skybreak | 6.6% | 2.8 s | Four steps of lightning, left, right, left, right, straight up through whoever is there. Hold a direction to go diagonally. Gets him back to the stage. |
+| 2 | Before You Fall | 16.2% | 3.9 s | Grab. The arm, the leg, the spine, each from another side, and they have not even started to fall. Goes through blocks. |
+| 3 | Nothing Happened | 5×0.9% | 6 s | Goes straight through them five times. Nothing happens. Then everything does: it leaves all three Late Blows at once. |
+| 4 | Daybreaker | 13% | 5.8 s | Finisher. His fist burns like the sun, and then he has already thrown it. Hold 4 to charge: stronger, and full it breaks a block. |
+| 5 with the orb | Last Sunrise | 100% | – | Ultimate. Crosses the stage as one line of light and takes the first person in the way with him. If he misses, that was it. If he catches someone, it is the last thing they see, whatever their %. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+
+Combos:
+
+- **Too late** (15 hits): J J J J 3 4
+- **All of it** (24 hits): J J W+J J J J J 1 3 2 4
 
 ## Run it locally
 
@@ -363,6 +392,8 @@ KJ and the 21 Series come from the animation *KJ's Final Ride*: animation by Ste
 
 Jun and his moves follow the fighter of the same name in the *Combat Gods II* stick figure animations, seen in [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou and [Jun No More Games](https://www.youtube.com/watch?v=sEaOdUkNUBw) by hiklo. Everything about him here is redrawn and synthesized in code (`client/src/render/scenes/jun.ts`); nothing is copied from the videos.
 
+Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch?v=d_qGO4GrbQM), [Combat gods REMAKE](https://www.youtube.com/watch?v=X2Cv8DbygpA) and [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou. The cutscene of his ultimate is redrawn in code after a scene in the remake (`client/src/render/scenes/shinji.ts`), with its own music; his moves are new ones in the same spirit.
+
 ## License
 
-[MIT](LICENSE), except KJ, Jun as a character and `client/src/audio/kj21.mp3`, which belong to the people named above.
+[MIT](LICENSE), except KJ, Jun and Shinji as characters and `client/src/audio/kj21.mp3`, which belong to the people named above.
