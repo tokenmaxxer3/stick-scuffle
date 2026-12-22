@@ -103,7 +103,7 @@ export class Sound {
       case 'pickup': go(e.weapon === 1 ? 'bladePickup' : e.weapon === 2 ? 'hammerPickup' : 'gunPickup', 0.4); break;
       case 'crate': go('crate', 0.4); break;
       case 'spawn': go('spawn', 0.18); break;
-      case 'ko': go('ko', 1); break;
+      case 'ko': go('ko', 0.4); break;
     }
   }
 
