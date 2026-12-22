@@ -10,7 +10,7 @@ import { Effects } from './render/effects';
 import { LIGHTNING_EVERY } from './render/downpour';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
-import { UI, h, btn, stepper } from './ui/dom';
+import { UI, h, btn, slider, stepper } from './ui/dom';
 import { logoCanvas } from './ui/logo';
 import { charCard, randomCard } from './ui/cards';
 import { Cpu, CPU_LEVELS } from './game/cpu';
@@ -21,7 +21,7 @@ import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
 import { Connection, type Status } from './net/socket';
 import { lobbyScreen, resultsScreen, type LobbyState } from './ui/lobby';
-import { Sound } from './audio/sound';
+import { GROUPS, Sound, type Group } from './audio/sound';
 
 const STEP = 1000 / 60;
 
@@ -117,7 +117,7 @@ export class App {
     const unlock = () => this.sound.unlock();
     window.addEventListener('keydown', unlock);
     window.addEventListener('pointerdown', unlock);
-    this.sound.setVolume(this.settings.volume);
+    this.sound.setVolumes(this.settings.volume, this.settings.mix);
     this.applyDetail();
     document.getElementById('ui')!.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button, .stepper')) this.sound.click();
@@ -369,11 +369,13 @@ export class App {
     this.paused = true;
     const ch = ROSTER[this.match.state.fighters[this.match.localSlot].char];
     const resume = () => { this.paused = false; this.ui.hide(); };
+    const again = () => { this.ui.hide(); this.pause(); };
     this.ui.show({
       el: h('div', { class: 'screen dim' },
         h('div', { class: 'menu' },
           btn('Resume', resume, { accent: COLORS[1] }),
-          btn('Move list', () => this.moveList(ch.id, () => { this.ui.hide(); this.paused = false; this.pause(); }), { accent: COLORS[2] }),
+          btn('Move list', () => this.moveList(ch.id, again), { accent: COLORS[2] }),
+          btn('Sound', () => this.soundScreen(again), { accent: COLORS[4] }),
           this.training ? btn('Change characters', () => { this.endMatch(); this.trainingSetup(); }, { accent: COLORS[3] }) : null,
           btn(`Detail: ${this.settings.lowDetail ? 'low' : 'high'}`, () => {
             this.settings.lowDetail = !this.settings.lowDetail;
@@ -862,13 +864,32 @@ export class App {
           h('h1', {}, 'Settings'),
           h('label', { class: 'field' }, 'Name shown to other players', name),
           stepper('Input delay (online)', [0, 1, 2, 3, 4], s.inputDelay, (v) => `${v} frame${v === 1 ? '' : 's'}`, (v) => { s.inputDelay = v; saveSettings(s); }),
-          stepper('Volume', [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], Math.round(s.volume * 10) / 10, (v) => `${Math.round(v * 100)}%`, (v) => { s.volume = v; saveSettings(s); this.sound.setVolume(v); }),
+          h('div', { class: 'actions' }, btn('Sound volumes', () => this.soundScreen(() => this.settingsScreen()))),
           stepper('Detail', [false, true], s.lowDetail, (v) => (v ? 'Low' : 'High'), (v) => { s.lowDetail = v; saveSettings(s); this.applyDetail(); }),
           h('p', {}, 'Low detail draws a still background, fewer particles and a less sharp picture. Use it if the game stutters.'),
           h('p', {}, 'More input delay means fewer corrections online but slower-feeling controls. 2 frames suits most connections.'),
           h('div', { class: 'actions' }, btn('Back', () => this.mainMenu())),
         )),
       back: () => this.mainMenu(),
+    });
+  }
+
+  soundScreen(back: () => void) {
+    const s = this.settings;
+    const row = (label: string, value: number, max: number, set: (v: number) => void, sample: Group) =>
+      slider(label, value, max, (v) => { set(v); this.sound.setVolumes(s.volume, s.mix); }, () => { saveSettings(s); this.sound.sample(sample); });
+    this.ui.show({
+      el: h('div', { class: 'screen dim' },
+        h('div', { class: 'panel', style: `--accent:${COLORS[4]}` },
+          h('h1', {}, 'Sound'),
+          row('Master volume', s.volume, 1, (v) => { s.volume = v; }, 'hits'),
+          h('p', {}, 'Each kind of sound on top of that. 100% is normal, 200% is a boost.'),
+          ...(Object.keys(GROUPS) as Group[]).map((g) => row(GROUPS[g].label, s.mix[g], 2, (v) => { s.mix[g] = v; }, g)),
+          h('div', { class: 'actions' },
+            btn('Reset', () => { for (const g of Object.keys(GROUPS) as Group[]) s.mix[g] = 1; saveSettings(s); this.sound.setVolumes(s.volume, s.mix); this.soundScreen(back); }),
+            btn('Back', back)),
+        )),
+      back,
     });
   }
 }

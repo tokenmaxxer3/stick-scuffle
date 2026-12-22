@@ -45,6 +45,22 @@ export function stepper<T>(label: string, options: T[], value: T, fmt: (v: T) =>
   return row;
 }
 
+/** A volume from 0 to `max`, where 1 shows as 100%. `onChange` follows the drag; `onDone` comes when it is let go. */
+export function slider(label: string, value: number, max: number, onChange: (v: number) => void, onDone: () => void) {
+  const out = h('span', { class: 'slider-value' });
+  const bar = h('input', { type: 'range', min: '0', max: String(max * 100), step: '5', tabindex: '-1', 'aria-label': label });
+  bar.value = String(Math.round(value * 100));
+  const show = () => { out.textContent = `${bar.value}%`; bar.style.setProperty('--at', `${Number(bar.value) / max}%`); };
+  show();
+  bar.addEventListener('input', () => { show(); onChange(Number(bar.value) / 100); });
+  const row = h('div', { class: 'nav slider', tabindex: 0 }, h('span', { class: 'stepper-label' }, label), bar, out) as unknown as NavEl;
+  bar.addEventListener('change', () => { row.focus(); onDone(); }); // the row takes the keys, like every other row
+  const step = (d: number) => () => { bar.valueAsNumber += d; bar.dispatchEvent(new Event('input')); onDone(); };
+  row.navLeft = step(-5);
+  row.navRight = step(5);
+  return row;
+}
+
 export interface Screen {
   el: HTMLElement;
   back?: () => void;
@@ -88,7 +104,7 @@ export class UI {
   }
 
   private navEls(): NavEl[] {
-    return this.current ? [...this.current.el.querySelectorAll<NavEl>('.nav:not([disabled]), input:not([disabled])')].filter((e) => e.offsetParent !== null) : [];
+    return this.current ? [...this.current.el.querySelectorAll<NavEl>('.nav:not([disabled]), input:not([disabled]):not([tabindex="-1"])')].filter((e) => e.offsetParent !== null) : [];
   }
 
   move(dx: number, dy: number) {

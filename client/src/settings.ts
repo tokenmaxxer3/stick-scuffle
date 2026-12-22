@@ -1,25 +1,33 @@
 import { MAX_NAME_LENGTH } from '@stick/shared';
+import { GROUPS, type Group, type Mix } from './audio/sound';
 
 export interface Settings {
   name: string;
   inputDelay: number; // 0-4 frames
-  volume: number; // 0-1
+  volume: number; // everything, 0-1
+  mix: Mix; // each group of sounds, 0-2
   lowDetail: boolean;
 }
 
 const KEY = 'stick-scuffle.settings';
-const DEFAULTS: Settings = { name: '', inputDelay: 2, volume: 0.7, lowDetail: false };
+/** Every group at its normal volume, except where `saved` holds something sensible. */
+const mixFrom = (saved: Partial<Mix> = {}) => Object.fromEntries((Object.keys(GROUPS) as Group[]).map((g) => {
+  const v = saved?.[g];
+  return [g, typeof v === 'number' && v >= 0 && v <= 2 ? v : 1];
+})) as Mix;
+const DEFAULTS: Omit<Settings, 'mix'> = { name: '', inputDelay: 2, volume: 0.7, lowDetail: false };
 
 export function loadSettings(): Settings {
   try {
     const s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Settings;
     s.inputDelay = Math.max(0, Math.min(4, Math.round(Number(s.inputDelay)) || 0));
     s.volume = Math.max(0, Math.min(1, Number(s.volume) || 0));
+    s.mix = mixFrom(s.mix);
     s.lowDetail = s.lowDetail === true;
     s.name = cleanName(String(s.name ?? ''));
     return s;
   } catch {
-    return { ...DEFAULTS };
+    return { ...DEFAULTS, mix: mixFrom() };
   }
 }
 

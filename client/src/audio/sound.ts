@@ -33,11 +33,32 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
 /** The last hit of each ultimate. */
 const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt' };
 
+/** The sounds with a volume of their own, and one of each to hear while setting it. */
+export const GROUPS = {
+  attacks: { label: 'Attacks and ultimates', sample: ['beam', 0.45] },
+  hits: { label: 'Hits and knockouts', sample: ['aceHeavy', 0.6] },
+  movement: { label: 'Jumps and dashes', sample: ['dash', 0.1] },
+  items: { label: 'Pickups and orbs', sample: ['bladePickup', 0.4] },
+  ambience: { label: 'Rain and thunder', sample: ['rumble', 0.25] },
+  menu: { label: 'Menu and countdown', sample: ['ready', 0.5] },
+} as const satisfies Record<string, { label: string; sample: readonly [SoundName, number] }>;
+export type Group = keyof typeof GROUPS;
+export type Mix = Record<Group, number>;
+/** Any event not named here is an attack. */
+const GROUP_OF: Partial<Record<SimEvent['kind'], Group>> = {
+  hit: 'hits', block: 'hits', break: 'hits', armor: 'hits', grab: 'hits', ko: 'hits',
+  jump: 'movement', walljump: 'movement', land: 'movement', dash: 'movement', dodge: 'movement', spawn: 'movement',
+  crate: 'items', pickup: 'items', throw: 'items', orb: 'items', catch: 'items',
+};
+
 export class Sound {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private takes = new Map<string, AudioBuffer>();
   private volume = 0.7;
+  private mix: Mix | null = null;
+  private groups = {} as Record<Group, GainNode>;
+  private sampling: AudioBufferSourceNode | undefined;
   private rainGain: GainNode | null = null;
   private raining = false;
 
@@ -48,7 +69,8 @@ export class Sound {
       if (!AC) return;
       this.ctx = new AC();
       this.out = this.ctx.createGain();
-      this.out.gain.value = this.volume;
+      for (const g of Object.keys(GROUPS) as Group[]) (this.groups[g] = this.ctx.createGain()).connect(this.out);
+      this.applyVolumes();
       // Only catches pile-ups; the default settings would flatten every hit.
       const limit = this.ctx.createDynamicsCompressor();
       limit.threshold.value = -8;
@@ -70,9 +92,24 @@ export class Sound {
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
-  setVolume(v: number) {
-    this.volume = v;
-    if (this.out) this.out.gain.value = v;
+  /** `volume` is for everything (0-1), `mix` for each group on top of that (1 = as designed). */
+  setVolumes(volume: number, mix: Mix) {
+    this.volume = volume;
+    this.mix = mix;
+    this.applyVolumes();
+  }
+
+  private applyVolumes() {
+    if (!this.out) return;
+    this.out.gain.value = this.volume;
+    for (const g of Object.keys(GROUPS) as Group[]) this.groups[g].gain.value = this.mix?.[g] ?? 1;
+  }
+
+  /** One sound of a group, in place of the last sample. */
+  sample(group: Group) {
+    this.sampling?.stop();
+    const [name, gain] = GROUPS[group].sample;
+    this.sampling = this.start(group, name, gain);
   }
 
   private take(name: SoundName, i: number): AudioBuffer {
@@ -86,7 +123,7 @@ export class Sound {
     return buf;
   }
 
-  private start(name: SoundName, gain: number, pan = 0, rate = 1, delay = 0) {
+  private start(group: Group, name: SoundName, gain: number, pan = 0, rate = 1, delay = 0) {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
     const src = c.createBufferSource();
@@ -96,8 +133,9 @@ export class Sound {
     g.gain.value = gain;
     const p = c.createStereoPanner();
     p.pan.value = pan;
-    src.connect(g).connect(p).connect(this.out!);
+    src.connect(g).connect(p).connect(this.groups[group]);
     src.start(c.currentTime + delay);
+    return src;
   }
 
   /** Rain fades in and out with the stage it falls on. */
@@ -113,7 +151,7 @@ export class Sound {
       src.loop = true;
       this.rainGain = c.createGain();
       this.rainGain.gain.value = 0;
-      src.connect(this.rainGain).connect(this.out!);
+      src.connect(this.rainGain).connect(this.groups.ambience);
       src.start();
     }
     this.rainGain.gain.setTargetAtTime(on ? RAIN : 0, c.currentTime, 0.5);
@@ -121,13 +159,13 @@ export class Sound {
 
   /** The sound of lightning reaches you a moment after the flash. */
   thunder(gain: number, delay: number) {
-    this.start('rumble', gain, Math.random() - 0.5, 1, delay);
+    this.start('ambience', 'rumble', gain, Math.random() - 0.5, 1, delay);
   }
 
   /** `pan` is where on the screen it happened, -1 left to 1 right. */
   play(e: SimEvent, pan = 0) {
     const voice = ROSTER[e.char]?.sound ?? 'ace';
-    const go = (name: SoundName, gain: number, rate = 1) => this.start(name, gain, pan, rate);
+    const go = (name: SoundName, gain: number, rate = 1) => { this.start(GROUP_OF[e.kind] ?? 'attacks', name, gain, pan, rate); };
     switch (e.kind) {
       case 'hit': {
         if (e.move === 'ult' && (e.dmg ?? 0) > 12) return go('splat', 0.3); // the blast says it all
@@ -173,11 +211,11 @@ export class Sound {
 
   /** Countdown: n = 2, 1 for Ready / Set, 0 for Fight. */
   beep(n: number) {
-    this.start(n > 0 ? 'ready' : 'fight', n > 0 ? 0.5 : 0.6);
+    this.start('menu', n > 0 ? 'ready' : 'fight', n > 0 ? 0.5 : 0.6);
   }
 
   /** Menu buttons. */
   click() {
-    this.start('click', 0.15);
+    this.start('menu', 'click', 0.15);
   }
 }

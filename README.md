@@ -18,7 +18,7 @@ If your connection drops during a match, the game reconnects by itself for up to
 
 No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump or block, plus weapons, your ultimate, hitboxes (F1) and position reset (R).
 
-Runs slowly? Set **Detail** to low in Settings or the pause menu.
+Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound volumes** in Settings and **Sound** in the pause menu have a master volume and one each for attacks, hits, movement, pickups, rain and thunder, and the menu.
 
 ## Controls
 
