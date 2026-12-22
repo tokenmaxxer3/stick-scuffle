@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ROSTER } from '../sim/characters';
-import { ST } from '../sim/constants';
+import { ST, WEB } from '../sim/constants';
 import { STAGES } from '../sim/stages';
 import { Brawl } from './brawl';
 import { Figure } from './figure';
@@ -27,6 +27,8 @@ it('the menu brawl never runs out of fighters, and the pile grows up to its limi
     if (i % 3600 === 3599) deaths.push(b.dead);
     if (i === 3600) expect(high()).toBeGreaterThan(start);
     expect(b.state.fighters).toHaveLength(5);
+    // Whatever still flies belongs to whoever is there now: drawing it looks up their move.
+    expect(b.state.projectiles.every((p) => (p.kind !== 0 && p.kind !== WEB) || ROSTER[b.state.fighters[p.owner].char].moveList[p.move]?.projectile)).toBe(true);
     expect(b.state.fighters.every((f) => f.state !== ST.DEAD && f.state !== ST.OUT)).toBe(true);
   }
   // Somebody dies at least every four seconds, to the end.

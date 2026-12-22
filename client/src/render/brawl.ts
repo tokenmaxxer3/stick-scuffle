@@ -109,6 +109,7 @@ export class Brawl {
     Object.assign(f, from, { state: ST.AIR, grounded: false, ground: -1, facing: from.x < 0 ? 1 : -1 });
     if (this.random() < 0.3) f.weapon = 1 + this.pick(3);
     fighters[slot] = f;
+    this.state.projectiles = this.state.projectiles.filter((p) => p.owner !== slot); // what the last one threw was their own move
     for (const o of fighters) { // nobody holds on to, or keeps chasing, whoever was here before
       if (o.grab === slot) o.grab = -1;
       if (o.chase === slot) o.chase = -1;
