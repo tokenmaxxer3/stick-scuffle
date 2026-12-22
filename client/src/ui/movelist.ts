@@ -1,5 +1,5 @@
 import type { Character, MoveDef } from '../sim/types';
-import { FPS } from '../sim/constants';
+import { FPS, MARKS } from '../sim/constants';
 import { h } from './dom';
 
 function damage(ch: Character, mv: MoveDef): string {
@@ -32,6 +32,7 @@ export function moveRows(ch: Character) {
 
 export function moveListTable(ch: Character): HTMLElement {
   return h('div', { class: 'movelist-wrap' },
+    ch.mark ? h('p', { class: 'mark' }, h('b', {}, ch.mark.name), ` ${ch.mark.desc} Up to ${MARKS.max} at a time, gone ${MARKS.life / FPS} seconds after the last one.`) : '',
     h('table', { class: 'moves' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Press'), h('th', {}, 'Move'), h('th', {}, 'Damage'), h('th', {}, 'Cooldown'), h('th', {}, 'Notes'))),
       h('tbody', {}, ...moveRows(ch).map(({ input, mv, damage }) =>

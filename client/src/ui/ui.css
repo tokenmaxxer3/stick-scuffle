@@ -96,6 +96,8 @@ input { font: inherit; }
 .moves td.input { white-space: nowrap; font-weight: 600; }
 .moves td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .moves td.desc { color: var(--muted); }
+.movelist-wrap .mark { margin: 0 8px 12px; max-width: 72ch; }
+.movelist-wrap .mark b { color: var(--yellow); margin-right: 4px; }
 .movelist-wrap { max-height: 62vh; overflow-y: auto; }
 
 /* ---------- training side panel ---------- */
