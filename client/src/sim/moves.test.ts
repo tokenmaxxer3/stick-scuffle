@@ -124,6 +124,26 @@ describe('teleports', () => {
   });
 });
 
+it.each(ROSTER.map((c, i) => [c.name, i]))("%s's grab from beside a cliff never drags anyone into the ground", (_, char) => {
+  const grab = IN_MOVES[ROSTER[char as number].moves.m2.grab ? 1 : 2];
+  const p = STAGES[1].platforms[0];
+  let grabs = 0;
+  for (let out = 12; out <= 60; out += 6) for (let below = -20; below <= 60; below += 10) {
+    const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char: char as number, color: 0 }, { char: 0, color: 1 }] });
+    s.phase = PHASE.PLAY;
+    const [a, v] = s.fighters;
+    v.x = p.x + p.w - 8;
+    a.x = p.x + p.w + out; a.y = p.y + below; a.facing = -1; a.grounded = false; a.ground = -1; a.state = ST.AIR;
+    for (let t = 0; t < 70; t++) {
+      step(s, [t < 3 ? grab : 0, 0], null);
+      if (v.state !== ST.GRABBED) continue;
+      grabs++;
+      expect(v.y <= p.y || v.x >= p.x + p.w, `${v.x},${v.y}`).toBe(true);
+    }
+  }
+  expect(grabs).toBeGreaterThan(0);
+});
+
 it("Brick's pillar hits someone standing right in front of him", () => {
   expect(play(1, IN_MOVES[0], 0, 60, 0, 40).kinds).toContain('hit');
 });

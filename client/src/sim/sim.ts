@@ -433,6 +433,12 @@ function holdVictims(s: GameState) {
     const t = to > at ? Math.max(0, f.moveFrame - at) / (to - at) : 0;
     v.x += cap(f.x + f.facing * (x + (nx - x) * t) - v.x, HOLD_PULL);
     v.y += cap(f.y - (y + (ny - y) * t) - v.y, HOLD_PULL);
+    // Back toward the holder until clear of solid ground.
+    const { width, height } = ROSTER[v.char].stats;
+    for (let k = 8; k > 0 && overlapsSolid(s, v.x, v.y, width, height); k--) {
+      v.x += (f.x - v.x) / k;
+      v.y += (f.y - v.y) / k;
+    }
   }
 }
 
