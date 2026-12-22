@@ -22,7 +22,7 @@ Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **So
 
 ## Controls
 
-Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -88,10 +88,14 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Brick | Colossus | A stone giant rises behind the stage, pulls everyone in, claps, punches and brings both fists down. |
 | Zip | Midnight | Night falls. He disappears and cuts everyone in reach from all sides; then all the cuts open at once. |
 | Volt | Storm Dragon | A dragon of lightning rushes across the stage, coils around everyone it caught and strikes from above. |
+| Comet | Morning Star | High above the world he gathers a little light from everything alive into a new star, and drops it on everybody. |
+| Twine | Curtain Call | The stage becomes a puppet theatre. Two giant hands dance everyone he caught through the air, then golden shears cut the strings. |
 
 ## Maps
 
 - **Downpour** (default): a wide rooftop over a harbor city on a stormy night, with two scaffolds and a girder that a crane swings across.
+- **Undertow**: the deck of a sunken ship in a drowned city, with a wide yard and a crow's nest above it.
+- **Singularity**: a station hanging over a black hole while a planet falls apart next to it. A short stage, with a rock drifting off either end.
 - **Plateau**: a sunny hill below the castle, with two platforms.
 - **Flatline**: the festival square at sunset. One wide floor and nothing else.
 - **Drift**: a terrace in the clouds, with one platform that moves from side to side.
@@ -102,7 +106,7 @@ The listed combos can't be escaped once the first hit lands. `npm test` checks t
 
 ### Ace
 
-Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport. Weight 1.0, 2 air jumps.
+Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport. Weight 0.9, 2 air jumps.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
@@ -179,7 +183,7 @@ Lightning. Keeps you away with energy balls and long reach; weak up close. Weigh
 | W + J | Static Lift | 4.2% | 1.5 s | Takes both of you into the air. |
 | 1 | Blink | 6% | 2.5 s | Shocks everyone close, then teleports up (hold a direction to go diagonally). Gets him back to the stage. |
 | 2 | Live Wire | 10.2% | 3.5 s | Grab. A long electric lash that catches them, reels them in and shocks them. Goes through blocks. |
-| 3 | Volt Ball | 7.2% | 1.1 s | Fires an energy ball. Two at most. |
+| 3 | Volt Ball | 6.6% | 1.1 s | Fires an energy ball. Two at most. |
 | 4 | Thunderbolt | 15.5% | 6 s | Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him. |
 | 5 with the orb | Storm Dragon | up to 41% | – | Ultimate. Calls a dragon of lightning out of the sky. It rushes across the stage, coils around everyone it caught and strikes through the coil from above. |
 | J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
@@ -188,6 +192,51 @@ Combos:
 
 - **Short circuit** (8 hits): J J J 2 4
 - **Overload** (13 hits): J J W+J J J J 1 3 2 4
+
+### Comet
+
+Starlight. Rushes in, blinks around and shoots volleys. Hold his 4 to charge it into the biggest blast there is. Weight 1.0, 2 air jumps.
+
+| Press | Move | Damage | Cooldown | What it does |
+|---|---|---|---|---|
+| J | Glint | 2.5% | – | Quick palm strike. Keep pressing for the string. |
+| J, J | Glare | 2.5% | – | Second hit. |
+| J, J, J | Meteor Shower | 3×1.4% | – | Three hits too fast to see. |
+| J, J, J, J | Moonrise | 5% | 1 s | Pops them up, ready for any move. |
+| W + J | Zenith | 3.8% | 1.5 s | Takes both of you into the air. |
+| 1 | Shooting Star | 7.4% | 2.2 s | Turns into a shooting star and streaks up and forward, straight through them. Gets him back to the stage. |
+| 2 | Vanishing Point | 10% | 3.7 s | Grab. Kicks them into the sky, vanishes, is there before they are and hammers them back down. Goes through blocks. |
+| 3 | Star Barrage | 2.3% | 3.5 s | A volley of five stars from both hands. |
+| 4 | Supernova | 15% | 6 s | Finisher. Gathers starlight between his hands and lets it burst. Hold 4 to charge: bigger, stronger, and full it breaks a block. |
+| 5 with the orb | Morning Star | up to 36% | – | Ultimate. High above the world he asks everything alive for a little of its light, gathers it into a new star over his head and drops it on everybody. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+
+Combos:
+
+- **Light show** (9 hits): J J J J 2 4
+- **Seven wishes** (17 hits): J J W+J J J J J 1 3 2 4
+
+### Twine
+
+Living thread. A puppeteer: anyone he hits is on his string for a while, and his 2 yanks them back from across the stage. Weight 0.9, 2 air jumps.
+
+| Press | Move | Damage | Cooldown | What it does |
+|---|---|---|---|---|
+| J | Needle | 2.3% | – | A long, thin jab. Keep pressing for the string. |
+| J, J | Cross Stitch | 2.3% | – | Second hit. |
+| J, J, J | Pulled Thread | 4.7% | 1 s | Pops them up, ready for any move. |
+| W + J | On Strings | 4% | 1.5 s | Takes both of you into the air. |
+| 1 | Skyhook | 6.8% | 2.3 s | Shoots a thread into the sky and swings up on it, feet first. Gets him back to the stage. |
+| 2 | Puppet Show | 10.6% | 4.5 s | Grab. Strings them up and slams them into the floor on one side, then the other. Reaches anyone on his thread, however far. Goes through blocks. |
+| 3 | Tripwire | 6% | 3.3 s | Throws out a web that stays in the air. Whoever touches it is flung up and on his thread. Two at most. |
+| 4 | Cat's Cradle | 15.5% | 6 s | Finisher. A net of thread criss-crosses in front of him and snaps shut; strongest at its far end. |
+| 5 with the orb | Curtain Call | up to 32% | – | Ultimate. The curtain rises on a giant theatre. Huge hands string everyone up, make them dance across the stage, and cut every thread at once. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+
+Combos:
+
+- **Opening act** (7 hits): J J J 2 4
+- **Tangled up** (12 hits): J J W+J J J J 1 3 2 4
 
 ## Run it locally
 
