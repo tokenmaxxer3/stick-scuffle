@@ -1,4 +1,4 @@
-import { defineCharacter, hurt, reach } from './define';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 
 // Zip: wind and shadows. Speedster: light, three air jumps, fast multi-hits with low damage, the longest combos.
 // Mechanic: move 2 is ready again as soon as it hits (up to three in a combo).
@@ -50,13 +50,13 @@ export default defineCharacter({
         { x: 36, y: 32, r: 27, dmg: 1.7, base: 20, growth: 0, angle: 30, end: 17, hits: 3, every: 3 },
         { x: 34, y: 32, r: 26, dmg: 8.4, base: 38, growth: 126, angle: 38, start: 19 },
       ] },
-    ult: { name: 'Midnight', desc: 'Ultimate. Night falls. Zip disappears and cuts everyone in reach from every side at once; when he turns his back, all the wounds open together.', startup: 56, active: 88, recovery: 24, heavy: true,
-      ult: true, invulnFrom: 1, invulnTo: 168, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
-      hitboxes: [
-        { x: 130, y: 80, r: 310, dmg: 2, base: 66, growth: 0, angle: 80, end: 116, hits: 10, every: 6 },
-        { x: 130, y: 80, r: 330, dmg: 14, base: 64, growth: 134, angle: 66, start: 140 },
-      ] },
+    ult: { name: 'Midnight', desc: 'Ultimate. Gone, and behind the nearest one ahead of him before they can turn around. Night falls, and all the cuts open at once.', startup: 52, active: 6, recovery: 34, heavy: true,
+      ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
+      lunge: [{ frame: 1, vx: 0, vy: 0 }], teleport: { at: [52], dist: 360, behind: true },
+      hitboxes: [reach(12, 40, 48)] },
+    ult2: cutscene('Midnight', 'Twelve shadows, one breath.', 462, { base: 32, growth: 96, angle: 38 }),
   },
+  mark: { name: 'Cuts', desc: 'Every move but the finisher leaves a cut they do not feel yet. Three Shadows opens them all at once.', dmg: 2.2, kb: 0.04 },
   hooks: {
     onHit(f, victim, _s, key) {
       // Three Flash Steps per combo, or he could juggle with nothing else.
@@ -64,6 +64,7 @@ export default defineCharacter({
     },
   },
   cpu: {
+    ult: 390,
     preferredDist: 50,
     aggression: 0.7,
     dodgeChance: 0.4,

@@ -1,4 +1,4 @@
-import { defineCharacter, hurt, reach } from './define';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 import type { Hitbox } from '../types';
 
 // Volt: lightning. Zoner: average speed, light-ish, weak up close.
@@ -42,16 +42,16 @@ export default defineCharacter({
     m4: { name: 'Thunderbolt', desc: 'Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him.', startup: 12, active: 4, recovery: 24, heavy: true, cd: 360,
       gravity: 0.15, noDrift: true,
       hitboxes: [...[40, 84, 128, 172].map((y) => ({ x: 56, y, r: 24, dmg: 15.5, base: 36, growth: 145, angle: 38 })), { x: 28, y: 40, r: 19, dmg: 12, base: 34, growth: 126, angle: 38 }] },
-    ult: { name: 'Storm Dragon', desc: 'Ultimate. Calls a dragon of lightning out of the sky. It rushes across the stage, coils around everyone it caught and strikes through the coil from above.', startup: 56, active: 76, recovery: 28, heavy: true,
-      ult: true, invulnFrom: 1, invulnTo: 160, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
-      hitboxes: [
-        ...[-90, 60, 210, 360].map((x, i): Hitbox => ({ x, y: 60, r: 115, dmg: 2.4, base: 66, growth: 0, angle: 80, start: 57 + i * 4, end: 60 + i * 4, hits: 1, every: 9, to: [210, 90] })),
-        { x: 210, y: 130, r: 230, dmg: 2.2, base: 66, growth: 0, angle: 80, start: 74, end: 116, hits: 8, every: 6, to: [210, 130] },
-        { x: 210, y: 90, r: 235, dmg: 14, base: 58, growth: 120, angle: 75, start: 126 },
-      ] },
+    ult: { name: 'Storm Dragon', desc: 'Ultimate. One long lash of lightning straight ahead. Whoever it touches is dragged into the storm, and something lives in there.', startup: 52, active: 8, recovery: 34, heavy: true,
+      ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
+      lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hitboxes: [reach(38, 44, 42), reach(110, 44, 34), reach(170, 44, 34), reach(230, 44, 34), reach(290, 44, 34), reach(345, 44, 34)] },
+    ult2: cutscene('Storm Dragon', 'The sky opens its mouth.', 498, { angle: 68 }),
   },
+  mark: { name: 'Static', desc: 'Every move but the finisher charges them up. Thunderbolt lets it all out, and it jumps to everyone close to them.', dmg: 1.8, kb: 0.05, chain: 190 },
   hooks: {},
   cpu: {
+    ult: 365,
     preferredDist: 220,
     aggression: 0.45,
     dodgeChance: 0.3,

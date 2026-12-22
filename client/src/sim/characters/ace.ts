@@ -1,4 +1,4 @@
-import { defineCharacter, hurt, reach } from './define';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 
 // Ace: fire. The all-rounder and the tuning baseline for everyone else.
 // Mechanic: move 3 counters. If he is hit while winding it up, he appears behind the attacker and strikes back.
@@ -45,18 +45,16 @@ export default defineCharacter({
     m4: { name: 'Sun Cannon', desc: 'Finisher. A beam of fire from both hands; strongest up close.', startup: 14, active: 8, recovery: 24, heavy: true, cd: 360,
       gravity: 0.15, noDrift: true,
       hitboxes: [{ x: 40, y: 38, r: 24, dmg: 15, base: 36, growth: 148, angle: 36 }, ...[80, 118, 156].map((x) => ({ x, y: 38, r: 21, dmg: 12, base: 34, growth: 118, angle: 36 }))] },
-    // Flies a loop and comes back to where he took off, so it never throws him off the stage.
-    // Every turn falls on a hit (each 5 frames), or he would leave the people he carries behind.
-    ult: { name: 'Firebird', desc: 'Ultimate. Turns into a giant bird of flame, sweeps everyone up in a loop across the stage and dives back down with them as an exploding sun.', startup: 56, active: 62, recovery: 34, heavy: true,
-      ult: true, invulnFrom: 1, invulnTo: 152, gravity: 0, noDrift: true,
-      lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 57, vx: 24, vy: -2 }, { frame: 72, vx: 9, vy: -17 }, { frame: 82, vx: -24, vy: -3 }, { frame: 97, vx: -9, vy: 24.5 }, { frame: 107, vx: 0, vy: 0 }],
-      hitboxes: [
-        { x: 0, y: 44, r: 100, dmg: 2.2, base: 62, growth: 0, angle: 80, end: 110, hits: 11, every: 5, to: [20, 50] },
-        { x: 0, y: 40, r: 215, dmg: 14, base: 64, growth: 132, angle: 66, start: 113 },
-      ] },
+    ult: { name: 'Firebird', desc: 'Ultimate. Bursts into a bird of flame and shoots forward. Whoever it catches is carried up to the sun, and comes back down with it.', startup: 52, active: 16, recovery: 30, heavy: true,
+      ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
+      lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 26, vy: 0 }, { frame: 68, vx: 7, vy: 0 }],
+      hitboxes: [reach(24, 44, 42)] },
+    ult2: cutscene('Firebird', 'Up to the sun and down with it.', 500, { base: 40, growth: 104, angle: 52 }),
   },
+  mark: { name: 'Embers', desc: 'Every move but the finisher leaves an ember on them that keeps burning. Sun Cannon blows them all up.', dmg: 1, kb: 0.03, burn: 0.2 },
   hooks: {},
   cpu: {
+    ult: 390,
     preferredDist: 60,
     aggression: 0.55,
     dodgeChance: 0.3,

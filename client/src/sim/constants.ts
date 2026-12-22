@@ -130,3 +130,5 @@ export const WEB = 5;
 export const WEB_DRAG = 0.86;
 /** Frames someone stays on the thread of a fighter with a leash after a hit. */
 export const STRUNG = 150;
+/** What moves 1-3 leave behind (see `Mark`): how many fit on one victim, and how long they stay. */
+export const MARKS = { max: 3, life: 300, burnEvery: 30 };

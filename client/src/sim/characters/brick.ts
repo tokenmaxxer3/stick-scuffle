@@ -1,5 +1,5 @@
 import type { Hitbox } from '../types';
-import { defineCharacter, hurt, reach } from './define';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 
 /** Three rocks to one side, each a moment after the last. The nearest one hits hardest. */
 const quake = (side: number): Hitbox[] => [[30, 12.2, 30], [74, 9, 26], [114, 7, 24]].map(([x, dmg, r], i) => (
@@ -44,17 +44,16 @@ export default defineCharacter({
       lunge: [{ frame: 11, vx: 0, vy: 9 }], hitboxes: [...quake(1), ...quake(-1)] },
     m4: { name: 'Meteor', desc: 'Armored finisher. Calls down a meteor right in front of him. The hardest hit in the game.', startup: 16, active: 5, recovery: 30, heavy: true, armor: 6, cd: 420,
       gravity: 0.15, noDrift: true, hitboxes: [{ x: 58, y: 34, r: 38, dmg: 19, base: 38, growth: 156, angle: 36 }] },
-    ult: { name: 'Colossus', desc: 'Ultimate. A stone giant rises behind the stage. Its pull lifts everyone near into its reach, then it claps, punches and brings both fists down.', startup: 56, active: 78, recovery: 30, heavy: true,
-      ult: true, invulnFrom: 1, invulnTo: 164, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
-      hitboxes: [
-        { x: 140, y: 90, r: 330, dmg: 1.2, base: 66, growth: 0, angle: 85, end: 84, hits: 5, every: 6, to: [170, 130] },
-        { x: 170, y: 120, r: 190, dmg: 8, base: 66, growth: 0, angle: 85, start: 90, end: 92, hits: 1, every: 9, to: [170, 130] },
-        { x: 170, y: 120, r: 190, dmg: 8, base: 66, growth: 0, angle: 85, start: 106, end: 108, hits: 1, every: 9, to: [170, 90] },
-        { x: 170, y: 90, r: 240, dmg: 15, base: 64, growth: 132, angle: 72, start: 128 },
-      ] },
+    ult: { name: 'Colossus', desc: 'Ultimate. Everything close to him, in front and behind, loses its weight and falls toward him. Whoever he gets hold of finds out how big a mountain is.', startup: 52, active: 14, recovery: 32, heavy: true,
+      ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
+      lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hitboxes: [reach(16, 62, 185)] },
+    ult2: cutscene('Colossus', 'The mountain gets up.', 486, { base: 52, growth: 124, angle: 62 }),
   },
+  mark: { name: 'Weight', desc: 'Every move but the finisher makes them heavier, so they fall faster. Meteor lands harder on them.', dmg: 2.2, kb: 0.06, weight: 0.08 },
   hooks: {},
   cpu: {
+    ult: 185,
     preferredDist: 70,
     aggression: 0.45,
     dodgeChance: 0.2,

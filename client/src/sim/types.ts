@@ -60,6 +60,9 @@ export interface Fighter {
   comboMoves: number[]; // attacker * 64 + move index, per hit of the current combo
   lastHitBy: number;
   lastHitFrame: number;
+  marks: number; // left on them by `markBy`'s moves, gone after `markLeft` frames
+  markBy: number;
+  markLeft: number;
   kos: number;
   falls: number;
   damageDealt: number;
@@ -133,7 +136,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop';
   frame: number;
   slot: number;
   x: number;
@@ -142,6 +145,7 @@ export interface SimEvent {
   dmg?: number;
   kb?: number;
   charge?: number; // 0..1, how far a move is charged
+  marks?: number; // how many of them were set off
   move?: string; // which of the character's moves it came from
   dx?: number; // direction for hits / KOs, how far a teleport went
   dy?: number;
@@ -240,11 +244,25 @@ export interface Body {
 
 export interface CpuProfile {
   preferredDist: number;
+  ult: number; // how far away its ultimate still catches somebody
   aggression: number; // 0..1, how often it attacks when in range
   dodgeChance: number; // 0..1, chance to dodge an incoming attack
   /** Moves it opens with, by distance: 0 is the basic attack, 1-4 the moves. `height` is for targets above. */
   favorites: { move: number; range: number; height?: number }[];
   shoots?: boolean;
+}
+
+/** Moves 1-3 leave one on whoever they hit, once per combo each. The finisher sets them all off. */
+export interface Mark {
+  name: string;
+  desc: string;
+  dmg: number; // extra damage per mark when they go off
+  kb: number; // extra knockback per mark, as a share
+  burn?: number; // damage per mark every half second
+  weight?: number; // they fall this much faster per mark
+  chain?: number; // setting them off also strikes everyone this close to the victim
+  refresh?: number; // frames taken off all cooldowns per mark
+  leash?: boolean; // keeps them on his thread
 }
 
 export interface Hooks {
@@ -263,6 +281,7 @@ export interface CharacterDef {
   body: Body;
   /** m1..m4 are the moves, a1.. the basic string, up the uptilt, ult the ultimate; other keys are throws and counter strikes. */
   moves: Record<string, MoveDef>;
+  mark?: Mark;
   hooks: Hooks;
   cpu: CpuProfile;
   /** Verified combos (see combos.test.ts), measured from up close on Ace. */

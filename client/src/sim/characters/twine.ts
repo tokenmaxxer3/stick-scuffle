@@ -1,5 +1,5 @@
 import type { Hitbox } from '../types';
-import { defineCharacter, hurt, reach } from './define';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 
 // Twine: living thread. A tall puppeteer who controls space; slow on his feet and light.
 // Mechanic: whoever he hit in the last two and a half seconds is on his thread, and his 2 reels them in from far away.
@@ -32,7 +32,7 @@ export default defineCharacter({
       recoveryMove: true, gravity: 0.5, lunge: [{ frame: 5, vx: 2, vy: -10 }, { frame: 10, vx: 6, vy: -14 }],
       hitboxes: [{ x: 18, y: 44, r: 27, dmg: 6.8, base: 50, growth: 20, angle: 82 }] },
     m2: { name: 'Puppet Show', desc: 'Grab. Strings them up and slams them into the floor on one side, then the other. Reaches anyone on his thread, however far. Goes through blocks.', startup: 9, active: 3, recovery: 26, heavy: true, cd: 270,
-      gravity: 0.3, grab: 'm2t', leash: 430, hitboxes: [reach(34, 42, 20), reach(64, 42, 18)] },
+      gravity: 0.3, grab: 'm2t', leash: 400, hitboxes: [reach(34, 42, 20), reach(64, 42, 18)] },
     m2t: { name: 'Puppet Show', desc: 'The show.', startup: 36, active: 2, recovery: 14, heavy: true,
       gravity: 0.08, noDrift: true, hold: [[1, 62, 8], [9, 54, 108], [15, 62, 0], [22, 20, 112], [28, -60, 0], [31, -50, 20], [37, 44, 70]],
       hitboxes: [hurt(16, 3), hurt(29, 3), { ...hurt(37, 4.6), base: 50, growth: 24, angle: 72 }] },
@@ -41,19 +41,17 @@ export default defineCharacter({
       hitboxes: [] },
     m4: { name: "Cat's Cradle", desc: 'Finisher. A net of thread criss-crosses in front of him and snaps shut; strongest at its far end.', startup: 14, active: 4, recovery: 25, heavy: true, cd: 360,
       gravity: 0.15, noDrift: true,
-      hitboxes: [{ x: 108, y: 44, r: 27, dmg: 15.5, base: 36, growth: 146, angle: 38 }, { x: 68, y: 44, r: 25, dmg: 13, base: 35, growth: 126, angle: 38 }, { x: 30, y: 42, r: 21, dmg: 11, base: 34, growth: 112, angle: 38 }] },
-    ult: { name: 'Curtain Call', desc: 'Ultimate. The curtain rises on a giant theatre. Huge hands string everyone up, make them dance across the stage, and cut every thread at once.', startup: 56, active: 80, recovery: 28, heavy: true,
-      ult: true, invulnFrom: 1, invulnTo: 164, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
-      hitboxes: [
-        { x: 150, y: 80, r: 320, dmg: 2, base: 66, growth: 0, angle: 85, end: 68, hits: 2, every: 6, to: [180, 150] },
-        // The dance: thrown from side to side, three times.
-        ...[[290, 170], [70, 170], [290, 60]].map((to, i): Hitbox => ({ x: 170, y: 110, r: 320, dmg: 2, base: 66, growth: 0, angle: 85, start: 72 + i * 15, end: 84 + i * 15, hits: 2, every: 7, to: to as [number, number] })),
-        { x: 180, y: 110, r: 340, dmg: 2, base: 66, growth: 0, angle: 85, start: 118, end: 126, hits: 1, every: 9, to: [180, 130] },
-        { x: 180, y: 110, r: 340, dmg: 14, base: 62, growth: 130, angle: 70, start: 132 },
-      ] },
+      hitboxes: [{ x: 108, y: 44, r: 27, dmg: 15, base: 36, growth: 142, angle: 38 }, { x: 68, y: 44, r: 25, dmg: 13, base: 35, growth: 126, angle: 38 }, { x: 30, y: 42, r: 21, dmg: 11, base: 34, growth: 112, angle: 38 }] },
+    ult: { name: 'Curtain Call', desc: 'Ultimate. Nine threads shoot out across the stage. Whoever they reach has the leading part tonight.', startup: 52, active: 10, recovery: 36, heavy: true,
+      ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
+      lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hitboxes: [reach(42, 46, 46), reach(130, 48, 38), reach(200, 50, 42), reach(275, 50, 46), reach(350, 50, 50), reach(425, 50, 54)] },
+    ult2: cutscene('Curtain Call', 'One dance, and every thread is cut.', 474, { base: 52, growth: 120, angle: 58 }),
   },
+  mark: { name: 'Stitches', desc: "Every move but the finisher sews a stitch, which keeps them on his thread for Puppet Show, however long ago he hit them. Cat's Cradle rips them out.", dmg: 1, kb: 0.02, leash: true },
   hooks: {},
   cpu: {
+    ult: 460,
     preferredDist: 95,
     aggression: 0.5,
     dodgeChance: 0.3,

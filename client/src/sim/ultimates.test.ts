@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
 import { ROSTER } from './characters';
 import { STAGES } from './stages';
-import { IN_ATTACK, IN_BLOCK, IN_GRAB, IN_MOVES, ORB, PHASE, ST, ULT_FREEZE } from './constants';
+import { IN_ATTACK, IN_BLOCK, IN_GRAB, IN_MOVES, ORB, PHASE, ST } from './constants';
 import type { SimEvent } from './types';
 
 function game(char = 0, weapons = false) {
@@ -65,34 +65,41 @@ describe('the orb', () => {
   });
 });
 
-describe.each(ROSTER.map((c, i) => [c.moves.ult.name, i] as const).filter(([, i]) => !ROSTER[i].moves.ult.grab))('%s', (_, char) => {
-  it('stops time, goes through a block, hits hard once and leaves its user where they were', () => {
+describe.each(ROSTER.map((c, i) => [c.moves.ult.name, c.id, i] as const))('%s', (_, id, char) => {
+  const { cutscene } = ROSTER[char].moves.ult2;
+  /** Uses it from the middle of the stage on somebody `gap` away. */
+  const use = (gap: number, percent: number, held = 0) => {
     const { s, a, v } = game(char);
-    a.ult = true;
-    a.weapon = 1; // doesn't get in the way
-    v.percent = 100;
+    Object.assign(a, { ult: true, x: -30, weapon: 1 }); // the weapon doesn't get in the way
+    Object.assign(v, { x: -30 + gap, percent });
     const ev: SimEvent[] = [];
-    const [x, y] = [a.x, a.y];
-    step(s, [IN_MOVES[4], IN_BLOCK], ev);
-    const still = [v.x, v.y, v.stateFrame];
-    for (let f = 1; f < ULT_FREEZE; f++) step(s, [0, IN_BLOCK], ev);
-    expect([v.x, v.y, v.stateFrame]).toEqual(still);
-    let out = false;
-    for (let f = 0; f < 240; f++) {
-      step(s, [0, IN_BLOCK], ev);
-      expect(a.percent).toBe(0);
-      out ||= ev.some((e) => e.kind === 'ko' && e.slot === 1);
+    let far = 0, dmg = 0;
+    for (let t = 0; t < cutscene! + 260 && !ev.some((e) => e.kind === 'ko'); t++) {
+      step(s, [t ? 0 : IN_MOVES[4], held], ev);
+      dmg = Math.max(dmg, v.percent - percent);
+      far = Math.max(far, a.percent);
     }
-    expect(out).toBe(true);
-    const hits = ev.filter((e) => e.kind === 'hit');
-    expect(hits.length).toBeGreaterThan(6);
-    const total = hits.reduce((n, e) => n + (e.kind === 'hit' ? e.dmg! : 0), 0);
-    expect(total).toBeGreaterThan(30);
-    expect(total).toBeLessThan(42);
-    expect(ev.filter((e) => e.kind === 'ult').length).toBe(1);
-    expect(ev.filter((e) => e.kind === 'blast').length).toBe(1);
-    expect(Math.abs(a.x - x)).toBeLessThan(30);
-    expect(Math.abs(a.y - y)).toBeLessThan(5);
+    return { a, v, ev, dmg, hurt: far };
+  };
+
+  it('catches somebody close, or as far away as the CPU thinks, through a block, and hits hard once', () => {
+    for (const gap of [40, ROSTER[char].cpu.ult - 10]) {
+      const { ev, dmg, hurt } = use(gap, 0, IN_BLOCK);
+      for (const kind of ['ult', 'grab', 'scene', 'hit', 'blast']) expect(ev.filter((e) => e.kind === kind).length, `${kind} at ${gap}`).toBe(1);
+      if (id !== 'kj') expect(dmg).toBe(45);
+      expect(hurt).toBe(0);
+    }
+  });
+
+  it('knocks out somebody at 100%, but only KJ does it at 0%', () => {
+    expect(use(60, 100).ev.some((e) => e.kind === 'ko')).toBe(true);
+    expect(use(60, 0).ev.some((e) => e.kind === 'ko')).toBe(id === 'kj');
+  });
+
+  it('is gone if it catches nobody', () => {
+    const { a, v, ev } = use(1200, 0);
+    expect(ev.some((e) => e.kind === 'scene' || e.kind === 'grab')).toBe(false);
+    expect([a.ult, v.percent]).toEqual([false, 0]);
   });
 });
 
@@ -108,15 +115,6 @@ describe("KJ's 21 Series", () => {
     if (y) for (const f of [a, v]) Object.assign(f, { grounded: false, ground: -1, state: ST.AIR });
     return { s, a, v };
   };
-
-  it('is gone if it catches nobody', () => {
-    const { s, a, v } = start(1, -300, 900);
-    const ev: SimEvent[] = [];
-    for (let t = 0; t < 200; t++) step(s, [t ? 0 : IN_MOVES[4], 0], ev);
-    expect(ev.some((e) => e.kind === 'scene' || e.kind === 'grab')).toBe(false);
-    expect([a.ult, v.percent, a.state]).toEqual([false, 0, ST.IDLE]);
-    expect(a.x).toBeGreaterThan(-100);
-  });
 
   it('stops the whole match for the cutscene once it catches someone, through a block', () => {
     const { s, v } = start(1, -200, 300, 0, 2);

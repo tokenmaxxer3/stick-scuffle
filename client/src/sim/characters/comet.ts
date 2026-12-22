@@ -1,4 +1,4 @@
-import { defineCharacter, hurt, reach } from './define';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 
 // Comet: starlight. Fast and aggressive, a little light, with one big gamble.
 // Mechanic: holding 4 keeps gathering light (up to a second): more reach, damage and knockback, and full it breaks a block.
@@ -46,18 +46,16 @@ export default defineCharacter({
     m4: { name: 'Supernova', desc: 'Finisher. Gathers starlight between his hands and lets it burst. Hold 4 to charge: bigger, stronger, and full it breaks a block.', startup: 13, active: 6, recovery: 25, heavy: true, cd: 360,
       gravity: 0.12, noDrift: true, charge: { at: 8, max: 60, power: 0.42 },
       hitboxes: [{ x: 60, y: 40, r: 38, dmg: 15, base: 36, growth: 146, angle: 38 }, { x: 26, y: 40, r: 20, dmg: 14, base: 35, growth: 132, angle: 38 }] },
-    // Rises 196, throws the star at the ground below and sinks back to where he stood.
-    ult: { name: 'Morning Star', desc: 'Ultimate. High above the world he asks everything alive for a little of its light, gathers it into a new star over his head and drops it on everybody.', startup: 56, active: 76, recovery: 32, heavy: true,
-      ult: true, invulnFrom: 1, invulnTo: 164, gravity: 0, noDrift: true,
-      lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 57, vx: 0, vy: -14 }, { frame: 71, vx: 0, vy: 0 }, { frame: 142, vx: 0, vy: 14 }],
-      hitboxes: [
-        { x: 150, y: 70, r: 300, dmg: 2.2, base: 66, growth: 0, angle: 80, end: 68, hits: 2, every: 6, to: [165, 40] },
-        { x: 150, y: -110, r: 300, dmg: 2.2, base: 66, growth: 0, angle: 80, start: 72, end: 118, hits: 8, every: 6, to: [165, -140] },
-        { x: 165, y: -130, r: 290, dmg: 14, base: 62, growth: 130, angle: 68, start: 128 },
-      ] },
+    ult: { name: 'Morning Star', desc: 'Ultimate. Jumps, and comes down as a shooting star some way ahead. Whoever it hits leaves the planet with him.', startup: 52, active: 26, recovery: 28, heavy: true,
+      ult: true, invulnFrom: 1, invulnTo: 88, gravity: 0, noDrift: true, grab: 'ult2',
+      lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 14, vy: -16 }, { frame: 61, vx: 22, vy: 17 }, { frame: 78, vx: 5, vy: 4 }],
+      hitboxes: [reach(18, 40, 46)] },
+    ult2: cutscene('Morning Star', 'A light for everyone to see.', 504, { base: 36, growth: 104, angle: 48 }),
   },
+  mark: { name: 'Stars', desc: 'Every move but the finisher leaves a star circling them. Supernova sets them off, and each one shortens his cooldowns by a second.', dmg: 1, kb: 0.03, refresh: 60 },
   hooks: {},
   cpu: {
+    ult: 470,
     preferredDist: 60,
     aggression: 0.6,
     dodgeChance: 0.32,

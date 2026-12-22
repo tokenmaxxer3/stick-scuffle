@@ -1,7 +1,7 @@
 // Deterministic simulation. Reads only the state, constant data and this frame's inputs.
 // No Date/performance/Math.random/DOM/audio here, and no trig or pow (see dirs.ts).
 import {
-  IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT,
+  MARKS, MAX_PERCENT, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT,
   ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, HOLD_PULL, BEHIND, JUMPSQUAT_FRAMES, LAND_LAG,
   POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, TAP_FRAMES, DASH_FRAMES, DASH_DECAY, DASH_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
@@ -63,7 +63,7 @@ export function newFighter(slot: number, char: number, color: number, x: number,
     jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, airDashUsed: false, recoveryUsed: false, wallJumpUsed: false,
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, dashCd: 0, tap: 0, invuln: 0, hitstun: 0, hitstop: 0,
     prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0, bufDash: 0,
-    comboCount: 0, comboDmg: 0, comboBy: -1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000,
+    comboCount: 0, comboDmg: 0, comboBy: -1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000, marks: 0, markBy: -1, markLeft: 0,
     kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO, ult: false,
   };
 }
@@ -89,6 +89,7 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
   holdVictims(s);
   resolveCombat(s, emit);
   if (!s.fighters.some(stopsTime)) {
+    for (const f of s.fighters) wearMarks(s, f);
     updateProjectiles(s, emit);
     if (s.weapons) {
       updateCrates(s, emit);
@@ -123,6 +124,19 @@ export function isInvulnerable(f: Fighter): boolean {
   if (f.state === ST.DODGE) return f.stateFrame >= DODGE_INVULN_FROM && f.stateFrame <= DODGE_INVULN_TO;
   const mv = moveOf(f);
   return !!(mv && mv.invulnFrom && f.moveFrame >= mv.invulnFrom && f.moveFrame <= (mv.invulnTo ?? 0));
+}
+
+/** The kind of marks somebody has on them. */
+export const markOn = (s: GameState, f: Fighter) => (f.marks ? ROSTER[s.fighters[f.markBy].char].mark : undefined);
+
+function wearMarks(s: GameState, f: Fighter) {
+  if (!f.marks) return;
+  const burn = markOn(s, f)?.burn; // in the menu's fight whoever left them may have been replaced
+  if (burn && f.markLeft % MARKS.burnEvery === 0) {
+    f.percent = Math.min(MAX_PERCENT, f.percent + burn * f.marks);
+    s.fighters[f.markBy].damageDealt += burn * f.marks;
+  }
+  if (--f.markLeft <= 0) f.marks = 0;
 }
 
 export function setState(f: Fighter, state: number) {
@@ -744,7 +758,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
     if (!floating) {
       if (f.fastFall && f.state !== ST.HITSTUN) f.vy = Math.max(f.vy, st.fastFall);
       else {
-        f.vy += st.gravity * (mv?.gravity ?? 1) * (f.state === ST.HITSTUN ? HITSTUN_GRAVITY : 1);
+        f.vy += st.gravity * (mv?.gravity ?? 1) * (f.state === ST.HITSTUN ? HITSTUN_GRAVITY : 1 + f.marks * (markOn(s, f)?.weight ?? 0));
         if (f.vy > st.maxFall && !mv?.ult && f.chase < 0) f.vy = st.maxFall;
       }
     }
@@ -977,6 +991,7 @@ function checkBlastZone(s: GameState, f: Fighter, emit: Emit) {
   f.weapon = 0;
   f.ult = false;
   f.lastHitBy = -1;
+  f.marks = 0;
   endCombo(f);
 }
 

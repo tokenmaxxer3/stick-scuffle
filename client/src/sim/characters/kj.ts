@@ -1,6 +1,6 @@
-import { defineCharacter, hurt, reach } from './define';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 
-/** Frames the 21 Series cutscene lasts. render/cutscene.ts is cut to this length. */
+/** Frames the 21 Series cutscene lasts. render/scenes/kj.ts is cut to this length. */
 export const SCENE = 1236;
 
 // KJ: bare hands. Few hits, all of them heavy, from someone who looks bored throughout.
@@ -48,21 +48,19 @@ export default defineCharacter({
         { x: 70, y: 40, r: 48, dmg: 2, base: 42, growth: 0, angle: 30, end: 28, hits: 5, every: 4, push: 0.1 },
         { x: 78, y: 42, r: 52, dmg: 6.5, base: 50, growth: 30, angle: 52, start: 31 },
       ] },
-    m4: { name: '20 Series', desc: 'Finisher. One punch, thrown with his whole body. The air in front of his fist hits as hard as the fist.', startup: 15, active: 4, recovery: 30, heavy: true, cd: 400,
+    m4: { name: '20 Series', desc: 'Finisher. One punch, thrown with his whole body. The air in front of his fist hits as hard as the fist.', startup: 15, active: 4, recovery: 28, heavy: true, cd: 360,
       gravity: 0.12, noDrift: true, lunge: [{ frame: 14, vx: 9, vy: 0 }, { frame: 19, vx: 2, vy: 0 }],
-      hitboxes: [{ x: 48, y: 42, r: 32, dmg: 17, base: 37, growth: 165, angle: 34 }, { x: 98, y: 42, r: 26, dmg: 13, base: 35, growth: 138, angle: 34 }] },
+      hitboxes: [{ x: 48, y: 42, r: 32, dmg: 18, base: 38, growth: 176, angle: 34 }, { x: 98, y: 42, r: 26, dmg: 14, base: 36, growth: 146, angle: 34 }] },
     ult: { name: 'Unlimited Flex Works', desc: 'Ultimate. The 21 Series. A dash that grabs the first person in its way. If it misses, that was it. If it catches someone, no one can help them any more, whatever their %.', startup: 52, active: 17, recovery: 30, heavy: true,
       ult: true, invulnFrom: 1, invulnTo: 72, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 29, vy: 0 }, { frame: 69, vx: 7, vy: 0 }],
       hitboxes: [reach(22, 38, 27)] },
-    ult2: { name: 'Unlimited Flex Works', desc: 'The last punch they will see.', startup: SCENE, active: 3, recovery: 40, heavy: true,
-      ult: true, cutscene: SCENE, invulnFrom: 1, invulnTo: SCENE + 43, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
-      hold: [[1, 34, 6], [SCENE - 20, 52, 12]],
-      // Out from anywhere on any stage at 0%, and nothing takes away from it: see ultimates.test.ts.
-      hitboxes: [{ ...hurt(SCENE + 1, 100), base: 460, growth: 0, angle: 20 }] },
+    // Out from anywhere on any stage at 0%, and nothing takes away from it: see ultimates.test.ts.
+    ult2: cutscene('Unlimited Flex Works', 'The last punch they will see.', SCENE, { dmg: 100, base: 460, growth: 0, angle: 20 }),
   },
   hooks: {},
   cpu: {
+    ult: 430,
     preferredDist: 60,
     aggression: 0.55,
     dodgeChance: 0.26,

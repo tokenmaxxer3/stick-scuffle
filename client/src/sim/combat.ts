@@ -1,6 +1,6 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
-  ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
+  MARKS, ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
   COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
 } from './constants';
 import { dir } from './dirs';
@@ -47,7 +47,8 @@ function canBeHit(v: Fighter): boolean {
 
 /** `v` was hit by `a` a moment ago, so a grab with a `leash` can reel them in from afar. */
 export function strung(s: GameState, a: Fighter, v: Fighter, leash: number): boolean {
-  if (v.lastHitBy !== a.slot || s.frame - v.lastHitFrame > STRUNG || v.state === ST.DEAD || v.state === ST.OUT || v.state === ST.RESPAWN) return false;
+  const stitched = v.marks > 0 && v.markBy === a.slot && ROSTER[a.char].mark!.leash;
+  if ((!stitched && (v.lastHitBy !== a.slot || s.frame - v.lastHitFrame > STRUNG)) || v.state === ST.DEAD || v.state === ST.OUT || v.state === ST.RESPAWN) return false;
   const dx = v.x - a.x, dy = v.y - a.y;
   return dx * dx + dy * dy <= leash * leash;
 }
@@ -131,6 +132,9 @@ function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emi
   emit({ kind: 'grab', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, tag: `${v.slot}` });
 }
 
+/** The moves that leave a mark: 1 to 3, their throws and a counter strike. */
+const MARKING = /^(m[123]t?|counterStrike)$/;
+
 function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit) {
   const vm = moveOf(v);
   // Counter (not against grabs, which never get here): the defender slips past and strikes back instead of getting hit.
@@ -167,7 +171,9 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   const tired = p.ult ? 0 : n;
   // A move used again in the same combo is stale, but later hits of one swing (multi-hits, launch finishers) are not.
   const stale = !(p.melee && a.moveHit) && v.comboMoves.includes(p.moveId);
-  const dmg = p.dmg * p.mult * COMBO_DMG[tired];
+  const mark = ROSTER[a.char].mark;
+  const pop = mark && key === 'm4' && p.growth > 0 && v.markBy === a.slot ? v.marks : 0; // the finisher sets off what the other moves left
+  const dmg = (p.dmg + (pop && pop * mark!.dmg)) * p.mult * COMBO_DMG[tired];
   const before = v.percent;
   v.percent = Math.min(MAX_PERCENT, v.percent + dmg);
   v.lastHitBy = a.slot;
@@ -200,7 +206,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
 
   const weight = 1 + (ROSTER[v.char].stats.weight - 1) * WEIGHT_EFFECT;
   const staleMult = stale ? STALE_MULT : 1;
-  const kb = ((p.base + (p.growth * (before + dmg)) / 100) / weight) * p.kbMult * staleMult * COMBO_KB[tired];
+  const kb = ((p.base + (p.growth * (before + dmg)) / 100) / weight) * p.kbMult * staleMult * COMBO_KB[tired] * (pop ? 1 + pop * mark!.kb : 1);
   const stun = Math.max(1, Math.round(kb * HITSTUN_PER_KB));
   const [dx, dy] = dir(p.angle);
   const speed = kb * LAUNCH_SCALE * p.push;
@@ -245,6 +251,15 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   v.comboCount = n + 1;
   v.comboDmg += dmg;
   v.comboBy = a.slot;
+  if (pop) {
+    v.marks = 0;
+    for (let i = 0; i < 4; i++) a.cds[i] = Math.max(0, a.cds[i] - pop * (mark!.refresh ?? 0));
+    emit({ kind: 'pop', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, marks: pop, dx: p.dirX, tag: `${v.slot}` });
+  } else if (mark && MARKING.test(key) && !v.comboMoves.includes(p.moveId)) {
+    v.marks = v.markBy === a.slot ? Math.min(MARKS.max, v.marks + 1) : 1;
+    v.markBy = a.slot;
+    v.markLeft = MARKS.life;
+  }
   v.comboMoves.push(p.moveId);
   if (v.comboCount >= 2) a.longestCombo = Math.max(a.longestCombo, v.comboCount);
 
@@ -253,6 +268,11 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, move: key, dmg, kb,
     dx: v.lvx, dy: v.lvy, heavy: kb > 90, weapon: p.weapon, tag: `${p.moveId}-${v.slot}`,
   });
+  if (pop && mark!.chain && p.melee) for (const o of s.fighters) {
+    const [cx, cy] = [o.x - v.x, o.y - v.y];
+    if (o === a || o === v || a.hitMask & (1 << o.slot) || !canBeHit(o) || cx * cx + cy * cy > mark!.chain ** 2) continue;
+    applyHit(s, a, o, { ...p, dmg: 5, base: 44, growth: 40, melee: false, dirX: cx < 0 ? -1 : 1, x: o.x, y: o.y - 36 }, emit);
+  }
 }
 
 // ---------- projectiles ----------
