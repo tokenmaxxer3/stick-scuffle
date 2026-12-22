@@ -4,7 +4,7 @@ export const CHARACTER_IDS = ['ace', 'brick', 'zip', 'volt'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 export type CharacterPick = CharacterId | 'random';
 
-export const STAGE_IDS = ['plateau', 'flatline', 'drift'] as const;
+export const STAGE_IDS = ['plateau', 'flatline', 'drift', 'downpour'] as const;
 export type StageId = (typeof STAGE_IDS)[number];
 
 export const MAX_PLAYERS = 4;
@@ -29,7 +29,7 @@ export interface MatchSettings {
   weapons: boolean;
 }
 
-export const DEFAULT_SETTINGS: MatchSettings = { stage: 'plateau', stocks: 3, timer: false, weapons: true };
+export const DEFAULT_SETTINGS: MatchSettings = { stage: 'downpour', stocks: 3, timer: false, weapons: true };
 
 export interface LobbyPlayer {
   slot: number;

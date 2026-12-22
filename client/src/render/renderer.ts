@@ -8,6 +8,7 @@ import type { Fighter, GameState } from '../sim/types';
 import { Figure } from './figure';
 import { Motion } from './motion';
 import { drawBackground } from './background';
+import { drawFrontRain, drawRooftop } from './downpour';
 import type { Effects } from './effects';
 import { aura, drawPowers, ELEMENT } from './powers';
 import { drawHud, type HudInfo } from './hud';
@@ -37,7 +38,7 @@ export function colorOf(f: Fighter): string {
   return COLORS[f.color % COLORS.length];
 }
 
-/** Platform colors: a grassy hill, the festival square and a cloud terrace. */
+/** Platform colors: a grassy hill, the festival square and a cloud terrace. Downpour draws its own. */
 const LOOKS = [
   { body: ['#d99a63', '#8a5540'], seam: 'rgba(80,40,30,0.28)', trim: '#54c95a', shine: '#b9f58a', outline: '#4a2f3a' },
   { body: ['#ff9a86', '#a3458f'], seam: 'rgba(110,30,100,0.3)', trim: '#ffc53d', shine: '#fff0b0', outline: '#5a2466' },
@@ -180,6 +181,7 @@ export class Renderer {
     o.fx.draw(ctx, false);
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (STAGES[s.stage].id === 'downpour') drawFrontRain(ctx, this.W, this.H, this.scale, this.time);
     o.fx.draw(ctx, true);
     o.fx.drawFlash(ctx, this.W, this.H);
     if (o.hud) drawHud(ctx, this, s, o.hud, o.fx);
@@ -261,6 +263,7 @@ export class Renderer {
 
   private drawStage(s: GameState) {
     const ctx = this.ctx;
+    if (!LOOKS[s.stage]) return drawRooftop(ctx, s.frame, this.time);
     const look = LOOKS[s.stage];
     for (const p of STAGES[s.stage].platforms) {
       const x = platformX(p, s.frame);

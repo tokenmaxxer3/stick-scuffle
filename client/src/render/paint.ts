@@ -1,0 +1,31 @@
+// What the drawn backgrounds share: their layers, and a few drawing helpers.
+
+export type Ctx = CanvasRenderingContext2D;
+/** Layers use screen units (1/720 of a normal screen's height), x = 0 at the middle, y = 0 at the top. */
+export interface View { hw: number; h: number; floor: number; t: number; cheer: number }
+export interface Layer {
+  depth: number; // how much it follows the camera: 0 not at all, 1 like the stage
+  paint?: (c: Ctx, v: View) => void; // still scenery, painted once per screen size
+  live?: (c: Ctx, v: View) => void; // what moves, drawn every frame
+}
+export interface Theme { sky: string[]; layers: Layer[] }
+
+export const TAU = Math.PI * 2;
+export const hash = (n: number) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+
+export function gradient(c: Ctx, y0: number, y1: number, ...stops: string[]) {
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  stops.forEach((s, i) => g.addColorStop(i / Math.max(1, stops.length - 1), s));
+  return g;
+}
+export function dot(c: Ctx, x: number, y: number, r: number) {
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
+}
+export function poly(c: Ctx, ...pts: [number, number][]) {
+  c.beginPath();
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fill();
+}

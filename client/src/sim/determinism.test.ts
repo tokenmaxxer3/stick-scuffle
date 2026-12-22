@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createGame, step, type MatchConfig } from './sim';
 import { checksum } from './checksum';
 import { ROSTER } from './characters';
+import { STAGES } from './stages';
 import { RollbackSession, CHECK_EVERY, type NetMsg } from '../net/rollback';
 import type { GameState, SimEvent } from './types';
 import { IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES, IN_ATTACK, IN_BLOCK } from './constants';
@@ -51,7 +52,7 @@ function recordInputs(players: number, frames: number, seed: number, cfg: MatchC
 
 function cfgFor(chars: number[], seed: number): MatchConfig {
   // Endless stocks so the match never ends early and every frame is simulated.
-  return { stage: seed % 3, stocks: 0, timer: false, weapons: true, seed, players: chars.map((c, i) => ({ char: c, color: i })) };
+  return { stage: seed % STAGES.length, stocks: 0, timer: false, weapons: true, seed, players: chars.map((c, i) => ({ char: c, color: i })) };
 }
 
 /** Plain run: checksums after frames CHECK_EVERY, 2*CHECK_EVERY, ... (same points the session checks). */

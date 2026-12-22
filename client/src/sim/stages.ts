@@ -52,6 +52,20 @@ export const STAGES: StageDef[] = [
     crateMin: -300,
     crateMax: 300,
   },
+  {
+    id: 'downpour',
+    name: 'Downpour',
+    platforms: [
+      { x: -470, y: 0, w: 940, h: 520, soft: false },
+      { x: -365, y: -125, w: 150, h: 12, soft: true },
+      { x: 215, y: -125, w: 150, h: 12, soft: true },
+      { x: -75, y: -235, w: 150, h: 12, soft: true, move: { ax: 165, period: 600 } },
+    ],
+    blast: { l: -1290, r: 1290, t: -800, b: 750 },
+    spawns: [[-280, 0], [280, 0], [-100, 0], [100, 0]],
+    crateMin: -430,
+    crateMax: 430,
+  },
 ];
 
 /** Horizontal offset of a moving platform at a frame: eased back-and-forth, no trig. */

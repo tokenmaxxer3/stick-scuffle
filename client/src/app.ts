@@ -1,4 +1,4 @@
-import { COLORS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
+import { COLORS, DEFAULT_SETTINGS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
 import { createGame, step, type MatchConfig } from './sim/sim';
 import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
@@ -70,6 +70,8 @@ class OfflineController implements Controller {
 
 type DummyMode = 'stand' | 'jump' | 'block';
 /** char -1 = random */
+const DEFAULT_STAGE = STAGE_IDS.indexOf(DEFAULT_SETTINGS.stage);
+
 interface PracticeSetup { me: number; cpus: { char: number; level: number }[]; stage: number; stocks: number; timer: boolean; weapons: boolean }
 type Capture = { kind: 'keys'; done: (code: string) => void; cancel: () => void } | { kind: 'pad'; done: (button: number) => void; cancel: () => void };
 
@@ -82,7 +84,7 @@ export class App {
   sound = new Sound();
   private countdownStep = -1;
   match: Controller | null = null;
-  menuState: GameState = createGame({ stage: 0, stocks: 0, timer: false, weapons: false, seed: 1, players: [] });
+  menuState: GameState = createGame({ stage: DEFAULT_STAGE, stocks: 0, timer: false, weapons: false, seed: 1, players: [] });
   debug = false;
   paused = false;
   adv = new FrameAdvTracker();
@@ -96,7 +98,7 @@ export class App {
   private padPrevButtons: boolean[] = [];
   /** Waiting for a key or button to bind on the Controls screen. */
   private capture: Capture | null = null;
-  practice: PracticeSetup = { me: 0, cpus: [{ char: -1, level: 1 }], stage: 0, stocks: 3, timer: false, weapons: true };
+  practice: PracticeSetup = { me: 0, cpus: [{ char: -1, level: 1 }], stage: DEFAULT_STAGE, stocks: 3, timer: false, weapons: true };
   private practicing = false;
   /** Sim frames left at one-third speed (offline, match-winning KO). */
   private slowmo = 0;
@@ -665,7 +667,7 @@ export class App {
     });
   }
 
-  trainingSetup(me = 0, dummy = 0, stage = 0) {
+  trainingSetup(me = 0, dummy = 0, stage = DEFAULT_STAGE) {
     const rerender = () => this.trainingSetup(me, dummy, stage);
     this.ui.show({
       el: h('div', { class: 'screen dim' },

@@ -74,6 +74,13 @@ Crates fall about every 15 seconds (the host can turn them off). The sword reach
 
 The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for a diagonal) and press **J** to fire; without an arrow key it fires straight ahead. A bullet pushes whoever it hits along its path, and a block stops it. When the gun is empty, J is your basic attack again and **E** throws the gun away.
 
+## Maps
+
+- **Downpour** (default): a wide rooftop over a harbor city on a stormy night, with two scaffolds and a girder that a crane swings across.
+- **Plateau**: a sunny hill below the castle, with two platforms.
+- **Flatline**: the festival square at sunset. One wide floor and nothing else.
+- **Drift**: a terrace in the clouds, with one platform that moves from side to side.
+
 ## Characters
 
 The listed combos can't be escaped once the first hit lands. `npm test` checks them on Ace from 0 to 100%, at different pressing speeds, and online at the default 2 frames of input delay.

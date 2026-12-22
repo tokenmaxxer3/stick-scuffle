@@ -1,35 +1,11 @@
-// The kingdom behind each stage, all drawn in code. Purely visual.
+// The scenery behind each stage, all drawn in code. Purely visual.
+// Three views of the kingdom are here; the rainy city is in downpour.ts.
 // Still scenery is painted once per screen size; only what moves is drawn every frame.
 
-type Ctx = CanvasRenderingContext2D;
-/** Layers use screen units (1/720 of a normal screen's height), x = 0 at the middle, y = 0 at the top. */
-interface View { hw: number; h: number; floor: number; t: number; cheer: number }
-interface Layer {
-  depth: number; // how much it follows the camera: 0 not at all, 1 like the stage
-  paint?: (c: Ctx, v: View) => void;
-  live?: (c: Ctx, v: View) => void;
-}
+import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { DOWNPOUR } from './downpour';
 
-const TAU = Math.PI * 2;
-const hash = (n: number) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const FESTIVE = ['#ffd23f', '#ff5d8f', '#4de1ff', '#7dff8a', '#ff9a3d', '#c79bff'];
-
-function gradient(c: Ctx, y0: number, y1: number, ...stops: string[]) {
-  const g = c.createLinearGradient(0, y0, 0, y1);
-  stops.forEach((s, i) => g.addColorStop(i / Math.max(1, stops.length - 1), s));
-  return g;
-}
-function dot(c: Ctx, x: number, y: number, r: number) {
-  c.beginPath();
-  c.arc(x, y, r, 0, TAU);
-  c.fill();
-}
-function poly(c: Ctx, ...pts: [number, number][]) {
-  c.beginPath();
-  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-  c.closePath();
-  c.fill();
-}
 
 // ---------- scenery ----------
 
@@ -411,8 +387,6 @@ function island(c: Ctx, x: number, y: number, w: number, d: number, grass: strin
 
 // ---------- the three views of the kingdom ----------
 
-interface Theme { sky: string[]; layers: Layer[] }
-
 const DAY: Paint = { wall: '#fff3e2', shade: '#ecd2cf', roof: '#ff5f7e', roofShade: '#d9406a', glass: '#5b7fd6' };
 const DUSK: Paint = { wall: '#c25fae', shade: '#a2469c', roof: '#7a3bb8', roofShade: '#5f2a9c', glass: '#ffe27a' };
 const SKY: Paint = { wall: '#ffffff', shade: '#dfe0fb', roof: '#ffc53d', roofShade: '#f29a2e', glass: '#6bb8f0' };
@@ -556,6 +530,7 @@ const THEMES: Theme[] = [
       } },
     ],
   },
+  DOWNPOUR,
 ];
 
 // ---------- drawing ----------
