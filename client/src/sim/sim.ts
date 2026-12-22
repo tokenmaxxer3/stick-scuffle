@@ -6,9 +6,9 @@ import {
   POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, TAP_FRAMES, DASH_FRAMES, DASH_DECAY, DASH_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
-  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO,
+  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO, ORB, ULT_FREEZE,
 } from './constants';
-import { resolveCombat, updateProjectiles, spawnProjectile } from './combat';
+import { resolveCombat, touches, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
 import { ROSTER } from './characters';
 import type { Crate, Fighter, GameState, SimEvent, MoveDef } from './types';
@@ -43,6 +43,8 @@ export function createGame(cfg: MatchConfig): GameState {
     projectiles: [],
     crates: [],
     nextCrate: 0,
+    orb: null,
+    nextOrb: COUNTDOWN_FRAMES + ORB.first,
     nextId: 1,
   };
   cfg.players.forEach((p, i) => {
@@ -62,7 +64,7 @@ function newFighter(slot: number, char: number, color: number, x: number, y: num
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, dashCd: 0, tap: 0, invuln: 0, hitstun: 0, hitstop: 0,
     prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0, bufDash: 0,
     comboCount: 0, comboDmg: 0, comboBy: -1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000,
-    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO,
+    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO, ult: false,
   };
 }
 
@@ -86,8 +88,13 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
   for (const f of s.fighters) updateFighter(s, f, inputs[f.slot] ?? 0, emit);
   holdVictims(s);
   resolveCombat(s, emit);
-  updateProjectiles(s, emit);
-  if (s.weapons) updateCrates(s, emit);
+  if (!s.fighters.some(stopsTime)) {
+    updateProjectiles(s, emit);
+    if (s.weapons) {
+      updateCrates(s, emit);
+      updateOrb(s, emit);
+    }
+  }
   for (const f of s.fighters) checkBlastZone(s, f, emit);
   checkEnd(s);
 }
@@ -101,6 +108,9 @@ export function charOf(f: Fighter) {
 export function moveOf(f: Fighter): MoveDef | null {
   return f.move >= 0 ? ROSTER[f.char].moveList[f.move] : null;
 }
+
+/** Winding up an ultimate: everything else in the match stands still. */
+export const stopsTime = (f: Fighter) => f.state === ST.ATTACK && !!moveOf(f)!.ult && f.moveFrame <= ULT_FREEZE;
 
 export function isInvulnerable(f: Fighter): boolean {
   if (f.invuln > 0 || f.state === ST.DEAD || f.state === ST.OUT) return true;
@@ -335,6 +345,11 @@ function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: E
   const st = ROSTER[f.char].stats;
 
   if (f.bufGrab && !blocking) {
+    if (touchesOrb(s, f)) {
+      f.bufGrab = 0;
+      catchOrb(s, f, emit);
+      return true;
+    }
     if (f.weapon) {
       f.bufGrab = 0;
       throwWeapon(s, f, emit);
@@ -399,9 +414,9 @@ function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emi
   const ch = ROSTER[f.char];
   let slot = f.queue[0];
   if (slot === UPTILT && f.cds[UPTILT] > 0) slot = BASIC; // mashed with W held
-  const key = slot === UPTILT ? 'up' : slot === BASIC ? (gunLoaded(f) ? 'shot' : f.stringTimer > 0 ? ch.moveKeys[f.stringNext] : 'a1') : slot === 4 ? `w${f.weapon}` : `m${slot + 1}`;
+  const key = slot === UPTILT ? 'up' : slot === BASIC ? (gunLoaded(f) ? 'shot' : f.stringTimer > 0 ? ch.moveKeys[f.stringNext] : 'a1') : slot === 4 ? (f.ult ? 'ult' : `w${f.weapon}`) : `m${slot + 1}`;
   const mv = ch.moves[key];
-  if (!mv) { // 5 without a weapon
+  if (!mv) { // 5 without a weapon or an ultimate
     f.queue.shift();
     return false;
   }
@@ -415,9 +430,10 @@ function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emi
   if (f.queue.length) f.bufMove = MOVE_BUFFER_FRAMES;
   f.cds[slot] = mv.cd ?? 0;
   f.stringTimer = 0;
+  if (mv.ult) f.ult = false;
   if (!prey && hx !== 0) f.facing = hx;
-  else faceFoe(f, prey ?? nearbyFoe(s, f));
-  startMove(s, f, key, emit, prey && !mv.aimed ? prey.slot : -1);
+  else faceFoe(f, prey ?? nearbyFoe(s, f, mv.ult ? 2000 : 150));
+  startMove(s, f, key, emit, prey && !mv.aimed && !mv.ult ? prey.slot : -1);
   return true;
 }
 
@@ -430,7 +446,7 @@ function nearbyFoe(s: GameState, f: Fighter, reach = 150, ahead = false): Fighte
   for (const v of s.fighters) {
     if (v === f || v.state === ST.DEAD || v.state === ST.OUT || (ahead && (v.x - f.x) * f.facing < 0)) continue;
     const d = Math.abs(v.x - f.x);
-    if (d < reach && Math.abs(v.y - f.y) < 110 && (!best || d < Math.abs(best.x - f.x))) best = v;
+    if (d < reach && Math.abs(v.y - f.y) < Math.max(110, reach) && (!best || d < Math.abs(best.x - f.x))) best = v;
   }
   return best;
 }
@@ -513,7 +529,7 @@ export function startMove(s: GameState, f: Fighter, key: string, emit: Emit, cha
   setState(f, ST.ATTACK);
   f.move = idx;
   f.moveFrame = 1;
-  f.moveHold = WEAPON_MULT[f.weapon].slow;
+  f.moveHold = mv.ult ? 0 : WEAPON_MULT[f.weapon].slow;
   f.chase = chase;
   f.moveHit = false;
   f.hitMask = 0;
@@ -521,6 +537,11 @@ export function startMove(s: GameState, f: Fighter, key: string, emit: Emit, cha
   f.downHeld = 0;
   if (mv.recoveryMove) f.recoveryUsed = true;
   if (!f.grounded) f.fastFall = false;
+  if (mv.ult) {
+    f.dropTimer = mv.startup + mv.active; // some of them fly, straight through soft platforms
+    for (const v of s.fighters) if (v !== f && v.state !== ST.DEAD && v.state !== ST.OUT) v.hitstop = Math.max(v.hitstop, ULT_FREEZE);
+    emit({ kind: 'ult', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'u' });
+  }
   onMoveFrame(s, f, mv, emit);
 }
 
@@ -597,7 +618,7 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
   if (mv.hold) f.hitMask = 0;
   for (const hb of mv.hitboxes) {
     const start = hb.start ?? mv.startup + 1;
-    if (hb.every && fr > start && (fr - start) % hb.every === 0 && fr <= (hb.end ?? mv.startup + mv.active)) f.hitMask = 0;
+    if (hb.every && fr >= start && (fr - start) % hb.every === 0 && fr <= (hb.end ?? mv.startup + mv.active)) f.hitMask = 0;
     if (multi && !hb.every && hb.start === fr) f.hitMask = 0;
   }
   if (mv.lunge) {
@@ -614,8 +635,9 @@ function onMoveFrame(s: GameState, f: Fighter, mv: MoveDef, emit: Emit) {
     }
   }
   if (fr === mv.startup + 1 && mv.hitboxes.length) {
-    emit({ kind: 'attack', slot: f.slot, x: f.x, y: f.y, char: f.char, move: ROSTER[f.char].moveKeys[f.move], heavy: !!mv.heavy, weapon: f.weapon, tag: `${f.move}` });
+    emit({ kind: 'attack', slot: f.slot, x: f.x, y: f.y, char: f.char, move: ROSTER[f.char].moveKeys[f.move], heavy: !!mv.heavy, weapon: mv.ult ? 0 : f.weapon, tag: `${f.move}` });
   }
+  if (mv.ult && fr === mv.hitboxes[mv.hitboxes.length - 1].start) emit({ kind: 'blast', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'u' });
   if (mv.teleport?.at.includes(fr)) teleport(s, f, mv, emit);
   if (mv.projectile && fr === mv.projectile.frame) spawnProjectile(s, f, mv, emit);
 }
@@ -712,7 +734,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
       if (f.fastFall && f.state !== ST.HITSTUN) f.vy = Math.max(f.vy, st.fastFall);
       else {
         f.vy += st.gravity * (mv?.gravity ?? 1) * (f.state === ST.HITSTUN ? HITSTUN_GRAVITY : 1);
-        if (f.vy > st.maxFall) f.vy = st.maxFall;
+        if (f.vy > st.maxFall && !mv?.ult) f.vy = st.maxFall;
       }
     }
   }
@@ -883,6 +905,44 @@ function updateCrates(s: GameState, emit: Emit) {
   s.crates = s.crates.filter((c) => c.life > 0 && c.y < stage.blast.b);
 }
 
+export const touchesOrb = (s: GameState, f: Fighter) => !!s.orb && touches(s.orb.x, s.orb.y, ORB.r + 12, f);
+
+export function catchOrb(s: GameState, f: Fighter, emit: Emit) {
+  const o = s.orb!;
+  s.orb = null;
+  s.nextOrb = s.frame + ORB.every;
+  f.ult = true;
+  f.cds[4] = 0; // whatever a weapon's ability left there
+  emit({ kind: 'catch', slot: f.slot, x: o.x, y: o.y, char: f.char, tag: `${o.id}` });
+}
+
+/** Drifts from one random spot over the stage to the next, and leaves through the top if nobody catches it. */
+function updateOrb(s: GameState, emit: Emit) {
+  const { crateMin, crateMax, blast } = STAGES[s.stage];
+  let o = s.orb;
+  if (!o) {
+    if (s.frame < s.nextOrb || s.fighters.some((f) => f.ult)) return; // one ultimate at a time
+    const x = crateMin + rand(s) * (crateMax - crateMin);
+    o = s.orb = { id: s.nextId++, x, y: -480, vx: 0, vy: 2, tx: x, ty: -200, life: ORB.life };
+    emit({ kind: 'orb', slot: -1, x, y: o.y, char: -1, tag: `${o.id}` });
+  }
+  const [dx, dy] = [o.tx - o.x, o.ty - o.y];
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  if (--o.life <= 0) o.ty = blast.t - 200;
+  else if (dist < 70) {
+    o.tx = crateMin - 60 + rand(s) * (crateMax - crateMin + 120);
+    o.ty = -50 - rand(s) * 330;
+  }
+  o.vx = (o.vx + (dx / (dist || 1)) * ORB.accel) * ORB.drag;
+  o.vy = (o.vy + (dy / (dist || 1)) * ORB.accel) * ORB.drag;
+  o.x += o.vx;
+  o.y += o.vy;
+  if (o.y < blast.t) {
+    s.orb = null;
+    s.nextOrb = s.frame + ORB.every;
+  }
+}
+
 // ---------- KOs, respawn, match end ----------
 
 function checkBlastZone(s: GameState, f: Fighter, emit: Emit) {
@@ -904,6 +964,7 @@ function checkBlastZone(s: GameState, f: Fighter, emit: Emit) {
   f.hitstop = 0;
   f.move = -1;
   f.weapon = 0;
+  f.ult = false;
   f.lastHitBy = -1;
   endCombo(f);
 }

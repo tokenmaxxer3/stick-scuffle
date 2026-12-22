@@ -49,6 +49,12 @@ export default defineCharacter({
         { x: 36, y: 32, r: 27, dmg: 1.7, base: 20, growth: 0, angle: 30, end: 17, hits: 3, every: 3 },
         { x: 34, y: 32, r: 26, dmg: 8.4, base: 38, growth: 126, angle: 38, start: 19 },
       ] },
+    ult: { name: 'Midnight', desc: 'Ultimate. Night falls. Zip disappears and cuts everyone in reach from every side at once; when he turns his back, all the wounds open together.', startup: 56, active: 88, recovery: 24, heavy: true, cd: 60,
+      ult: true, invulnFrom: 1, invulnTo: 168, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hitboxes: [
+        { x: 130, y: 80, r: 310, dmg: 2, base: 66, growth: 0, angle: 80, end: 116, hits: 11, every: 6 },
+        { x: 130, y: 80, r: 330, dmg: 14, base: 64, growth: 134, angle: 66, start: 140 },
+      ] },
   },
   hooks: {
     onHit(f, victim, _s, key) {

@@ -44,6 +44,15 @@ export default defineCharacter({
     m4: { name: 'Sun Cannon', desc: 'Finisher. A beam of fire from both hands; strongest up close.', startup: 14, active: 8, recovery: 24, heavy: true, cd: 360,
       gravity: 0.15, noDrift: true,
       hitboxes: [{ x: 40, y: 38, r: 24, dmg: 15, base: 36, growth: 148, angle: 36 }, ...[80, 118, 156].map((x) => ({ x, y: 38, r: 21, dmg: 12, base: 34, growth: 118, angle: 36 }))] },
+    // Flies a loop and comes back to where he took off, so it never throws him off the stage.
+    // Every turn falls on a hit (each 5 frames), or he would leave the people he carries behind.
+    ult: { name: 'Firebird', desc: 'Ultimate. Turns into a giant bird of flame, sweeps everyone up in a loop across the stage and dives back down with them as an exploding sun.', startup: 56, active: 62, recovery: 34, heavy: true, cd: 60,
+      ult: true, invulnFrom: 1, invulnTo: 152, gravity: 0, noDrift: true,
+      lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 57, vx: 24, vy: -2 }, { frame: 72, vx: 9, vy: -17 }, { frame: 82, vx: -24, vy: -3 }, { frame: 97, vx: -9, vy: 24.5 }, { frame: 107, vx: 0, vy: 0 }],
+      hitboxes: [
+        { x: 0, y: 44, r: 100, dmg: 2.2, base: 62, growth: 0, angle: 80, end: 110, hits: 11, every: 5, to: [20, 50] },
+        { x: 0, y: 40, r: 215, dmg: 14, base: 64, growth: 132, angle: 66, start: 113 },
+      ] },
   },
   hooks: {},
   cpu: {

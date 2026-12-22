@@ -1,5 +1,5 @@
 import { COLORS } from '@stick/shared';
-import { ST, CRATE_SIZE, POSTURE, BULLET, GUN, IN_AIM } from '../sim/constants';
+import { ST, CRATE_SIZE, POSTURE, BULLET, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
 import { aimAngle, gunLoaded } from '../sim/sim';
 import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
@@ -11,6 +11,7 @@ import { drawBackground } from './background';
 import { drawFrontRain, drawRooftop } from './downpour';
 import type { Effects } from './effects';
 import { aura, drawPowers, ELEMENT } from './powers';
+import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf, vanished } from './ultimates';
 import { drawHud, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
 
@@ -84,6 +85,7 @@ export class Renderer {
     this.visuals = [];
     this.focus = null;
     this.snapCamera(s);
+    prepare(s);
   }
 
   /** Advance visuals by one sim frame. */
@@ -116,6 +118,16 @@ export class Renderer {
   }
 
   private updateCamera(s: GameState, snap: boolean) {
+    const u = ultOf(s);
+    if (u && !snap && u.fr < u.blast + 12) {
+      // Up close while time stands still, then far enough back to see all of it.
+      const close = u.fr <= ULT_FREEZE;
+      const [x, y, zoom, k] = close ? [u.f.x + u.f.facing * 20, u.f.y + 12, 2.2, 0.2] : [u.ox + u.f.facing * 150, u.oy - 165, 0.98, 0.45];
+      this.cam.x += (x - this.cam.x) * k;
+      this.cam.y += (y - this.cam.y) * k;
+      this.cam.zoom += (zoom - this.cam.zoom) * k;
+      return;
+    }
     const ff = this.focus ? s.fighters[this.focus.slot] : null;
     if (ff && !snap && ff.state !== ST.DEAD && ff.state !== ST.OUT) {
       this.cam.x += (ff.x - this.cam.x) * 0.15;
@@ -166,27 +178,38 @@ export class Renderer {
 
   draw(s: GameState, o: DrawOpts) {
     const ctx = this.ctx;
+    const u = ultOf(s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer, this.low);
-    if (o.fx.dim > 0.02) {
+    if (!u || u.alpha < 1) drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer, this.low);
+    if (u) drawWorld(ctx, this.W, this.H, u, this.time, this.low);
+    else if (o.fx.dim > 0.02) {
       ctx.fillStyle = `rgba(28,12,66,${o.fx.dim * 0.6})`;
       ctx.fillRect(0, 0, this.W, this.H);
     }
     this.beginWorld();
+    if (u?.id === 'brick') drawUlt(ctx, u, this.time, false); // his giant stands behind the stage
     this.drawStage(s);
+    if (u) {
+      ctx.fillStyle = shade(u);
+      for (const p of STAGES[s.stage].platforms) ctx.fillRect(platformX(p, s.frame) - 4, p.y - 4, p.w + 8, p.h + 8);
+    }
     this.drawCrates(s);
     this.drawProjectiles(s);
+    if (s.orb) drawOrb(ctx, s.orb.x, s.orb.y, ORB.r, this.time);
     o.fx.drawBack(ctx, s);
     drawPowers(ctx, s, this.time, 'back');
-    s.fighters.forEach((f, i) => this.drawFighter(f, this.visuals[i]));
+    if (u && u.id !== 'brick') drawUlt(ctx, u, this.time, false);
+    s.fighters.forEach((f, i) => { if (!u || u.f !== f || !vanished(u)) this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN); });
     drawPowers(ctx, s, this.time, 'front');
+    if (u) drawUlt(ctx, u, this.time, true);
     o.fx.draw(ctx, false);
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (STAGES[s.stage].id === 'downpour') drawFrontRain(ctx, this.W, this.H, this.scale, this.time);
+    if (!u && STAGES[s.stage].id === 'downpour') drawFrontRain(ctx, this.W, this.H, this.scale, this.time);
     o.fx.draw(ctx, true);
     o.fx.drawFlash(ctx, this.W, this.H);
-    if (o.hud) drawHud(ctx, this, s, o.hud, o.fx);
+    if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
+    if (o.hud && !(u && u.fr <= ULT_FREEZE)) drawHud(ctx, this, s, o.hud, o.fx);
     if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
   }
 
@@ -311,7 +334,8 @@ export class Renderer {
     }
   }
 
-  private drawFighter(f: Fighter, v: FighterVisual | undefined) {
+  /** `lit`: outlined in white, to stand out in the middle of an ultimate. */
+  private drawFighter(f: Fighter, v: FighterVisual | undefined, lit = false) {
     if (!v || f.state === ST.DEAD || f.state === ST.OUT) return;
     const ctx = this.ctx;
     const color = colorOf(f);
@@ -324,16 +348,18 @@ export class Renderer {
     let alpha = 1;
     if (f.invuln > 0 || (f.state === ST.DODGE && f.stateFrame >= 3 && f.stateFrame <= 14)) alpha = 0.45 + 0.25 * Math.sin(this.time * 0.9);
     const mv = f.move >= 0 ? ROSTER[f.char].moveList[f.move] : null;
+    const weapon = mv?.ult ? 0 : f.weapon;
+    if (f.ult) drawCharged(ctx, f, this.time);
     const glow = mv?.armor && f.moveFrame <= mv.startup ? 0.8 : 0; // armored
     // Shudder while frozen in hitstop after being hit.
     const jitter = f.hitstop > 0 && f.state === ST.HITSTUN ? (Math.random() - 0.5) * 6 : 0;
     ctx.save();
     ctx.translate(jitter, 0);
     const el = ROSTER[f.char].id;
-    v.fig.draw(ctx, color, darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, f.weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
-    const hot = f.weapon ? null : v.fig.pts[v.motion.strike];
+    v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
+    const hot = weapon ? null : v.fig.pts[v.motion.strike];
     if (hot) aura(ctx, el, ROSTER[f.char].moveKeys[f.move], hot.x, hot.y, hot.x - hot.px, hot.y - hot.py, this.time);
-    if (f.weapon && v.fig.pts.length) {
+    if (weapon && v.fig.pts.length) {
       // Held in the front hand, pointing along the forearm.
       const [elbow, hand] = [v.fig.pts[5], v.fig.pts[6]];
       ctx.globalAlpha = alpha;

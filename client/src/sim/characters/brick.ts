@@ -43,6 +43,14 @@ export default defineCharacter({
       lunge: [{ frame: 11, vx: 0, vy: 9 }], hitboxes: [...quake(1), ...quake(-1)] },
     m4: { name: 'Meteor', desc: 'Armored finisher. Calls down a meteor right in front of him. The hardest hit in the game.', startup: 16, active: 5, recovery: 30, heavy: true, armor: 6, cd: 420,
       gravity: 0.15, noDrift: true, hitboxes: [{ x: 58, y: 34, r: 38, dmg: 19, base: 38, growth: 156, angle: 36 }] },
+    ult: { name: 'Colossus', desc: 'Ultimate. A stone giant rises behind the stage. Its pull lifts everyone near into its reach, then it claps, punches and brings both fists down.', startup: 56, active: 78, recovery: 30, heavy: true, cd: 60,
+      ult: true, invulnFrom: 1, invulnTo: 164, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hitboxes: [
+        { x: 140, y: 90, r: 330, dmg: 1.2, base: 66, growth: 0, angle: 85, end: 84, hits: 5, every: 6, to: [170, 130] },
+        { x: 170, y: 120, r: 190, dmg: 8, base: 66, growth: 0, angle: 85, start: 90, end: 92, hits: 1, every: 9, to: [170, 130] },
+        { x: 170, y: 120, r: 190, dmg: 8, base: 66, growth: 0, angle: 85, start: 106, end: 108, hits: 1, every: 9, to: [170, 90] },
+        { x: 170, y: 90, r: 240, dmg: 15, base: 64, growth: 132, angle: 72, start: 128 },
+      ] },
   },
   hooks: {},
   cpu: {

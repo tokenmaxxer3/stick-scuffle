@@ -7,6 +7,8 @@ import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
 import { bolt, DASH, ELEMENT, flame, GRAVITY, hash, rock, silhouette, slash, spike } from './powers';
 
+const ALL = Object.values(ELEMENT).flat();
+
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
@@ -31,6 +33,25 @@ const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'spike', 'pi
 /** The platform whose top is right at (x, y), or -1. */
 function groundAt(s: GameState, x: number, y: number): number {
   return STAGES[s.stage].platforms.findIndex((p) => Math.abs(p.y - y) < 14 && x > platformX(p, s.frame) && x < platformX(p, s.frame) + p.w);
+}
+
+const sprites = new Map<string, HTMLCanvasElement>();
+/** A white-hot disc or a thin ring of one color, drawn once and stamped from then on: large outlines are slow to draw. */
+export function stamp(kind: 'disc' | 'ring', color: string) {
+  const key = kind + color;
+  let cv = sprites.get(key);
+  if (cv) return cv;
+  sprites.set(key, (cv = document.createElement('canvas')));
+  cv.width = cv.height = kind === 'ring' ? 512 : 64;
+  const c = cv.getContext('2d')!;
+  const m = cv.width / 2;
+  c.fillStyle = c.strokeStyle = color;
+  c.lineWidth = 7;
+  c.beginPath();
+  c.arc(m, m, kind === 'ring' ? m - 5 : m - 1, 0, Math.PI * 2);
+  if (kind === 'ring') c.stroke();
+  else c.fill();
+  return cv;
 }
 
 /** The kinds there are many of; low detail leaves most of them out. */
@@ -156,6 +177,21 @@ export class Effects {
         break;
       }
     }
+  }
+
+  /** The last hit of an ultimate. The biggest shapes are in ultimates.ts; this is what flies off and stays behind. */
+  private blast(e: SimEvent, s: GameState, r: Renderer) {
+    const { x, y, id: eff } = e;
+    const id = ROSTER[e.char].id;
+    const [ahead, up] = { ace: [0, 0], brick: [170, 0], zip: [130, 80], volt: [210, 0] }[id] ?? [0, 0];
+    const [cx, cy] = [x + s.fighters[e.slot].facing * ahead, y - up];
+    const colors = id === 'brick' ? GRAVITY : ELEMENT[id];
+    if (id !== 'zip') this.explode(s, cx, cy, 200, colors, eff, id === 'ace');
+    for (const k of [2, 3.4]) this.add({ x: cx, y: cy - 30, life: 16 * k, max: 16 * k, kind: 'ring', color: colors[2], size: 150 * k, eff });
+    this.spray(46, eff, cx, cy - 20, -Math.PI / 2, id === 'zip' ? 7 : 3, 30, (i) => ({ life: 34, max: 34, color: colors[i % 3], size: 4 + Math.random() * 5 }));
+    if (id === 'brick') this.spray(34, eff, cx, cy - 10, -Math.PI / 2, 2.4, 24, () => ({ kind: 'rock', life: 70, max: 70, size: 5 + Math.random() * 14 }));
+    if (id === 'ace') this.spray(12, eff, cx, cy - 30, -Math.PI / 2, 5, 22, () => ({ kind: 'flame', life: 34, max: 34, size: 20 }));
+    r.shake = 44;
   }
 
   /** Remove everything spawned by an event that a rollback undid. */
@@ -304,6 +340,21 @@ export class Effects {
         r.shake = Math.min(20, r.shake + 3);
         break;
       }
+      case 'orb':
+        this.add({ x: e.x, y: e.y, life: 30, max: 30, kind: 'ring', color: '#ffffff', size: 120, eff: id });
+        break;
+      case 'catch':
+        for (const k of [1, 1.7, 2.6]) this.add({ x: e.x, y: e.y, life: 16 * k, max: 16 * k, kind: 'ring', color: ALL[Math.floor(k * 4)], size: 60 * k, eff: id });
+        this.spray(34, id, e.x, e.y, 0, 7, 15, (i) => ({ life: 26, max: 26, color: ALL[i % 12], size: 4 }));
+        this.flash = 0.35;
+        this.flashColor = '#ffffff';
+        break;
+      case 'ult':
+        r.shake = Math.min(26, r.shake + 14);
+        break;
+      case 'blast':
+        this.blast(e, s, r);
+        break;
       case 'shoot':
         this.add({ x: e.x, y: e.y - 36, life: 8, max: 8, kind: 'ring', color: '#aef8ff', size: 26, eff: id });
         break;
@@ -313,6 +364,7 @@ export class Effects {
   /** Per-frame: move particles, add launch trails. */
   update(s: GameState) {
     const plats = STAGES[s.stage].platforms;
+    if (s.orb && Math.random() < 0.5) this.spray(1, '', s.orb.x, s.orb.y, 0, 7, 2, () => ({ life: 26, max: 26, color: ALL[Math.floor(Math.random() * 12)], size: 2.6 }));
     for (const f of s.fighters) {
       const key = f.state === ST.ATTACK && f.hitstop === 0 ? `${ROSTER[f.char].id} ${ROSTER[f.char].moveKeys[f.move]}` : '';
       if ((key === 'ace m1' && f.moveFrame < 20) || key === 'ace m2t') this.spray(2, '', f.x, f.y - 16, Math.PI / 2, 2, 2, () => ({ kind: 'flame', life: 16, max: 16, size: 8 }));
@@ -420,25 +472,19 @@ export class Effects {
   private drawSmoke(ctx: CanvasRenderingContext2D) {
     const puffs = this.parts.filter((p) => p.kind === 'smoke');
     if (!puffs.length) return;
-    const each = (color: string, k: number, dy: number, mine?: string) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
+    const each = (color: string | null, alpha: number, k: number, dy: number) => {
+      ctx.globalAlpha = alpha;
       for (const p of puffs) {
-        if (mine && p.color !== mine) continue;
         const t = p.life / p.max;
         const r = p.size * k * Math.min(1, t * 1.7, (1 - t) * 6 + 0.45);
-        ctx.moveTo(p.x + r, p.y + dy * p.size);
-        ctx.arc(p.x, p.y + dy * p.size, r, 0, Math.PI * 2);
+        ctx.drawImage(stamp('disc', color ?? p.color), p.x - r, p.y + dy * p.size - r, r * 2, r * 2);
       }
-      ctx.fill();
     };
     ctx.save();
-    each('rgba(40,36,90,0.35)', 1.18, 0.06);
-    for (const c of new Set(puffs.map((p) => p.color))) each(c, 1.03, 0, c);
-    ctx.globalAlpha = 0.72;
-    each('#ffffff', 0.95, -0.12);
-    ctx.globalAlpha = 1;
-    each('#ffffff', 0.62, -0.32);
+    each('#28245a', 0.2, 1.18, 0.06);
+    each(null, 1, 1.03, 0);
+    each('#ffffff', 0.5, 0.95, -0.12);
+    each('#ffffff', 1, 0.62, -0.32);
     ctx.restore();
   }
 
@@ -541,6 +587,11 @@ export class Effects {
           ctx.restore();
           break;
         case 'ring':
+          if (p.size > 80) {
+            const r = p.size * (1 - t * 0.7);
+            ctx.drawImage(stamp('ring', p.color), p.x - r, p.y - r, r * 2, r * 2);
+            break;
+          }
           ctx.strokeStyle = p.color;
           ctx.lineWidth = 3 * t + 1;
           ctx.beginPath();

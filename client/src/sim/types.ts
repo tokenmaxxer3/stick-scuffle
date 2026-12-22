@@ -65,6 +65,7 @@ export interface Fighter {
   longestCombo: number;
   weapon: number; // 0 none, 1 sword, 2 hammer, 3 gun
   ammo: number; // bullets left, only used while holding the gun
+  ult: boolean; // caught the orb: 5 is the ultimate until it is used
 }
 
 export interface Projectile {
@@ -95,6 +96,18 @@ export interface Crate {
   life: number;
 }
 
+/** Flies around until somebody catches it, and gives them their ultimate. */
+export interface Orb {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  tx: number; // where it is heading
+  ty: number;
+  life: number;
+}
+
 export interface GameState {
   frame: number;
   phase: number; // see PHASE
@@ -111,13 +124,15 @@ export interface GameState {
   projectiles: Projectile[];
   crates: Crate[];
   nextCrate: number;
+  orb: Orb | null;
+  nextOrb: number;
   nextId: number;
 }
 
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'blast';
   frame: number;
   slot: number;
   x: number;
@@ -169,6 +184,7 @@ export interface Hitbox {
   every?: number;
   pull?: boolean; // the attacker rises with the victim
   push?: number; // launch distance multiplier (hitstun unchanged); < 1 keeps jabs and multi-hits close
+  to?: [number, number]; // multi-hit: drags its victims toward this point, forward and up from the attacker
 }
 
 export interface MoveDef {
@@ -192,6 +208,8 @@ export interface MoveDef {
   /** A throw: [frame, forward, up] keys for where the victim is held. Its hitboxes hurt only the victim, each on its `start` frame; the last one lets go. */
   hold?: [number, number, number][];
   breaks?: boolean; // breaks a block outright
+  /** An ultimate: time stops for everyone else while it winds up. Nothing blocks, counters or interrupts it, and combos don't weaken it. */
+  ult?: boolean;
   recoveryMove?: boolean; // usable once per time in the air
   gravity?: number; // gravity multiplier while the move runs
   noDrift?: boolean;
@@ -232,7 +250,7 @@ export interface CharacterDef {
   bars: { speed: number; power: number; weight: number; range: number };
   stats: Stats;
   body: Body;
-  /** m1..m4 are the moves, a1.. the basic string, up the uptilt; other keys are throws and counter strikes. */
+  /** m1..m4 are the moves, a1.. the basic string, up the uptilt, ult the ultimate; other keys are throws and counter strikes. */
   moves: Record<string, MoveDef>;
   hooks: Hooks;
   cpu: CpuProfile;

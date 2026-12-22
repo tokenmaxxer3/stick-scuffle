@@ -1,4 +1,5 @@
 import { defineCharacter, hurt, reach } from './define';
+import type { Hitbox } from '../types';
 
 // Volt: lightning. Zoner: average speed, light-ish, weak up close.
 // Mechanics: move 3 fires an energy ball (two on screen at most); move 1 teleports.
@@ -40,6 +41,13 @@ export default defineCharacter({
     m4: { name: 'Thunderbolt', desc: 'Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him.', startup: 12, active: 4, recovery: 24, heavy: true, cd: 360,
       gravity: 0.15, noDrift: true,
       hitboxes: [...[40, 84, 128, 172].map((y) => ({ x: 56, y, r: 24, dmg: 15.5, base: 36, growth: 145, angle: 38 })), { x: 28, y: 40, r: 19, dmg: 12, base: 34, growth: 126, angle: 38 }] },
+    ult: { name: 'Storm Dragon', desc: 'Ultimate. Calls a dragon of lightning out of the sky. It rushes across the stage, coils around everyone it caught and strikes through the coil from above.', startup: 56, active: 76, recovery: 28, heavy: true, cd: 60,
+      ult: true, invulnFrom: 1, invulnTo: 160, gravity: 0, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hitboxes: [
+        ...[-90, 60, 210, 360].map((x, i): Hitbox => ({ x, y: 60, r: 115, dmg: 2.4, base: 66, growth: 0, angle: 80, start: 57 + i * 4, end: 60 + i * 4, hits: 1, every: 9, to: [210, 90] })),
+        { x: 210, y: 130, r: 230, dmg: 2.2, base: 66, growth: 0, angle: 80, start: 74, end: 116, hits: 8, every: 6, to: [210, 130] },
+        { x: 210, y: 90, r: 235, dmg: 14, base: 58, growth: 120, angle: 75, start: 126 },
+      ] },
   },
   hooks: {},
   cpu: {

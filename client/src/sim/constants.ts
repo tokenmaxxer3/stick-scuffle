@@ -114,6 +114,11 @@ export const WEAPON_MULT = [
   { range: 1.2, dmg: 1.25, kb: 1.45, slow: 5 },
   { range: 1, dmg: 1, kb: 1, slow: 0 },
 ];
+/** The orb that grants an ultimate. */
+export const ORB = { first: 14 * FPS, every: 32 * FPS, life: 24 * FPS, r: 24, accel: 0.17, drag: 0.97 };
+export const ULT_FREEZE = 50; // frames everyone else is frozen while an ultimate winds up
+export const ULT_HITSTOP = 14; // its last hit; the others don't stop anyone
+export const ULT_DRAG = 0.24; // how much of the way to a hitbox's `to` a victim is thrown per hit
 export const GUN = 3;
 export const AMMO = 6;
 /** Projectile kind of a bullet; 0 is an energy ball and 1-3 are thrown weapons. */

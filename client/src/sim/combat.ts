@@ -1,12 +1,12 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
   ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
-  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET,
+  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, ORB, ULT_DRAG, ULT_HITSTOP,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
 import { STAGES, platformX } from './stages';
-import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, aimAngle, type Emit } from './sim';
+import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, aimAngle, catchOrb, type Emit } from './sim';
 import type { Fighter, GameState, MoveDef } from './types';
 
 interface HitParams {
@@ -26,12 +26,14 @@ interface HitParams {
   held?: boolean; // a hit on someone already held, which doesn't let go
   pull?: boolean;
   breaks?: boolean;
+  ult?: boolean;
+  to?: [number, number];
   x: number; // where the hit landed (for effects)
   y: number;
 }
 
 /** Circle vs a fighter's hurtbox (feet-anchored rectangle). */
-function touches(cx: number, cy: number, r: number, v: Fighter): boolean {
+export function touches(cx: number, cy: number, r: number, v: Fighter): boolean {
   const st = ROSTER[v.char].stats;
   const nx = Math.max(v.x - st.width / 2, Math.min(cx, v.x + st.width / 2));
   const ny = Math.max(v.y - st.height, Math.min(cy, v.y));
@@ -48,7 +50,8 @@ export function resolveCombat(s: GameState, emit: Emit) {
   for (const a of s.fighters) {
     if (a.state !== ST.ATTACK || a.hitstop > 0) continue;
     const mv = ROSTER[a.char].moveList[a.move];
-    const w = WEAPON_MULT[a.weapon];
+    const weapon = mv.ult ? 0 : a.weapon; // an ultimate doesn't need one
+    const w = WEAPON_MULT[weapon];
     const held = heldBy(s, a);
     const last = mv.hitboxes[mv.hitboxes.length - 1];
     for (const hb of mv.hitboxes) {
@@ -71,6 +74,8 @@ export function resolveCombat(s: GameState, emit: Emit) {
       const cx = a.x + a.facing * hb.x * range;
       const cy = a.y - hb.y;
       const r = hb.r * range;
+      const o = s.orb;
+      if (o && (cx - o.x) * (cx - o.x) + (cy - o.y) * (cy - o.y) <= (r + ORB.r) * (r + ORB.r)) catchOrb(s, a, emit);
       for (const v of s.fighters) {
         if (v === a || a.hitMask & (1 << v.slot) || !canBeHit(v)) continue;
         if (!touches(cx, cy, r, v)) continue;
@@ -81,9 +86,9 @@ export function resolveCombat(s: GameState, emit: Emit) {
         hits.push({
           a, v, p: {
             dmg: hb.dmg, base: hb.base, growth: hb.growth, angle: hb.angle, dirX: a.facing,
-            moveId: a.slot * 64 + a.move, mult: w.dmg, weapon: a.weapon, kbMult: w.kb,
+            moveId: a.slot * 64 + a.move, mult: w.dmg, weapon, kbMult: w.kb,
             push: hb.push ?? 1, carry: !!hb.every, melee: true, x: hitX, y: hitY,
-            grab: mv.grab, pull: hb.pull, breaks: mv.breaks,
+            grab: mv.grab, pull: hb.pull, breaks: mv.breaks, ult: mv.ult, to: hb.to,
           },
         });
       }
@@ -119,7 +124,7 @@ function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emi
 function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit) {
   const vm = moveOf(v);
   // Counter (not against grabs, which never get here): the defender slips past and strikes back instead of getting hit.
-  if (vm?.counter && v.state === ST.ATTACK && v.moveFrame >= vm.counter.from && v.moveFrame <= vm.counter.to) {
+  if (vm?.counter && !p.ult && v.state === ST.ATTACK && v.moveFrame >= vm.counter.from && v.moveFrame <= vm.counter.to) {
     v.facing = a.x >= v.x ? 1 : -1;
     if (p.melee) a.hitstop = 14;
     startMove(s, v, vm.counter.strike, emit, a.slot);
@@ -128,7 +133,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     return;
   }
 
-  if (v.state === ST.BLOCK) {
+  if (v.state === ST.BLOCK && !p.ult) {
     const dmg = p.dmg * p.mult;
     v.posture = p.breaks ? 0 : v.posture - dmg;
     v.hitstop = Math.floor(3 + dmg * 0.4);
@@ -149,9 +154,10 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   const comboing = v.state === ST.HITSTUN || v.state === ST.GRABBED;
   if (!comboing) endCombo(v);
   const n = Math.min(v.comboCount, 63); // hits before this one
+  const tired = p.ult ? 0 : n;
   // A move used again in the same combo is stale, but later hits of one swing (multi-hits, launch finishers) are not.
   const stale = !(p.melee && a.moveHit) && v.comboMoves.includes(p.moveId);
-  const dmg = p.dmg * p.mult * COMBO_DMG[n];
+  const dmg = p.dmg * p.mult * COMBO_DMG[tired];
   const before = v.percent;
   v.percent = Math.min(MAX_PERCENT, v.percent + dmg);
   v.lastHitBy = a.slot;
@@ -163,10 +169,10 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     a.target = v.slot;
     a.recoveryUsed = false; // chasing someone off the stage leaves a way back
   }
-  const hitstop = Math.min(20, Math.floor(3 + dmg * 0.5));
+  const hitstop = !p.ult ? Math.min(20, Math.floor(3 + dmg * 0.5)) : p.carry ? 0 : ULT_HITSTOP;
 
   // Armor: while winding up, weak hits only deal damage.
-  if (vm?.armor && v.state === ST.ATTACK && v.moveFrame <= vm.startup && dmg < vm.armor) {
+  if (vm?.armor && !p.ult && v.state === ST.ATTACK && v.moveFrame <= vm.startup && dmg < vm.armor) {
     v.hitstop = hitstop;
     if (p.melee) a.hitstop = hitstop;
     emit({ kind: 'armor', slot: a.slot, x: p.x, y: p.y, char: a.char, victim: v.slot, dmg, tag: `${p.moveId}-${v.slot}` });
@@ -184,16 +190,21 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
 
   const weight = 1 + (ROSTER[v.char].stats.weight - 1) * WEIGHT_EFFECT;
   const staleMult = stale ? STALE_MULT : 1;
-  const kb = ((p.base + (p.growth * (before + dmg)) / 100) / weight) * p.kbMult * staleMult * COMBO_KB[n];
+  const kb = ((p.base + (p.growth * (before + dmg)) / 100) / weight) * p.kbMult * staleMult * COMBO_KB[tired];
   const stun = Math.max(1, Math.round(kb * HITSTUN_PER_KB));
   const [dx, dy] = dir(p.angle);
   const speed = kb * LAUNCH_SCALE * p.push;
   v.lvx = dx * p.dirX * speed;
   // Someone already in the air is lifted less, or a long combo would carry them out through the top.
-  v.lvy = -dy * speed * (comboing && !v.grounded ? JUGGLE_LIFT : 1);
+  v.lvy = -dy * speed * (comboing && !v.grounded && !p.ult ? JUGGLE_LIFT : 1);
   if (p.carry) {
     v.lvx = a.vx;
     v.lvy = a.vy;
+    if (p.ult) v.dropTimer = 10; // soft platforms don't get in the way
+    if (p.to) {
+      v.lvx += (a.x + a.facing * p.to[0] - v.x) * ULT_DRAG;
+      v.lvy += (a.y - p.to[1] + ROSTER[v.char].stats.height / 2 - v.y) * ULT_DRAG;
+    }
   } else if (p.melee && !a.grounded) {
     // The swing takes the attacker's speed, so a chase doesn't carry him out with the victim.
     a.vx *= 0.4;

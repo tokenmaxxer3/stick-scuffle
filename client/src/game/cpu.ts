@@ -3,7 +3,7 @@
 // It only drives players offline (Practice vs CPU, the balance script); online it only plays out the final-KO look-ahead on a copy.
 import { ROSTER } from '../sim/characters';
 import { STAGES } from '../sim/stages';
-import { gunLoaded, touchesCrate } from '../sim/sim';
+import { gunLoaded, touchesCrate, touchesOrb } from '../sim/sim';
 import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT, POSTURE } from '../sim/constants';
 import type { GameState, Fighter } from '../sim/types';
 
@@ -137,7 +137,7 @@ export class Cpu {
       return steer;
     }
 
-    const ready = (n: number) => me.cds[slotOf(n)] === 0 && (n !== 5 || me.weapon > 0);
+    const ready = (n: number) => me.cds[slotOf(n)] === 0 && (n !== 5 || me.weapon > 0 || me.ult);
     // A move landed: carry on the combo, saving 4 for last. Weaker CPUs drop it more often.
     if (me.state === ST.ATTACK && me.moveHit) {
       this.plan = [];
@@ -196,7 +196,18 @@ export class Cpu {
       return this.attack([0, 1, 2, 4].filter(ready)[0] ?? 0, toward, dy, me.grounded);
     }
 
-    if (!me.weapon && s.crates.some((c) => touchesCrate(me, c))) return this.queue([IN_GRAB, 0]);
+    if (touchesOrb(s, me) || (!me.weapon && s.crates.some((c) => touchesCrate(me, c)))) return this.queue([IN_GRAB, 0]);
+    // The ultimate: smarter CPUs keep it until it can knock somebody out.
+    if (me.ult && ready(5) && adx < 340 && Math.abs(dy) < 150 && !stunned && this.rand() < (t.percent > 60 * this.skill ? 0.15 : 0.004)) return this.queue([toward | press(5), 0]);
+    // Go and get the orb, unless somebody is right here.
+    if (s.orb && adx > 70 && this.rand() < 0.3 + 0.6 * this.skill) {
+      const [ox, up] = [s.orb.x - me.x, me.y - 30 - s.orb.y];
+      if (Math.abs(ox) < 500 && s.orb.x > left && s.orb.x < right) {
+        const go = Math.abs(ox) < 15 ? 0 : ox > 0 ? IN_RIGHT : IN_LEFT;
+        const jump = up > 50 && Math.abs(ox) < 160 && (me.grounded || (me.jumpsLeft > 0 && me.vy > 0)) && !(me.prevInput & IN_JUMP);
+        return jump ? this.queue([go | IN_JUMP, go | IN_JUMP, go | IN_JUMP, go]) : go;
+      }
+    }
     // Shoot at a target on one of the eight lines the gun can aim along.
     const gun = gunLoaded(me);
     if (gun && ready(0) && adx + Math.abs(dy) > 70 && this.rand() < 0.02 + 0.08 * this.skill) {
@@ -219,7 +230,7 @@ export class Cpu {
 
     // Rushing off the stage with no way back is a self-destruct.
     const risky = !me.grounded && me.recoveryUsed && (toward === IN_RIGHT ? right - me.x : me.x - left) < 250;
-    const favorites = me.weapon ? [...p.favorites, { move: 5, range: [0, 130, 80, 50][me.weapon], height: 0 }] : p.favorites;
+    const favorites = me.weapon && !me.ult ? [...p.favorites, { move: 5, range: [0, 130, 80, 50][me.weapon], height: 0 }] : p.favorites;
     const opts = favorites.filter((fv) => ready(fv.move) && !(risky && (fv.move === 2 || fv.move === 5)) && adx <= fv.range + 10
       && (fv.height ? dy > fv.height - 45 && dy < fv.height + 35 : dy > -40 && dy < 90));
     if (opts.length && this.rand() < p.aggression * (0.4 + 0.6 * this.skill)) {

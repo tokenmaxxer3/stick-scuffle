@@ -5,6 +5,7 @@ import type { Fighter, GameState } from '../sim/types';
 import { drawAccessory } from './figure';
 import { darken, drawWeapon, type Renderer } from './renderer';
 import { CHEER_FRAMES, type Effects } from './effects';
+import { drawOrb } from './ultimates';
 
 export const FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif';
 
@@ -114,6 +115,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState
         }
       }
     }
+    if (f.ult) drawOrb(ctx, x + plateW * 0.88, baseY - 84 * u, 13 * u, r.time);
     const ping = info.pings[i];
     if (ping !== null && ping !== undefined) text(ctx, `${ping} ms`, x + plateW * 0.76, baseY, 12 * u, ping < 80 ? '#8ef0a8' : ping < 150 ? '#ffd23f' : '#ff7a7a', 'right', 500);
     ctx.globalAlpha = 1;
@@ -160,20 +162,28 @@ function drawScore(ctx: CanvasRenderingContext2D, r: Renderer, s: GameState, age
   ctx.restore();
 }
 
-/** The local player's moves in the lower left corner, plus the weapon's while holding one; a cooling-down one refills from the left. */
+/** The local player's moves in the lower left corner, plus the weapon's while holding one, or the ultimate; a cooling-down one refills from the left. */
 function drawMoves(ctx: CanvasRenderingContext2D, r: Renderer, f: Fighter | undefined, keys: string[]) {
   if (!f || f.state === ST.OUT) return;
   const u = r.scale;
   const ch = ROSTER[f.char];
   const [x, w, h, gap] = [14 * u, 168 * u, 30 * u, 5 * u];
-  const shown = f.weapon ? keys : keys.slice(0, 4);
+  const shown = f.weapon || f.ult ? keys : keys.slice(0, 4);
   const top = r.H - 96 * u - shown.length * (h + gap); // above the player plates
   shown.forEach((key, i) => {
-    const mv = ch.moves[i < 4 ? `m${i + 1}` : `w${f.weapon}`];
+    const ult = i === 4 && f.ult;
+    const mv = ch.moves[i < 4 ? `m${i + 1}` : ult ? 'ult' : `w${f.weapon}`];
     const y = top + i * (h + gap);
     const left = f.cds[i];
     ctx.fillStyle = 'rgba(24,18,66,0.68)';
     ctx.fillRect(x, y, w, h);
+    if (ult) {
+      const shine = ctx.createLinearGradient(x, 0, x + w, 0);
+      ['#ff4a1c', '#ffa21f', '#b46bff', '#35d6b4', '#6df0ff'].forEach((c, k) => shine.addColorStop((k / 5 + r.time * 0.008) % 1, c));
+      ctx.fillStyle = shine;
+      ctx.fillRect(x, y, w, h);
+      drawOrb(ctx, x + w + 18 * u, y + h / 2, 12 * u, r.time);
+    }
     if (left > 0) {
       ctx.fillStyle = 'rgba(255,255,255,0.14)';
       ctx.fillRect(x, y, w * Math.max(0, 1 - left / (mv.cd ?? 60)), h);

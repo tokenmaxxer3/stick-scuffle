@@ -5,14 +5,14 @@ import { STAGES, platformX, type Platform } from '../sim/stages';
 import { CHEER_FRAMES } from './effects';
 import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
 
-const canvas = (w: number, h: number) => {
+export const canvas = (w: number, h: number) => {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
   return [cv, cv.getContext('2d')!] as const;
 };
 /** Made the first time it is needed, then kept. */
-const once = <T>(make: () => T) => { let v: T | undefined; return () => (v ??= make()); };
+export const once = <T>(make: () => T) => { let v: T | undefined; return () => (v ??= make()); };
 const rolls = (seed: number) => { let i = 0; return () => hash(seed * 31.7 + ++i * 1.37); };
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
@@ -26,7 +26,7 @@ const lattice = (x: number, y: number) => {
 const SLOPES = Array.from({ length: 32 }, (_, i) => [Math.cos((i / 32) * TAU), Math.sin((i / 32) * TAU)]);
 const slope = (x: number, y: number, dx: number, dy: number) => { const g = SLOPES[Math.floor(lattice(x, y) * 32)]; return g[0] * dx + g[1] * dy; };
 /** Layered noise from 0 to 1 that repeats sideways; `puffy` folds it into round bulges. */
-function field(w: number, h: number, cells: number, squash: number, puffy = false): Float32Array {
+export function field(w: number, h: number, cells: number, squash: number, puffy = false): Float32Array {
   const out = new Float32Array(w * h);
   for (let o = 0, amp = 0.52, n = cells; o < 5; o++, amp *= 0.5, n *= 2) {
     const f = n / w;
@@ -43,7 +43,7 @@ function field(w: number, h: number, cells: number, squash: number, puffy = fals
   }
   return out;
 }
-function texture(w: number, h: number, pixel: (x: number, y: number) => [number, number, number, number]) {
+export function texture(w: number, h: number, pixel: (x: number, y: number) => [number, number, number, number]) {
   const [cv, c] = canvas(w, h);
   const img = c.createImageData(w, h);
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) img.data.set(pixel(x, y), i);
@@ -90,7 +90,7 @@ function weather(c: Ctx, x: number, y: number, w: number, h: number, scale: numb
   c.fillRect(x / scale, y / scale, w / scale, h / scale);
   c.restore();
 }
-const halo = (rgb: string) => once(() => {
+export const halo = (rgb: string) => once(() => {
   const [cv, c] = canvas(128, 128);
   const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (const [k, a] of [[0, 1], [0.18, 0.55], [0.45, 0.16], [1, 0]]) g.addColorStop(k, `rgba(${rgb},${a})`);
@@ -98,8 +98,8 @@ const halo = (rgb: string) => once(() => {
   c.fillRect(0, 0, 128, 128);
   return cv;
 });
-const AMBER = halo('255,170,70'), RED = halo('255,70,45'), TEAL = halo('90,235,205'), PALE = halo('215,240,225');
-function glow(c: Ctx, img: () => HTMLCanvasElement, x: number, y: number, r: number, a: number) {
+export const AMBER = halo('255,170,70'), RED = halo('255,70,45'), TEAL = halo('90,235,205'), PALE = halo('215,240,225');
+export function glow(c: Ctx, img: () => HTMLCanvasElement, x: number, y: number, r: number, a: number) {
   const was = c.globalAlpha;
   c.globalAlpha = was * a;
   c.globalCompositeOperation = 'lighter';
@@ -128,9 +128,9 @@ const streaks = (n: number, len: number, width: number, color: string) => once((
   c.stroke();
   return c.createPattern(cv, 'repeat')!;
 });
-const FAR_RAIN = streaks(58, 20, 1, 'rgba(178,212,200,0.2)'), NEAR_RAIN = streaks(34, 40, 1.4, 'rgba(196,226,214,0.28)');
+export const FAR_RAIN = streaks(58, 20, 1, 'rgba(178,212,200,0.2)'), NEAR_RAIN = streaks(34, 40, 1.4, 'rgba(196,226,214,0.28)');
 const FRONT_RAIN = [streaks(5, 74, 2, 'rgba(214,238,228,0.2)'), streaks(4, 60, 1.7, 'rgba(214,238,228,0.17)')];
-function rain(c: Ctx, hw: number, h: number, t: number, speed: number, tile: () => CanvasPattern) {
+export function rain(c: Ctx, hw: number, h: number, t: number, speed: number, tile: () => CanvasPattern) {
   const x = -((t * speed * 0.22) % TILE.w), y = (t * speed) % TILE.h, k = TILE.res;
   c.save();
   c.translate(x, y);
