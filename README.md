@@ -20,7 +20,7 @@ No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Tr
 
 ## Controls
 
-Every fighter has a basic attack and four moves, one per number key. Holding a weapon adds a fifth.
+Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt. Holding a weapon adds a fifth.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -75,18 +75,18 @@ The listed combos can't be escaped once the first hit lands. `npm test` checks t
 
 ### Ace
 
-All-rounder. Every move links into every other, and his 3 counters. Weight 1.0, 2 air jumps.
+Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport. Weight 1.0, 2 air jumps.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
 | J | Jab | 2.5% | – | Quick punch. Keep pressing for the string. |
-| J, J | Cross | 2.5% | – | Second punch. |
+| J, J | Side Kick | 2.5% | – | Second hit. |
 | J, J, J | Rising Kick | 5% | 1 s | Pops them up, ready for any move. |
 | W + J | Lift Punch | 4% | 1.5 s | Takes both of you into the air. |
-| 1 | Rising Uppercut | 7% | 2 s | Launches them and carries Ace up. Gets him back to the stage. |
-| 2 | Hip Toss | 9% | 3.5 s | Grab. Steps in, catches them and throws them over his hip. Goes through blocks. |
-| 3 | Slip Strike | 9% | 5.5 s | Spinning strike. Get hit while winding up and Ace slips past and strikes back harder. |
-| 4 | Spin Kick | 15% | 6 s | Finisher. Sends them flying sideways. |
+| 1 | Phoenix Rise | 7% | 2 s | Shoots up on burning wings and launches them. Gets him back to the stage. |
+| 2 | Falling Star | 9% | 3.5 s | Grab. Carries them into the sky and crashes down with them in a ball of fire. Goes through blocks. |
+| 3 | Mirage | 9% | 5.5 s | A ring of fire all around. Get hit while winding up and Ace vanishes, appears behind the attacker and strikes back harder. |
+| 4 | Sun Cannon | 15% | 6 s | Finisher. A beam of fire from both hands; strongest up close. |
 
 Combos:
 
@@ -95,18 +95,18 @@ Combos:
 
 ### Brick
 
-Heavyweight. Slow but KOs early. Weak hits do not stop his 2, 3 and 4. Weight 1.3, 1 air jump.
+Stone and gravity. A heavyweight: slow, but KOs early. Weak hits do not stop his 2, 3 and 4. Weight 1.3, 1 air jump.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
 | J | Hammer Fist | 4.5% | – | Heavy jab. Keep pressing for the string. |
-| J, J | Backhand | 4.5% | – | Second hit. |
-| J, J, J | Rising Elbow | 7.8% | 1 s | Pops them up, ready for any move. |
+| J, J | Headbutt | 4.5% | – | Second hit. |
+| J, J, J | Stone Pop | 7.8% | 1 s | Stomps, and a rock pops them up, ready for any move. |
 | W + J | Heave | 6.4% | 1.7 s | Takes both of you into the air. |
-| 1 | Rocket Leap | 8.9% | 2.5 s | Leaps fist first and launches them. Gets him back to the stage. |
-| 2 | Bulldozer | 11.7% | 4.5 s | Grab. Charges through weak hits, scoops them up and slams them into the floor. Goes through blocks. |
-| 3 | Ground Pound | 12.2% | 6 s | Armored. Smashes both sides; in the air he drops onto them. |
-| 4 | Wrecking Swing | 19% | 7 s | Armored finisher. The hardest hit in the game. |
+| 1 | Pillar | 8.9% | 2.5 s | A stone pillar bursts out of the ground and shoots him up. Gets him back to the stage. |
+| 2 | Gravity Grip | 11.7% | 4.5 s | Grab from afar. Lifts them off their feet without touching them and slams them into the floor. Goes through blocks. |
+| 3 | Quake | 12.2% | 6 s | Armored. Smashes the ground, and rocks burst out on both sides, farther and farther out. In the air he drops first. |
+| 4 | Meteor | 19% | 7 s | Armored finisher. Calls down a meteor right in front of him. The hardest hit in the game. |
 
 Combos:
 
@@ -115,19 +115,19 @@ Combos:
 
 ### Zip
 
-Speedster. The longest combos, but light. His 2 is ready again whenever it hits. Weight 0.8, 3 air jumps.
+Wind and shadows. Teleports, and has the longest combos, but light. His 2 is ready again whenever it hits. Weight 0.8, 3 air jumps.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
 | J | Flurry | 1.7% | – | Very fast jab. Keep pressing for the string. |
-| J, J | Flurry 2 | 1.7% | – | Second jab. |
+| J, J | Snap Kick | 1.7% | – | Second hit. |
 | J, J, J | Blur | 3×1.1% | – | Three rapid jabs. |
 | J, J, J, J | Rising Flip | 4.2% | 1 s | Pops them up, ready for any move. |
 | W + J | Flick Up | 2.8% | 1.3 s | Takes both of you into the air. |
-| 1 | Updraft | 3×1.7 + 4.2% | 1.7 s | Spins upward, hitting several times. Gets him back to the stage. |
-| 2 | Dart | 5.1% | 2.5 s | Lunge that slips through projectiles. Ready again as soon as it hits, up to three times in a combo. |
-| 3 | Whirl Throw | 11.9% | 4 s | Grab. Catches them, whirls them around and lets go. Goes through blocks. |
-| 4 | Drill Kick | 3×1.7 + 8.4% | 5 s | Finisher. Drills through them, then sends them flying. |
+| 1 | Cyclone | 3×1.7 + 4.2% | 1.7 s | Rides a whirlwind up, hitting several times. Gets him back to the stage. |
+| 2 | Flash Step | 5.8% | 3.5 s | Vanishes and cuts them from behind, or just moves ahead if nobody is near. Ready again as soon as it hits, up to three times in a combo. |
+| 3 | Shadow Dance | 11.9% | 4 s | Grab. Hits them from both sides, blinking back and forth. Goes through blocks. |
+| 4 | Three Shadows | 3×1.7 + 8.4% | 5 s | Finisher. His shadows cut through them one after another, then he sends them flying. |
 
 Combos:
 
@@ -136,18 +136,18 @@ Combos:
 
 ### Volt
 
-Zoner. Keeps you away with energy balls and long reach; weak up close. Weight 0.9, 2 air jumps.
+Lightning. Keeps you away with energy balls and long reach; weak up close. Weight 1.0, 2 air jumps.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
 | J | Spark Tap | 2.4% | – | Weak jab. Keep pressing for the string. |
-| J, J | Spark Tap 2 | 2.4% | – | Second tap. |
+| J, J | Spark Kick | 2.4% | – | Second hit. |
 | J, J, J | Static Pop | 4.8% | 1 s | Pops them up, ready for any move. |
 | W + J | Static Lift | 4.2% | 1.5 s | Takes both of you into the air. |
 | 1 | Blink | 6% | 2.5 s | Shocks everyone close, then teleports up (hold a direction to go diagonally). Gets him back to the stage. |
 | 2 | Live Wire | 10.2% | 3.5 s | Grab. A long electric lash that catches them, reels them in and shocks them. Goes through blocks. |
-| 3 | Volt Ball | 7.2% | 1.3 s | Fires an energy ball. Two at most. |
-| 4 | Coil Burst | 15.5% | 6 s | Finisher. A blast well in front of him; strongest at the tip. |
+| 3 | Volt Ball | 7.2% | 1.1 s | Fires an energy ball. Two at most. |
+| 4 | Thunderbolt | 15.5% | 6 s | Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him. |
 
 Combos:
 
