@@ -1,4 +1,4 @@
-// The title logo, drawn as wobbly stick strokes in the player colors. No font, no image.
+// The title: neon tubes in the player colors, like the signs on the rooftops. No font, no image.
 import { COLORS } from '@stick/shared';
 
 type Stroke = [number, number][];
@@ -13,6 +13,10 @@ const GLYPHS: Record<string, { w: number; s: Stroke[] }> = {
   L: { w: 3.5, s: [[[0, 0], [0, 6], [3.5, 6]]] },
   E: { w: 3.5, s: [[[3.5, 0], [0, 0], [0, 6], [3.5, 6]], [[0, 3], [3, 3]]] },
 };
+
+/** From the outside in, [color or '' for the letter's own, width, alpha]: glow, dark casing, glass, the light inside. */
+const TUBE: [string, number, number][] = [['', 4.2, 0.07], ['', 3, 0.1], ['', 2.1, 0.16], ['#070a18', 1.5, 0.9], ['', 0.95, 1], ['#ffffff', 0.32, 0.85]];
+const TUBE_OFF: [string, number, number][] = [['#070a18', 1.5, 0.9], ['', 0.95, 0.28]];
 
 export function logoCanvas(width: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -35,14 +39,18 @@ export function logoCanvas(width: number): HTMLCanvasElement {
     ctx.lineJoin = 'round';
     let letter = 0;
     lines.forEach((word, row) => {
-      let x = unit * (row === 0 ? 0.8 : 0.8) + (row === 0 ? unit * 1.2 : 0);
-      const y0 = unit * (1 + row * 8.2);
+      let x = unit * (row === 0 ? 3.4 : 2.2); // room for the glow
+      const y0 = unit * (2.2 + row * 8.2);
       for (const ch of word) {
         const g = GLYPHS[ch];
         const color = COLORS[[0, 1, 2, 3][letter % 4]];
-        for (const pass of [0, 1]) {
-          ctx.strokeStyle = pass ? color : '#0a0c1d';
-          ctx.lineWidth = unit * (pass ? 0.9 : 1.6);
+        // One tube has a loose contact.
+        const beat = (t + 200) % 420;
+        const off = !reduce && letter === 8 && (beat < 7 || (beat > 13 && beat < 18) || (beat > 30 && beat < 33));
+        for (const [style, width, alpha] of off ? TUBE_OFF : TUBE) {
+          ctx.strokeStyle = style || color;
+          ctx.lineWidth = unit * width;
+          ctx.globalAlpha = alpha;
           for (const s of g.s) {
             ctx.beginPath();
             s.forEach(([px, py], i) => {

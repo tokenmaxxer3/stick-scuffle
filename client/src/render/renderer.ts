@@ -19,6 +19,8 @@ export interface DrawOpts {
   fx: Effects;
   hud: HudInfo | null;
   debug: { net: NetDebug | null; adv: number | null } | null;
+  /** Something in the world between the stage and the fighters. */
+  behind?: (ctx: CanvasRenderingContext2D) => void;
 }
 
 export interface Camera { x: number; y: number; zoom: number }
@@ -64,7 +66,9 @@ export class Renderer {
   low = false;
   /** Close-up on one fighter (the match-winning KO), for a number of sim frames. */
   focus: { slot: number; frames: number } | null = null;
-  private visuals: FighterVisual[] = [];
+  /** Set: the camera stays here. */
+  still: Camera | null = null;
+  private visuals: (FighterVisual | undefined)[] = [];
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -86,6 +90,13 @@ export class Renderer {
     this.focus = null;
     this.snapCamera(s);
     prepare(s);
+  }
+
+  /** Hands over a fighter's figure as it is now; whoever has the slot next gets a new one. */
+  takeFigure(slot: number): Figure | undefined {
+    const fig = this.visuals[slot]?.fig;
+    this.visuals[slot] = undefined;
+    return fig;
   }
 
   /** Advance visuals by one sim frame. */
@@ -118,6 +129,10 @@ export class Renderer {
   }
 
   private updateCamera(s: GameState, snap: boolean) {
+    if (this.still) {
+      this.cam = { ...this.still };
+      return;
+    }
     const u = ultOf(s);
     if (u && !snap && u.fr < u.blast + 12) {
       // Up close while time stands still, then far enough back to see all of it.
@@ -193,6 +208,7 @@ export class Renderer {
       ctx.fillStyle = shade(u);
       for (const p of STAGES[s.stage].platforms) ctx.fillRect(platformX(p, s.frame) - 4, p.y - 4, p.w + 8, p.h + 8);
     }
+    o.behind?.(ctx);
     this.drawCrates(s);
     this.drawProjectiles(s);
     if (s.orb) drawOrb(ctx, s.orb.x, s.orb.y, ORB.r, this.time);

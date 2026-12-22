@@ -10,7 +10,8 @@ import { Effects } from './render/effects';
 import { LIGHTNING_EVERY } from './render/downpour';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
-import { UI, h, btn, slider, stepper } from './ui/dom';
+import { Brawl, VIEW } from './render/brawl';
+import { UI, type Screen, h, btn, slider, stepper } from './ui/dom';
 import { logoCanvas } from './ui/logo';
 import { charCard, randomCard } from './ui/cards';
 import { Cpu, CPU_LEVELS } from './game/cpu';
@@ -85,7 +86,8 @@ export class App {
   sound = new Sound();
   private countdownStep = -1;
   match: Controller | null = null;
-  menuState: GameState = createGame({ stage: DEFAULT_STAGE, stocks: 0, timer: false, weapons: false, seed: 1, players: [] });
+  brawl = new Brawl();
+  private main: Screen | null = null;
   debug = false;
   paused = false;
   adv = new FrameAdvTracker();
@@ -124,7 +126,7 @@ export class App {
     });
     this.conn.onMessage = (m) => this.onServer(m);
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
-    this.renderer.reset(this.menuState);
+    this.showBrawl();
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.sound.rain(false); });
     this.keepAliveInBackground();
     const q = new URLSearchParams(location.search);
@@ -176,20 +178,19 @@ export class App {
   private tick() {
     const m = this.match;
     if (!m) {
-      this.renderer.update(this.menuState);
-      this.fx.update(this.menuState);
-      this.weather(this.menuState, []);
+      const events = this.brawl.update(this.renderer, this.fx);
+      if (this.ui.current === this.main) this.hear(events, 0.2); // quietly, and not while you set the volume or wait in a room
+      this.renderer.update(this.brawl.state);
+      this.fx.update(this.brawl.state);
+      this.weather(this.brawl.state, []);
       return;
     }
     if (this.paused && m.pausable) return;
     this.input.enabled = !this.ui.open;
     const events = m.tick();
     for (const id of m.cancelled?.() ?? []) this.fx.cancel(id);
-    for (const e of events) {
-      this.fx.handle(e, m.state, this.renderer);
-      const [sx] = this.renderer.toScreen(e.x, e.y);
-      this.sound.play(e, Math.max(-0.7, Math.min(0.7, ((sx / this.renderer.W) * 2 - 1) * 0.7)));
-    }
+    for (const e of events) this.fx.handle(e, m.state, this.renderer);
+    this.hear(events);
     if (this.slowmo > 0) this.slowmo--;
     this.watchFinalBlow(m, events);
     this.countdownBeeps(m.state);
@@ -209,6 +210,13 @@ export class App {
       for (const e of mir.events) this.fx2.handle(e, mir.state, this.renderer2);
       this.renderer2.update(mir.state);
       this.fx2.update(mir.state);
+    }
+  }
+
+  private hear(events: SimEvent[], gain = 1) {
+    for (const e of events) {
+      const [sx] = this.renderer.toScreen(e.x, e.y);
+      this.sound.play(e, Math.max(-0.7, Math.min(0.7, ((sx / this.renderer.W) * 2 - 1) * 0.7)), gain);
     }
   }
 
@@ -255,11 +263,12 @@ export class App {
 
   private draw() {
     const m = this.match;
-    const s = m ? m.state : this.menuState;
+    const s = m ? m.state : this.brawl.state;
     const keys = MOVE_ACTIONS.map((a) => keyLabel(this.input.bindings.keys[a][0] ?? ''));
     const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys });
     this.renderer.draw(s, {
       fx: this.fx,
+      behind: m ? undefined : this.brawl.draw,
       hud: m ? hud(m.localSlot) : null,
       debug: m && this.debug ? { net: m.net(), adv: this.adv.value } : null,
     });
@@ -349,6 +358,7 @@ export class App {
     this.paused = false;
     this.fx.clear();
     this.adv = new FrameAdvTracker();
+    this.renderer.still = null;
     this.renderer.reset(c.state);
     this.ui.hide();
   }
@@ -361,7 +371,13 @@ export class App {
     this.slowmo = 0;
     this.closeTraining();
     this.fx.clear();
-    this.renderer.reset(this.menuState);
+    this.showBrawl();
+  }
+
+  /** Behind every menu. */
+  private showBrawl() {
+    this.renderer.still = VIEW;
+    this.renderer.reset(this.brawl.state);
   }
 
   pause() {
@@ -397,9 +413,9 @@ export class App {
   // ---------- screens ----------
 
   mainMenu() {
-    this.ui.show({
+    this.ui.show(this.main = {
       el: h('div', { class: 'screen' },
-        logoCanvas(Math.min(560, window.innerWidth * 0.8)),
+        logoCanvas(Math.min(window.innerWidth * 0.8, Math.max(560, window.innerWidth * 0.38))),
         h('div', { class: 'menu' },
           btn('Play online', () => this.onlineMenu(), { accent: COLORS[0] }),
           btn('Practice vs CPU', () => this.practiceSetup(), { accent: COLORS[1] }),

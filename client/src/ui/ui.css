@@ -28,11 +28,11 @@ input { font: inherit; }
   background: linear-gradient(90deg, rgba(5, 13, 18, 0.86) 0%, rgba(5, 13, 18, 0.5) 34%, rgba(5, 13, 18, 0) 58%);
 }
 .screen.dim { background: rgba(24, 18, 72, 0.5); }
-.logo { display: block; margin: 0 0 8px -6px; max-width: 90vw; }
+.logo { display: block; margin: 0 0 10px -26px; max-width: 90vw; }
 
 .menu { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .menu .nav {
-  position: relative; font-size: clamp(26px, 3.4vw, 40px); font-weight: 600; font-stretch: condensed;
+  position: relative; font-size: clamp(26px, 2.8vw, 64px); font-weight: 600; font-stretch: condensed;
   padding: 4px 10px 6px 2px; letter-spacing: 0.01em; transition: transform 90ms ease-out;
 }
 .menu .nav::after {

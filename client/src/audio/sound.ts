@@ -163,9 +163,9 @@ export class Sound {
   }
 
   /** `pan` is where on the screen it happened, -1 left to 1 right. */
-  play(e: SimEvent, pan = 0) {
+  play(e: SimEvent, pan = 0, volume = 1) {
     const voice = ROSTER[e.char]?.sound ?? 'ace';
-    const go = (name: SoundName, gain: number, rate = 1) => { this.start(GROUP_OF[e.kind] ?? 'attacks', name, gain, pan, rate); };
+    const go = (name: SoundName, gain: number, rate = 1) => { this.start(GROUP_OF[e.kind] ?? 'attacks', name, gain * volume, pan, rate); };
     switch (e.kind) {
       case 'hit': {
         if (e.move === 'ult' && (e.dmg ?? 0) > 12) return go('splat', 0.3); // the blast says it all

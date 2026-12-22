@@ -89,7 +89,7 @@ export class Effects {
     }
   }
 
-  private bleed(x: number, y: number, ang: number, cone: number, n: number, speed: number, eff: string) {
+  bleed(x: number, y: number, ang: number, cone: number, n: number, speed: number, eff: string) {
     this.spray(n, eff, x, y, ang, cone, speed, (i) => ({ kind: 'blood', life: 90, max: 90, color: BLOOD[i % 3], size: 1.2 + Math.random() ** 2 * 3.4 }));
   }
 

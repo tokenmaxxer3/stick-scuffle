@@ -63,6 +63,7 @@ export class Figure {
   private whirl = 0; // 1 while spinning around like a top, then fades
   private strike = -1;
   tail: Pt[] = []; // headband tails / scarf
+  scarf = '#f4f4f4';
   lastX = 0;
   lastY = 0;
   constructor(private body: Body) {}
@@ -124,6 +125,56 @@ export class Figure {
     this.whirl = spinning ? 1 : this.whirl * 0.75;
     this.updateTrail(spinning ? -1 : s.strike, reach);
     this.strike = s.strike;
+  }
+
+  /** Dead: nothing holds the body together any more but its bones. */
+  letGo(vx: number, vy: number, spin: number) {
+    const hip = this.pts[2];
+    this.trail = [];
+    this.strike = -1;
+    this.whirl = 0;
+    for (const p of this.pts) {
+      p.px = p.x - vx + (p.y - hip.y) * spin;
+      p.py = p.y - vy - (p.x - hip.x) * spin;
+    }
+  }
+
+  /** One frame of falling onto `floor` (the ground's height at an x). */
+  fall(floor: (x: number) => number, gravity: number, facing: number): { speed: number; touched: boolean } {
+    const b = this.body, P = this.pts;
+    let speed = 0, touched = false;
+    for (const p of P) {
+      const vx = (p.x - p.px) * 0.99, vy = (p.y - p.py) * 0.99;
+      p.px = p.x; p.py = p.y;
+      p.x += vx; p.y += vy + gravity;
+    }
+    for (let it = 0; it < 6; it++) {
+      BONES.forEach(([i, j], n) => constrain(P[i], P[j], [b.neck + b.headR, b.torso, b.upperArm, b.foreArm, b.upperArm, b.foreArm, b.thigh, b.shin, b.thigh, b.shin][n], 0.5));
+      // A spine and joints that don't fold flat.
+      for (const [i, j, min] of [[0, 2, b.torso * 1.15], [1, 4, b.upperArm * 1.1], [1, 6, b.upperArm * 1.1], [2, 8, b.thigh * 1.2], [2, 10, b.thigh * 1.2], [7, 9, 9], [3, 5, 9]]) {
+        if (Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y) < min) constrain(P[i], P[j], min, 0.5);
+      }
+      P.forEach((p, i) => {
+        const y = floor(p.x) - (i ? b.line / 2 + 1 : b.headR);
+        if (p.y <= y) return;
+        touched = true;
+        p.y = y;
+        p.px += (p.x - p.px) * 0.35; // it drags over the others
+        p.py = y; // and doesn't bounce
+      });
+    }
+    for (const p of P) speed = Math.max(speed, Math.hypot(p.x - p.px, p.y - p.py));
+    this.updateTail(facing);
+    return { speed, touched };
+  }
+
+  /** Points along every limb, `gap` apart. */
+  *along(gap: number): Generator<[number, number]> {
+    for (const [i, j] of BONES) {
+      const [p, q] = [this.pts[i], this.pts[j]];
+      const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / gap);
+      for (let k = 0; k <= n; k++) yield [p.x + ((q.x - p.x) * k) / n, p.y + ((q.y - p.y) * k) / n];
+    }
   }
 
   private updateTrail(strike: number, reach: number) {
@@ -220,7 +271,7 @@ export class Figure {
     ctx.globalAlpha = alpha;
     // Tail behind the body.
     if (this.tail.length) {
-      ctx.strokeStyle = b.accessory === 'scarf' ? '#f4f4f4' : dark;
+      ctx.strokeStyle = b.accessory === 'scarf' ? this.scarf : dark;
       ctx.lineWidth = b.accessory === 'scarf' ? 5 : 3;
       ctx.beginPath();
       ctx.moveTo(this.tailAnchor.x, this.tailAnchor.y);

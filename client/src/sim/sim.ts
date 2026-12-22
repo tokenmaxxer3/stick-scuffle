@@ -54,7 +54,7 @@ export function createGame(cfg: MatchConfig): GameState {
   return s;
 }
 
-function newFighter(slot: number, char: number, color: number, x: number, y: number, stocks: number): Fighter {
+export function newFighter(slot: number, char: number, color: number, x: number, y: number, stocks: number): Fighter {
   return {
     slot, char, color, x, y, vx: 0, vy: 0, lvx: 0, lvy: 0,
     facing: x <= 0 ? 1 : -1, grounded: true, ground: 0, state: ST.IDLE, stateFrame: 0, timer: 0,
