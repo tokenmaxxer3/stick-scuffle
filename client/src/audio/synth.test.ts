@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../sim/characters';
 import { POWERS } from './sound';
-import { RATE, RECIPES } from './synth';
+import { RATE, rainLoop, RECIPES } from './synth';
 
 describe('sounds', () => {
   it('every recipe is audible, never clips and ends silent', () => {
@@ -11,6 +11,14 @@ describe('sounds', () => {
       expect(peak, name).toBeCloseTo(1, 3);
       expect(Math.abs(w[w.length - 1]), name).toBe(0);
     }
+  });
+
+  it('the rain never stops or clicks where it loops', () => {
+    const w = rainLoop(2);
+    const loud = (from: number) => Math.sqrt(w.slice(from, from + 2000).reduce((s, v) => s + v * v, 0) / 2000);
+    for (let i = 0; i < w.length - 2000; i += 2000) expect(loud(i)).toBeGreaterThan(0.01);
+    const steps = w.slice(1).map((v, i) => Math.abs(v - w[i]));
+    expect(Math.abs(w[0] - w[w.length - 1])).toBeLessThanOrEqual(steps.reduce((m, v) => Math.max(m, v), 0));
   });
 
   it('every power with a sound is a real move', () => {

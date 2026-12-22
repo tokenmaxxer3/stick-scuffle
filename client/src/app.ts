@@ -7,6 +7,7 @@ import type { GameState, SimEvent } from './sim/types';
 import { InputReader, ACTIONS, ACTION_LABELS, MOVE_ACTIONS, DEFAULT_BINDINGS, keyLabel, padLabel, saveBindings, type Action } from './input/input';
 import { Renderer } from './render/renderer';
 import { Effects } from './render/effects';
+import { LIGHTNING_EVERY } from './render/downpour';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { UI, h, btn, stepper } from './ui/dom';
@@ -124,6 +125,7 @@ export class App {
     this.conn.onMessage = (m) => this.onServer(m);
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.renderer.reset(this.menuState);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.sound.rain(false); });
     this.keepAliveInBackground();
     const q = new URLSearchParams(location.search);
     const room = q.get('room')?.toUpperCase() ?? '';
@@ -176,6 +178,7 @@ export class App {
     if (!m) {
       this.renderer.update(this.menuState);
       this.fx.update(this.menuState);
+      this.weather(this.menuState, []);
       return;
     }
     if (this.paused && m.pausable) return;
@@ -195,6 +198,7 @@ export class App {
     if (this.training) this.trainingAfterTick(m.state);
     this.renderer.update(m.state);
     this.fx.update(m.state);
+    this.weather(m.state, events);
     const o = this.online;
     // The ending is final once every player's inputs past it are known.
     if (o && m.state.phase === PHASE.OVER && o.session.confirmed >= m.state.endFrame + 90) this.finishOnline();
@@ -206,6 +210,15 @@ export class App {
       this.renderer2.update(mir.state);
       this.fx2.update(mir.state);
     }
+  }
+
+  /** Rain on Downpour, and thunder a moment after each flash of lightning. */
+  private weather(s: GameState, events: SimEvent[]) {
+    const rainy = STAGES[s.stage].id === 'downpour';
+    this.sound.rain(rainy && !document.hidden);
+    if (!rainy) return;
+    if (events.some((e) => e.kind === 'ko')) this.sound.thunder(0.16, 0.5); // a KO brings lightning too
+    else if (this.renderer.time % LIGHTNING_EVERY === 0 && !this.fx.cheer) this.sound.thunder(0.25, 0.5 + Math.random() * 0.8);
   }
 
   /** When a hit is sure to KO the last stock that decides the match: zoom in, and offline slow down too. Visual only. */

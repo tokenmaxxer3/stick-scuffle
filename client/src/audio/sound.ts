@@ -2,9 +2,10 @@
 import type { SimEvent } from '../sim/types';
 import { ROSTER } from '../sim/characters';
 import { BULLET } from '../sim/constants';
-import { RATE, RECIPES, type SoundName } from './synth';
+import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
 
 const TAKES = 3; // recordings of each sound, so repeats aren't identical
+const RAIN = 0.13;
 
 /** What each power sounds like, how loud, and how fast it plays. Everything else is a swing. */
 export const POWERS: Record<string, [SoundName, number, number?]> = {
@@ -31,6 +32,8 @@ export class Sound {
   private out: GainNode | null = null;
   private takes = new Map<string, AudioBuffer>();
   private volume = 0.7;
+  private rainGain: GainNode | null = null;
+  private raining = false;
 
   /** Browsers only allow audio after a user gesture; call this from one. */
   unlock() {
@@ -77,7 +80,7 @@ export class Sound {
     return buf;
   }
 
-  private start(name: SoundName, gain: number, pan = 0, rate = 1) {
+  private start(name: SoundName, gain: number, pan = 0, rate = 1, delay = 0) {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
     const src = c.createBufferSource();
@@ -88,7 +91,31 @@ export class Sound {
     const p = c.createStereoPanner();
     p.pan.value = pan;
     src.connect(g).connect(p).connect(this.out!);
-    src.start();
+    src.start(c.currentTime + delay);
+  }
+
+  /** Rain fades in and out with the stage it falls on. */
+  rain(on: boolean) {
+    const c = this.ctx;
+    if (!c || on === this.raining) return;
+    this.raining = on;
+    if (!this.rainGain) {
+      const buf = c.createBuffer(2, 7 * RATE, RATE);
+      for (const side of [0, 1]) buf.copyToChannel(rainLoop(7), side); // a different one in each ear, so it surrounds you
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      this.rainGain = c.createGain();
+      this.rainGain.gain.value = 0;
+      src.connect(this.rainGain).connect(this.out!);
+      src.start();
+    }
+    this.rainGain.gain.setTargetAtTime(on ? RAIN : 0, c.currentTime, 0.5);
+  }
+
+  /** The sound of lightning reaches you a moment after the flash. */
+  thunder(gain: number, delay: number) {
+    this.start('rumble', gain, Math.random() - 0.5, 1, delay);
   }
 
   /** `pan` is where on the screen it happened, -1 left to 1 right. */

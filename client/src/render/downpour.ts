@@ -406,10 +406,11 @@ function train(c: Ctx, v: View) {
   if (hash(Math.floor(v.t / 3)) < 0.25) glow(c, TEAL, front - way * 190, y - 6, 34, 1); // a spark off the power line
 }
 
+export const LIGHTNING_EVERY = 840;
 /** Lightning: now and then, and at once when somebody is knocked out. */
 function strike(v: View) {
-  const age = v.cheer ? CHEER_FRAMES - v.cheer : v.t % 840;
-  const n = v.cheer ? 3 : Math.floor(v.t / 840);
+  const age = v.cheer ? CHEER_FRAMES - v.cheer : v.t % LIGHTNING_EVERY;
+  const n = v.cheer ? 3 : Math.floor(v.t / LIGHTNING_EVERY);
   return { age, x: (hash(n + 0.5) - 0.5) * 900, n, light: age < 46 ? (1 - age / 46) ** 2 : 0 };
 }
 function bolt(c: Ctx, v: View) {

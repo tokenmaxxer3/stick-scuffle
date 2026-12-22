@@ -308,6 +308,19 @@ export const RECIPES = {
     add(w, 0.02, thump(glide(95, 38, 0.1), fade(0.7, 0.28)));
   }),
 
+  // Thunder over the city: a dull crack far off, then it rolls around the sky.
+  rumble: () => build(5, (w) => {
+    for (const [at, g] of [[0, 1], [0.09, 0.7], [0.21, 0.5]]) add(w, at, air('low', glide(1500, 260, 0.08), 0.8, fade(1.5 * g, 0.13, 0.012)), 1);
+    let at = 0.12;
+    for (let k = 0; k < 7; k++) {
+      const len = rnd(0.9, 1.9);
+      add(w, at, air('low', glide(rnd(260, 420), rnd(80, 130), 0.5), 1.1, swell((4.4 - k * 0.5) * rnd(0.6, 1), len, rnd(0.12, 0.3))), len);
+      at += rnd(0.22, 0.55);
+    }
+    drive(w, 1.6);
+    add(w, 0.05, thump((t) => 46 + 7 * Math.sin(t * 9), swell(0.5, 3.4, 0.15)));
+  }),
+
   // ---------- weapon hits ----------
 
   // Sword: a slice, then the blade rings.
@@ -484,6 +497,25 @@ export const RECIPES = {
 } satisfies Record<string, () => Wave>;
 
 export type SoundName = keyof typeof RECIPES;
+
+/** Steady rain on a rooftop: a soft hiss, and drops pattering on stone, tin and puddles. Its end runs on into its start. */
+export function rainLoop(seconds = 7): Wave {
+  const lap = 0.4;
+  const w = blank(seconds + lap);
+  const gust: Curve = (t) => 1 + 0.18 * Math.sin((t / seconds) * 2 * Math.PI);
+  add(w, 0, air('low', 2300, 0.6, (t) => 0.3 * gust(t)));
+  add(w, 0, air('low', 420, 0.7, (t) => 0.55 * gust(t)));
+  for (let k = 0; k < seconds * 95; k++) {
+    const at = rnd(0, seconds + lap), f = rnd(800, 3600), g = 0.04 + 0.42 * Math.random() ** 5;
+    if (k % 13) add(w, at, thump((t) => f * (1 + 14 * t), fade(g, rnd(0.002, 0.006))), 0.03);
+    else add(w, at, struck([[f * 0.32, g * 0.5, 0.03], [f * 0.53, g * 0.35, 0.02], [f * 0.91, g * 0.2, 0.012]]), 0.12); // on tin
+  }
+  const n = Math.floor(seconds * RATE), fadeIn = w.length - n;
+  const out = w.slice(0, n);
+  for (let i = 0; i < fadeIn; i++) out[i] = w[i] * Math.sqrt(i / fadeIn) + w[n + i] * Math.sqrt(1 - i / fadeIn);
+  const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  return out.map((v) => v / peak);
+}
 
 /** Mains hum gone wrong: a harsh square-ish wave that stutters. */
 function buzz(freq: number, gain: Curve): Curve {
