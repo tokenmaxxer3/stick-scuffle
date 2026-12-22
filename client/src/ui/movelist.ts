@@ -5,7 +5,7 @@ import { h } from './dom';
 function damage(ch: Character, mv: MoveDef): string {
   if (mv.grab) return `${+ch.moves[mv.grab].hitboxes.reduce((sum, b) => sum + b.dmg, 0).toFixed(1)}`;
   if (mv.ult) return `up to ${Math.round(mv.hitboxes.reduce((sum, b) => sum + b.dmg * (b.hits ?? 1), 0))}`;
-  if (!mv.hitboxes.length) return mv.projectile ? `${mv.projectile.dmg}` : '-';
+  if (!mv.hitboxes.length) return mv.projectile ? `${mv.projectile.volley ? `${mv.projectile.volley.length}×` : ''}${mv.projectile.dmg}` : '-';
   const multi = mv.hitboxes.find((b) => b.hits);
   if (multi) {
     const fin = mv.hitboxes.filter((b) => !b.hits).reduce((m, b) => Math.max(m, b.dmg), 0);
