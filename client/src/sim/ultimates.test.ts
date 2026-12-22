@@ -5,6 +5,9 @@ import { STAGES } from './stages';
 import { IN_ATTACK, IN_BLOCK, IN_GRAB, IN_MOVES, ORB, PHASE, ST } from './constants';
 import type { SimEvent } from './types';
 
+/** Whoever these catch is out, whatever their %. */
+const FINAL = ['kj', 'jun'];
+
 function game(char = 0, weapons = false) {
   const s = createGame({ stage: 1, stocks: 3, timer: false, weapons, seed: 5, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
   s.phase = PHASE.PLAY;
@@ -86,14 +89,14 @@ describe.each(ROSTER.map((c, i) => [c.moves.ult.name, c.id, i] as const))('%s', 
     for (const gap of [40, ROSTER[char].cpu.ult - 10]) {
       const { ev, dmg, hurt } = use(gap, 0, IN_BLOCK);
       for (const kind of ['ult', 'grab', 'scene', 'hit', 'blast']) expect(ev.filter((e) => e.kind === kind).length, `${kind} at ${gap}`).toBe(1);
-      if (id !== 'kj') expect(dmg).toBe(45);
+      if (!FINAL.includes(id)) expect(dmg).toBe(45);
       expect(hurt).toBe(0);
     }
   });
 
-  it('knocks out somebody at 100%, but only KJ does it at 0%', () => {
+  it('knocks out somebody at 100%, but only KJ and Jun do it at 0%', () => {
     expect(use(60, 100).ev.some((e) => e.kind === 'ko')).toBe(true);
-    expect(use(60, 0).ev.some((e) => e.kind === 'ko')).toBe(id === 'kj');
+    expect(use(60, 0).ev.some((e) => e.kind === 'ko')).toBe(FINAL.includes(id));
   });
 
   it('is gone if it catches nobody', () => {

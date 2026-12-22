@@ -10,15 +10,17 @@ import { FONT } from './lettering';
 import { hash, poly, TAU, type Ctx } from './paint';
 import { SCENES } from './cutscene';
 import { crescent, spray } from './cinema';
-import { boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, HEAD, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, PINK, ROSE, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WHITE } from './sets';
+import { boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, HEAD, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WHITE } from './sets';
+import { EMBER, eyes, glyph, INK, puff, RAGGED, RING, SKIN } from './jun';
 import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED, type Pt } from './kj';
 import { SPRITES } from './moves';
-import { DASH, ELEMENT, flame, GRAVITY, silhouette, spike, thread, twinkle } from './powers';
+import { STANCE } from './poses';
+import { DASH, ELEMENT, flame, GRAVITY, lurker, silhouette, spike, thread, twinkle } from './powers';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (t: number) => 1 - (1 - clamp(t)) ** 3;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE };
+const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE, jun: EMBER };
 
 export interface Ult {
   f: Fighter;
@@ -257,6 +259,28 @@ WORLDS.kj = {
   },
 };
 
+WORLDS.jun = {
+  still: RUINS, parts: [RAGGED, EMBER], tint: '12,4,8',
+  live: (c, hw, { fr, f }, time, low) => {
+    // More and more of him come over the dunes.
+    const b = ROSTER[f.char].body;
+    for (let i = 0; i < (low ? 9 : 19); i++) {
+      const k = clamp((fr - 16 - i * 2.2) / 9), side = i % 2 ? 1 : -1, far = hash(i + 4);
+      if (!k) continue;
+      c.save();
+      c.translate(side * hw * (0.14 + 0.82 * hash(i + 11)), 652 + far * 56 + 46 * (1 - out(k)));
+      c.scale(0.9 + far, 0.9 + far);
+      lurker(c, b, STANCE.jun, 0, 0, -side, k);
+      c.restore();
+    }
+    for (let i = 0; i < (low ? 14 : 46); i++) { // sand on the wind
+      const l = 60 + hash(i) * 260, y = 420 + 300 * hash(i + 8) ** 0.6, x = hw - ((time * (9 + hash(i + 3) * 22) + hash(i + 5) * 4000) % (2 * hw + l));
+      c.fillStyle = `rgba(255,206,150,${0.08 + 0.2 * hash(i + 1)})`;
+      c.fillRect(x, y + Math.sin(time * 0.05 + i) * 6, l, 1 + hash(i + 2) ** 3 * 4);
+    }
+  },
+};
+
 const FAR = once(() => canvas(1, 1));
 /** Fills the screen behind the stage. It is drawn 720 high whatever the screen: being far away, it may be a little soft. */
 export function drawWorld(screen: Ctx, W: number, H: number, u: Ult, time: number, low: boolean) {
@@ -455,7 +479,57 @@ const flex: Set = (c, u, time, front) => {
   c.globalAlpha = 1;
 };
 
-const SETS: Record<string, Set> = { ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
+// ---------- no more games ----------
+
+const pack: Set = (c, u, time, front) => {
+  const { fr, age, mv, f } = u, b = ROSTER[f.char].body, [red, gold] = ELEMENT.jun;
+  if (mv.grab) {
+    if (fr <= 52) {
+      const k = clamp(fr / 40);
+      if (front) { for (const s of [-1, 0, 1]) puff(c, s * 62, -14, 40, (fr - 12 - Math.abs(s) * 5) / 30, s + 4); return; }
+      c.fillStyle = INK; c.beginPath(); c.ellipse(0, 1, 190 * out(k), 15 * out(k), 0, 0, TAU); c.fill(); // his shadow is wider than he is
+      glow(c, EMBER, 0, -44, 70 + 90 * k, 0.7);
+      RING.forEach((id, i) => { // everything he knows
+        const q = clamp((fr - 6 - i * 3) / 7), a = (i / 8) * TAU - Math.PI / 2 + time * 0.008;
+        if (!q) return;
+        c.save(); c.globalAlpha = q * 0.95; c.translate(Math.cos(a) * 128, -54 + Math.sin(a) * 104); c.scale(f.facing, 1); glyph(c, id, 0, 0, 38 * (1.6 - 0.6 * q), gold, q); c.restore();
+      });
+      for (const [i, s] of [-1, 1, -2, 2, -3, 3].entries()) { const q = out((fr - 14 - i * 4) / 9); if (q > 0) lurker(c, b, STANCE.jun, s * 40 * q, 0, 1, Math.min(1, q * 1.5)); } // and there he is again
+      return;
+    }
+    // They all run at once.
+    const far = Math.abs(f.x - u.ox) + 60, gone = clamp((fr - 66) / 26);
+    if (gone >= 1) return;
+    c.globalAlpha = 1 - gone;
+    if (!front) {
+      for (const [i, y] of [-66, -50, -34, -18].entries()) { c.fillStyle = [red, INK, INK, red][i]; poly(c, [10, y - 9], [-far * (0.7 + 0.3 * hash(i + Math.floor(time / 2))), y], [10, y + 9]); }
+      for (let i = 6; i > 0; i--) lurker(c, b, DASH, -i * Math.min(52, far / 7) - 8, i % 2 ? -5 * i : 2, 1, 1 - gone);
+      for (const y of [-52, -47]) { c.fillStyle = y < -50 ? gold : '#ffffff'; poly(c, [30, y - 1.6], [-far, y + 2], [30, y + 1.6]); } // their eyes
+    } else {
+      for (let i = 0; i < 3; i++) crescent(c, 18, -40, 62 - i * 14, -1.5 + i * 0.1, 1.4 - i * 0.1, 15 - i * 3, 1, gone, [red, gold, '#ffffff']);
+      for (let i = 0; i < 12; i++) { const y = -84 + i * 8, l = 30 + hash(i + Math.floor(time / 2) * 5) * 90; c.fillStyle = i % 3 ? '#ffffff' : gold; poly(c, [-6, y - 1.4], [-l, y], [-6, y + 1.4]); }
+    }
+    c.globalAlpha = 1;
+    return;
+  }
+  // Both palms are still out. What was in front of them is on its way.
+  if (age < 0 || age > 46) return;
+  const x = 56, y = -44, k = out(age / 7), gone = clamp((age - 14) / 30);
+  c.globalAlpha = 1 - gone;
+  if (!front) {
+    c.drawImage(RAGGED(), x + 40 - 620 * k, y - 330 * k, 1240 * k, 660 * k);
+    glow(c, EMBER, x + 60, y, 560 * k, 1);
+    c.save(); c.translate(x + 150, y - 60); c.scale(f.facing, 1); glyph(c, '击', 0, 0, 340 * (1.25 - 0.25 * k), INK, clamp(age / 5)); c.restore();
+    return;
+  }
+  for (const [i, m] of [1, 1.8, 3].entries()) { const R = 230 * m * k; c.drawImage(stamp('ring', i === 1 ? gold : '#ffffff'), x + i * 130 * k - R * 0.32, y - R, R * 0.64, R * 2); }
+  if (age < 22) { const R = 700 + age * 40; c.globalAlpha = 1 - age / 22; c.drawImage(SPEED[Math.floor(age / 3) % 3](), x - R, y - R, R * 2, R * 2); }
+  c.globalAlpha = 1 - gone;
+  flare(c, x, y, 58 * (1 - gone), 1500 * k, '255,190,60');
+  c.globalAlpha = 1;
+};
+
+const SETS: Record<string, Set> = { jun: pack, ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
 /** What happens around the stage, drawn from the fighter's feet: `front` covers the fighters. */
 export function drawUlt(c: Ctx, u: Ult, time: number, front: boolean) {
   c.save();
@@ -551,6 +625,16 @@ function glare(c: Ctx, x: number, y: number, r: number, u: Ult, color: string, d
     ball(c, 0, 0, r, 1, [dark, color, color]);
     glow(c, ROSE, 0, r * 0.15, r * 1.5, 0.55 * awake);
     face(c, 0, 0, r, { ...LOOK, yaw: way * 14, pitch: 8, brow: [0.2, -0.16, 0.03], eye: [0.19 - 0.2 * awake, 0.25 + 0.1 * awake], frown: 1, under: awake, mouth: [0, 0.64, 0.44, 0.1 * awake, 0.03], teeth: 1 }, '#c3142a', Math.floor(fr / 5), 1.5);
+    c.restore();
+    return;
+  }
+  if (u.id === 'jun') { // nothing at all, and then two eyes
+    const awake = out((fr - 12) / 7), g = c.createRadialGradient(way * r * 0.45, -r * 0.45, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#a32b34'); g.addColorStop(0.45, SKIN); g.addColorStop(1, '#22040a');
+    c.fillStyle = color; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 0.955, 0, TAU); c.fill();
+    c.strokeStyle = dark; c.lineWidth = r * 0.06; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+    eyes(c, r, way, 'angry', awake * (1 + 0.06 * Math.sin(fr * 1.3)));
     c.restore();
     return;
   }

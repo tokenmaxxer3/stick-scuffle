@@ -5,10 +5,11 @@ import volt from './volt';
 import comet from './comet';
 import twine from './twine';
 import kj from './kj';
+import jun from './jun';
 import type { Character } from '../types';
 
 /** Registered characters, in the same order as CHARACTER_IDS in shared. */
-export const ROSTER: Character[] = [ace, brick, zip, volt, comet, twine, kj];
+export const ROSTER: Character[] = [ace, brick, zip, volt, comet, twine, kj, jun];
 
 export function charIndex(id: string): number {
   const i = ROSTER.findIndex((c) => c.id === id);

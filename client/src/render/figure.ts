@@ -3,6 +3,7 @@
 import type { Body } from '../sim/types';
 import type { Pose } from './poses';
 import type { Mood } from './motion';
+import { dagger, eyes, SKIN } from './jun';
 import { LINE, RED } from './kj';
 
 // Joints: 0 head, 1 neck, 2 hip, 3 back elbow, 4 back hand, 5 front elbow, 6 front hand,
@@ -65,6 +66,8 @@ export class Figure {
   private strike = -1;
   tail: Pt[] = []; // headband tails / scarf
   scarf = '#f4f4f4';
+  /** Jun's dagger: in his hand, or in its sheath. */
+  drawn = false;
   lastX = 0;
   lastY = 0;
   constructor(private body: Body) {}
@@ -280,8 +283,18 @@ export class Figure {
       ctx.stroke();
     }
     const limbs = [[1, 3, 4], [2, 7, 8], [1, 2], [2, 9, 10], [1, 5, 6]];
-    // KJ is always red; his player's color runs around him as a rim.
-    for (const [ink, wide] of b.accessory === 'kj' ? [[dark, 6.5], [color, 3], [RED, 0]] as const : [[dark, 4], [color, 0]] as const) {
+    // KJ and Jun are always red; their player's color runs around them as a rim.
+    const flat = color === dark, skin = flat ? color : b.accessory === 'kj' ? RED : SKIN;
+    if (b.accessory === 'jun') { // across the back of his belt
+      ctx.save();
+      ctx.translate(P[2].x - facing * 4, P[2].y - 3);
+      ctx.rotate(Math.atan2(P[2].x - P[1].x, P[1].y - P[2].y) * -1 + (facing > 0 ? Math.PI * 0.86 : Math.PI * 0.14));
+      ctx.fillStyle = flat ? color : '#1c0a10'; ctx.fillRect(2, -3, 19, 6);
+      if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(18, -3, 3, 6); }
+      if (!this.drawn) { ctx.scale(-1, 1); ctx.translate(-2, 0); ctx.fillStyle = flat ? color : '#a5192b'; ctx.fillRect(2, -2.2, 9, 4.4); if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(0, -4, 2.4, 8); ctx.fillRect(10, -2.6, 2, 5.2); } }
+      ctx.restore();
+    }
+    for (const [ink, wide] of b.accessory === 'kj' || b.accessory === 'jun' ? [[dark, 6.5], [color, 3], [skin, 0]] as const : [[dark, 4], [color, 0]] as const) {
       ctx.strokeStyle = ink;
       ctx.fillStyle = ctx.strokeStyle;
       ctx.lineWidth = b.line + wide;
@@ -298,6 +311,14 @@ export class Figure {
         ctx.fill();
       }
     }
+    if (this.drawn && b.accessory === 'jun') {
+      ctx.save();
+      ctx.translate(P[6].x, P[6].y);
+      ctx.rotate(Math.atan2(P[6].y - P[5].y, P[6].x - P[5].x));
+      ctx.scale(1, facing);
+      dagger(ctx, 1.15, flat ? color : undefined);
+      ctx.restore();
+    }
     // Head
     const h = P[0];
     ctx.fillStyle = color;
@@ -311,7 +332,7 @@ export class Figure {
     ctx.translate(h.x, h.y);
     ctx.rotate(Math.atan2(h.x - P[1].x, P[1].y - h.y)); // the head turns over with the body
     drawAccessory(ctx, b, 0, 0, facing, dark, color, mood);
-    if (b.accessory !== 'kj') drawEye(ctx, facing * b.headR * 0.45, -b.headR * 0.1, b.headR * 0.24, facing, mood, dark);
+    if (b.accessory !== 'kj' && b.accessory !== 'jun') drawEye(ctx, facing * b.headR * 0.45, -b.headR * 0.1, b.headR * 0.24, facing, mood, dark);
     ctx.restore();
   }
 }
@@ -434,6 +455,11 @@ export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number,
         else { ctx.moveTo(...at(-0.2, -0.1)); ctx.lineTo(...at(0.2, -0.16)); ctx.moveTo(...at(0, -0.08)); ctx.lineTo(...at(0, 0.08)); } // bored
       }
       ctx.stroke();
+      break;
+    case 'jun': // dark, and only his eyes show
+      if (color !== dark) { ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(x, y, r * 0.86, 0, Math.PI * 2); ctx.fill(); }
+      ctx.translate(x, y);
+      eyes(ctx, r, facing, mood);
       break;
     case 'antenna': {
       ctx.strokeStyle = dark;

@@ -75,7 +75,7 @@ export interface Fighter {
 export interface Projectile {
   id: number;
   owner: number;
-  kind: number; // 0 energy ball, 1-3 thrown weapon, 4 bullet, 5 web
+  kind: number; // 0 energy ball, 1-3 thrown weapon, 4 bullet, 5 web, 6 clone
   x: number;
   y: number;
   vx: number;
@@ -136,7 +136,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop' | 'puff';
   frame: number;
   slot: number;
   x: number;
@@ -208,6 +208,7 @@ export interface MoveDef {
   projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number;
     volley?: [number, number][]; // [frame, direction in degrees from ahead] of each shot, instead of one at `frame`
     web?: boolean; // slows down, then hangs in the air until someone touches it
+    clones?: number; // each shot is a copy of him that appears this far away from the nearest foe, in its `volley` direction, and rushes through them
   };
   /** Stays on frame `at` while 4 is held, up to `max` frames. Reach, damage and knockback grow by up to `power`; full, it breaks a block. */
   charge?: { at: number; max: number; power: number };
@@ -239,7 +240,7 @@ export interface Body {
   thigh: number;
   shin: number;
   line: number; // stroke width
-  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj';
+  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj' | 'jun';
 }
 
 export interface CpuProfile {
@@ -286,7 +287,7 @@ export interface CharacterDef {
   cpu: CpuProfile;
   /** Verified combos (see combos.test.ts), measured from up close on Ace. */
   combos: ComboDef[];
-  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj';
+  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun';
 }
 
 export interface ComboDef {

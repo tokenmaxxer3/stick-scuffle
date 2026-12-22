@@ -147,6 +147,7 @@ const flames = (len: number, gain: number): Curve => {
 };
 
 const BLADE: [number, number, number][] = [[3150, 0.3, 0.13], [4720, 0.24, 0.1], [6890, 0.16, 0.07], [8210, 0.1, 0.05]];
+const bladeOut = (t: number) => 4200 + 14000 * t;
 const LATCH: [number, number, number][] = [[1900, 0.7, 0.014], [3300, 0.6, 0.011], [5200, 0.4, 0.008]];
 
 export const RECIPES = {
@@ -254,6 +255,24 @@ export const RECIPES = {
     echo(w, [[0.11, 0.18], [0.24, 0.1]]);
   }),
 
+  // Jun: an open hand. Skin first, and a moment later something deeper.
+  jun: () => build(0.26, (w) => {
+    add(w, 0, air('band', 2300, 0.8, fade(3.2, 0.007)));
+    add(w, 0.002, air('band', 1150, 1.1, fade(2.2, 0.016)));
+    drive(w, 2);
+    add(w, 0.018, thump(glide(210, 74, 0.03), fade(1, 0.05)));
+    add(w, 0.018, air('low', 520, 0.9, fade(1, 0.03)));
+  }),
+  // It goes in quietly. Then ribs.
+  junHeavy: () => build(0.9, (w) => {
+    add(w, 0, air('band', 2000, 0.8, fade(3.4, 0.008)));
+    add(w, 0.045, thump(glide(165, 38, 0.06), fade(1.6, 0.2)));
+    add(w, 0.045, air('low', glide(2600, 260, 0.05), 0.8, fade(2.6, 0.07)));
+    drive(w, 2.4);
+    for (const at of [0.05, 0.068, 0.1, 0.112, 0.16]) add(w, at, struck([[rnd(620, 1500), 0.55, 0.014], [rnd(1900, 3400), 0.3, 0.008]]), 0.1);
+    echo(w, [[0.13, 0.16], [0.27, 0.09]]);
+  }),
+
   // Blood: something wet slaps down, then drips.
   splat: () => build(0.36, (w) => {
     add(w, 0, air('low', glide(2400, 500, 0.03), 2.5, fade(2, 0.03, 0.004)));
@@ -355,6 +374,14 @@ export const RECIPES = {
   slice: () => build(0.24, (w) => {
     add(w, 0, air('band', glide(9500, 2600, 0.05), 3.2, swell(3, 0.17, 0.2)));
     add(w, 0.02, struck([[5400, 0.14, 0.05], [7300, 0.1, 0.04]]));
+  }),
+  // Four nails through cloth: tears that start just after each other.
+  claws: () => build(0.4, (w) => {
+    [0, 0.018, 0.034, 0.055].forEach((at, k) => {
+      add(w, at, air('band', glide(3600 - 420 * k, 900, 0.07), 1.6, (t) => swell(2.6, 0.2, 0.15)(t) * (0.55 + 0.45 * Math.sin(t * (900 + 170 * k)))), 0.7);
+      add(w, at, air('high', 5200, 0.8, fade(0.9, 0.012)), 0.6);
+    });
+    add(w, 0.05, thump(glide(150, 60, 0.03), fade(0.9, 0.05)));
   }),
   // Three shadows go by, each a little higher.
   shadows: () => build(0.6, (w) => {
@@ -532,6 +559,102 @@ export const RECIPES = {
     add(w, 0, thump(glide(130, 28, 0.1), fade(1.3, 0.4)));
     add(w, 0.06, air('band', glide(2600, 180, 0.3), 1.1, swell(1.8, 1.1, 0.1)));
     echo(w, [[0.15, 0.24], [0.33, 0.14]]);
+  }),
+
+  // ---------- Jun's dagger, his dark and his others ----------
+
+  // A dagger turning over and over in the air.
+  toss: () => build(0.5, (w) => {
+    const spin = (t: number) => 0.35 + 0.65 * Math.max(0, Math.sin(2 * Math.PI * 21 * t)) ** 3, lift = swell(2.6, 0.46, 0.25);
+    add(w, 0, air('band', glide(3000, 5200, 0.2), 6, (t) => lift(t) * spin(t)));
+    add(w, 0, struck(BLADE.map(([f, g, tau]) => [f * 1.24, g * 0.5, tau * 1.6])));
+    add(w, 0, air('high', 3800, 0.7, fade(0.7, 0.006)));
+  }),
+  // He is where the dagger was: a line of light, and sleeves snapping straight.
+  step: () => build(0.34, (w) => {
+    add(w, 0, ring(glide(3400, 5100, 0.05), 1.003, () => 0.4, swell(0.4, 0.3, 0.15)));
+    add(w, 0.02, air('high', 2100, 0.8, fade(2.4, 0.006)));
+    add(w, 0.045, air('band', 1500, 1.1, fade(2.6, 0.012)));
+    add(w, 0.02, thump(glide(620, 90, 0.02), fade(0.8, 0.03)));
+  }),
+  // Somebody pulls the plug on the world.
+  dark: () => build(0.75, (w) => {
+    for (const [at, g] of [[0, 1], [0.034, 0.7]]) add(w, at, struck(LATCH.map(([f, k, tau]) => [f * 0.42, k * g, tau * 2.6])));
+    add(w, 0.02, filtered(saws(110, [0, 0.12, 7, 12]), glide(2600, 90, 0.11), 1.2, fade(1.1, 0.22)));
+    add(w, 0.02, thump(glide(150, 27, 0.16), fade(1.1, 0.3)));
+    add(w, 0, air('band', bladeOut, 3, swell(1.6, 0.2, 0.7)));
+  }),
+  // Both diagonals at once, the blade clicks home, and only then does it arrive.
+  lightson: () => build(1.3, (w) => {
+    for (const [at, f] of [[0, 9800], [0.035, 7600]]) add(w, at, air('band', glide(f, 2300, 0.05), 3, swell(3.4, 0.19, 0.15)));
+    add(w, 0, struck(BLADE.map(([f, g, tau]) => [f, g, tau * 1.8])));
+    add(w, 0.1, struck(LATCH));
+    add(w, 0.13, air('low', glide(6200, 260, 0.07), 0.8, fade(3, 0.13)));
+    add(w, 0.13, thump(glide(150, 30, 0.07), fade(1.4, 0.28)));
+    drive(w, 1.9);
+    echo(w, [[0.14, 0.2], [0.31, 0.11]]);
+  }),
+  // Smoke, and somebody already running out of it.
+  clone: () => build(0.42, (w) => {
+    add(w, 0, air('low', glide(1900, 380, 0.05), 0.9, fade(3, 0.05)));
+    add(w, 0, thump(glide(260, 120, 0.02), fade(0.6, 0.03)));
+    add(w, 0.05, air('band', (t) => 700 + 7000 * t, 1.6, swell(2.4, 0.3, 0.6)));
+  }),
+  poof: () => build(0.4, (w) => {
+    add(w, 0, air('low', glide(1500, 420, 0.08), 0.8, fade(2, 0.07, 0.004)));
+    add(w, 0.01, air('high', 5200, 0.7, swell(0.35, 0.36, 0.15)));
+  }),
+  // One inch: a breath in, no sound at all, and then everything behind them leaves.
+  inch: () => build(1.9, (w) => {
+    for (const at of [0, 0.006]) add(w, at, air('high', 1500, 0.7, fade(3, 0.006)));
+    add(w, 0.05, air('low', glide(10500, 240, 0.1), 0.8, fade(3.6, 0.19)));
+    add(w, 0.05, struck([[61, 1.1, 0.26], [97, 0.8, 0.17], [163, 0.5, 0.09]]));
+    drive(w, 2.9);
+    add(w, 0.05, thump(glide(145, 26, 0.09), fade(1.4, 0.44)));
+    for (const [i, at] of [0.13, 0.21, 0.3].entries()) add(w, at, air('band', glide(2100 - 500 * i, 260, 0.1), 1.2, swell(2 - i * 0.4, 0.32, 0.15))); // ring after ring
+    echo(w, [[0.17, 0.22], [0.37, 0.13]]);
+  }),
+  // A nerve goes numb: a drop into deep water.
+  ripple: () => build(0.6, (w) => {
+    for (const [at, f, g] of [[0, 330, 1], [0.09, 415, 0.55], [0.17, 523, 0.3]]) add(w, at, thump((t) => f * (0.72 + 0.5 * Math.min(1, t / 0.05)), fade(g, 0.075, 0.004)));
+    add(w, 0, struck([[2100, 0.2, 0.006]]));
+    echo(w, [[0.11, 0.3], [0.24, 0.18]]);
+  }),
+  // Not a machine and not quite a wolf.
+  howl: () => build(2.3, (w) => {
+    for (const [at, k, g] of [[0, 1, 1], [0.13, 1.335, 0.5], [0.21, 0.89, 0.42]]) {
+      let a = rnd(0, 6);
+      add(w, at, filtered((t) => { a += (2 * Math.PI * k * (215 + 190 * Math.min(1, t / 0.34) ** 1.6 - 95 * Math.max(0, t - 1.05) ** 1.3 + 5 * Math.sin(t * 34) * Math.min(1, t))) / RATE; return Math.sin(a) + 0.5 * Math.sin(2 * a) + 0.34 * Math.sin(3 * a) + 0.16 * Math.sin(5 * a); }, (t) => 620 + 900 * swell(1, 1.9, 0.3)(t), 1.6, swell(g, 1.95, 0.34)));
+    }
+    add(w, 0, air('band', 900, 1.4, swell(0.14, 1.9, 0.3)));
+    echo(w, [[0.16, 0.34], [0.35, 0.24], [0.62, 0.14]]);
+  }),
+  // The pack goes: a howl cut short by a lot of feet.
+  pack: () => build(1.5, (w) => {
+    for (let k = 0; k < 26; k++) { const at = 0.02 + 0.85 * (k / 26) + rnd(0, 0.03); add(w, at, thump(glide(rnd(130, 190), 62, 0.014), fade(rnd(0.3, 0.7) * (1 - k / 34), 0.03)), 0.1); add(w, at, air('band', rnd(700, 1700), 1, fade(0.8 * (1 - k / 34), 0.008)), 0.04); }
+    add(w, 0, air('low', glide(8200, 420, 0.16), 0.8, fade(3, 0.3)));
+    drive(w, 2.2);
+    add(w, 0, thump(glide(118, 30, 0.12), fade(1, 0.34)));
+    add(w, 0, air('band', glide(3600, 520, 0.3), 1.4, swell(2.4, 1.2, 0.08)));
+  }),
+  // Bronze as wide as a door. It takes a moment to wake up.
+  gong: () => build(3.4, (w) => {
+    add(w, 0, struck([[65.4, 0.9, 1.3], [98.6, 0.5, 1], [131.7, 0.42, 0.9], [171, 0.3, 0.8], [228, 0.26, 0.7]]));
+    for (const [f, g, tau] of [[317, 0.2, 0.7], [421, 0.18, 0.62], [553, 0.16, 0.55], [741, 0.13, 0.5], [1013, 0.11, 0.42], [1391, 0.09, 0.35], [1877, 0.07, 0.3]]) { let a = 0; add(w, 0, (t) => Math.sin((a += (2 * Math.PI * f * (1 + 0.004 * Math.sin(t * 5 + f))) / RATE)) * g * Math.min(1, t / 0.16) * Math.exp(-t / tau)); }
+    add(w, 0, air('band', 900, 0.9, fade(0.9, 0.02)));
+    add(w, 0, thump(glide(110, 62, 0.05), fade(0.8, 0.12)));
+    echo(w, [[0.19, 0.16]]);
+  }),
+  // No more games: two palms, and nothing left standing behind them.
+  gameover: () => build(3.4, (w) => {
+    for (const at of [0, 0.009, 0.024, 0.05]) add(w, at, air('high', 1000, 0.7, fade(3, 0.012)));
+    add(w, 0, air('low', glide(11500, 170, 0.22), 0.8, fade(3.7, 0.46)));
+    add(w, 0, struck([[52, 1.2, 0.5], [83, 0.9, 0.34], [141, 0.6, 0.18]]));
+    drive(w, 2.9);
+    add(w, 0, thump(glide(132, 23, 0.15), fade(1.5, 0.75)));
+    for (const [f, g, tau] of [[131.7, 0.3, 1.1], [198, 0.22, 0.9], [317, 0.2, 0.8], [553, 0.16, 0.6], [1013, 0.1, 0.5]]) add(w, 0.04, (t) => Math.sin(2 * Math.PI * f * t) * g * Math.min(1, t / 0.14) * Math.exp(-t / tau));
+    for (const at of [0.34, 0.52, 0.66, 0.77, 0.86]) add(w, at, struck([[rnd(140, 420), 0.4, 0.04], [rnd(700, 1900), 0.2, 0.02]]), 0.2); // whatever they went through
+    echo(w, [[0.2, 0.26], [0.45, 0.17]]);
   }),
 
   // ---------- ultimates ----------
@@ -760,6 +883,7 @@ export const RECIPES = {
 
   cometSwing: whoosh(0.2, 2300, 2.2, (w) => add(w, 0.02, ring((t) => 1200 + 4200 * t, 2, () => 1.2, swell(0.35, 0.15, 0.4)))),
   twineSwing: whoosh(0.16, 3900, 5),
+  junSwing: whoosh(0.12, 1750, 1.5, (w) => add(w, 0.05, air('band', 1300, 1.2, fade(1, 0.008)))), // a sleeve snapping straight
   kjSwing: whoosh(0.13, 620, 1.1, (w) => add(w, 0.03, air('high', 5200, 0.8, swell(0.35, 0.08, 0.3)))),
   aceSwing: whoosh(0.16, 900, 1.3),
   brickSwing: whoosh(0.27, 300, 1),

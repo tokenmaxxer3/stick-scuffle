@@ -128,6 +128,10 @@ export const BULLET = 4;
 /** One that stops and hangs in the air. */
 export const WEB = 5;
 export const WEB_DRAG = 0.86;
+/** One that is a copy of its owner. Clones look for somebody this near, and stay this many frames after they got there. */
+export const CLONE = 6;
+export const CLONE_SIGHT = 300;
+export const CLONE_STAY = 7;
 /** Frames someone stays on the thread of a fighter with a leash after a hit. */
 export const STRUNG = 150;
 /** What moves 1-3 leave behind (see `Mark`): how many fit on one victim, and how long they stay. */

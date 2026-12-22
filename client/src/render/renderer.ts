@@ -1,5 +1,5 @@
 import { COLORS } from '@stick/shared';
-import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
+import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, CLONE, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
 import { aimAngle, gunLoaded } from '../sim/sim';
 import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
@@ -15,7 +15,7 @@ import { drawFrontRain, drawRooftop } from './downpour';
 import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects, Impact } from './effects';
-import { drawPowers, orb } from './moves';
+import { drawClone, drawPowers, orb } from './moves';
 import { beam, JETS } from './sets';
 import { aura, ELEMENT, flame, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf } from './ultimates';
@@ -58,6 +58,14 @@ const LOOKS = [
 ];
 
 /** A loaded gun is held out where it points, whenever the fighter is free to shoot. */
+/** Bones show through on some blows: [skin, edge, bones] for the move that did it. */
+const XRAY: Record<string, (move: string) => [string, string, string] | null> = {
+  volt: () => ['#0b2470', '#061440', '#d9fbff'],
+  jun: (move) => (move === 'up' || move === 'm4' ? ['#3d1403', '#1d0801', '#ffc65a'] : null),
+};
+/** Frames of Jun's first move in which his dagger is ahead of him. */
+const KNIFE_OUT = new Set([5, 6, 7, 10, 11, 12]);
+
 function aiming(f: Fighter): boolean {
   const free = f.state === ST.ATTACK ? ROSTER[f.char].moveKeys[f.move] === 'shot' : f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.DASH || f.state === ST.AIR || f.state === ST.LAND || f.state === ST.JUMPSQUAT;
   return free && (gunLoaded(f) || (f.weapon === GUN && f.state === ST.ATTACK));
@@ -253,7 +261,7 @@ export class Renderer {
     o.fx.drawBack(ctx, s);
     drawPowers(ctx, s, this.time, 'back');
     if (u) drawUlt(ctx, u, this.time, false);
-    s.fighters.forEach((f, i) => { this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) && ROSTER[s.fighters[f.lastHitBy]?.char]?.id === 'volt'); });
+    s.fighters.forEach((f, i) => { this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) ? s.fighters[f.lastHitBy] : undefined); });
     drawPowers(ctx, s, this.time, 'front');
     if (u) drawUlt(ctx, u, this.time, true);
     o.fx.draw(ctx, false);
@@ -288,6 +296,7 @@ export class Renderer {
         ctx.restore();
         continue;
       }
+      if (p.kind === CLONE) { drawClone(ctx, p, s.fighters[p.owner], this.time); continue; }
       const char = ROSTER[s.fighters[p.owner].char].id;
       if (p.kind === WEB) {
         const life = ROSTER[s.fighters[p.owner].char].moveList[p.move].projectile!.life;
@@ -412,8 +421,8 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
-  /** `lit`: outlined in white, to stand out in the middle of an ultimate. `shocked`: you can see their bones. */
-  private drawFighter(f: Fighter, v: FighterVisual | undefined, lit = false, shocked = false) {
+  /** `lit`: outlined in white, to stand out in the middle of an ultimate. `by`: whoever is hitting them at this moment; some hit so hard that you can see their bones. */
+  private drawFighter(f: Fighter, v: FighterVisual | undefined, lit = false, by?: Fighter) {
     if (!v || f.state === ST.DEAD || f.state === ST.OUT) return;
     const ctx = this.ctx;
     const color = colorOf(f);
@@ -434,10 +443,13 @@ export class Renderer {
     ctx.save();
     ctx.translate(jitter, 0);
     const el = ROSTER[f.char].id;
+    const key = mv ? ROSTER[f.char].moveKeys[f.move] : '';
+    v.fig.drawn = el === 'jun' && !weapon && (key.startsWith('m2') || (key === 'm1' && !KNIFE_OUT.has(f.moveFrame)));
     v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
-    if (shocked && (this.time >> 1) % 2) {
-      v.fig.draw(ctx, '#0b2470', '#061440', f.facing, alpha);
-      skeleton(ctx, v.fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, '#d9fbff');
+    const xray = by && XRAY[ROSTER[by.char].id]?.(ROSTER[by.char].moveKeys[by.move]);
+    if (xray && (this.time >> 1) % 2) {
+      v.fig.draw(ctx, xray[0], xray[1], f.facing, alpha);
+      skeleton(ctx, v.fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, xray[2]);
     }
     const hot = weapon ? null : v.fig.pts[v.motion.strike];
     if (hot) aura(ctx, el, ROSTER[f.char].moveKeys[f.move], hot.x, hot.y, hot.x - hot.px, hot.y - hot.py, this.time);

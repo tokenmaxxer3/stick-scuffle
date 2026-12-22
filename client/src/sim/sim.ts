@@ -461,7 +461,7 @@ function faceFoe(f: Fighter, v: Fighter | null) {
   if (v && Math.abs(v.x - f.x) > 4) f.facing = v.x > f.x ? 1 : -1;
 }
 
-function nearbyFoe(s: GameState, f: Fighter, reach = 150, ahead = false): Fighter | null {
+export function nearbyFoe(s: GameState, f: Fighter, reach = 150, ahead = false): Fighter | null {
   let best: Fighter | null = null;
   for (const v of s.fighters) {
     if (v === f || v.state === ST.DEAD || v.state === ST.OUT || (ahead && (v.x - f.x) * f.facing < 0)) continue;

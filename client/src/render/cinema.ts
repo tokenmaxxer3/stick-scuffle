@@ -204,6 +204,10 @@ export function crescent(c: Ctx, x: number, y: number, r: number, from: number, 
     c.fill();
   });
 }
+/** Three crescents side by side: a hand with claws has been here. */
+export function claws(c: Ctx, x: number, y: number, r: number, from: number, to: number, w: number, k: number, gone: number, colors: readonly string[]) {
+  for (const [i, m] of [1, 0.77, 0.55].entries()) crescent(c, x + i * r * 0.05, y, r * m, from + i * 0.1, to - i * 0.1, w * (1 - i * 0.14), k, gone, colors);
+}
 /** A cut: one line of light through (x, y), thickest in the middle. `k` 1 when it is new, 0 when it is gone. */
 export function cut(c: Ctx, x: number, y: number, ang: number, w: number, k: number, colors: readonly string[], len = 900) {
   const [ca, sa] = [Math.cos(ang), Math.sin(ang)];

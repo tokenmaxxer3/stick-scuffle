@@ -23,6 +23,14 @@ function play(char: number, press: number, other: number, frames = 60, weapon = 
   return { s, a, v, ev, states, top, selfTop, kinds: ev.map((e) => e.kind) };
 }
 
+function duel(char: number, gap: number) {
+  const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
+  s.phase = PHASE.PLAY;
+  const [a, v] = s.fighters;
+  a.x = -100; v.x = a.x + gap; a.facing = 1; v.facing = -1;
+  return { s, a, v };
+}
+
 describe('basic attack and uptilt', () => {
   ROSTER.forEach((ch, i) => {
     it(`${ch.name}: W + attack takes both into the air; W alone does nothing`, () => {
@@ -196,13 +204,6 @@ it("Brick's pillar hits someone standing right in front of him", () => {
 describe('Comet and Twine', () => {
   const comet = ROSTER.findIndex((c) => c.id === 'comet');
   const twine = ROSTER.findIndex((c) => c.id === 'twine');
-  function duel(char: number, gap: number) {
-    const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
-    s.phase = PHASE.PLAY;
-    const [a, v] = s.fighters;
-    a.x = -100; v.x = a.x + gap; a.facing = 1; v.facing = -1;
-    return { s, a, v };
-  }
 
   it('Supernova held longer is stronger and reaches farther, and full it breaks a block', () => {
     const nova = (held: number, gap: number, other = 0) => {
@@ -252,6 +253,30 @@ describe('Comet and Twine', () => {
     let most = 0;
     for (let t = 0; t < 700; t++) { a.x = -300; step(s, [t % 4 ? IN_MOVES[2] : 0, 0], null); most = Math.max(most, s.projectiles.length); }
     expect(most).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("Jun's clones", () => {
+  const jun = ROSTER.findIndex((c) => c.id === 'jun');
+  it('come from every side, reach somebody running away or in the air, and are gone right after', () => {
+    for (const [gap, y, run] of [[60, 0, 0], [190, 0, IN_RIGHT], [90, -150, 0]]) {
+      const { s, a, v } = duel(jun, gap);
+      if (y) Object.assign(v, { y, vy: -6, grounded: false, ground: -1, state: ST.AIR });
+      const ev: SimEvent[] = [], from = new Set<number>();
+      for (let t = 0; t < 50; t++) { step(s, [t < 3 ? IN_MOVES[2] : 0, run], ev); for (const p of s.projectiles) from.add(Math.sign(Math.round(p.vx))); }
+      expect(from.size, `${gap}, ${y}`).toBe(3); // from the left, from the right and straight down
+      expect(ev.filter((e) => e.kind === 'hit').length).toBeGreaterThanOrEqual(4);
+      expect(ev.filter((e) => e.kind === 'puff').length).toBe(5);
+      expect([s.projectiles.length, v.lastHitBy]).toEqual([0, a.slot]);
+    }
+  });
+
+  it('meet a little way ahead of him when nobody is near', () => {
+    const { s, a } = duel(jun, 600);
+    for (let t = 0; t < 20; t++) step(s, [t < 3 ? IN_MOVES[2] : 0, 0], null);
+    const at = s.projectiles.map((p) => p.x);
+    expect(at.length).toBeGreaterThan(0);
+    for (const x of at) expect(Math.abs(x - a.x - 120)).toBeLessThan(130);
   });
 });
 

@@ -12,6 +12,8 @@ const chord = (at: number, sound: SoundName, gain: number, notes: number[], len?
 const hit = (at: number, gain: number, ...more: SoundName[]): Cue[] => (['crack', 'taiko', ...more] as SoundName[]).map((s) => [at, s, gain]);
 /** Three in a row, one per picture. */
 const strobes = (at: number, step = 0.133): Cue[] => [0, 1, 2].flatMap((i) => hit(at + i * step, 0.4 + i * 0.08));
+/** So much happens in this one that it would drown out the others. */
+const softer = (k: number, cues: Cue[]): Cue[] => cues.map(([at, sound, gain, ...rest]) => [at, sound, gain * k, ...rest]);
 
 // Roots: taiko and horn C2, bass C3, strings, koto and stab C4, bell C5.
 export const SCORES: Record<string, Cue[]> = {
@@ -97,4 +99,43 @@ export const SCORES: Record<string, Cue[]> = {
     [6.14, 'shears', 0.5], ...hit(6.34, 0.56),
     ...chord(6.72, 'bell', 0.16, [9, 12, 16]), [6.95, 'applause', 0.22], ...run(7.1, 0.16, 'bell', 0.14, [4, 8, 9]), [7.6, 'cable', 0.24, 5],
   ],
+
+  // G minor on five notes: a koto that hunts in packs. Quiet twice, and both times that is worse than the noise.
+  jun: softer(0.64, [
+    // the throw, and the elbow
+    [0, 'grab', 0.4], ...run(0, 0.12, 'koto', 0.26, [-5, -5, 3, 2]), [0.24, 'junSwing', 0.4, -5], [0.24, 'riser', 0.2, 7, 0.36], ...run(0.24, 0.09, 'taiko', 0.26, [0, 3, 5, 7]),
+    ...hit(0.62, 0.56, 'slam'), [0.62, 'bass', 0.4, -5], [0.9, 'junSwing', 0.3],
+    ...hit(1.23, 0.6, 'junHeavy'), [1.23, 'break', 0.28, -4], [1.23, 'splat', 0.3],
+    ...strobes(1.62, 0.07), [1.62, 'stab', 0.24, -5], [1.96, 'inch', 0.34], [1.98, 'ripple', 0.4, -7], ...chord(1.96, 'horn', 0.22, [-5, 7], 0.5),
+    ...hit(2.46, 0.5), [2.48, 'streak', 0.3, -4, 0.4],
+    // NO. MORE. GAMES.
+    [2.9, 'heart', 0.5], ...chord(2.9, 'strings', 0.05, [-5, 2], 1.5), [2.9, 'howl', 0.12, -9],
+    [3.1, 'taiko', 0.5, -5], [3.1, 'bass', 0.36, -5], [3.28, 'taiko', 0.52, -5], [3.28, 'bass', 0.36, -5], [3.5, 'taiko', 0.6, -7], [3.5, 'bass', 0.42, -9], [3.5, 'gong', 0.26],
+    [3.6, 'charge', 0.18, 5, 0.6], [3.88, 'lightson', 0.3], [3.9, 'counter', 0.16, 7], [4.2, 'heart', 0.5],
+    // they get up, and run at him
+    ...chord(4.5, 'strings', 0.07, [-5, 2, 3], 0.95), [4.5, 'ripple', 0.2, -12], [4.9, 'riser', 0.28, 0, 0.55], ...run(4.86, 0.075, 'taiko', 0.24, [0, 0, 3, 0, 3, 5, 7, 8]),
+    // every hand of theirs, stopped
+    ...[0, 1, 2, 3, 4, 5].flatMap((i): Cue[] => [[5.47 + i * 0.2, i % 2 ? 'block' : 'dodge', 0.3, i], [5.48 + i * 0.2, 'crack', 0.26], [5.47 + i * 0.2, 'stab', 0.16, [7, 9, 10, 14, 15, 14][i]]]),
+    ...run(5.45, 0.1, 'taiko', 0.3, [0, 7, 3, 7, 0, 7, 3, 7, 0, 7, 3, 5]), ...run(5.45, 0.1, 'bass', 0.24, [-5, -5, -2, -5, 2, -5, 3, 2, -5, -5, -2, 2]), ...run(5.45, 0.1, 'koto', 0.16, [7, 14, 10, 15, 14, 19, 15, 22, 21, 19, 15, 14]),
+    ...hit(6.67, 0.56, 'junHeavy'), [6.85, 'claws', 0.44], [6.87, 'splat', 0.34], [6.85, 'crack', 0.4],
+    // three fingertips
+    ...[0, 1, 2].flatMap((i): Cue[] => [[7.19 + i * 0.25, 'ripple', 0.5, i * 3 - 3], [7.19 + i * 0.25, 'koto', 0.34, [7, 14, 19][i]], [7.19 + i * 0.25, 'heart', 0.5]]),
+    // faster than counting
+    ...Array.from({ length: 13 }, (_, i): Cue[] => { const at = 7.9 + 1.6 * (1 - (1 - i / 13) ** 1.45); return [[at, i % 2 ? 'slice' : 'claws', 0.3, i % 2 ? -3 : (i % 5)], [at, i % 2 ? 'gong' : 'crack', i % 2 ? 0.1 : 0.3, i % 2 ? 7 : 0, 0.2], [at, 'taiko', 0.32, (i * 3) % 8]]; }).flat(),
+    ...run(7.9, 0.1, 'bass', 0.26, [-5, -5, -2, -5, 2, 3, 2, -2, -5, -5, 7, 5, 3, 2, -2, 2]), ...run(7.9, 0.1, 'koto', 0.2, [7, 10, 14, 15, 19, 15, 14, 10, 7, 10, 14, 19, 22, 26, 27, 31]), [8.5, 'howl', 0.2, -3],
+    // the X, eleven lines, and what is left
+    ...hit(9.5, 0.58, 'gong'), ...chord(9.5, 'horn', 0.26, [-5, 7]), [9.7, 'cuts', 0.34, 0, 0.34], ...run(9.7, 0.03, 'slice', 0.12, [0, 2, 4, 5, 7, 9, 11, 12, 14]),
+    ...hit(10, 0.5, 'junHeavy'), [10, 'dark', 0.34, 3], [10.44, 'junSwing', 0.3, -7],
+    ...strobes(10.58, 0.067), [10.58, 'inch', 0.4], [10.71, 'slam', 0.4], [10.71, 'bass', 0.42, -17],
+    // dust, two eyes, and everything he knows
+    [11.02, 'heart', 0.44], [11.45, 'heart', 0.44], ...chord(11, 'strings', 0.045, [-5, 2], 1.8), ...run(11.36, 0.15, 'koto', 0.26, [7, 9, 10, 14, 15, 19, 21, 22]), ...run(11.36, 0.15, 'taiko', 0.26, [7, 5, 7, 3, 5, 3, 3, 0]), ...run(11.36, 0.3, 'gong', 0.08, [12, 14, 15, 19], 0.6), [11.9, 'riser', 0.24, -2, 0.88],
+    [12.8, 'howl', 0.5], [12.8, 'pack', 0.2, 0, 0.36], [12.82, 'riser', 0.24, 10, 0.3], ...run(12.8, 0.055, 'taiko', 0.26, [0, 3, 5, 7, 8, 10]),
+    ...strobes(13.14, 0.067), ...hit(13.36, 0.66, 'inch', 'slam'), ...chord(13.36, 'horn', 0.34, [-5, 7, 14]), [13.36, 'bass', 0.5, -17], [13.36, 'howl', 0.24, -7],
+    [13.72, 'break', 0.36, -5], [13.72, 'ripple', 0.44, -12], [13.98, 'crack', 0.4], [14.06, 'crack', 0.3],
+    // nobody has understood yet
+    [14.2, 'heart', 0.36], [14.72, 'heart', 0.4], [14.86, 'counter', 0.14, 12], [14.95, 'riser', 0.16, 14, 0.32], [15.28, 'streak', 0.3, 5, 0.3], ...hit(15.35, 0.5, 'gong'), [15.48, 'spark', 0.24, 7], [15.56, 'spark', 0.24, 10],
+    // four characters
+    ...[0, 1, 2, 3].flatMap((i): Cue[] => [...hit(15.68 + i * 0.27, 0.62), [15.68 + i * 0.27, 'gameover', 0.3, i * 2], [15.68 + i * 0.27, 'gong', 0.24, [0, 3, 5, 7][i], 0.5], [15.68 + i * 0.27, 'horn', 0.28, [-5, -2, 0, 2][i], 0.4], [15.68 + i * 0.27, 'koto', 0.3, [7, 10, 14, 19][i]]]),
+    [16.78, 'slice', 0.44, 3], ...chord(16.78, 'strings', 0.07, [-5, 2, 10], 0.4),
+  ]),
 };

@@ -4,6 +4,7 @@
 import { ROSTER } from '../sim/characters';
 import type { Body } from '../sim/types';
 import { BONES, solvePose } from './figure';
+import { eyes, INK } from './jun';
 import type { Pose } from './poses';
 import { flare, FIST_SPRITE, SPEED } from './kj';
 
@@ -19,6 +20,7 @@ export const ELEMENT: Record<string, [string, string, string]> = {
   comet: ['#ff3fa4', '#ffd35c', '#ffffff'],
   twine: ['#0f8a54', '#5effa0', '#f2fff8'],
   kj: ['#c3142a', '#ff5f7e', '#ffffff'],
+  jun: ['#8e1020', '#ffb52e', '#fff6dc'],
 };
 export const GRAVITY = ['#6a2bd9', '#b46bff', '#f3e2ff'] as const;
 
@@ -239,6 +241,17 @@ export function silhouette(ctx: Ctx, b: Body, pose: Pose, x: number, y: number, 
   ctx.restore();
 }
 
+/** One of Jun's clones in the dark: a black shape with his eyes. */
+export function lurker(ctx: Ctx, b: Body, pose: Pose, x: number, y: number, facing: number, alpha = 1) {
+  silhouette(ctx, b, pose, x, y, facing, INK, alpha);
+  const [hx, hy] = solvePose(pose, b, true)[0];
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x + hx * facing, y - hy);
+  eyes(ctx, b.headR, facing, 'angry');
+  ctx.restore();
+}
+
 /** A crescent, as if a blade had passed: centered on (x, y), swept from a0 to a1, `t` 0 to 1. */
 export function slash(ctx: Ctx, x: number, y: number, r: number, a0: number, a1: number, t: number, colors: readonly string[]) {
   const from = a0 + (a1 - a0) * easeOut(t * 1.4 - 0.4);
@@ -319,6 +332,16 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
       shine(ctx, x, y, 26, ELEMENT.kj[1], 0.85);
       smear(ctx, x, y, away, 46, 15, Math.floor(time / 2));
       break;
+    case 'jun': { // white hot, with the air torn open behind it
+      shine(ctx, x, y, 21, ELEMENT.jun[1], 0.85);
+      const s = Math.floor(time / 2);
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(away);
+      for (let i = 0; i < 5; i++) { const off = (i - 2) * 4.6, l = 24 + 30 * hash(s + i); ctx.fillStyle = i % 2 ? ELEMENT.jun[1] : '#ffffff'; ctx.beginPath(); ctx.moveTo(0, off - 1.5); ctx.lineTo(l, off * 0.7); ctx.lineTo(0, off + 1.5); ctx.fill(); }
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, TAU); ctx.fill();
+      ctx.restore();
+      break;
+    }
   }
 }
 /** Streaks of red, black and white dragged from (x, y) along `ang`. */

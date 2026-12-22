@@ -1,12 +1,12 @@
 // Hit detection and resolution, projectiles. Deterministic: plain arithmetic, fixed iteration order.
 import {
   MARKS, ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
-  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
+  COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, CLONE, CLONE_SIGHT, CLONE_STAY, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
 import { STAGES, platformX } from './stages';
-import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, aimAngle, catchOrb, type Emit } from './sim';
+import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, aimAngle, catchOrb, nearbyFoe, type Emit } from './sim';
 import type { Fighter, GameState, MoveDef } from './types';
 
 interface HitParams {
@@ -129,7 +129,7 @@ function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emi
   if (v.grounded) leaveGround(v);
   setState(v, ST.GRABBED);
   a.hitstop = v.hitstop = moveOf(a)!.cutscene ? 0 : 4;
-  emit({ kind: 'grab', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, tag: `${v.slot}` });
+  emit({ kind: 'grab', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, move: throwKey, tag: `${v.slot}` });
 }
 
 /** The moves that leave a mark: 1 to 3, their throws and a counter strike. */
@@ -280,7 +280,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
 /** `toward` is in degrees from straight ahead. */
 export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, toward: number, emit: Emit) {
   const pd = mv.projectile!;
-  const kind = mv.aimed ? BULLET : pd.web ? WEB : 0;
+  const kind = mv.aimed ? BULLET : pd.web ? WEB : pd.clones ? CLONE : 0;
   let mine = 0;
   for (const p of s.projectiles) if (p.owner === f.slot && p.kind === kind) mine++;
   if (mine >= pd.max) return;
@@ -300,6 +300,20 @@ export function spawnProjectile(s: GameState, f: Fighter, mv: MoveDef, toward: n
     return;
   }
   const [dx, up] = dir(toward);
+  if (pd.clones) {
+    // It is thrown at where they will be by then. With nobody near, all of them meet a little way ahead.
+    const v = nearbyFoe(s, f, CLONE_SIGHT), trip = Math.round(pd.clones / pd.speed), lead = trip * 0.7;
+    const [mx, my] = !v ? [0, 0] : v.state === ST.HITSTUN ? [v.lvx, v.lvy] : [v.vx, v.vy];
+    const tx = v ? v.x + mx * lead : f.x + f.facing * 120;
+    const ty = v ? v.y - ROSTER[v.char].stats.height / 2 + my * lead : f.y - st.height / 2;
+    const [ox, oy] = [f.facing * dx * pd.clones, -up * pd.clones];
+    s.projectiles.push({
+      id: s.nextId++, owner: f.slot, kind, x: tx + ox, y: ty + oy, vx: -ox / trip, vy: -oy / trip,
+      r: pd.r, dmg: pd.dmg * mult, base: pd.base * mult, growth: pd.growth, angle: pd.angle, life: trip + CLONE_STAY, move: f.move,
+    });
+    emit({ kind: 'shoot', slot: f.slot, x: tx + ox, y: ty + oy, char: f.char, weapon: kind, tag: `${s.nextId}` });
+    return;
+  }
   s.projectiles.push({
     id: s.nextId++,
     owner: f.slot,
@@ -324,7 +338,7 @@ export function updateProjectiles(s: GameState, emit: Emit) {
   const plats = STAGES[s.stage].platforms;
   for (const p of s.projectiles) {
     if (p.kind === WEB) p.vx *= WEB_DRAG;
-    else if (p.kind > 0 && p.kind !== BULLET) p.vy += 0.35; // thrown weapons arc down
+    else if (p.kind > 0 && p.kind < BULLET) p.vy += 0.35; // thrown weapons arc down
     p.x += p.vx;
     p.y += p.vy;
     p.life--;
@@ -357,5 +371,6 @@ export function updateProjectiles(s: GameState, emit: Emit) {
       break;
     }
   }
+  for (const p of s.projectiles) if (p.kind === CLONE && p.life <= 0) emit({ kind: 'puff', slot: p.owner, x: p.x, y: p.y, char: s.fighters[p.owner].char, tag: `${p.id}` });
   s.projectiles = s.projectiles.filter((p) => p.life > 0);
 }

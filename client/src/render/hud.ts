@@ -70,7 +70,7 @@ export function drawHead(ctx: Ctx, f: { char: number; color: number }, x: number
   drawAccessory(ctx, body, 0, 0, facing, darken(color), color);
   ctx.fillStyle = '#fff';
   ctx.beginPath();
-  if (body.accessory !== 'kj') ctx.arc(facing * body.headR * 0.45, -body.headR * 0.15, Math.max(1.6, body.headR * 0.2), 0, TAU);
+  if (body.accessory !== 'kj' && body.accessory !== 'jun') ctx.arc(facing * body.headR * 0.45, -body.headR * 0.15, Math.max(1.6, body.headR * 0.2), 0, TAU);
   ctx.fill();
   ctx.restore();
 }

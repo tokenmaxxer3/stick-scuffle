@@ -5,6 +5,7 @@ import { ROSTER } from '../sim/characters';
 import { AMBER, glow, halo } from './downpour';
 import { drawAccessory } from './figure';
 import { INK } from './lettering';
+import { AMBER as GOLDEN, eyes, EMBER, glyph, LIT, RING, SHADE as DEEP, SKIN, WASH, dagger } from './jun';
 import { ball, blob, claw, face, fist, ink, letters, LOOK, RED, SHADE, SPEED, tube, type Pt } from './kj';
 import { canvas, darken, hash, once, poly, TAU, type Ctx } from './paint';
 import { bolt, ELEMENT, flame, GRAVITY, rock, thread, twinkle } from './powers';
@@ -25,7 +26,7 @@ export function tint(hex: string, k: number): string {
 /** The colors behind each fighter: their element, deep to bright. */
 export const colorsOf = (char: number): readonly [string, string, string] => (ROSTER[char].id === 'brick' ? GRAVITY : ELEMENT[ROSTER[char].id]);
 export const GLOWS: Record<string, () => HTMLCanvasElement> = {
-  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'),
+  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER,
 };
 
 /** Dots like a cheap comic, to shade with. */
@@ -156,6 +157,9 @@ function features(c: Ctx, id: string, r: number, k: Paint, mid: string, mood: Fa
   } else if (mouth === 'thin') ink(c, [[r * 0.02, y + r * 0.02], [r * 0.32, y + r * 0.07], [r * 0.66, y - r * 0.14]], r * 0.08, 0.7);
 }
 
+/** What Jun is painted with: always the same dark red, lit in his player's color. */
+export const junPaint = (rim: string): Paint => ({ color: SKIN, shade: DEEP, light: LIT, rim });
+
 /** The head, with whatever they wear on it. */
 export function head(c: Ctx, char: number, x: number, y: number, r: number, k: Paint, mid: string, mood: Face, roll = 0, flip = false) {
   const ch = ROSTER[char], b = ch.body;
@@ -169,6 +173,20 @@ export function head(c: Ctx, char: number, x: number, y: number, r: number, k: P
     ball(c, 0, 0, r * 0.93);
     if (flip) c.scale(-1, 1);
     face(c, 0, 0, r * 0.93, { ...LOOK, yaw: flip ? -17 : 17, pitch: 6, ...look } as typeof LOOK, '#b3190f', 1, 1.75);
+    c.restore();
+    return;
+  }
+  if (ch.id === 'jun') { // a dark ball, and what looks out of it
+    c.fillStyle = INK; c.beginPath(); c.arc(0, 0, r + 6.5, 0, TAU); c.fill();
+    const spot = new Path2D(); spot.arc(0, 0, r, 0, TAU);
+    const j = k.color === GRAY || k.shade === INK ? k : junPaint(k.rim === colorsOf(char)[2] ? k.color : k.rim);
+    c.save(); c.clip(spot);
+    c.fillStyle = j.rim; c.fillRect(-r, -r, r * 2, r * 2);
+    for (const [style, dx, dy, s] of [[j.shade, -5, -6, 1], [j.color, -r * 0.12, -r * 0.15, 0.97], [j.light, -r * 0.32, -r * 0.44, 0.4]] as const) { c.fillStyle = style; c.beginPath(); c.arc(dx, dy, r * s, 0, TAU); c.fill(); }
+    c.fillStyle = j.color; c.beginPath(); c.arc(-r * 0.24, -r * 0.34, r * 0.44, 0, TAU); c.fill();
+    c.restore();
+    c.translate(r * 0.04, 0);
+    eyes(c, r, 1, mood === 'out' ? 'dizzy' : mood, mood === 'calm' ? 0.85 : 1.1);
     c.restore();
     return;
   }
@@ -193,6 +211,20 @@ export function head(c: Ctx, char: number, x: number, y: number, r: number, k: P
 
 /** Everything but the head: arms, shoulders and what they do with their hands. `front` is what comes before the head. */
 const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
+  jun: (c, k, front) => { // one palm already in your face, the dagger held back
+    const j = k.color === GRAY ? k : junPaint(k.color);
+    if (!front) {
+      limb(c, j, [236, 420, 62], [96, 440, 60], [120, 300, 50]);
+      c.save(); c.translate(128, 262); c.rotate(-2.5); c.scale(6.4, 6.4); dagger(c); c.restore();
+      hand(c, j, 126, 268, 48, -1.7);
+      limb(c, j, [322, 338, 48], [296, 430, 108], [240, 560, 108], [206, 700, 112]);
+      return;
+    }
+    limb(c, j, [330, 424, 72], [420, 560, 76], [520, 470, 64]);
+    open(c, j, 548, 418, 70, -1.12, 0.12);
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 5; c.lineCap = 'round';
+    for (const [x, y, r] of [[548, 418, 92], [548, 418, 118]]) { c.beginPath(); c.arc(x, y, r, -2.2, 0.1); c.stroke(); }
+  },
   ace: (c, k, front) => { // guard up, ready to box
     if (!front) {
       for (const [y, l, w] of [[196, 230, 26], [226, 190, 20]]) solid(c, tube([[250, y, w], [170, y - 14, w * 1.1], [100, y + 18, w * 0.9], [250 - l, y - 8, 4]]), { ...k, color: k.shade, shade: INK });
@@ -270,7 +302,7 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
   },
 };
 const HEADS: Record<string, [x: number, y: number, r: number, roll: number]> = {
-  ace: [330, 230, 116, 0.04], brick: [326, 236, 122, 0.02], zip: [330, 240, 112, 0.12], volt: [326, 226, 112, -0.06], comet: [326, 246, 116, 0.05], twine: [336, 262, 104, 0.14], kj: [328, 226, 124, 0.02],
+  ace: [330, 230, 116, 0.04], brick: [326, 236, 122, 0.02], zip: [330, 240, 112, 0.12], volt: [326, 226, 112, -0.06], comet: [326, 246, 116, 0.05], twine: [336, 262, 104, 0.14], kj: [328, 226, 124, 0.02], jun: [322, 250, 114, 0.1],
 };
 
 const made = new Map<string, HTMLCanvasElement>();
@@ -352,6 +384,23 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
   } else if (id === 'twine') {
     if (back) for (let i = 0; i < 9; i++) { const x = 20 + i * 76; thread(c, x + Math.sin(t * 0.02 + i) * 10, -10, x - 60 + hash(i) * 130, 660, Math.sin(t * 0.03 + i * 2) * 24, 2.4); }
     else for (const [i, x] of [574, 596, 604, 590].entries()) thread(c, x, 336 + i * 10, 470 + i * 56 + Math.sin(t * 0.04 + i) * 14, 660, Math.sin(t * 0.05 + i) * 14, 2.6);
+  } else if (id === 'jun') {
+    if (back) {
+      c.save();
+      c.globalAlpha = 0.8; c.translate(326, 330); c.rotate(-0.16); c.drawImage(WASH(), -620, -300 + Math.sin(t * 0.02) * 6, 1240, 600);
+      c.restore();
+      for (const [i, s] of RING.entries()) { // everything he knows, going round him
+        const a = (i / RING.length) * TAU + t * 0.006, x = 326 + Math.cos(a) * 330, y = 270 + Math.sin(a) * 262;
+        c.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.05 + i * 2);
+        c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); glyph(c, s, 0, 0, 92, GOLDEN); c.restore();
+      }
+      c.globalAlpha = 1;
+      for (const [i, s] of [-1, 1].entries()) { // he did not come alone
+        const x = 326 + s * (226 + 8 * Math.sin(t * 0.03 + i)), y = 262 + 6 * Math.sin(t * 0.04 + i * 2), r = 78;
+        for (const [style, m] of [[INK, 1], [DEEP, 0.9]] as const) { c.fillStyle = style; c.fill(blob([[x - 128 * m, y + 420], [x - 116 * m, y + 160], [x - 40, y + 74], [x + 40, y + 74], [x + 116 * m, y + 160], [x + 128 * m, y + 420]])); c.beginPath(); c.arc(x, y, r * m, 0, TAU); c.fill(); }
+        c.save(); c.translate(x, y); eyes(c, r * 0.9, 1, 'angry', hash(Math.floor(t / 8) + i * 9) < 0.04 ? 0.1 : 1); c.restore();
+      }
+    } else for (let i = 0; i < 9 * n; i++) { const a = (t * 0.01 + hash(i + 70)) % 1; c.globalAlpha = Math.sin(Math.PI * a); c.fillStyle = i % 3 ? GOLDEN : '#ffffff'; c.fillRect(hash(i + 90) * 660 + a * 60, 640 - a * 640, 5, 5); }
   } else if (back) { // KJ: nothing but ink and his own name
     c.globalAlpha = 0.9;
     c.drawImage(SPEED[Math.floor(t / 4) % 3](), -140, -170, 940, 940);

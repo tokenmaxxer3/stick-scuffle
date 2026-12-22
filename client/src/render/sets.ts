@@ -118,6 +118,26 @@ export const TEMPEST = picture(['#03040f', '#0a1236', '#1d2f74', '#4a6fc4'], (c)
   grain(c, 0.3);
 });
 
+/** What is left of a city, on the far side of a desert. */
+export const RUINS = picture(['#05030b', '#120a20', '#2c1628', '#6a3626'], (c) => {
+  for (let i = 0; i < 190; i++) { c.fillStyle = `rgba(255,232,214,${0.12 + hash(i) * 0.6})`; const r = 0.6 + hash(i + 50) ** 6 * 2.2; c.fillRect(hash(i + 100) * SW, hash(i + 200) * 440, r, r); }
+  for (const [x, r, a] of [[640, 620, 0.34], [300, 330, 0.16]]) glow(c, AMBER, x, 600, r, a);
+  bank(c, DUST, -240, 130, 800, 230, 0.3);
+  bank(c, DUST, -60, 330, 620, 150, 0.34);
+  for (const [n, y, dark, lit, tall, seed] of [[40, 590, '#241426', 'rgba(255,176,120,0.2)', 150, 1], [21, 612, '#140b17', 'rgba(255,160,96,0.34)', 290, 70]] as const) for (let i = 0; i < n; i++) {
+    const w = (SW / n) * (0.45 + 0.6 * hash(seed + i)), x = (SW * (i + 0.3 * hash(seed + i + 9))) / n, h = 34 + hash(seed + i + 20) ** 2 * tall, at = (k: number) => y - h * (0.72 + 0.32 * hash(seed + i * 7 + k));
+    c.fillStyle = dark;
+    poly(c, [x, y + 30], [x, at(0)], [x + w * 0.22, at(1)], [x + w * 0.3, at(2) + h * 0.14], [x + w * 0.56, at(3)], [x + w * 0.7, at(4) + h * 0.2], [x + w * 0.86, at(5)], [x + w, at(6) + h * 0.24], [x + w, y + 30]);
+    c.fillStyle = lit; c.fillRect(x + w - 2.5, y - h * 0.6, 2.5, h * 0.6);
+    c.fillStyle = 'rgba(4,2,8,0.55)'; for (let k = 0; k < h / 24; k++) if (hash(seed + i * 3 + k) > 0.4) c.fillRect(x + w * (0.2 + 0.5 * hash(i + k)), y - h * 0.62 + k * 17, w * 0.13, 8);
+  }
+  ridge(c, 6, 622, 34, ['#6d4430', '#37201b'], 'rgba(255,200,140,0.55)', 14);
+  ridge(c, 17, 684, 40, ['#432820', '#150b0c'], 'rgba(230,150,100,0.4)', 12);
+  c.strokeStyle = 'rgba(255,206,150,0.1)'; c.lineWidth = 2; // the wind's own writing
+  for (let i = 0; i < 26; i++) { const y = 636 + i * 3.4; c.beginPath(); for (let x = 0; x <= SW; x += 40) c.lineTo(x, y + Math.sin(x * 0.02 + i * 1.3) * 3); c.stroke(); }
+  grain(c, 0.45);
+});
+
 /** Gas lit from inside, folded over itself. */
 export const NEBULA = once(() => {
   const [w, h] = [640, 320];
