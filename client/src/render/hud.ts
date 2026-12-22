@@ -3,13 +3,13 @@ import { ST, PHASE, FPS, GUN, AMMO, READY_FRAMES } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState } from '../sim/types';
 import type { Effects } from './effects';
-import { drawAccessory, Figure } from './figure';
-import { burst, FONT, HALFTONE, INK, land, LEAN, letter, placard, slab, sprite, swift } from './lettering';
+import { drawFace, Figure } from './figure';
+import { SPLASH } from './gore';
+import { burst, count, FONT, SOOT, INK, land, LEAN, placard, slab, sprite, swift } from './lettering';
 import { sample } from './motion';
 import { CHEER_FRAMES, darken, hash, poly, TAU, type Ctx } from './paint';
 import { animOf, STANCE } from './poses';
 import { colorsOf, portrait, tint, type Face } from './portrait';
-import { ELEMENT, flame } from './powers';
 import { colorOf, drawWeapon, type Renderer } from './renderer';
 import { drawOrb } from './ultimates';
 
@@ -54,24 +54,10 @@ export function percentColor(p: number, k = 1): string {
 }
 
 export function drawHead(ctx: Ctx, f: { char: number; color: number }, x: number, y: number, r: number, facing = 1) {
-  const color = colorOf(f);
-  const body = { ...ROSTER[f.char].body };
-  const k = r / body.headR;
+  const c = colorOf(f);
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(k, k);
-  ctx.fillStyle = color;
-  ctx.strokeStyle = darken(color);
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(0, 0, body.headR, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  drawAccessory(ctx, body, 0, 0, facing, darken(color), color);
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  if (body.accessory !== 'kj' && body.accessory !== 'jun') ctx.arc(facing * body.headR * 0.45, -body.headR * 0.15, Math.max(1.6, body.headR * 0.2), 0, TAU);
-  ctx.fill();
+  drawFace(ctx, ROSTER[f.char].body, r, facing, c, darken(c, 0.28), 'angry', 0);
   ctx.restore();
 }
 /** The same as a picture with the head in the middle, `r` wide; for stocks. */
@@ -163,17 +149,22 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
     c.save();
     c.fillStyle = g; c.fill(); c.clip();
     c.globalAlpha = 0.6;
-    for (let k = 0; k < w; k += h * 1.4) c.drawImage(HALFTONE(), k, m, h * 1.4, h);
+    for (let k = 0; k < w; k += h * 1.4) c.drawImage(SOOT(), k, m, h * 1.4, h);
     c.globalAlpha = 0.16; c.fillStyle = '#ffffff';
     for (const [a, b] of [[0.46, 0.05], [0.54, 0.022], [0.93, 0.03]]) { slab(c, w * a, m + h, w * b, h, 0.7); c.fill(); }
     c.restore();
   });
   ctx.drawImage(back, x - m, base - h - m);
 
-  if (!r.low && f.percent >= 90 && !dead) { // the higher, the hotter
-    const heat = Math.min(1, (f.percent - 90) / 90);
-    for (let k = 0; k < 7; k++) flame(ctx, x + h * LEAN + (0.42 + k * 0.085) * w, base - h - 1 * u, (4 + 9 * heat) * u * (0.7 + 0.5 * hash(k + 3)), -Math.PI / 2 + 0.1 * Math.sin(now * 0.1 + k), now + k * 11, ELEMENT.ace, 1.8 + heat);
-  }
+  const wounds = dead ? 0 : Math.min(7, Math.floor((f.percent - 30) / 20)); // the higher, the more it bleeds
+  if (wounds > 0) ctx.drawImage(sprite(`wounds ${i} ${wounds}`, w + h * LEAN, h * 1.75, (c) => {
+    c.lineCap = 'round';
+    for (const [color, k] of [['#3d0309', 1], ['#a50f1d', 0.72], ['#e8394a', 0.16]] as const) for (let d = 0; d < 3 + wounds * 3; d++) {
+      const seed = i * 40 + d, px = h * LEAN + (0.03 + 0.94 * hash(seed)) * w, l = h * (0.12 + (0.14 + 0.2 * wounds) * hash(seed + 9) ** 1.6), b = (1.6 + 3.4 * hash(seed + 21)) * u * k, off = k < 0.2 ? -b * 1.5 : 0, slope = -LEAN * 0.35;
+      c.fillStyle = color;
+      c.beginPath(); c.moveTo(px - b * 2.6 + off, 0); c.quadraticCurveTo(px - b * 0.8 + off, h * 0.05, px - b * 0.55 + off + l * slope, l); c.arc(px + off + l * slope, l, b, Math.PI, 0, true); c.quadraticCurveTo(px + b * 0.8 + off, h * 0.05, px + b * 2.6 + off, 0); c.fill();
+    }
+  }), x, base - h - 2 * u);
 
   const mood: Face = dead ? 'out' : f.state === ST.HITSTUN || f.state === ST.BREAK || hit > 0 ? 'hurt' : 'angry';
   const bw = 100 * u, squash = 1 + 0.12 * hit * p.power;
@@ -209,19 +200,19 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
     }
   }
   const ping = info.pings[i];
-  if (ping !== null && ping !== undefined) letter(ctx, `${ping} ms`, x + w - 4 * u, base + 9 * u, 11 * u, { fill: ping < 80 ? '#8ef0a8' : ping < 150 ? '#ffd23f' : '#ff7a7a', align: 'right', depth: 0 });
+  if (ping !== null && ping !== undefined) count(ctx, `${ping} ms`, x + w - 4 * u, base + 9 * u, 11 * u, { fill: ping < 80 ? '#8ef0a8' : ping < 150 ? '#ffd23f' : '#ff7a7a', align: 'right', depth: 0 });
 
   // Damage.
   const nx = x + w - 6 * u, ny = base - 11 * u;
-  if (dead) letter(ctx, out ? 'Out' : 'KO', nx, ny, 42 * u, { fill: out ? '#a5a2c0' : ['#ff8b6b', '#d3122a'], align: 'right' });
+  if (dead) placard(ctx, out ? 'Out' : 'KO', nx, ny, 42 * u, { fill: out ? '#a5a2c0' : ['#ff8b6b', '#d3122a'], align: 'right' });
   else {
-    if (hit > 0.5 && !r.low) { ctx.fillStyle = hit > 0.75 ? '#ffffff' : percentColor(f.percent); burst(ctx, nx - 40 * u, ny - 16 * u, (30 + 44 * p.power) * u, p.hitAt, 11, 0.45); }
-    const size = 47 * u * (1 + (0.18 + 0.4 * p.power) * hit * hit), jit = () => (Math.random() - 0.5) * sh * 1.4;
-    const pulse = f.percent >= 120 ? 0.85 + 0.15 * Math.sin(now * 0.2) : 1;
-    const fill = hit > 0.72 ? '#ffffff' : [percentColor(p.shown, pulse), percentColor(p.shown + 40, pulse * 0.92)] as const;
+    if (hit > 0 && !r.low) { const q = (74 + 120 * p.power) * u * (1.15 - 0.15 * hit); ctx.globalAlpha = Math.min(1, hit * 2.2); ctx.drawImage(SPLASH[(p.hitAt + i) % 3](), nx - 46 * u - q / 2, ny - 14 * u - q * 0.42, q, q); ctx.globalAlpha = 1; }
+    const size = 47 * u, k = 1 + (0.18 + 0.4 * p.power) * hit * hit, jit = () => (Math.random() - 0.5) * sh * 1.4;
+    const pulse = f.percent >= 120 ? 0.85 + 0.05 * Math.round(3 * Math.sin(now * 0.2)) : 1, heat = Math.round(p.shown / 6) * 6;
+    const fill = hit > 0.72 ? '#ffffff' : [percentColor(heat, pulse), percentColor(heat + 40, pulse * 0.92)] as const;
     const [px, py] = [nx + jit(), ny + jit()];
-    letter(ctx, '%', px, py, size * 0.5, { fill, align: 'right' });
-    letter(ctx, `${Math.floor(p.shown + 0.01)}`, px - size * 0.44, py, size, { fill, align: 'right' });
+    count(ctx, '%', px, py, size * 0.5, { fill, align: 'right' }, k);
+    count(ctx, `${Math.floor(p.shown + 0.01)}`, px - size * 0.44 * k, py, size, { fill, align: 'right' }, k);
   }
 
   if (f.weapon) {
@@ -261,7 +252,7 @@ const moveIcon = (f: Fighter, move: string, size: number) => sprite(`move ${f.ch
   } else if (move === 'ult') c.drawImage(portrait(f.char, f.color), 74, 60, 500, 500, -4, 4, 100, 100);
   else {
     const anim = animOf(ch.id, move, false), rest = STANCE[ch.id];
-    c.drawImage(HALFTONE(), 0, 30, 110, 70);
+    c.drawImage(SOOT(), 0, 30, 110, 70);
     c.translate(44, 90); c.scale(1.02, 1.02);
     for (const [at, a] of [[0.62, 0.2], [0.8, 0.35], [1.02, 1]]) {
       const { pose, rot, turn } = sample(anim, at, rest), fig = new Figure(ch.body);
@@ -308,7 +299,7 @@ function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, 
     if (cut < img.height - 1) ctx.drawImage(img, 0, cut, img.width, img.height - cut, -size / 2, -size / 2 + size * (1 - full), size, size * full);
     if (ready > 0) { ctx.globalAlpha = ready; ctx.fillStyle = '#ffffff'; slab(ctx, -size * 0.46, size * 0.46, size * 0.74, size * 0.92); ctx.fill(); }
     ctx.restore();
-    if (left) letter(ctx, (left / FPS).toFixed(1), size * 0.5, -size * 0.32, 20 * u, { fill: '#ffd23f', align: 'center' });
+    if (left) count(ctx, (left / FPS).toFixed(1), size * 0.5, -size * 0.32, 20 * u, { fill: '#ffd23f', align: 'center' });
     placard(ctx, mv.name, size * 0.6 + 22 * u, -12 * u, 14 * u, { fill: left ? '#8f8aa8' : '#ffffff', depth: 0 });
     // Key
     ctx.fillStyle = left ? '#4a4066' : '#ffffff';
@@ -339,17 +330,16 @@ function drawCombo(ctx: Ctx, r: Renderer, s: GameState, p: Plate, f: Fighter) {
   ctx.translate(x, y);
   ctx.rotate(-0.06);
   const big = Math.min(1.5, 0.9 + c.n * 0.05), k = big * (1 + 0.55 * pop * pop);
-  if (pop > 0.55) { ctx.fillStyle = color; burst(ctx, -8 * u, -14 * u, 60 * u * k, c.n, 12, 0.4); }
-  const num = 48 * u * k;
-  letter(ctx, `${c.n}`, -4 * u, 0, num, { align: 'right', fill: pop > 0.6 ? '#ffffff' : [tint(color, 0.55), color], edge: undefined });
-  letter(ctx, 'hits', 4 * u, -14 * u * big, 21 * u * big, { fill: '#ffffff' });
-  letter(ctx, `${Math.round(c.dmg)}%`, 0, 5 * u * big, 17 * u * big, { fill: percentColor(c.dmg * 2.4) });
+  if (pop > 0.3) { const q = 104 * u * k; ctx.drawImage(SPLASH[c.n % 3](), -20 * u - q / 2, -18 * u - q * 0.42, q, q); }
+  count(ctx, `${c.n}`, -4 * u, 0, 60 * u, { align: 'right', fill: pop > 0.6 ? '#ffffff' : [tint(color, 0.55), color] }, k * 0.8);
+  placard(ctx, 'hits', 4 * u, -14 * u * big, 28 * u, { fill: '#ffffff' }, big * 0.75);
+  count(ctx, `${Math.round(c.dmg)}%`, 0, 5 * u * big, 23 * u, { fill: percentColor(Math.round(c.dmg / 4) * 10) }, big * 0.74);
   if (rank) {
     const since = live ? r.time - c.at : 99, in2 = c.n === rank[0] ? swift(since / 7) : 1;
     ctx.globalAlpha *= in2;
     ctx.translate(0, 27 * u * big);
     ctx.scale(2.2 - 1.2 * in2, 2.2 - 1.2 * in2);
-    letter(ctx, rank[1], 0, 0, 24 * u, { align: 'center', fill: ['#ffffff', color], edge: '#d3122a' });
+    placard(ctx, rank[1], 0, 0, 24 * u, { align: 'center', fill: ['#ffffff', color], edge: '#d3122a' });
   }
   ctx.restore();
 }
@@ -377,7 +367,7 @@ function drawScore(ctx: Ctx, r: Renderer, s: GameState, age: number, st: HudStat
     ctx.restore();
     const num = flip < 0 ? f.stocks + 1 : f.stocks, slam = flip >= 0 && flip < 8 ? 1 + 1.3 * (1 - flip / 8) ** 2 : 1;
     if (flip >= 0 && flip < 6) { ctx.fillStyle = '#ffffff'; burst(ctx, x + 44 * u, -4 * u, 88 * u, i, 14, 0.5); }
-    letter(ctx, `${num}`, x + 44 * u, 36 * u * slam, 100 * u * slam, { align: 'center', fill: lost && flip >= 0 ? ['#ff9d86', '#d3122a'] : [tint(colorOf(f), 0.6), colorOf(f)] });
+    count(ctx, `${num}`, x + 44 * u, 36 * u * slam, 100 * u, { align: 'center', fill: lost && flip >= 0 ? ['#ff9d86', '#d3122a'] : [tint(colorOf(f), 0.6), colorOf(f)] }, slam);
   });
   ctx.restore();
 }
@@ -389,7 +379,7 @@ function drawTimer(ctx: Ctx, r: Renderer, s: GameState) {
   slab(ctx, r.W / 2 - 62 * u, 50 * u, 114 * u, 44 * u); ctx.fill();
   ctx.fillStyle = hurry ? '#ff4d5e' : '#ffd23f';
   slab(ctx, r.W / 2 - 63 * u, 55 * u, 114 * u, 4 * u); ctx.fill();
-  letter(ctx, str, r.W / 2, 41 * u + beat * 7 * u, 34 * u * (1 + 0.35 * beat * beat), { align: 'center', fill: hurry ? ['#ffb09e', '#e2182c'] : '#ffffff' });
+  count(ctx, str, r.W / 2, 41 * u + beat * 7 * u, 34 * u, { align: 'center', fill: hurry ? ['#ffb09e', '#e2182c'] : '#ffffff' }, 1 + 0.35 * beat * beat);
 }
 
 /** A word that crashes onto the screen over a band of ink and flies apart `life` frames later. */

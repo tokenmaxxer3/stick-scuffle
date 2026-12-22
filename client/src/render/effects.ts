@@ -1,14 +1,17 @@
 // Particles, blood, what powers leave behind, KO bursts and screen shake. Visual only, driven by sim events.
 import { COLORS } from '@stick/shared';
-import { CLONE, ST } from '../sim/constants';
+import { CLONE, LATE, ST } from '../sim/constants';
 import type { GameState, SimEvent } from '../sim/types';
 import type { Renderer } from './renderer';
 import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
+import { BLOOD, cloud, gib, gush, POOL, SPLASH, type Smoke } from './gore';
 import { INK, puff } from './jun';
 import { SPEED } from './kj';
-import { calm, CHEER_FRAMES } from './paint';
+import { calm, CHEER_FRAMES, darken } from './paint';
 import { drawKnockout, KO_FRAMES, type Knockout } from './knockout';
+import { ANIMS, type Pose } from './poses';
+import { CYAN, FIRE, ICE, surge } from './shinji';
 import { bolt, DASH, ELEMENT, GRAVITY, hash, rock, silhouette, slash, spike, twinkle } from './powers';
 import { cut } from './cinema';
 import { boom, boulder, CRUSH, DISCHARGE, FIREBALL, fork, lick, STARBURST } from './sets';
@@ -18,7 +21,7 @@ const ALL = Object.values(ELEMENT).flat();
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
-  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'splat' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint';
+  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'gush' | 'gib' | 'splash' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint' | 'surge' | 'echo';
   color: string;
   size: number;
   ang: number;
@@ -31,16 +34,19 @@ interface Particle {
   eff: string; // id of the event that made it, so rolled-back events can be removed
 }
 
-const BLOOD = ['#d3122a', '#a80a1f', '#f0394a'];
-const MAX_STAINS = 80;
+const MAX_STAINS = 240;
 const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'crack', 'spike', 'pillar', 'boom']); // drawn behind the fighters
 
 /** Textured blasts, by the color they burn in. */
 const BLASTS = new Map<unknown, (() => HTMLCanvasElement)[]>([[ELEMENT.ace[1], FIREBALL], [GRAVITY[1], CRUSH], [ELEMENT.volt[1], DISCHARGE], [ELEMENT.comet[1], STARBURST]]);
 
 /** An impact frame: for a moment the whole fight is two flat colors. */
-export interface Impact { eff: string; x: number; y: number; life: number; colors: readonly string[]; seed: number; between: number[] }
-const IMPACT = 5, IMPACT_GAP = 40;
+export interface Impact { eff: string; x: number; y: number; life: number; colors: readonly string[]; seed: number; between: number[]; /** Only this far around the blow, torn at the edge; 0 is everywhere. */ r: number; /** Which way it is torn. */ ang: number; /** You can see into whoever is hit. */ deep: boolean }
+const IMPACT = 5, IMPACT_GAP = 40, WINDOW = 4, WINDOW_GAP = 8;
+/** Shinji's come in his two lights and in blood. */
+const SHOCKS = [['#a83a00', FIRE, '#ffffff'], ['#0a4a66', CYAN, '#ffffff'], ['#5c0713', '#d3121f', '#ffffff']];
+/** How somebody stands who is not there any more. */
+const ECHOES: Pose[] = [ANIMS.shinji.a2.keys[1][1], ANIMS.shinji.a1.keys[1][1], ANIMS.jun.a3.keys[1][1], ANIMS.zip.a2.keys[1][1]];
 
 /** The platform whose top is right at (x, y), or -1. */
 function groundAt(s: GameState, x: number, y: number): number {
@@ -81,7 +87,8 @@ export class Effects {
   cheer = 0;
   private cheerFor = ''; // the KO's event id
   impact: Impact | null = null;
-  private rested = IMPACT_GAP; // frames since the last one, so they stay something special
+  private rested = WINDOW_GAP; // frames since the last one
+  private whole = IMPACT_GAP; // and since the last one that took the whole screen, so they stay something special
   /** % shake per fighter slot, decays over time. */
   hudShake: number[] = [0, 0, 0, 0];
 
@@ -92,10 +99,13 @@ export class Effects {
     this.impact = null;
   }
 
-  private strike(e: SimEvent, x: number, y: number, id: string) {
-    if (this.rested < IMPACT_GAP || calm) return;
+  /** `r`: a small one, around the blow only. They may come much more often: what must not flicker is the whole screen. */
+  private strike(e: SimEvent, x: number, y: number, id: string, r = 0) {
+    if (calm || (r ? this.rested < WINDOW_GAP || (this.impact && !this.impact.r) : this.whole < IMPACT_GAP)) return;
     this.rested = 0;
-    this.impact = { eff: e.id, x, y, life: IMPACT, colors: id === 'brick' ? GRAVITY : ELEMENT[id], seed: e.frame, between: [e.slot, e.victim ?? -1] };
+    if (!r) this.whole = 0;
+    const deep = id === 'shinji' && e.weapon !== LATE;
+    this.impact = { eff: e.id, x, y, r, deep, ang: Math.atan((e.dy ?? 0) / (Math.abs(e.dx ?? 1) + 1)) * Math.sign(e.dx ?? 1) + (e.frame % 7 - 3) * 0.09, life: r ? WINDOW : IMPACT, colors: id === 'shinji' ? SHOCKS[e.weapon === LATE ? 1 : e.move === 'm2t' ? 2 : e.frame % 3] : id === 'brick' ? GRAVITY : ELEMENT[id], seed: e.frame, between: [e.slot, e.victim ?? -1] };
   }
 
   private add(p: Partial<Particle> & { x: number; y: number; eff: string }) {
@@ -112,8 +122,31 @@ export class Effects {
     }
   }
 
+  /** Every blow of Shinji's stops the world, if only as far as his arm reaches. The late ones come with somebody who has already left. */
+  private shock(e: SimEvent, s: GameState, dmg: number) {
+    const { x, y, id: eff } = e, way = Math.sign(e.dx ?? 1) || 1, late = e.weapon === LATE;
+    this.strike(e, x, y, 'shinji', late ? 74 : e.move === 'm2t' ? 150 : 62 + Math.min(70, dmg * 11));
+    if (late) {
+      const v = s.fighters[e.victim!];
+      this.add({ x: v.x - way * 44, y: v.y, life: 15, max: 15, kind: 'echo', color: CYAN, char: e.char, facing: way, seed: e.frame, eff });
+      this.add({ x: v.x - way * 210, y: y - 16, x2: x, y2: y, life: 9, max: 9, kind: 'surge', size: 13, eff });
+      this.add({ x, y, life: 12, max: 12, kind: 'cut', color: 'shinji', size: 9, x2: 130, ang: way * (e.frame % 2 ? 0.24 : -0.2), eff });
+      this.add({ x, y, life: 13, max: 13, kind: 'ring', color: CYAN, size: 58, eff });
+    }
+    this.add({ x, y, life: 11, max: 11, kind: 'glint', color: '#ffffff', size: 26 + Math.min(60, dmg * 8), ang: 0.78, eff });
+    this.spray(late ? 5 : 3 + Math.min(9, Math.round(dmg)), eff, x, y, way > 0 ? 0 : Math.PI, 1.5, 12, (i) => ({ life: 15, max: 15, color: i % 3 ? FIRE : ICE, size: 3 }));
+  }
+
   bleed(x: number, y: number, ang: number, cone: number, n: number, speed: number, eff: string) {
-    this.spray(n, eff, x, y, ang, cone, speed, (i) => ({ kind: 'blood', life: 90, max: 90, color: BLOOD[i % 3], size: 1.2 + Math.random() ** 2 * 3.4 }));
+    if (n > 8) this.add({ x, y, vx: Math.cos(ang) * speed * 0.22, vy: Math.sin(ang) * speed * 0.22, ang, life: 26, max: 26, kind: 'gush', size: 60 + n * 5 + speed * 5, eff });
+    this.spray(n, eff, x, y, ang, cone, speed, (i) => ({ kind: 'blood', life: 90, max: 90, color: BLOOD[i % 3], size: 0.9 + Math.random() ** 2 * 3 }));
+  }
+  /** It hits the glass between you and them. */
+  private spatter(r: Renderer, n: number, eff: string) {
+    for (let i = 0; i < n; i++) { // toward the edges, or nobody can see the fight
+      const a = Math.random() * Math.PI * 2;
+      this.add({ x: r.W * (0.5 + Math.cos(a) * (0.34 + Math.random() * 0.14)), y: r.H * (0.46 + Math.sin(a) * (0.32 + Math.random() * 0.14)), vy: 0.25 * r.scale, wait: i, life: 80, max: 80, kind: 'splash', size: (50 + 110 * Math.random() ** 2) * r.scale, ang: Math.random() * 0.8 - 0.4, screen: true, eff });
+    }
   }
 
   /** Flames, rubble, a shock ring and a scorch mark. */
@@ -296,6 +329,45 @@ export class Effects {
         r.shake = Math.min(26, r.shake + 17);
         break;
       }
+      case 'shinji a4':
+      case 'shinji up':
+        for (const k of [1, 1.7]) this.add({ x: x + face * 24, y: y - 84 * k, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? CYAN : '#ffffff', size: 60 * k, eff });
+        this.spray(12, eff, x + face * 24, y - 70, -Math.PI / 2, 0.8, 18, (i) => ({ life: 18, max: 18, color: i % 2 ? FIRE : ICE, size: 3.4 }));
+        r.shake = Math.min(26, r.shake + 5);
+        break;
+      case 'shinji m1':
+        this.crack(s, x, y, 110, CYAN, eff);
+        this.spray(12, eff, x, y - 6, Math.PI / 2, 2.4, 13, (i) => ({ life: 16, max: 16, color: i % 2 ? CYAN : ICE, size: 3.4 }));
+        chips(6, x, y, 9);
+        break;
+      case 'shinji m2t': {
+        const [cx, cy] = [x + face * 60, y - 44];
+        this.bleed(cx, cy, face > 0 ? -0.35 : Math.PI + 0.35, 1.2, 40, 22, eff);
+        for (const k of [1, 1.8]) this.add({ x: cx, y: cy, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? FIRE : '#ffffff', size: 90 * k, eff });
+        chips(8, cx, y, 11);
+        this.dim = 1;
+        r.shake = Math.min(26, r.shake + 15);
+        break;
+      }
+      case 'shinji m3':
+        this.dim = 0.9;
+        for (const side of [-1, 1]) this.spray(5, eff, x + side * 30, y - 4, side > 0 ? 0 : Math.PI, 0.4, 13, () => ({ kind: 'dust', life: 30, max: 30, color: 'rgba(210,240,255,0.7)', size: 9 + Math.random() * 9 }));
+        break;
+      case 'shinji m4': {
+        const full = s.fighters[e.slot].charge / ROSTER[e.char].moves.m4.charge!.max, k0 = 1 + 0.7 * full, [cx, cy] = [x + face * 56, y - 43];
+        this.crack(s, cx, y, 170 * k0, FIRE, eff);
+        for (const k of [1, 1.8, 2.8]) this.add({ x: cx + face * 26 * k, y: cy, life: 12 * k, max: 12 * k, kind: 'ring', color: k > 2 ? CYAN : k > 1 ? FIRE : '#ffffff', size: 76 * k * k0, eff });
+        this.spray(26 + Math.round(18 * full), eff, cx, cy, face > 0 ? 0 : Math.PI, 0.9, 26 * k0, (i) => ({ life: 24, max: 24, color: i % 4 ? [FIRE, '#ffffff'][i % 2] : '#0a0307', size: 4.6 }));
+        for (let i = 0; i < 4; i++) this.add({ x: cx, y: cy, x2: cx + face * (170 + 90 * Math.random()) * k0, y2: cy + (Math.random() - 0.5) * 240 * k0, wait: i, life: 11, max: 11, kind: 'surge', size: 15, eff });
+        for (const side of [-1, 1]) this.spray(8, eff, x, y - 4, side > 0 ? -0.1 : Math.PI + 0.1, 0.4, 14 * k0, () => ({ kind: 'dust', life: 34, max: 34, color: 'rgba(255,230,190,0.7)', size: 11 + Math.random() * 11 }));
+        chips(12 + Math.round(8 * full), cx, y, 13 * k0);
+        this.dim = 1;
+        this.flash = 0.16 + 0.16 * full;
+        this.flashColor = '#ffe2a0';
+        r.shake = Math.min(26, r.shake + 18);
+        r.kick = { x: face * -20 * k0, y: 0 };
+        break;
+      }
       case 'zip m2':
         this.add({ x: x + face * 8, y: y - 34, life: 20, max: 20, kind: 'cut', color: 'zip', size: 7, x2: 210, ang: -0.16 * face, eff });
         break;
@@ -327,13 +399,21 @@ export class Effects {
     const id = ROSTER[e.char].id;
     const [cx, cy] = [x + s.fighters[e.slot].facing * 60, y - 42];
     const colors = id === 'brick' ? GRAVITY : ELEMENT[id];
-    if (id !== 'zip' && id !== 'twine' && id !== 'jun') this.explode(s, cx, cy + 30, 230, colors, eff, id === 'ace');
-    else if (id !== 'jun') for (let i = 0; i < 7; i++) this.add({ x: cx + (Math.random() - 0.5) * 90, y: cy + (Math.random() - 0.5) * 80, wait: i, life: 44, max: 44, kind: 'cut', color: id, size: 14, x2: 480, ang: i * 0.47 + 0.2, eff });
+    if (!['zip', 'twine', 'jun', 'shinji'].includes(id)) this.explode(s, cx, cy + 30, 230, colors, eff, id === 'ace');
+    else if (id === 'zip' || id === 'twine') for (let i = 0; i < 7; i++) this.add({ x: cx + (Math.random() - 0.5) * 90, y: cy + (Math.random() - 0.5) * 80, wait: i, life: 44, max: 44, kind: 'cut', color: id, size: 14, x2: 480, ang: i * 0.47 + 0.2, eff });
     if (id === 'volt') for (let i = 0; i < 4; i++) this.add({ x: cx + (i - 1.5) * 60, y: cy - 700, x2: cx, y2: cy + 30, wait: i * 3, life: 18, max: 18, kind: 'fork', size: 40, eff });
     for (const k of [2, 3.4]) this.add({ x: cx, y: cy - 30, life: 16 * k, max: 16 * k, kind: 'ring', color: colors[2], size: 150 * k, eff });
     this.spray(46, eff, cx, cy - 20, -Math.PI / 2, id === 'zip' ? 7 : 3, 30, (i) => ({ life: 34, max: 34, color: colors[i % 3], size: 4 + Math.random() * 5 }));
     if (id === 'brick') this.spray(34, eff, cx, cy - 10, -Math.PI / 2, 2.4, 24, () => ({ kind: 'rock', life: 70, max: 70, size: 5 + Math.random() * 14 }));
     if (id === 'jun') for (let i = 0; i < 5; i++) this.add({ x: cx + (i - 2) * 46, y: cy - 20, wait: i * 2, life: 46, max: 46, kind: 'cut', color: id, size: 12, x2: 560, ang: [-0.72, 0.72, 0.04, 1.2, -1.2][i], eff });
+    if (id === 'shinji') {
+      const way = s.fighters[e.slot].facing;
+      for (let i = 0; i < 9; i++) this.add({ x: cx, y: cy, x2: cx + way * (300 + 420 * Math.random()), y2: cy + (Math.random() - 0.5) * 620, wait: i, life: 16, max: 16, kind: 'surge', size: 24, eff });
+      for (const a of [0, -0.3, 0.26]) this.add({ x: cx + way * 160, y: cy, life: 40, max: 40, kind: 'cut', color: id, size: a ? 9 : 26, x2: 700, ang: a * way, eff });
+      this.bleed(cx, cy, way > 0 ? -0.1 : Math.PI + 0.1, 0.9, 60, 30, eff);
+      this.crack(s, cx, y, 330, FIRE, eff);
+      for (const side of [-1, 1]) this.spray(16, eff, cx, y - 6, side > 0 ? -0.1 : Math.PI + 0.1, 0.5, 20, () => ({ kind: 'dust', life: 60, max: 60, color: 'rgba(255,230,190,0.7)', size: 18 + Math.random() * 22 }));
+    }
     if (id === 'ace') this.spray(12, eff, cx, cy - 30, -Math.PI / 2, 5, 22, () => ({ kind: 'flame', life: 34, max: 34, size: 20 }));
     r.shake = 44;
   }
@@ -358,11 +438,11 @@ export class Effects {
         for (let i = 0; i < n; i++) {
           const a = dirA + (Math.random() - 0.5) * (kb > 90 ? 1.6 : 3.2);
           const sp = 4 + Math.random() * (3 + dmg * 0.5);
-          this.add({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 10 + dmg * 0.4, max: 10 + dmg * 0.4, kind: 'spark', color: i % 3 === 0 ? color : e.weapon ? '#ffffff' : ELEMENT[ROSTER[e.char].id][i % 3], size: 2 + dmg * 0.15, ang: a, eff: id });
+          this.add({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 10 + dmg * 0.4, max: 10 + dmg * 0.4, kind: 'spark', color: i % 3 === 0 ? color : e.weapon === LATE ? CYAN : e.weapon ? '#ffffff' : ELEMENT[ROSTER[e.char].id][i % 3], size: 2 + dmg * 0.15, ang: a, eff: id });
         }
         // Blood flies on past the victim, and more of it the harder the hit.
-        this.bleed(e.x, e.y, dirA - 0.25 * Math.sign(e.dx ?? 1), kb > 90 ? 1.1 : 1.9, Math.min(30, Math.round(1 + dmg * 1.3 + kb * 0.05) * (e.weapon === 1 ? 2 : 1)), 5 + dmg * 0.35 + kb * 0.035, id);
-        if (dmg > 3) this.add({ x: e.x, y: e.y, life: 11, max: 11, kind: 'splat', color: BLOOD[0], size: 9 + Math.min(20, dmg * 1.1), ang: dirA, eff: id });
+        this.bleed(e.x, e.y, dirA - 0.25 * Math.sign(e.dx ?? 1), kb > 90 ? 1.1 : 1.9, Math.min(44, Math.round(4 + dmg * 2 + kb * 0.07) * (e.weapon === 1 ? 2 : 1)), 6 + dmg * 0.4 + kb * 0.04, id);
+        if (kb > 110 || dmg > 13) { this.bleed(e.x, e.y, dirA + Math.PI, 0.8, 9, 7, id); this.spatter(r, 2 + Math.floor(kb / 90), id); }
         this.add({ x: e.x, y: e.y, life: 10, max: 10, kind: 'ring', color: '#fff', size: 10 + dmg * 1.5, eff: id });
         r.shake = Math.min(26, r.shake + kb * 0.09);
         if (e.victim !== undefined) this.hudShake[e.victim] = Math.min(14, 4 + dmg * 0.6);
@@ -373,6 +453,7 @@ export class Effects {
         if (kb > 120) this.dim = 1;
         if (kb > 70 && !e.weapon) this.add({ x: e.x, y: e.y, life: 6, max: 6, kind: 'ink', size: 110 + Math.min(200, kb), eff: id });
         if (kb > 135 && !e.weapon) this.strike(e, e.x, e.y, ROSTER[e.char].id);
+        if (ROSTER[e.char].id === 'shinji' && (!e.weapon || e.weapon === LATE)) this.shock(e, s, dmg);
         break;
       }
       case 'armor':
@@ -423,7 +504,10 @@ export class Effects {
           const sp = (10 + Math.random() * 34) * u;
           this.add({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 26, max: 26, kind: 'burst', color: i % 2 ? color : '#ffffff', size: (5 + Math.random() * 7) * u, ang: a, screen: true, eff: id });
         }
-        this.spray(20, id, cx, cy, inward, 2, 26 * u, (i) => ({ life: 30, max: 30, kind: 'burst', color: BLOOD[i % 3], size: 6 * u, screen: true }));
+        // Whoever is thrown out there does not come back in one piece.
+        for (const a of [-0.5, 0.5, 0]) this.add({ x: cx, y: cy, ang: inward + a, life: 40, max: 40, kind: 'gush', size: (a ? 420 : 620) * u, screen: true, eff: id });
+        this.spray(26, id, cx, cy, inward, 2.2, 30 * u, (i) => ({ life: 70, max: 70, kind: 'gib', color: darken(color, 0.5), size: (5 + 13 * Math.random() ** 2) * u, screen: true, x2: i % 2 ? 1 : -1 }));
+        this.spatter(r, 7, id);
         r.shake = 34;
         r.kick = { x: Math.cos(inward) * -46, y: Math.sin(inward) * -46 };
         this.flash = 0.2;
@@ -436,6 +520,14 @@ export class Effects {
         const [x2, y2] = [e.x + (e.dx ?? 0), e.y + (e.dy ?? 0)];
         const el = ROSTER[e.char].id;
         const face = s.fighters[e.slot].facing;
+        if (el === 'shinji') { // he does not go there: he strikes there
+          const way = Math.sign(x2 - e.x) || face;
+          this.add({ x: e.x, y: e.y - 36, x2, y2: y2 - 36, life: 11, max: 11, kind: 'surge', size: 21, eff: id });
+          this.add({ x: e.x, y: e.y, life: 12, max: 12, kind: 'echo', color: CYAN, char: e.char, facing: way, seed: e.frame, eff: id });
+          this.add({ x: (e.x + x2) / 2, y: (e.y + y2) / 2, life: 8, max: 8, kind: 'ghost', color: ELEMENT.shinji[0], char: e.char, facing: way, eff: id });
+          for (const [x, y] of [[e.x, e.y], [x2, y2]]) { this.add({ x, y: y - 36, life: 11, max: 11, kind: 'glint', color: '#ffffff', size: 40, ang: 0.4, eff: id }); this.spray(4, id, x, y - 34, 0, 7, 9, (i) => ({ life: 12, max: 12, color: i % 2 ? CYAN : ICE, size: 3 })); }
+          break;
+        }
         for (let i = 0; i < 4; i++) this.add({ x: e.x + ((x2 - e.x) * i) / 4, y: e.y + ((y2 - e.y) * i) / 4, life: 10 + i * 3, max: 26, kind: 'ghost', color: ELEMENT[el][i ? 1 : 0], char: e.char, facing: face, eff: id });
         if (el === 'jun') for (const [x, y] of [[e.x, e.y], [x2, y2]]) { // one long line of light where he left, and one where he is
           this.add({ x, y: y - 36, life: 16, max: 16, kind: 'cut', color: el, size: 3.4, x2: 170, eff: id });
@@ -515,6 +607,11 @@ export class Effects {
             this.add({ x, y, wait: i * 3, life: 20, max: 20, kind: 'glint', color: '#ffffff', size: 74, ang: i * 0.4, eff: id });
             for (const k of [1, 1.6]) this.add({ x, y, wait: i * 3 + 2, life: 16 * k, max: 16 * k, kind: 'ring', color: colors[k > 1 ? 1 : 2], size: 60 * k, eff: id });
             this.bleed(x, y, a, 1, 5, 11, id);
+          } else if (el === 'shinji') { // all of them at once, from all sides
+            const side = i % 2 ? 1 : -1;
+            this.add({ x: e.x - side * (46 + i * 10), y: e.y + 36, wait: i, life: 17, max: 17, kind: 'echo', color: i % 2 ? FIRE : CYAN, char: e.char, facing: side, seed: i, eff: id });
+            this.add({ x: e.x - side * 230, y: e.y - 60 + i * 50, x2: e.x, y2: e.y, wait: i, life: 12, max: 12, kind: 'surge', size: 20, eff: id });
+            this.bleed(e.x, e.y, side > 0 ? 0 : Math.PI, 1, 10, 13, id);
           } else if (BLASTS.has(colors[1])) this.add({ x, y, wait: i * 3, life: 22, max: 22, kind: 'boom', color: colors[1], size: 62 + n * 14, ang: a, eff: id });
           else this.add({ x, y, wait: i * 2, life: 20, max: 20, kind: 'cut', color: el, size: 9 + n * 3, x2: 190 + n * 40, ang: [0.6, -0.75, 0.05][i] + (el === 'twine' ? 1.2 : 0), eff: id });
           this.add({ x, y, wait: i * 3, life: 15, max: 15, kind: 'ring', color: colors[1], size: 78 + i * 26, eff: id });
@@ -554,14 +651,13 @@ export class Effects {
       const [dx, dy] = [f.vx + f.lvx, f.vy + f.lvy];
       const sp = Math.hypot(f.lvx, f.lvy); // only the launch smokes, not the fall after it
       if (sp < 8) continue;
-      // A thick trail of smoke in the attacker's color, close enough together to look like one cloud.
-      const color = COLORS[(s.fighters[f.lastHitBy] ?? f).color % COLORS.length];
-      const n = Math.ceil(sp / 9);
+      // A thick trail of dirt and soot, close enough together to look like one cloud.
+      const n = Math.ceil(sp / 12);
       for (let i = 0; i < n; i++) {
         const life = 24 + Math.random() * 16;
-        this.add({ x: f.x - (dx * i) / n + (Math.random() - 0.5) * 9, y: f.y - 32 - (dy * i) / n + (Math.random() - 0.5) * 9, vy: -0.25, life, max: life, kind: 'smoke', color, size: 8 + Math.min(9, sp * 0.25) + Math.random() * 4, eff: '' });
+        this.add({ x: f.x - (dx * i) / n + (Math.random() - 0.5) * 9, y: f.y - 32 - (dy * i) / n + (Math.random() - 0.5) * 9, vy: -0.25, life, max: life, kind: 'smoke', color: 'soot', size: 13 + Math.min(14, sp * 0.4) + Math.random() * 7, ang: Math.random() * 6, eff: '' });
       }
-      if (Math.random() < 0.6) this.bleed(f.x, f.y - 34, Math.atan2(-dy, -dx), 1.2, 1, 5, '');
+      this.bleed(f.x, f.y - 34, Math.atan2(-dy, -dx), 1.2, 2, 5, '');
     }
     let stains = 0;
     for (const p of this.parts) {
@@ -580,19 +676,21 @@ export class Effects {
             p.y = q.y;
             p.vy *= -0.35;
             p.vx *= 0.6;
-          } else Object.assign(p, { kind: 'stain', plat, x: p.x - platformX(q, s.frame), y: q.y, vx: 0, vy: 0, life: 480, max: 480, size: p.size * (1.3 + Math.random() * 1.5) });
+          } else Object.assign(p, { kind: 'stain', plat, x: p.x - platformX(q, s.frame), y: q.y, vx: 0, vy: 0, life: 1500, max: 1500, seed: Math.floor(Math.random() * 1000), size: p.size * (2.2 + Math.random() * 3) });
         }
       }
+      if (p.kind === 'gib') { p.vy += 0.5; p.ang += 0.16 * p.x2; }
       if (p.kind === 'flame') { p.vx *= 0.9; p.vy = p.vy * 0.9 - 0.25; }
       if (p.kind === 'stain') stains++;
       if (p.kind === 'spark' || p.kind === 'burst') { p.vx *= 0.86; p.vy *= 0.86; }
       if (p.kind === 'dust') { p.vx *= 0.9; p.vy -= 0.03; }
       p.life--;
     }
-    this.parts = this.parts.filter((p) => p.life > 0 && !(p.kind === 'stain' && stains-- > (this.low ? 20 : MAX_STAINS))); // the oldest stains go first
+    this.parts = this.parts.filter((p) => p.life > 0 && !(p.kind === 'stain' && stains-- > (this.low ? 40 : MAX_STAINS))); // the oldest stains go first
     for (const k of this.kos) k.age++;
     this.kos = this.kos.filter((k) => k.age < KO_FRAMES);
     this.rested++;
+    this.whole++;
     if (this.impact && --this.impact.life <= 0) this.impact = null;
     this.flash *= 0.8;
     this.dim *= 0.9;
@@ -623,13 +721,8 @@ export class Effects {
         ctx.fill();
       } else if (p.kind === 'stain') {
         // A flat splash on top that runs down the front.
-        const w = Math.min(p.size * 1.9, p.x, q.w - p.x);
-        const run = Math.min(1, age / 50) * p.size * 2.6 * hash(p.seed);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.ellipse(left + p.x, p.y + 1, w, Math.min(4, p.size * 0.5) + 1, 0, 0, Math.PI * 2);
-        ctx.roundRect(left + p.x - p.size * 0.35, p.y, p.size * 0.7, 2 + run, p.size * 0.35);
-        ctx.fill();
+        const w = Math.min(p.size * 2.2, p.x + 6, q.w - p.x + 6), h = p.size * 2.2 * (0.7 + 0.6 * hash(p.seed));
+        if (w > 1) ctx.drawImage(POOL[p.seed % 5](), 0, 0, 160, 30 + 90 * Math.min(1, age / 60), left + p.x - w, p.y - h * 0.24, w * 2, h * 1.5 * (0.25 + 0.75 * Math.min(1, age / 60)));
       } else if (p.kind === 'crack') {
         // Splits running outward along the top and down the front, glowing until they cool.
         const grow = Math.min(1, (age + 2) / 6), heat = Math.max(0, 1 - age / 45);
@@ -668,23 +761,14 @@ export class Effects {
     this.drawSmoke(ctx);
   }
 
-  /** The launch trails: all the shaded undersides first, then the white tops, so puffs melt together. */
   private drawSmoke(ctx: CanvasRenderingContext2D) {
-    const puffs = this.parts.filter((p) => p.kind === 'smoke');
-    if (!puffs.length) return;
-    const each = (color: string | null, alpha: number, k: number, dy: number) => {
-      ctx.globalAlpha = alpha;
-      for (const p of puffs) {
-        const t = p.life / p.max;
-        const r = p.size * k * Math.min(1, t * 1.7, (1 - t) * 6 + 0.45);
-        ctx.drawImage(stamp('disc', color ?? p.color), p.x - r, p.y + dy * p.size - r, r * 2, r * 2);
-      }
-    };
     ctx.save();
-    each('#28245a', 0.2, 1.18, 0.06);
-    each(null, 1, 1.03, 0);
-    each('#ffffff', 0.5, 0.95, -0.12);
-    each('#ffffff', 1, 0.62, -0.32);
+    for (const p of this.parts) {
+      if (p.kind !== 'smoke') continue;
+      const t = p.life / p.max, r = p.size * (1.7 - t * 0.7);
+      ctx.globalAlpha = Math.min(0.85, t * 1.5);
+      ctx.drawImage(cloud(p.color as Smoke, p.seed), p.x - r, p.y - r, r * 2, r * 2);
+    }
     ctx.restore();
   }
 
@@ -698,38 +782,36 @@ export class Effects {
       switch (p.kind) {
         case 'spark':
         case 'burst': {
-          const len = p.size * (p.kind === 'burst' ? 6 : 4) * t;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = p.size;
+          // A splinter of light: sharp at both ends, and never fat.
+          const len = Math.min(70, 8 + p.size * (p.kind === 'burst' ? 9 : 7)) * t, w = Math.min(p.size, 6) * 0.5 * t, [ux, uy] = [Math.cos(p.ang), Math.sin(p.ang)];
+          ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - Math.cos(p.ang) * len, p.y - Math.sin(p.ang) * len);
-          ctx.stroke();
+          ctx.moveTo(p.x + ux * w * 3, p.y + uy * w * 3); ctx.lineTo(p.x - uy * w, p.y + ux * w); ctx.lineTo(p.x - ux * len, p.y - uy * len); ctx.lineTo(p.x + uy * w, p.y - ux * w);
+          ctx.fill();
           break;
         }
         case 'blood': {
           // A drop, drawn out along the way it flies.
-          const k = Math.min(2.6, 1 + Math.hypot(p.vx, p.vy) * 0.16);
+          const v = Math.hypot(p.vx, p.vy) || 1, l = p.size * (1.2 + v * 0.55), [ux, uy] = [p.vx / v, p.vy / v];
           ctx.globalAlpha = 1;
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y, p.size * k, p.size, Math.atan2(p.vy, p.vx), 0, Math.PI * 2);
+          ctx.moveTo(p.x + ux * p.size, p.y + uy * p.size); ctx.lineTo(p.x - uy * p.size * 0.8, p.y + ux * p.size * 0.8); ctx.lineTo(p.x - ux * l, p.y - uy * l); ctx.lineTo(p.x + uy * p.size * 0.8, p.y - ux * p.size * 0.8);
           ctx.fill();
           break;
         }
-        case 'splat': {
-          const grow = p.size * (1.25 - t * 0.6);
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          for (let i = 0; i < 22; i++) {
-            const a = p.ang + (i / 22) * Math.PI * 2;
-            const ahead = 1 + 0.7 * Math.max(0, Math.cos(a - p.ang)); // thrown forward
-            const d = grow * ahead * (i % 2 ? 0.55 : 0.8 + 0.8 * hash(p.seed + i));
-            ctx.lineTo(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d);
-          }
-          ctx.fill();
+        case 'gush':
+          ctx.globalAlpha = 1;
+          gush(ctx, p.x, p.y, p.ang, p.size, 1 - t, p.seed);
           break;
-        }
+        case 'gib':
+          ctx.globalAlpha = 1;
+          gib(ctx, p.x, p.y, p.size, p.ang, p.seed, p.color);
+          break;
+        case 'splash':
+          ctx.globalAlpha = Math.min(0.9, t * 1.6);
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.drawImage(SPLASH[p.seed % 3](), -p.size, -p.size, p.size * 2, p.size * 2); ctx.restore();
+          break;
         case 'rock':
           rock(ctx, p.x, p.y, p.size * Math.min(1, t * 3), (p.max - p.life) * 0.2 * Math.sign(p.vx || 1), p.seed);
           break;
@@ -748,6 +830,15 @@ export class Effects {
           ctx.globalAlpha = 1;
           puff(ctx, p.x, p.y, p.size, 1 - t, p.seed);
           break;
+        case 'surge':
+          surge(ctx, p.x, p.y, p.x2, p.y2, p.seed + (p.life >> 1), p.size * t);
+          break;
+        case 'echo': {
+          const b = ROSTER[p.char].body, pose = ECHOES[p.seed % ECHOES.length], on = p.facing * 14 * (1 - t);
+          silhouette(ctx, b, pose, p.x + on - p.facing * 11, p.y, p.facing, ELEMENT.shinji[0], t * 0.7);
+          silhouette(ctx, b, pose, p.x + on, p.y, p.facing, t > 0.7 ? '#ffffff' : p.color, t);
+          break;
+        }
         case 'glint':
           twinkle(ctx, p.x, p.y, p.size * t, p.ang, p.color);
           break;
@@ -781,23 +872,19 @@ export class Effects {
           ctx.drawImage(SPEED[(p.seed + (p.life >> 1)) % 3](), p.x - size, p.y - size, size * 2, size * 2);
           break;
         }
-        case 'dust':
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = t * 0.8;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * (1.4 - t * 0.4), 0, Math.PI * 2);
-          ctx.fill();
+        case 'dust': {
+          const r = p.size * (3.2 - t * 1.6);
+          ctx.globalAlpha = t * 0.7;
+          ctx.drawImage(cloud('dust', p.seed), p.x - r, p.y - r, r * 2, r * 2);
           break;
-        case 'star': // a spiky flash: color outside, white inside
-          for (const [c, k] of [[p.color, 1], ['#fff3a8', 0.72], ['#ffffff', 0.45]] as const) {
+        }
+        case 'star': // everything splinters away from the blow: black, then the light in it
+          for (const [c, k] of [['#0a0408', 1], [p.color, 0.8], ['#ffffff', 0.56]] as const) {
             ctx.fillStyle = c;
-            ctx.beginPath();
-            for (let i = 0; i < 20; i++) {
-              const a = p.ang + (i / 20) * Math.PI * 2;
-              const r = p.size * k * (i % 2 ? 0.3 : i % 4 ? 0.75 : 1.25) * (0.5 + t * 0.5);
-              ctx.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+            for (let i = 0; i < 11; i++) {
+              const a = p.ang + ((i + 0.7 * hash(p.seed + i)) / 11) * Math.PI * 2, far = p.size * k * (0.5 + 1.5 * hash(p.seed + i * 3) ** 2) * (1.25 - t * 0.35), w = p.size * k * 0.13 * t;
+              ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * far, p.y + Math.sin(a) * far); ctx.lineTo(p.x - Math.sin(a) * w, p.y + Math.cos(a) * w); ctx.lineTo(p.x - Math.cos(a) * w * 2, p.y - Math.sin(a) * w * 2); ctx.lineTo(p.x + Math.sin(a) * w, p.y - Math.cos(a) * w); ctx.fill();
             }
-            ctx.fill();
           }
           break;
         case 'ring':

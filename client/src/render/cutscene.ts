@@ -7,11 +7,12 @@ import { BRICK } from './scenes/brick';
 import { COMET } from './scenes/comet';
 import { JUN } from './scenes/jun';
 import { KJ } from './scenes/kj';
+import { SHINJI } from './scenes/shinji';
 import { TWINE } from './scenes/twine';
 import { VOLT } from './scenes/volt';
 import { ZIP } from './scenes/zip';
 
-export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN };
+export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI };
 const sceneOf = (me: Who) => SCENES[ROSTER[me.char].id];
 /** How many frames the one of this fighter takes. */
 export const lengthOf = (me: Who) => ROSTER[me.char].moves.ult2.cutscene!;
@@ -28,7 +29,7 @@ export function drawCutscene(ctx: Ctx, w: number, h: number, fr: number, me: Who
     c.globalAlpha = 1;
     c.save();
     const i = shots.findIndex(([until]) => t < until);
-    shots[i][1](c, t, foe, me, i ? shots[i - 1][0] : 0);
+    shots[i][1](c, t, { ...foe, blood: clamp(0.15 + (t * 60) / lengthOf(me)) }, me, i ? shots[i - 1][0] : 0); // and it gets worse for them
     c.restore();
     c.globalAlpha = 1;
     if (calm) fill(c, 'rgba(0,0,0,0.45)'); // softer flashes for those who asked for less motion

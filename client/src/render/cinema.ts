@@ -4,14 +4,15 @@ import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
 import { glow, halo } from './downpour';
 import { Figure, solvePose } from './figure';
+import { gush } from './gore';
 import { curve, flare, SPEED, type Pt } from './kj';
-import { calm, canvas, darken, hash, once, poly, TAU, type Ctx } from './paint';
-import { colorsOf, head, shadowOf, tint, type Face, type Paint } from './portrait';
+import { calm, canvas, darken, hash, once, poly, rgbOf, TAU, type Ctx } from './paint';
+import { colorsOf, head, paintFor, shadowOf, type Face, type Paint } from './portrait';
 import type { Pose } from './poses';
 
 export const W = 800, H = 390;
 /** Who is in it: one of them did this to the other. */
-export interface Who { char: number; color: number }
+export interface Who { char: number; color: number; /** How much they have bled so far, 0 to 1. */ blood?: number }
 /** One shot, `t` seconds into the scene; `from` is when it began. */
 export type Shot = (c: Ctx, t: number, foe: Who, me: Who, from: number) => void;
 export interface Scene {
@@ -21,8 +22,6 @@ export interface Scene {
   /** The last picture goes away and the fight is back: `age` in frames since the blow, `k` how much of that is over. Below 0 it only gets ready. */
   leave: (ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElement, k: number) => void;
 }
-
-// ---------- timing ----------
 
 // ---------- timing ----------
 
@@ -50,10 +49,7 @@ export function ramp(c: Ctx, x0: number, y0: number, x1: number, y1: number, ...
   stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
   return g;
 }
-export const mix = (a: string, b: string, k: number) => {
-  const p = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
-  return `rgb(${[1, 3, 5].map((i) => Math.round(lerp(p(a, i), p(b, i), k))).join(',')})`;
-};
+export const mix = (a: string, b: string, k: number) => { const [p, q] = [rgbOf(a), rgbOf(b)]; return `rgb(${p.map((v, i) => Math.round(lerp(v, q[i], k))).join(',')})`; };
 /** A closed outline, points every few pixels, for tearing into spikes. */
 export function edge(pts: number[][], step = 5): number[][] {
   const loop = [...pts, pts[0]], o: number[][] = [];
@@ -101,6 +97,7 @@ export function actor(c: Ctx, foe: Who, x: number, y: number, s: number, pose: P
   const fig = new Figure(ROSTER[foe.char].body), color = flat ?? COLORS[foe.color % COLORS.length];
   c.save();
   c.translate(x, y); c.rotate(rot); c.scale(s, s);
+  fig.near = s > 1.9; fig.blood = foe.blood ?? 0;
   fig.update(0, 30, way, { pose, rot: 0, turn: 0, limp: 0, strike: -1 }, true);
   fig.draw(c, color, flat ?? darken(color), way, 1);
   c.restore();
@@ -111,7 +108,7 @@ export const PUNCH: Pose = [26, -58, 104, 92, 0, -44, 12, 48, 44], UPPER: Pose =
 export const RAISED: Pose = [-14, 172, -8, 162, 8, -26, 34, 26, 40], SLAM: Pose = [58, 74, 6, 88, 0, -46, 62, 46, 78], FLOAT: Pose = [-8, -78, 14, 82, 16, -14, 26, 10, 38], CROSS: Pose = [0, -92, 0, 92, 0, -10, 6, 10, 6], SMASHED: Pose = [-70, -130, 18, 150, 14, -52, 24, 70, 20];
 
 /** Their colors for a close-up, lit by what they do. */
-export const paintOf = (w: Who): Paint => { const color = COLORS[w.color % COLORS.length], [, , hot] = colorsOf(w.char); return { color, shade: darken(color, 0.42), light: tint(color, 0.45), rim: hot }; };
+export const paintOf = (w: Who): Paint => paintFor(w.char, COLORS[w.color % COLORS.length]);
 /** Their head, as big as you like. */
 export const closeUp = (c: Ctx, w: Who, x: number, y: number, r: number, mood: Face, roll = 0, flip = false, k = paintOf(w)) => head(c, w.char, x, y, r, k, colorsOf(w.char)[1], mood, roll, flip);
 
@@ -156,12 +153,17 @@ export function skeleton(c: Ctx, p: Pt[], headR: number, way: number, color: str
 // ---------- blows ----------
 
 const inked = new Map<string, HTMLCanvasElement>();
-/** Brush strokes rushing at (x, y), in any color; `n` picks the drawing. */
+/** Brush strokes rushing in from everywhere, in this color. There are three drawings, 4 MB each once painted, so only those used last are kept. */
+export function inkOf(n: number, color: string) {
+  const key = `${n} ${color}`, cv = inked.get(key) ?? shadowOf(SPEED[n](), color);
+  inked.delete(key);
+  inked.set(key, cv);
+  if (inked.size > 45) inked.delete(inked.keys().next().value!);
+  return cv;
+}
+/** The same around (x, y); `n` picks the drawing. */
 export function rays(c: Ctx, x: number, y: number, color: string, n = 0, r = 700) {
-  const key = `${n % 3} ${color}`;
-  let cv = inked.get(key);
-  if (!cv) inked.set(key, (cv = shadowOf(SPEED[n % 3](), color)));
-  c.drawImage(cv, x - r, y - r, r * 2, r * 2);
+  c.drawImage(inkOf(Math.abs(Math.floor(n)) % 3, color), x - r, y - r, r * 2, r * 2);
 }
 /** A splash of ink. */
 export function blot(c: Ctx, x: number, y: number, rx: number, ry: number, amp: number, seed: number, color: string) {
@@ -184,6 +186,7 @@ export function bleed(c: Ctx, x: number, y: number, ang: number, k: number, seed
   c.globalAlpha *= clamp((1 - k) * 2.4);
   glow(c, BLOOD, x + Math.cos(ang) * 60 * s * k, y + Math.sin(ang) * 60 * s * k, (70 + 90 * k) * s, 0.8);
   spray(c, x, y, ang, 0.75, 250 * s, 34, seed, k, DRY, 9 * s);
+  for (const [i, d] of [0, -0.34, 0.3].entries()) gush(c, x, y, ang + d, (i ? 300 : 430) * s, k, seed + i);
   spray(c, x, y, ang, 0.5, 330 * s, 26, seed + 7, k, RED, 7 * s);
   c.restore();
 }

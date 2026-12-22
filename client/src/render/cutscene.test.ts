@@ -29,6 +29,7 @@ const fake = () => {
 };
 beforeAll(() => {
   vi.stubGlobal('document', { createElement: fake });
+  vi.stubGlobal('DOMMatrix', class {});
   vi.stubGlobal('Path2D', class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} roundRect() {} ellipse() {} quadraticCurveTo() {} bezierCurveTo() {} addPath() {} });
 });
 afterAll(() => { vi.unstubAllGlobals(); });

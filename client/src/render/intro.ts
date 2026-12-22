@@ -6,7 +6,7 @@ import { STAGES } from '../sim/stages';
 import type { GameState } from '../sim/types';
 import type { HudInfo } from './hud';
 import { shards } from './knockout';
-import { burst, FONT, HALFTONE, INK, land, placard, slab, sprite, swift } from './lettering';
+import { burst, FONT, SOOT, INK, land, placard, slab, sprite, swift } from './lettering';
 import { calm, canvas, darken, hash, poly, TAU, type Ctx } from './paint';
 import { ART, colorsOf, drawElement, portrait, shadeOf, tint } from './portrait';
 import { bolt } from './powers';
@@ -78,7 +78,7 @@ export function drawIntro(c: Ctx, r: Pick<Renderer, 'W' | 'H' | 'scale' | 'low'>
     c.save();
     c.clip();
     const g = c.createLinearGradient(cx, 0, cx - H * SLOPE, H);
-    if (shadow) { g.addColorStop(0, tint(color, 0.35)); g.addColorStop(0.45, '#ffffff'); g.addColorStop(1, color); }
+    if (shadow) { g.addColorStop(0, '#30040a'); g.addColorStop(0.45, '#a30d1c'); g.addColorStop(1, '#1a0206'); }
     else { g.addColorStop(0, darken(deep, 0.45)); g.addColorStop(0.5, deep); g.addColorStop(1, mid); }
     c.fillStyle = g;
     c.fillRect(x0, 0, wide, H);
@@ -86,7 +86,7 @@ export function drawIntro(c: Ctx, r: Pick<Renderer, 'W' | 'H' | 'scale' | 'low'>
     c.save();
     c.translate(cx, H * 0.42);
     c.rotate(age * 0.006 * (right ? -1 : 1));
-    c.drawImage(rays(shadow ? color : hot), -far, -far, far * 2, far * 2);
+    c.drawImage(rays(shadow ? '#e0182c' : hot), -far, -far, far * 2, far * 2);
     c.restore();
     c.globalAlpha = 1;
     // Looking at the others, closer all the time, and with a jerk when "VS" lands.
@@ -104,7 +104,7 @@ export function drawIntro(c: Ctx, r: Pick<Renderer, 'W' | 'H' | 'scale' | 'low'>
     c.fillStyle = foot;
     c.fillRect(x0, H * 0.55, wide, H * 0.45);
     c.globalAlpha = 0.35;
-    for (let x = Math.max(0, x0); x < Math.min(W, x1); x += 300 * u) c.drawImage(HALFTONE(), x, H - 300 * u, 300 * u, 300 * u);
+    for (let x = Math.max(0, x0); x < Math.min(W, x1); x += 300 * u) c.drawImage(SOOT(), x, H - 300 * u, 300 * u, 300 * u);
     if (!shadow && flash > 0) { c.globalAlpha = flash * (calm ? 0.25 : 1); c.fillStyle = '#ffffff'; c.fillRect(x0, 0, wide, H); }
     c.globalAlpha = 1;
     c.restore();
@@ -165,7 +165,7 @@ function nameplate(c: Ctx, u: number, x: number, H: number, w: number, n: number
   c.translate(x + drift, y);
   c.rotate(-0.035);
   c.globalAlpha = come;
-  placard(c, ch.name, 0, 6 * u, size, { align: 'center', fill: ['#ffffff', tint(color, 0.45)], depth: 0.085, max: w * 0.95 }, k);
+  placard(c, ch.name, 0, 6 * u, size, { align: 'center', fill: ['#f7f1e6', tint(color, 0.12)], depth: 0.085, max: w * 0.95 }, k);
   if (open > 0) {
     const [h, half] = [34 * u, Math.min(w, 460 * u) * 0.5 * open];
     c.fillStyle = INK;
@@ -191,7 +191,7 @@ function versus(c: Ctx, u: number, x: number, y: number, since: number, out: num
     const grow = land(since / 9), spin = Math.floor(since / 4);
     c.fillStyle = INK; burst(c, 0, 0, s * 1.16 * grow, 3 + spin, 13, 0.56);
     c.fillStyle = '#d3122a'; burst(c, 0, 0, s * 1.02 * grow, 3 + spin, 13, 0.54);
-    c.fillStyle = '#ffb12e'; burst(c, 0, 0, s * 0.76 * grow, 9 + spin, 12, 0.52);
+    c.fillStyle = '#4e050d'; burst(c, 0, 0, s * 0.76 * grow, 9 + spin, 12, 0.52);
     shards(c, u, since, low ? 10 : 30, -Math.PI / 2, 6.3, '#ffd98a', 12);
   }
   c.globalAlpha = come * (1 - out);
@@ -199,7 +199,7 @@ function versus(c: Ctx, u: number, x: number, y: number, since: number, out: num
   // One letter from each side.
   for (const [ch, side] of [['V', -1], ['S', 1]] as const) {
     const off = (1 - come) ** 2 * 700 * u, k = 1 + 1.4 * (1 - come);
-    placard(c, ch, side * (s * 0.27 + off), s * 0.34 + side * off * 0.8, s, { align: 'center', fill: ['#ffffff', '#ffe9b8'], edge: '#d3122a', depth: 0.08 }, k);
+    placard(c, ch, side * (s * 0.27 + off), s * 0.34 + side * off * 0.8, s, { align: 'center', fill: ['#f7f1e6', '#b3a08c'], edge: '#8e0b19', depth: 0.08 }, k);
   }
   c.restore();
 }

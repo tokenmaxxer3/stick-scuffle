@@ -3,6 +3,7 @@ import { ROSTER } from '../../sim/characters';
 import { actor, bleed, clamp, claws, closeUp, crescent, cut, dust, ease, fill, H, held, HEEL, jolt, KICK, lerp, LIGHT, LIMP, net, NIGHT_INK, out, PAPER_INK, paintOf, PUNCH, ramp, rays, show, SMASHED, spark, spray, still, streaks, strobe, torn, track, UPPER, W, wave, wire, type Ink, type Scene, type Shot, type Who } from '../cinema';
 import { glow } from '../downpour';
 import { solvePose } from '../figure';
+import { cloud } from '../gore';
 import { AMBER, brushed, CREAM, EMBER, eyes, glyph, INK, PUFF, puff, RING, WASH } from '../jun';
 import { blob, flare, type Pt } from '../kj';
 import { canvas, hash, once, poly, TAU, type Ctx } from '../paint';
@@ -164,7 +165,7 @@ const words: Shot = (c, t, _f, me, from) => {
   if (u > 1) jolt(c, t, 0.45 * clamp(1.5 - u), 10);
   look(c, 400, 195, 1 + u * 0.06);
   c.save(); c.globalAlpha = 0.5; c.drawImage(RUINS(), 0, 60, 1280, 560, -20, -20, 840, 350); c.restore();
-  for (let i = 0; i < 12; i++) { const q = (hash(i) + u * (0.1 + 0.2 * hash(i + 4))) % 1; c.globalAlpha = 0.16 * Math.sin(Math.PI * q); const r = 60 + 100 * hash(i + 6); c.drawImage(PUFF[i % 3](), W * q * 1.3 - 100 - r, 330 - r - 50 * hash(i + 2), r * 2, r * 2); }
+  for (let i = 0; i < 12; i++) { const q = (hash(i) + u * (0.1 + 0.2 * hash(i + 4))) % 1; c.globalAlpha = 0.16 * Math.sin(Math.PI * q); const r = 60 + 100 * hash(i + 6); c.drawImage(cloud('ash', i), W * q * 1.3 - 100 - r, 330 - r - 50 * hash(i + 2), r * 2, r * 2); }
   c.globalAlpha = 1;
   c.save(); c.translate(0, 3 * Math.sin(u * 5));
   limb(c, p, [384, 268, 60], [286, 292, 78], [226, 392, 78], [250, 520, 72]);
@@ -339,7 +340,7 @@ const kata: Shot = (c, t, _f, me, from) => {
   c.save(); c.globalAlpha = 0.55 * seen; c.translate(400, 195); c.rotate(u * 0.05); c.drawImage(WASH(), -480, -300, 960, 600); c.restore();
   fill(c, 'rgba(7,3,8,0.5)');
   look(c, 400, 195, 1.1 - 0.07 * ease(u / 1.8));
-  for (let i = 0; i < 16; i++) { const q = (hash(i) + u * 0.22) % 1, r = 70 + 90 * hash(i + 4); c.globalAlpha = (0.3 - 0.2 * seen) * Math.sin(Math.PI * q); c.drawImage(PUFF[i % 3](), 400 + (hash(i + 7) - 0.5) * 900 + 90 * q - r, 300 - 160 * hash(i + 9) * q - r, r * 2, r * 2); }
+  for (let i = 0; i < 16; i++) { const q = (hash(i) + u * 0.22) % 1, r = 70 + 90 * hash(i + 4); c.globalAlpha = (0.3 - 0.2 * seen) * Math.sin(Math.PI * q); c.drawImage(cloud('ash', i), 400 + (hash(i + 7) - 0.5) * 900 + 90 * q - r, 300 - 160 * hash(i + 9) * q - r, r * 2, r * 2); }
   c.globalAlpha = 1;
   glow(c, EMBER, x, y + 40, 260 * seen, 0.55);
   RING.forEach((id, i) => {

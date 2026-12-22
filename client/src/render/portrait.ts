@@ -2,337 +2,261 @@
 // Each is painted once per color and expression, then stamped. What moves around them (fire, rocks, stars) is drawn live.
 import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
-import { AMBER, glow, halo } from './downpour';
-import { drawAccessory } from './figure';
+import { arm, battered, DEEP as BLACK, GRIT, knuckles, mass, palm, run, skullPath, slits, trunk, visage, type Face, type Paint } from './bust';
+import { AMBER, glow as light, halo } from './downpour';
+import { FRESH } from './flesh';
 import { INK } from './lettering';
 import { AMBER as GOLDEN, eyes, EMBER, glyph, LIT, RING, SHADE as DEEP, SKIN, WASH, dagger } from './jun';
-import { ball, blob, claw, face, fist, ink, letters, LOOK, RED, SHADE, SPEED, tube, type Pt } from './kj';
-import { canvas, darken, hash, once, poly, TAU, type Ctx } from './paint';
+import { ball, blob, face, ink, letters, LOOK, RED, SPEED, tube, type Pt } from './kj';
+import { canvas, darken, hash, poly, rgbOf, TAU, type Ctx } from './paint';
 import { bolt, ELEMENT, flame, GRAVITY, rock, thread, twinkle } from './powers';
+import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, SPARK, SUN, surge } from './shinji';
 
 /** Portraits are painted on a square this big, looking right, with the head around (344, 310). */
 export const ART = 640;
 /** Where the drawings below sit in that square, leaving room for tall hats and hair. */
 const fit = (c: Ctx) => { c.translate(60, 110); c.scale(0.86, 0.86); };
-export type Face = 'angry' | 'hurt' | 'out' | 'calm';
+export type { Face, Paint };
 
 /** Lighter with k > 0, toward white; darker below. */
-export function tint(hex: string, k: number): string {
-  if (k < 0) return darken(hex, 1 + k);
-  const n = parseInt(hex.slice(1), 16), up = (v: number) => Math.round(v + (255 - v) * k);
-  return `rgb(${up((n >> 16) & 255)},${up((n >> 8) & 255)},${up(n & 255)})`;
-}
+export const tint = (color: string, k: number): string => (k < 0 ? darken(color, 1 + k) : `rgb(${rgbOf(color).map((v) => Math.round(v + (255 - v) * k)).join(',')})`);
 
 /** The colors behind each fighter: their element, deep to bright. */
 export const colorsOf = (char: number): readonly [string, string, string] => (ROSTER[char].id === 'brick' ? GRAVITY : ELEMENT[ROSTER[char].id]);
 export const GLOWS: Record<string, () => HTMLCanvasElement> = {
-  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER,
+  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER, shinji: SPARK,
 };
-
-/** Dots like a cheap comic, to shade with. */
-const DOTS = once(() => {
-  const [cv, c] = canvas(12, 12);
-  c.fillStyle = INK;
-  for (const [x, y] of [[3, 3], [9, 9]]) { c.beginPath(); c.arc(x, y, 2.1, 0, TAU); c.fill(); }
-  return c.createPattern(cv, 'repeat')!;
-});
 
 /** What the beaten turn into. */
-const GRAY = '#6d6a86';
-export interface Paint { color: string; shade: string; light: string; rim: string }
+const GRAY = '#6a6470';
+/** A color as the skin of somebody, in this light. */
+export const skinOf = (hex: string, rim: string): Paint => ({ color: darken(hex, 0.8), shade: darken(hex, 0.22), light: tint(hex, 0.24), rim });
 
-/** A solid shape lit from the upper left, with the element glowing on its far edge. */
-function solid(c: Ctx, p: Path2D, k: Paint, depth = 1) {
-  c.save();
-  c.lineJoin = 'round';
-  c.strokeStyle = INK;
-  c.lineWidth = 13;
-  c.stroke(p);
-  c.clip(p);
-  c.fillStyle = k.rim;
-  c.fillRect(-100, -150, 900, 950);
-  for (const [style, d] of [[k.shade, 7], [k.color, 20 * depth]] as const) {
-    c.translate(-d * 0.8, -d);
-    c.fillStyle = style;
-    c.fill(p);
-    c.translate(d * 0.8, d);
-  }
-  c.lineWidth = 9;
-  c.strokeStyle = k.light;
-  c.translate(5, 7);
-  c.stroke(p); // the lit edge; the clip leaves only its inside
-  c.translate(-15 * depth, -20 * depth);
-  c.fillStyle = k.color;
-  c.fill(p);
-  c.restore();
+/** An arm, a cloth, a tail of light: anything soft through [x, y, width] points. */
+export function limb(c: Ctx, k: Paint, ...pts: number[][]) {
+  const [a, b] = [pts[0], pts[pts.length - 1]], w = Math.max(...pts.map((p) => p[2])), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  mass(c, tube(pts), k, [mx - w * 0.6, my + w * 0.6, mx + w * 0.5, my - w * 0.6], Math.min(4, w * 0.05), w * 0.06);
 }
-export const limb = (c: Ctx, k: Paint, ...pts: number[][]) => solid(c, tube(pts), k, 1);
-export function hand(c: Ctx, k: Paint, x: number, y: number, r: number, ang: number, flip = 1) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(ang);
-  c.scale(r, r * flip);
-  fist(c, 'paper', k.color, k.shade, INK, true);
-  c.restore();
-}
-export function open(c: Ctx, k: Paint, x: number, y: number, r: number, ang: number, bend: number, side = 1) {
-  c.save();
-  c.shadowColor = INK;
-  for (let i = 0; i < 8; i++) { c.shadowOffsetX = Math.cos((i / 8) * TAU) * 5; c.shadowOffsetY = Math.sin((i / 8) * TAU) * 5; claw(c, x, y, r, ang, bend, 'plain', k.color, side); }
-  c.restore();
-  claw(c, x, y, r, ang, bend, 'plain', k.color, side);
-}
+export const hand = knuckles;
+export const open = palm;
 
-type Mouth = 'smirk' | 'teeth' | 'shout' | 'stitched' | 'thin' | 'none';
-/** What each face looks like: [how open the eyes are, how much they slant], and the mouth. */
-const FACES: Record<string, { eyes: [number, number]; mouth: Mouth }> = {
-  ace: { eyes: [1, 1], mouth: 'smirk' },
-  brick: { eyes: [0.62, 0.7], mouth: 'teeth' },
-  zip: { eyes: [0.8, 1.3], mouth: 'none' },
-  volt: { eyes: [0.72, 0.35], mouth: 'thin' },
-  comet: { eyes: [1.15, 1.1], mouth: 'shout' },
-  twine: { eyes: [0.9, 1.25], mouth: 'stitched' },
-};
-
-function features(c: Ctx, id: string, r: number, k: Paint, mid: string, mood: Face) {
-  const { eyes: [wide, slant], mouth } = FACES[id];
-  c.lineCap = c.lineJoin = 'round';
-  for (const [ex, w] of [[0.55, 0.27], [-0.1, 0.34]]) {
-    const cx = ex * r, cy = -r * 0.04, l = w * r;
-    if (mood === 'hurt' || mood === 'out') {
-      c.strokeStyle = INK;
-      for (const [style, lw] of [[INK, 0.2], ['#ffffff', 0.1]] as const) {
-        c.strokeStyle = style; c.lineWidth = r * lw;
-        c.beginPath();
-        if (mood === 'out') { c.moveTo(cx - l * 0.6, cy - l * 0.6); c.lineTo(cx + l * 0.6, cy + l * 0.6); c.moveTo(cx + l * 0.6, cy - l * 0.6); c.lineTo(cx - l * 0.6, cy + l * 0.6); }
-        else { const s = ex > 0.2 ? 1 : -1; c.moveTo(cx + s * l * 0.7, cy - l * 0.6); c.lineTo(cx - s * l * 0.55, cy); c.lineTo(cx + s * l * 0.7, cy + l * 0.5); }
-        c.stroke();
-      }
-      continue;
-    }
-    const t = 0.2 * r * wide * (mood === 'calm' ? 0.75 : 1), s = slant * (mood === 'calm' ? 0.4 : 1);
-    c.fillStyle = INK;
-    poly(c, [cx - l * 1.3, cy - t * (1 + s)], [cx + l * 1.25, cy - t * (1 - s * 0.62)], [cx + l * 0.75, cy + t * 1.15], [cx - l * 0.95, cy + t]);
-    glow(c, GLOWS[id], cx, cy, l * 2.4, 0.75);
-    c.fillStyle = '#ffffff';
-    poly(c, [cx - l, cy - t * (0.25 + s * 0.75)], [cx + l, cy - t * (0.5 - s * 0.5)], [cx + l * 0.55, cy + t * 0.78], [cx - l * 0.78, cy + t * 0.6]);
-    c.fillStyle = mid;
-    c.beginPath(); c.arc(cx + l * 0.16, cy + t * 0.06, t * 0.56, 0, TAU); c.fill();
-    c.fillStyle = INK;
-    c.beginPath(); c.arc(cx + l * 0.2, cy + t * 0.06, t * 0.26, 0, TAU); c.fill();
-    ink(c, [[cx - l * 1.35, cy - t * (1.35 + s)], [cx, cy - t * 1.25], [cx + l * 1.3, cy - t * (1.3 - s * 0.7)]], r * 0.13, 0.35); // brow
-  }
-  const y = r * 0.5;
-  c.fillStyle = c.strokeStyle = INK;
-  if (mood === 'hurt' || mood === 'out') {
-    if (mouth === 'none') return;
-    const m = blob([[r * 0.02, y - r * 0.1], [r * 0.3, y - r * 0.15], [r * 0.58, y - r * 0.02], [r * 0.5, y + r * 0.2], [r * 0.2, y + r * 0.22]]);
-    c.fill(m);
-    c.save(); c.clip(m); c.fillStyle = '#d3122a'; c.beginPath(); c.ellipse(r * 0.34, y + r * 0.24, r * 0.2, r * 0.13, 0, 0, TAU); c.fill(); c.restore();
-    return;
-  }
-  const grin = (pts: Pt[], teeth: number) => {
-    const m = blob(pts);
-    c.fillStyle = '#ffffff'; c.fill(m);
-    c.save(); c.clip(m);
-    c.lineWidth = r * 0.028;
-    const [l, rr] = [Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[0]))];
-    c.beginPath();
-    for (let i = 1; i < teeth; i++) { const x = l + ((rr - l) * i) / teeth; c.moveTo(x, y - r); c.lineTo(x - r * 0.02, y + r); }
-    c.moveTo(l - 5, y + r * 0.02); c.lineTo(rr + 5, y - r * 0.02);
-    c.stroke(); c.restore();
-    c.lineWidth = r * 0.06; c.stroke(m);
-  };
-  if (mouth === 'smirk') grin([[r * -0.02, y + r * 0.06], [r * 0.3, y + r * 0.04], [r * 0.66, y - r * 0.18], [r * 0.6, y + r * 0.06], [r * 0.3, y + r * 0.2]], 6);
-  else if (mouth === 'teeth') grin([[r * -0.1, y - r * 0.08], [r * 0.3, y - r * 0.12], [r * 0.62, y - r * 0.06], [r * 0.6, y + r * 0.18], [r * 0.25, y + r * 0.22], [r * -0.08, y + r * 0.17]], 6);
-  else if (mouth === 'stitched') {
-    grin([[r * -0.34, y - r * 0.12], [r * 0.1, y + r * 0.06], [r * 0.5, y - r * 0.02], [r * 0.82, y - r * 0.3], [r * 0.66, y + r * 0.1], [r * 0.2, y + r * 0.27], [r * -0.18, y + r * 0.14]], 11);
-  } else if (mouth === 'shout') {
-    const m = blob([[r * -0.04, y - r * 0.12], [r * 0.3, y - r * 0.16], [r * 0.64, y - r * 0.18], [r * 0.6, y + r * 0.2], [r * 0.3, y + r * 0.34], [r * 0.02, y + r * 0.22]]);
-    c.fill(m);
-    c.save(); c.clip(m);
-    c.fillStyle = '#ffffff'; c.fillRect(-r, y - r * 0.4, r * 2, r * 0.33);
-    c.fillStyle = '#d3122a'; c.beginPath(); c.ellipse(r * 0.32, y + r * 0.32, r * 0.24, r * 0.17, 0, 0, TAU); c.fill();
-    c.restore();
-  } else if (mouth === 'thin') ink(c, [[r * 0.02, y + r * 0.02], [r * 0.32, y + r * 0.07], [r * 0.66, y - r * 0.14]], r * 0.08, 0.7);
-}
+/** The light in their eyes. KJ has a face of his own, and Jun and Shinji their own way to look at you. */
+const EYES: Record<string, string> = { ace: '#ff9a1f', brick: '#b46bff', zip: '#35e0ba', volt: '#59e8ff', comet: '#ff8fd0', twine: '#5dff9d' };
 
 /** What Jun is painted with: always the same dark red, lit in his player's color. */
-export const junPaint = (rim: string): Paint => ({ color: SKIN, shade: DEEP, light: LIT, rim });
+export const junPaint = (rim: string): Paint => ({ color: SKIN, shade: '#1e0308', light: LIT, rim });
+/** And Shinji: gold, whatever color he plays in. */
+export const goldPaint = (rim: string): Paint => ({ color: GOLD_SKIN, shade: GOLD_SHADE, light: GOLD_LIT, rim });
+const OWN: Partial<Record<string, (rim: string) => Paint>> = { jun: junPaint, shinji: goldPaint, kj: (rim) => ({ color: RED, shade: '#3d0a05', light: '#ee5a3c', rim }) };
+/** How somebody is painted in a player's color. */
+export const paintFor = (char: number, hex: string): Paint => OWN[ROSTER[char].id]?.(hex) ?? skinOf(hex, colorsOf(char)[2]);
+
+let unlit = false; // while only the outline of somebody is wanted
+const glow: typeof light = (...a) => { if (!unlit) light(...a); };
 
 /** The head, with whatever they wear on it. */
-export function head(c: Ctx, char: number, x: number, y: number, r: number, k: Paint, mid: string, mood: Face, roll = 0, flip = false) {
-  const ch = ROSTER[char], b = ch.body;
+export function head(c: Ctx, char: number, x: number, y: number, r: number, k: Paint, mid: string, mood: Face, roll = 0, flip = false, wake = 1) {
+  const ch = ROSTER[char];
   c.save();
   c.translate(x, y);
   c.rotate(roll);
   if (ch.id === 'kj') {
-    const look = { calm: { eye: [0.02, 0.34], brow: [0.06, -0.06, 0.02], under: 1, frown: 0.3, mouth: [0.04, 0.6, 0.3, 0.02, 0] }, angry: { eye: [-0.06, 0.34], brow: [0.2, -0.18, 0.03], under: 1, frown: 1, mouth: [0, 0.62, 0.46, 0.13, 0.03], teeth: 1 }, hurt: { eye: [0.14, 0.18], brow: [-0.06, 0.1, 0.04], under: 0, frown: 0.8, mouth: [0.02, 0.6, 0.36, 0.3, 0.05], teeth: 0 }, out: { eye: [0.16, 0.2], brow: [-0.14, 0.1, 0.02], under: 1, frown: 0, mouth: [0.02, 0.62, 0.34, 0.24, -0.03], teeth: 0 } }[mood];
+    const look = { calm: { eye: [0.02, 0.34], brow: [0.06, -0.06, 0.02], under: 1, frown: 0.3, mouth: [0.04, 0.6, 0.3, 0.02, 0] }, angry: { eye: [-0.06, 0.34], brow: [0.2, -0.18, 0.03], under: 1, frown: 1, mouth: [0, 0.62, 0.46, 0.13, 0.03], teeth: 1 }, hurt: { eye: [0.14, 0.18], brow: [-0.06, 0.1, 0.04], under: 0, frown: 0.8, mouth: [0.02, 0.6, 0.36, 0.3, 0.05], teeth: 0 }, out: { eye: [0.16, 0.2], brow: [-0.14, 0.1, 0.02], under: 1, frown: 0, mouth: [0.02, 0.62, 0.34, 0.24, -0.03], teeth: 0 } }[mood === 'roar' ? 'angry' : mood];
     c.fillStyle = INK; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill();
-    c.fillStyle = k.color; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    c.fillStyle = k.rim; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
     ball(c, 0, 0, r * 0.93);
     if (flip) c.scale(-1, 1);
     face(c, 0, 0, r * 0.93, { ...LOOK, yaw: flip ? -17 : 17, pitch: 6, ...look } as typeof LOOK, '#b3190f', 1, 1.75);
     c.restore();
     return;
   }
-  if (ch.id === 'jun') { // a dark ball, and what looks out of it
-    c.fillStyle = INK; c.beginPath(); c.arc(0, 0, r + 6.5, 0, TAU); c.fill();
-    const spot = new Path2D(); spot.arc(0, 0, r, 0, TAU);
-    const j = k.color === GRAY || k.shade === INK ? k : junPaint(k.rim === colorsOf(char)[2] ? k.color : k.rim);
-    c.save(); c.clip(spot);
-    c.fillStyle = j.rim; c.fillRect(-r, -r, r * 2, r * 2);
-    for (const [style, dx, dy, s] of [[j.shade, -5, -6, 1], [j.color, -r * 0.12, -r * 0.15, 0.97], [j.light, -r * 0.32, -r * 0.44, 0.4]] as const) { c.fillStyle = style; c.beginPath(); c.arc(dx, dy, r * s, 0, TAU); c.fill(); }
-    c.fillStyle = j.color; c.beginPath(); c.arc(-r * 0.24, -r * 0.34, r * 0.44, 0, TAU); c.fill();
-    c.restore();
-    c.translate(r * 0.04, 0);
-    eyes(c, r, 1, mood === 'out' ? 'dizzy' : mood, mood === 'calm' ? 0.85 : 1.1);
-    c.restore();
-    return;
-  }
-  const spot = new Path2D();
-  spot.arc(0, 0, r, 0, TAU);
-  c.fillStyle = INK; c.beginPath(); c.arc(0, 0, r + 6.5, 0, TAU); c.fill();
-  c.save();
-  c.clip(spot);
-  c.fillStyle = k.rim; c.fillRect(-r, -r, r * 2, r * 2);
-  for (const [style, dx, dy, s] of [[k.shade, -5, -6, 1], [k.color, -r * 0.13, -r * 0.16, 0.98], [k.light, -r * 0.3, -r * 0.42, 0.42]] as const) { c.fillStyle = style; c.beginPath(); c.arc(dx, dy, r * s, 0, TAU); c.fill(); }
-  c.fillStyle = k.color; c.beginPath(); c.arc(-r * 0.24, -r * 0.33, r * 0.44, 0, TAU); c.fill();
-  c.restore();
-  c.save();
-  c.scale(r / b.headR, r / b.headR);
-  // Outlined in ink first, by drawing it all around itself.
-  for (let i = 0; i < 8; i++) { c.save(); c.translate(Math.cos((i / 8) * TAU) * 0.55, Math.sin((i / 8) * TAU) * 0.55); drawAccessory(c, b, 0, 0, 1, INK, INK); c.restore(); }
-  drawAccessory(c, b, 0, 0, 1, k.shade, k.light);
-  c.restore();
-  features(c, ch.id, r, k, mid, mood);
+  wear(c, ch.id, r, k, mood, false);
+  visage(c, r, k, mood, ch.id !== 'zip' && ch.id !== 'twine');
+  if (wake) gaze(c, ch.id, r, mood, wake);
+  battered(c, r, mood);
+  wear(c, ch.id, r, k, mood, true);
   c.restore();
 }
 
+/** The light in their eyes, for a head around (0, 0). KJ's are part of his face. */
+function gaze(c: Ctx, id: string, r: number, mood: Face, wake = 1) {
+  const awake = { calm: 0.8, angry: 1.15, roar: 1.5, hurt: 0.5, out: 0 }[mood] * wake;
+  if (id === 'jun') { c.save(); c.translate(r * 0.08, -r * 0.05); eyes(c, r * 0.92, 1, mood === 'out' ? 'dizzy' : mood === 'roar' ? 'angry' : mood, mood === 'out' ? 0.4 : 1.05 * wake); c.restore(); }
+  else if (id === 'shinji') { if (awake) { c.save(); c.translate(r * 0.08, 0); slits(c, r, CYAN, awake * 1.1, (x, y, q) => glow(c, SPARK, x, y, q * 1.7, 0.9)); c.restore(); } }
+  else if (awake) slits(c, r, EYES[id], awake, (x, y, q) => glow(c, GLOWS[id], x, y, q * 1.3, 0.7));
+}
+
+/** What each of them has on their head, or in it. `front`: over the face, otherwise behind it. */
+function wear(c: Ctx, id: string, r: number, k: Paint, mood: Face, front: boolean) {
+  const S = (...pts: Pt[]) => pts.map(([x, y]) => [x * r, y * r] as Pt), u = r / 100;
+  const line = (w: number, ...pts: Pt[]) => { c.fillStyle = BLACK; ink(c, S(...pts), w * u, 0.4); };
+  if (id === 'ace') {
+    const cloth: Paint = { color: '#3a1015', shade: '#0f0406', light: '#7d2a2c', rim: k.rim };
+    if (!front) { for (const [dy, l, w] of [[0, 1.5, 0.2], [0.2, 1.1, 0.16]]) limb(c, cloth, [-0.86 * r, (-0.5 + dy) * r, w * r], [(-0.9 - l * 0.4) * r, (-0.62 + dy) * r, w * 1.2 * r], [(-0.9 - l * 0.75) * r, (-0.36 + dy) * r, w * r], [(-0.9 - l) * r, (-0.5 + dy) * r, 2]); return; }
+    mass(c, blob(S([-1.05, -0.62], [-0.5, -0.78], [0.2, -0.76], [0.86, -0.72], [0.94, -0.42], [0.5, -0.36], [0.2, -0.42], [-0.4, -0.46], [-1.06, -0.26]), 5), cloth, [-0.9 * r, 0, 0.7 * r, -0.7 * r], 3.4 * u, 4 * u);
+    for (const y of [-0.66, -0.56]) line(4, [-0.9, y + 0.14], [-0.2, y], [0.5, y - 0.02], [0.84, y + 0.04]);
+    poly(c, ...S([0.2, -0.44], [0.26, -0.28], [0.34, -0.42])); poly(c, ...S([-0.5, -0.48], [-0.42, -0.34], [-0.36, -0.47])); // torn
+  } else if (id === 'brick') {
+    if (!front) return;
+    const steel: Paint = { color: '#4c5562', shade: '#0e1218', light: '#aab4c2', rim: k.rim };
+    mass(c, blob(S([-1.12, 0.06], [-1.18, -0.6], [-0.76, -1.22], [-0.06, -1.38], [0.6, -1.2], [0.98, -0.72], [1, -0.38], [0.4, -0.46], [-0.24, -0.5], [-0.52, -0.42]), 5), steel, [-r, 0, 0.6 * r, -1.1 * r], 4 * u, 6 * u);
+    mass(c, blob(S([-1.1, -0.1], [-0.5, -0.4], [-0.32, -0.1], [-0.36, 0.42], [-0.1, 0.72], [-0.3, 1], [-0.72, 0.72], [-0.96, 0.3]), 5), steel, [-r, 0.8 * r, 0, -0.4 * r], 4 * u, 5 * u); // the cheek guard
+    mass(c, blob(S([-1.2, -0.3], [-0.6, -0.62], [0.3, -0.62], [1.08, -0.56], [1.12, -0.32], [0.4, -0.34], [-0.4, -0.34], [-1.16, -0.02]), 5), { ...steel, color: k.color, shade: k.shade, light: k.light }, [-r, 0, 0.8 * r, -0.7 * r], 4 * u, 0); // painted once
+    for (const x of [-0.9, -0.5, -0.1, 0.3, 0.7]) { c.fillStyle = BLACK; c.beginPath(); c.arc(x * r, (-0.48 - (x < -0.6 ? -0.12 : 0)) * r, 5.4 * u, 0, TAU); c.fill(); c.fillStyle = steel.light; c.beginPath(); c.arc((x + 0.012) * r, (-0.49 - (x < -0.6 ? -0.12 : 0)) * r, 3.4 * u, 0, TAU); c.fill(); }
+    line(6, [-0.2, -1.36], [-0.12, -1], [-0.14, -0.64]); for (let i = 0; i < 9; i++) { const x = -0.8 + hash(i) * 1.5, y = -1.1 + hash(i + 9) * 0.5; line(3.4, [x, y], [x + 0.1, y + 0.05], [x + 0.2 * hash(i + 4), y + 0.16]); }
+  } else if (id === 'zip' || id === 'comet') { // hair: blades of it, swept back by the wind or standing in the fire
+    const big = id === 'comet', hair: Paint = { color: k.shade, shade: BLACK, light: k.color, rim: k.rim };
+    const locks: number[][] = big ? [[-0.5, -0.5, -2.1, -0.7, 0.62], [-0.66, -0.7, -1.9, -1.5, 0.66], [-0.4, -0.8, -1.3, -2.1, 0.62], [-0.1, -0.86, -0.5, -2.42, 0.6], [0.2, -0.9, 0.3, -2.3, 0.54], [0.5, -0.8, 0.9, -1.86, 0.44], [0.66, -0.7, 1.24, -1.3, 0.3], [-0.76, -0.3, -1.6, 0.1, 0.44]] : [[-0.6, -0.6, -1.7, -0.62, 0.4], [-0.4, -0.8, -1.6, -1.06, 0.44], [-0.1, -0.9, -1.2, -1.42, 0.42], [0.2, -0.96, -0.6, -1.6, 0.36], [0.46, -0.92, 0, -1.56, 0.28]];
+    const blade = ([x, y, tx, ty, w]: number[], back: boolean) => {
+      const a = Math.atan2(ty - y, tx - x), [nx, ny] = [-Math.sin(a) * w * 0.5, Math.cos(a) * w * 0.5], mx = x + (tx - x) * 0.55, my = y + (ty - y) * 0.55 + (big ? -0.05 : -0.12);
+      const p = new Path2D(), [A, M1, T, M2, B] = S([x + nx, y + ny], [mx + nx * 0.8, my + ny * 0.8], [tx, ty], [mx - nx * 0.8, my - ny * 0.8], [x - nx, y - ny]);
+      p.moveTo(...A); p.quadraticCurveTo(...M1, ...T); p.quadraticCurveTo(...M2, ...B); p.closePath();
+      mass(c, p, back ? { ...hair, light: hair.color } : hair, [x * r - nx * r, y * r + 0.3 * r, tx * r + nx * r, ty * r], 3 * u, 4 * u);
+      for (const q of [-0.4, 0, 0.36]) line(3, [x + nx * q * 1.4, y + ny * q * 1.4], [mx + nx * q, my + ny * q], [tx * 0.96 + x * 0.04, ty * 0.96 + y * 0.04]);
+    };
+    if (!front) { for (const l of locks) blade(l, true); return; }
+    for (const l of locks) blade([l[0] + (big ? 0.1 : 0.06), l[1] + 0.08, l[0] + (l[2] - l[0]) * 0.62, l[1] + (l[3] - l[1]) * 0.62, l[4] * 0.8], false);
+    if (big) blade([0.5, -0.62, 1.12, -0.16, 0.24], false);
+  } else if (id === 'volt') {
+    if (!front) { // a spike driven into the bone
+      const steel: Paint = { color: '#57636e', shade: '#0d1216', light: '#c8dbe4', rim: k.rim };
+      mass(c, blob(S([-0.42, -0.96], [-0.62, -1.5], [-0.78, -2.02], [-0.66, -2.04], [-0.44, -1.52], [-0.2, -1.02]), 4), steel, [-0.8 * r, -r, -0.2 * r, -1.6 * r], 3.4 * u, 0);
+      for (const y of [-1.2, -1.4, -1.6]) line(6, [-0.62 - (y + 1.2) * -0.36, y], [-0.5 - (y + 1.2) * -0.36, y - 0.03], [-0.34 - (y + 1.2) * -0.36, y + 0.02]);
+      return;
+    }
+    if (mood !== 'out') { glow(c, GLOWS.volt, -0.72 * r, -2.04 * r, r * 0.7, 1); bolt(c, -0.72 * r, -2.04 * r, -0.2 * r, -1.1 * r, 5 * u, 3); bolt(c, -0.72 * r, -2.04 * r, -1.2 * r, -2.5 * r, 5 * u, 8); }
+    c.save(); c.clip(skullPath(r)); // where the lightning went in, it is still burning under the skin
+    const grow = (x: number, y: number, a: number, l: number, n: number, seed: number) => { if (!n) return; const [tx, ty] = [x + Math.cos(a) * l, y + Math.sin(a) * l]; for (const [ink0, w] of [['#0c2f5c', 9], ['#59e8ff', 4], ['#ffffff', 1.6]] as const) { c.strokeStyle = ink0; c.lineWidth = (w * u * n) / 5; c.beginPath(); c.moveTo(x * r, y * r); c.lineTo(tx * r, ty * r); c.stroke(); } grow(tx, ty, a - 0.3 - hash(seed) * 0.4, l * 0.76, n - 1, seed + 1); grow(tx, ty, a + 0.3 + hash(seed + 5) * 0.4, l * 0.72, n - 1, seed + 2); };
+    c.lineCap = 'round'; if (mood === 'out') c.globalAlpha = 0.3; grow(-0.3, -1.1, 1.7, 0.36, 5, 2);
+    c.restore();
+  } else if (id === 'twine') {
+    const felt: Paint = { color: '#2a2018', shade: '#080605', light: '#6d5640', rim: k.rim };
+    if (!front) return;
+    mass(c, blob(S([-0.94, -0.6], [-0.98, -1.2], [-1.24, -1.72], [-1.46, -2.36], [-1.1, -2.62], [-0.3, -2.62], [0.36, -2.44], [0.34, -1.9], [0.62, -1.4], [0.82, -0.72], [0, -0.6]), 5), felt, [-1.2 * r, -r, 0.5 * r, -2.2 * r], 4 * u, 6 * u);
+    line(6, [-1.16, -1.7], [-0.4, -1.52], [0.5, -1.62]); line(5, [-1.1, -1.94], [-0.5, -1.7], [0.3, -1.84]); line(5, [-0.7, -2.5], [-0.62, -2.1], [-0.72, -1.76]); // it was broken once
+    mass(c, blob(S([-0.98, -0.72], [-0.96, -1.06], [0, -0.96], [0.72, -1.04], [0.84, -0.74], [0, -0.66]), 5), { ...k }, [-r, -0.6 * r, 0.6 * r, -r], 3 * u, 0);
+    mass(c, blob(S([-1.6, -0.42], [-1.1, -0.78], [0, -0.74], [1, -0.76], [1.5, -0.62], [1.2, -0.42], [0.2, -0.46], [-0.7, -0.38]), 5), felt, [-1.3 * r, -0.4 * r, 0.9 * r, -0.8 * r], 4 * u, 5 * u);
+    poly(c, ...S([0.94, -0.48], [1.08, -0.62], [1.2, -0.44])); poly(c, ...S([-1.2, -0.42], [-1.1, -0.56], [-0.98, -0.42]));
+    // His mouth goes on past where it should, and somebody closed it.
+    line(8, [-0.3, 0.34], [0.1, 0.66], [0.48, 0.68], [0.8, 0.44]);
+    c.strokeStyle = '#7ddc9f'; c.lineWidth = 3.4 * u; c.lineCap = 'round';
+    for (let i = 0; i < 9; i++) { const q = i / 8, x = -0.24 + q * 1, y = 0.4 + Math.sin(q * Math.PI) * 0.28 - (q > 0.8 ? 0.02 : 0); c.beginPath(); c.moveTo((x - 0.03) * r, (y - 0.11) * r); c.lineTo((x + 0.03) * r, (y + 0.11) * r); c.stroke(); }
+    c.fillStyle = FRESH; if (mood !== 'calm') run(c, 0.2 * r, 0.72 * r, r * 0.05, r * 0.4, 5);
+  }
+}
+
+const RAG = (rim: string): Paint => ({ color: '#b9b4ab', shade: '#2b2830', light: '#f1ede4', rim });
 /** Everything but the head: arms, shoulders and what they do with their hands. `front` is what comes before the head. */
 const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
   jun: (c, k, front) => { // one palm already in your face, the dagger held back
-    const j = k.color === GRAY ? k : junPaint(k.color);
     if (!front) {
-      limb(c, j, [236, 420, 62], [96, 440, 60], [120, 300, 50]);
-      c.save(); c.translate(128, 262); c.rotate(-2.5); c.scale(6.4, 6.4); dagger(c); c.restore();
-      hand(c, j, 126, 268, 48, -1.7);
-      limb(c, j, [322, 338, 48], [296, 430, 108], [240, 560, 108], [206, 700, 112]);
+      arm(c, k, [150, 432], [70, 330], [132, 214], 112, -1);
+      c.save(); c.translate(136, 184); c.rotate(-2.5); c.scale(6.4, 6.4); dagger(c); c.restore();
+      knuckles(c, k, 136, 184, 46, -1.7);
+      trunk(c, k, 0.96);
       return;
     }
-    limb(c, j, [330, 424, 72], [420, 560, 76], [520, 470, 64]);
-    open(c, j, 548, 418, 70, -1.12, 0.12);
-    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 5; c.lineCap = 'round';
-    for (const [x, y, r] of [[548, 418, 92], [548, 418, 118]]) { c.beginPath(); c.arc(x, y, r, -2.2, 0.1); c.stroke(); }
+    arm(c, k, [506, 440], [520, 606], [548, 480], 124);
+    palm(c, k, 552, 414, 62, -1.2, 0.16);
   },
-  ace: (c, k, front) => { // guard up, ready to box
-    if (!front) {
-      for (const [y, l, w] of [[196, 230, 26], [226, 190, 20]]) solid(c, tube([[250, y, w], [170, y - 14, w * 1.1], [100, y + 18, w * 0.9], [250 - l, y - 8, 4]]), { ...k, color: k.shade, shade: INK });
-      limb(c, k, [230, 420, 74], [130, 520, 70], [190, 430, 58]);
-      hand(c, k, 214, 396, 62, -0.9);
-      limb(c, k, [318, 330, 54], [296, 420, 112], [270, 560, 118], [262, 700, 120]);
-      return;
-    }
-    limb(c, k, [336, 420, 84], [430, 560, 86], [500, 500, 80]);
-    hand(c, k, 520, 452, 112, -0.62);
+  ace: (c, k, front) => { // guard up, and he has been hit before
+    if (!front) { arm(c, k, [140, 440], [104, 604], [204, 500], 120, -1); knuckles(c, k, 214, 436, 64, -1.1); trunk(c, k, 0.98); return; }
+    arm(c, k, [506, 446], [566, 622], [524, 500], 136);
+    knuckles(c, k, 512, 424, 82, -1.25);
   },
-  brick: (c, k, front) => { // shoulders like a wall, knuckles together
-    if (!front) {
-      solid(c, blob([[90, 430], [170, 350], [320, 330], [480, 352], [570, 440], [560, 700], [100, 700]]), k, 1.6);
-      return;
-    }
-    limb(c, k, [116, 450, 130], [70, 580, 128], [170, 606, 112]);
-    limb(c, k, [548, 460, 142], [610, 600, 140], [500, 600, 122]);
-    hand(c, k, 206, 576, 104, 0.02);
-    c.save(); c.translate(436, 566); c.scale(-1, 1); hand(c, k, 0, 0, 122, 0.06); c.restore();
+  brick: (c, k, front) => { // shoulders like a wall
+    if (!front) { trunk(c, k, 1.3); return; }
+    arm(c, k, [90, 460], [40, 640], [196, 604], 176, -1);
+    arm(c, k, [560, 466], [620, 648], [470, 606], 182);
+    knuckles(c, k, 238, 590, 88, -0.1);
+    c.save(); c.translate(424, 590); c.scale(-1, 1); knuckles(c, k, 0, 0, 94, -0.1); c.restore();
   },
   zip: (c, k, front) => { // low, one hand already behind him
     if (!front) {
-      for (const [y, w, d] of [[330, 40, 0], [356, 30, 26]]) solid(c, tube([[300, y, w], [210, y + 30 + d, w * 1.2], [120, y - 26 + d, w], [40, y + 20 + d, w * 0.8], [-40, y - 30 + d, 6]]), { color: '#f4f4f4', shade: '#9aa3c4', light: '#ffffff', rim: k.rim });
-      limb(c, k, [270, 430, 50], [150, 470, 48], [96, 380, 40]);
-      open(c, k, 84, 344, 32, -1.9, -0.2);
-      limb(c, k, [320, 340, 40], [280, 440, 82], [200, 580, 88], [150, 700, 90]);
+      for (const [y, w, d] of [[330, 46, 0], [360, 34, 26]]) limb(c, RAG(k.rim), [300, y, w], [210, y + 30 + d, w * 1.2], [120, y - 26 + d, w], [40, y + 20 + d, w * 0.8], [-40, y - 30 + d, 6]);
+      arm(c, k, [170, 440], [70, 500], [66, 380], 88, -1);
+      palm(c, k, 64, 330, 40, -1.7, -0.2);
+      trunk(c, k, 0.82);
       return;
     }
-    limb(c, k, [300, 430, 56], [420, 540, 54], [470, 440, 46]);
-    open(c, k, 482, 396, 40, -1.25, 0.12);
-    const wrap = blob([[212, 262], [280, 292], [360, 296], [438, 262], [448, 318], [400, 366], [300, 372], [226, 338]]); // his scarf, up over his mouth
-    solid(c, wrap, { color: '#f4f4f4', shade: '#9aa3c4', light: '#ffffff', rim: k.rim });
-    c.fillStyle = INK;
-    ink(c, [[250, 306], [330, 326], [424, 296]], 8); ink(c, [[246, 334], [330, 350], [410, 330]], 6);
+    arm(c, k, [466, 446], [520, 590], [526, 460], 94);
+    palm(c, k, 530, 404, 44, -1.4, 0.2);
+    const wrap = blob([[226, 284], [262, 262], [330, 286], [410, 246], [440, 268], [446, 328], [404, 386], [310, 400], [236, 372]]); // his scarf, up over his mouth
+    mass(c, wrap, RAG(k.rim), [230, 400, 430, 250], 4, 5);
+    c.fillStyle = BLACK;
+    ink(c, [[236, 312], [320, 330], [430, 286]], 7); ink(c, [[240, 344], [330, 364], [432, 320]], 7); ink(c, [[270, 380], [330, 386], [400, 360]], 5);
+    run(c, 372, 306, 13, 60, 4);
   },
-  volt: (c, k, front) => { // a storm in one hand, the other on his hip
-    if (!front) {
-      limb(c, k, [262, 420, 60], [120, 500, 56], [196, 610, 50]);
-      limb(c, k, [322, 340, 48], [310, 430, 104], [300, 560, 104], [300, 700, 106]);
-      return;
-    }
-    limb(c, k, [356, 430, 66], [460, 540, 64], [528, 440, 54]);
-    open(c, k, 540, 396, 48, -1.5, 0.5, -1);
+  volt: (c, k, front) => { // a storm in one hand
+    if (!front) { arm(c, k, [156, 440], [60, 560], [120, 690], 108, -1); trunk(c, k, 0.92); return; }
+    arm(c, k, [494, 446], [560, 606], [566, 470], 118);
+    palm(c, k, 566, 400, 54, -1.55, 0.34);
   },
   comet: (c, k, front) => { // everything he has, pulled in at his sides
-    if (!front) {
-      limb(c, k, [230, 420, 76], [80, 470, 80], [120, 590, 70]);
-      hand(c, k, 146, 604, 66, 0.7);
-      limb(c, k, [322, 336, 54], [320, 430, 132], [320, 560, 112], [320, 700, 114]);
-      return;
-    }
-    limb(c, k, [410, 420, 86], [560, 480, 92], [500, 600, 82]);
-    hand(c, k, 470, 604, 84, 2.75, -1);
+    if (!front) { arm(c, k, [110, 444], [20, 590], [110, 664], 150, -1); knuckles(c, k, 150, 650, 62, -0.2); trunk(c, k, 1.14); return; }
+    arm(c, k, [538, 448], [630, 594], [540, 668], 156);
+    c.save(); c.translate(492, 652); c.scale(-1, 1); knuckles(c, k, 0, 0, 72, -0.2); c.restore();
   },
   twine: (c, k, front) => { // bent over his own fingers
-    if (!front) {
-      limb(c, k, [300, 400, 44], [130, 400, 42], [110, 260, 34]);
-      open(c, k, 108, 226, 34, -1.6, 0.5);
-      limb(c, k, [310, 330, 34], [290, 420, 74], [240, 560, 70], [210, 700, 70]);
-      return;
-    }
-    limb(c, k, [310, 420, 48], [450, 470, 46], [536, 330, 38]);
-    open(c, k, 544, 300, 42, 0.5, 0.95);
+    if (!front) { arm(c, k, [176, 430], [76, 420], [96, 270], 78, -1); palm(c, k, 98, 222, 40, -1.5, 0.5); trunk(c, k, 0.76); return; }
+    arm(c, k, [458, 440], [560, 520], [540, 372], 84);
+    palm(c, k, 546, 326, 46, 0.2, 0.62);
   },
   kj: (c, k, front) => { // arms folded: this is taking too long
-    const red: Paint = k.color === GRAY ? k : { color: RED, shade: SHADE, light: '#ee5a3c', rim: k.color };
-    if (!front) {
-      solid(c, blob([[150, 440], [210, 376], [320, 356], [440, 376], [506, 446], [500, 700], [150, 700]]), red, 1.4);
-      return;
-    }
-    limb(c, red, [168, 450, 96], [170, 580, 96], [330, 566, 80], [446, 520, 66]);
-    limb(c, red, [492, 456, 100], [506, 600, 102], [360, 612, 86], [226, 560, 70]);
-    solid(c, tube([[446, 516, 62], [482, 494, 56], [500, 470, 30]]), red);
+    if (!front) { trunk(c, k, 1.06); return; }
+    arm(c, k, [118, 450], [96, 606], [330, 590], 138, -1);
+    arm(c, k, [526, 454], [560, 624], [300, 616], 142);
+    palm(c, k, 208, 596, 42, 2.9, 0.5);
+    knuckles(c, k, 452, 548, 44, -0.5);
+  },
+  shinji: (c, k, front) => { // the one fist, already lit
+    if (!front) { arm(c, k, [138, 440], [70, 600], [120, 700], 134, -1); trunk(c, k, 1.06); return; }
+    arm(c, k, [520, 450], [600, 610], [500, 548], 150);
+    surge(c, 560, 604, 470, 520, 5);
+    glow(c, SUN, 452, 500, 260, 0.95);
+    c.save(); c.translate(452, 500); c.scale(-1, 1); knuckles(c, { color: '#ffc62e', shade: '#a65a08', light: '#fff7d6', rim: '#ffffff' }, 0, 0, 104, -0.32); c.restore();
+    glow(c, SUN, 440, 480, 130, 0.6);
+    surge(c, 380, 420, 540, 590, 9); surge(c, 380, 560, 520, 420, 14);
   },
 };
 const HEADS: Record<string, [x: number, y: number, r: number, roll: number]> = {
-  ace: [330, 230, 116, 0.04], brick: [326, 236, 122, 0.02], zip: [330, 240, 112, 0.12], volt: [326, 226, 112, -0.06], comet: [326, 246, 116, 0.05], twine: [336, 262, 104, 0.14], kj: [328, 226, 124, 0.02], jun: [322, 250, 114, 0.1],
+  ace: [330, 224, 100, 0.06], brick: [336, 236, 100, 0.04], zip: [330, 236, 96, 0.1], volt: [328, 226, 98, -0.04], comet: [330, 238, 100, 0.06], twine: [336, 246, 96, 0.12], kj: [328, 232, 106, 0.02], jun: [328, 234, 99, 0.1], shinji: [334, 236, 101, 0.14],
 };
 
 const made = new Map<string, HTMLCanvasElement>();
-/** Head, shoulders and hands of a fighter in a player's color, with an ink outline. 640 px square, looking right. `flip`: to be drawn mirrored, which the letters in KJ's eyes have to survive. */
+/** Head, shoulders and hands of a fighter in a player's color, with a thin ink outline. 640 px square, looking right. `flip`: to be drawn mirrored, which the letters in KJ's eyes have to survive. */
 export function portrait(char: number, color: number, mood: Face = 'angry', flip = false): HTMLCanvasElement {
   flip &&= ROSTER[char].id === 'kj';
   const key = `${char} ${color} ${mood} ${flip}`;
   let cv = made.get(key);
   if (cv) return cv;
-  const id = ROSTER[char].id, hex = COLORS[color % COLORS.length], [, mid, hot] = colorsOf(char);
-  const gray = mood === 'out', base = gray ? GRAY : hex;
-  const k: Paint = { color: base, shade: darken(base, 0.5), light: tint(base, 0.45), rim: gray ? '#a5a2c0' : hot };
-  const [art, c] = canvas(ART, ART);
-  c.lineJoin = 'round';
-  c.save();
-  fit(c);
-  BODIES[id](c, k, false);
-  const [x, y, r, roll] = HEADS[id];
-  head(c, char, x, y, r, k, mid, mood, roll, flip);
-  BODIES[id](c, k, true);
-  c.restore();
-  c.globalCompositeOperation = 'source-atop'; // darker toward the bottom, in dots
-  for (const [y0, a] of [[430, 0.1], [500, 0.16], [570, 0.24]]) { c.globalAlpha = a; c.fillStyle = DOTS(); c.fillRect(0, y0, ART, ART - y0); }
-  const g = c.createLinearGradient(0, 330, 0, ART);
-  g.addColorStop(0, 'rgba(11,7,20,0)'); g.addColorStop(1, 'rgba(11,7,20,0.75)');
-  c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, 330, ART, ART - 330);
+  const id = ROSTER[char].id, hex = COLORS[color % COLORS.length], [, mid] = colorsOf(char);
+  const gray = mood === 'out';
+  const k = gray ? skinOf(GRAY, '#a5a2c0') : paintFor(char, hex);
+  const paint = (wake: number) => {
+    const [art, c] = canvas(ART, ART);
+    unlit = !wake;
+    c.lineJoin = 'round';
+    c.save();
+    fit(c);
+    BODIES[id](c, k, false);
+    const [x, y, r, roll] = HEADS[id];
+    head(c, char, x, y, r, k, mid, mood, roll, flip, wake);
+    BODIES[id](c, k, true);
+    unlit = false;
+    c.restore();
+    c.globalCompositeOperation = 'source-atop'; // darker toward the bottom, and nothing about them is clean
+    c.globalAlpha = 0.8; for (const x of [0, 320]) for (const y1 of [0, 320]) c.drawImage(GRIT(), x, y1);
+    if (gray) { c.globalAlpha = 1; run(c, 250, 440, 40, 210, 40); run(c, 400, 420, 30, 170, 44); }
+    const g = c.createLinearGradient(0, 330, 0, ART);
+    g.addColorStop(0, 'rgba(11,7,20,0)'); g.addColorStop(1, 'rgba(11,7,20,0.75)');
+    c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, 330, ART, ART - 330);
+    return art;
+  };
   let out: Ctx;
   [cv, out] = canvas(ART, ART);
-  const dark = shadowOf(art, INK);
-  for (let i = 0; i < 12; i++) out.drawImage(dark, Math.cos((i / 12) * TAU) * 7, Math.sin((i / 12) * TAU) * 7);
+  const dark = shadowOf(paint(0), INK), art = paint(1); // what shines has no edge
+  for (let i = 0; i < 12; i++) out.drawImage(dark, Math.cos((i / 12) * TAU) * 3, Math.sin((i / 12) * TAU) * 3);
   out.drawImage(art, 0, 0);
   made.set(key, cv);
   return cv;
@@ -348,8 +272,20 @@ export function shadowOf(img: HTMLCanvasElement, color: string): HTMLCanvasEleme
   return cv;
 }
 const shades = new Map<number, HTMLCanvasElement>();
-/** Only the shape of them, before anybody can see who it is. */
-export const shadeOf = (char: number) => { let cv = shades.get(char); if (!cv) shades.set(char, (cv = shadowOf(portrait(char, 0), INK))); return cv; };
+/** Only the shape of them and what is in their eyes, before anybody can see who it is. */
+export const shadeOf = (char: number) => {
+  let cv = shades.get(char);
+  if (cv) return cv;
+  const id = ROSTER[char].id, [x, y, r, roll] = HEADS[id], [body, c] = canvas(ART, ART);
+  unlit = true;
+  c.save(); fit(c); BODIES[id](c, paintFor(char, COLORS[0]), false); head(c, char, x, y, r, paintFor(char, COLORS[0]), INK, 'angry', roll, false, 0); BODIES[id](c, paintFor(char, COLORS[0]), true); c.restore();
+  unlit = false;
+  shades.set(char, (cv = shadowOf(body, INK)));
+  const o = cv.getContext('2d')!;
+  o.globalCompositeOperation = 'source-over'; fit(o); o.translate(x, y); o.rotate(roll);
+  if (id === 'kj') slits(o, r, '#e0101c', 1.1, (gx, gy, q) => glow(o, GLOWS.kj, gx, gy, q, 0.7)); else gaze(o, id, r, 'angry');
+  return cv;
+};
 
 /** Fire, stones, wind, lightning, stars, threads or ink around a fighter; in the same 640 px square, `t` in frames. */
 export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'front', n = 1, flip = false) {
@@ -398,9 +334,15 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
       for (const [i, s] of [-1, 1].entries()) { // he did not come alone
         const x = 326 + s * (226 + 8 * Math.sin(t * 0.03 + i)), y = 262 + 6 * Math.sin(t * 0.04 + i * 2), r = 78;
         for (const [style, m] of [[INK, 1], [DEEP, 0.9]] as const) { c.fillStyle = style; c.fill(blob([[x - 128 * m, y + 420], [x - 116 * m, y + 160], [x - 40, y + 74], [x + 40, y + 74], [x + 116 * m, y + 160], [x + 128 * m, y + 420]])); c.beginPath(); c.arc(x, y, r * m, 0, TAU); c.fill(); }
-        c.save(); c.translate(x, y); eyes(c, r * 0.9, 1, 'angry', hash(Math.floor(t / 8) + i * 9) < 0.04 ? 0.1 : 1); c.restore();
+        c.save(); c.translate(x, y); eyes(c, r * 0.9, 1, 'angry', 1); c.restore();
       }
     } else for (let i = 0; i < 9 * n; i++) { const a = (t * 0.01 + hash(i + 70)) % 1; c.globalAlpha = Math.sin(Math.PI * a); c.fillStyle = i % 3 ? GOLDEN : '#ffffff'; c.fillRect(hash(i + 90) * 660 + a * 60, 640 - a * 640, 5, 5); }
+  } else if (id === 'shinji') { // he has been here, and here, and here
+    if (back) {
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3; c.globalAlpha = 0.18 + 0.14 * Math.sin(t * 0.09 + i * 2); c.fillStyle = i % 2 ? '#ffb61f' : CYAN; poly(c, [452, 500], [452 + Math.cos(a - 0.05) * 900, 500 + Math.sin(a - 0.05) * 900], [452 + Math.cos(a + 0.05) * 900, 500 + Math.sin(a + 0.05) * 900]); }
+      const q = Math.floor(t / 7);
+      for (let i = 0; i < 3 * n; i++) { const s = q * 5 + i * 31; if (hash(s) > 0.7) continue; const pts: Pt[] = [[-60 + hash(s + 1) * 120, hash(s + 2) * 640]]; for (let j = 1; j < 5; j++) pts.push([pts[0][0] + j * 180, hash(s + 2 + j) * 640]); c.globalAlpha = 1 - ((t / 7) % 1) * 0.7; for (let j = 0; j < 4; j++) surge(c, ...pts[j], ...pts[j + 1], s + j, 15); }
+    } else for (let i = 0; i < 12 * n; i++) { const a = (t * 0.02 + hash(i + 70)) % 1, an = hash(i + 12) * TAU, d = 90 + a * 330; c.globalAlpha = 1 - a; c.fillStyle = i % 3 ? '#ffcf4a' : '#e4fcff'; const [x, y] = [452 + Math.cos(an) * d, 500 + Math.sin(an) * d]; poly(c, [x, y], [x + Math.cos(an) * 34 - Math.sin(an) * 2.5, y + Math.sin(an) * 34 + Math.cos(an) * 2.5], [x + Math.cos(an) * 46, y + Math.sin(an) * 46]); }
   } else if (back) { // KJ: nothing but ink and his own name
     c.globalAlpha = 0.9;
     c.drawImage(SPEED[Math.floor(t / 4) % 3](), -140, -170, 940, 940);

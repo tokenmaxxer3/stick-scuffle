@@ -3,8 +3,11 @@
 import type { Body } from '../sim/types';
 import type { Pose } from './poses';
 import type { Mood } from './motion';
+import { bloodied, drawBody, glare, skull } from './flesh';
 import { dagger, eyes, SKIN } from './jun';
 import { LINE, RED } from './kj';
+import { darken } from './paint';
+import { GOLD_SKIN, stare } from './shinji';
 
 // Joints: 0 head, 1 neck, 2 hip, 3 back elbow, 4 back hand, 5 front elbow, 6 front hand,
 //         7 back knee, 8 back foot, 9 front knee, 10 front foot
@@ -68,6 +71,10 @@ export class Figure {
   scarf = '#f4f4f4';
   /** Jun's dagger: in his hand, or in its sheath. */
   drawn = false;
+  /** How badly they bleed, 0 to 1. */
+  blood = 0;
+  /** Big enough on the screen to see every muscle. */
+  near = false;
   lastX = 0;
   lastY = 0;
   constructor(private body: Body) {}
@@ -243,18 +250,16 @@ export class Figure {
     // The swoosh: a crescent with a bright edge, widest where the strike is now.
     const T = this.trail;
     if (T.length > 1) {
-      for (const [c, depth, a] of [[swoosh[0], 1, 0.75], [swoosh[1], 0.38, 0.95]] as const) {
-        ctx.fillStyle = ctx.strokeStyle = c;
+      for (const [c, depth, a] of [[swoosh[0], 0.8, 0.5], [swoosh[1], 0.3, 0.9]] as const) {
+        ctx.fillStyle = c;
         ctx.globalAlpha = alpha * a;
-        ctx.lineWidth = 3;
         ctx.beginPath();
         T.forEach((q) => ctx.lineTo(q[0], q[1]));
         for (let i = T.length - 1; i >= 0; i--) {
-          const k = depth * (i / (T.length - 1));
+          const k = depth * (i / (T.length - 1)) ** 1.7;
           ctx.lineTo(T[i][0] + (T[i][2] - T[i][0]) * k, T[i][1] + (T[i][3] - T[i][1]) * k);
         }
         ctx.fill();
-        ctx.stroke();
       }
     }
     // Spinning like a top: rings of wind around the body.
@@ -282,10 +287,8 @@ export class Figure {
       for (const t of this.tail) ctx.lineTo(t.x, t.y);
       ctx.stroke();
     }
-    const solid = alpha === 1 && glow <= 0;
-    const limbs = [[1, 3, 4], [2, 7, 8], [1, 2], [2, 9, 10], [1, 5, 6]];
-    // KJ and Jun are always red; their player's color runs around them as a rim.
-    const flat = color === dark, skin = flat ? color : b.accessory === 'kj' ? RED : SKIN;
+    // Some have a skin of their own; their player's color runs around it as a rim.
+    const flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, skin = flat ? color : shadeOf(lit, 0.76, color), deep = shadeOf(lit, 0.2, dark);
     if (b.accessory === 'jun') { // across the back of his belt
       ctx.save();
       ctx.translate(P[2].x - facing * 4, P[2].y - 3);
@@ -295,27 +298,17 @@ export class Figure {
       if (!this.drawn) { ctx.scale(-1, 1); ctx.translate(-2, 0); ctx.fillStyle = flat ? color : '#a5192b'; ctx.fillRect(2, -2.2, 9, 4.4); if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(0, -4, 2.4, 8); ctx.fillRect(10, -2.6, 2, 5.2); } }
       ctx.restore();
     }
-    for (const [ink, wide] of b.accessory === 'kj' || b.accessory === 'jun' ? [[dark, 6.5], [color, 3], [skin, 0]] as const : [[dark, 4], [color, 0]] as const) {
-      ctx.strokeStyle = ink;
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.lineWidth = b.line + wide;
-      for (const chain of limbs) {
-        ctx.beginPath();
-        ctx.moveTo(P[chain[0]].x, P[chain[0]].y);
-        for (let i = 1; i < chain.length; i++) {
-          ctx.lineTo(P[chain[i]].x, P[chain[i]].y);
-          // Bone by bone looks the same and is three times as fast, unless you can see through it.
-          if (solid && i < chain.length - 1) { ctx.stroke(); ctx.beginPath(); ctx.moveTo(P[chain[i]].x, P[chain[i]].y); }
-        }
-        ctx.stroke();
-      }
-      // Fists and feet; the one that strikes swells up.
-      for (const j of [4, 8, 10, 6]) {
-        ctx.beginPath();
-        ctx.arc(P[j].x, P[j].y, (b.line * 0.55 + 2) * (j === this.strike ? 1.45 : 1) + wide / 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    // Head and body share their lines, so nothing separates one from the other.
+    const h = P[0], tilt = Math.atan2(h.x - P[1].x, P[1].y - h.y); // the head turns over with the body
+    const edges = flat ? [] : own ? [[dark, 2.4], [color, 1.3]] as const : [[dark, 1.4]] as const;
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.rotate(tilt);
+    const shape = cranium(b, facing);
+    for (const [ink, reach] of edges) { ctx.strokeStyle = ink; ctx.lineWidth = reach * 2; ctx.stroke(shape); }
+    ctx.restore();
+    drawBody(ctx, P, b, facing, { color: skin, dark: deep, light: lit, detail: this.near, edges, flat, blood: this.blood, swell: this.strike });
+    ctx.shadowBlur = 0;
     if (this.drawn && b.accessory === 'jun') {
       ctx.save();
       ctx.translate(P[6].x, P[6].y);
@@ -324,50 +317,46 @@ export class Figure {
       dagger(ctx, 1.15, flat ? color : undefined);
       ctx.restore();
     }
-    // Head
-    const h = P[0];
-    ctx.fillStyle = color;
-    ctx.strokeStyle = dark;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(h.x, h.y, b.headR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.shadowBlur = 0;
     ctx.translate(h.x, h.y);
-    ctx.rotate(Math.atan2(h.x - P[1].x, P[1].y - h.y)); // the head turns over with the body
-    drawAccessory(ctx, b, 0, 0, facing, dark, color, mood);
-    if (b.accessory !== 'kj' && b.accessory !== 'jun') drawEye(ctx, facing * b.headR * 0.45, -b.headR * 0.1, b.headR * 0.24, facing, mood, dark);
+    ctx.rotate(tilt);
+    drawFace(ctx, b, b.headR, facing, color, dark, mood, this.blood);
     ctx.restore();
   }
 }
 
-/** The eye shows where they face and how it is going. */
-function drawEye(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, facing: number, mood: Mood, dark: string) {
-  ctx.strokeStyle = ctx.fillStyle = '#fff';
-  ctx.lineWidth = Math.max(1.5, r * 0.75);
-  ctx.beginPath();
-  if (mood === 'hurt') { // >
-    ctx.moveTo(x + facing * r * 1.1, y - r * 1.3); ctx.lineTo(x - facing * r * 0.9, y); ctx.lineTo(x + facing * r * 1.1, y + r * 1.3);
-    ctx.stroke();
-  } else if (mood === 'dizzy') { // x
-    ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r);
-    ctx.stroke();
-  } else if (mood === 'happy') { // ^
-    ctx.moveTo(x - r * 1.2, y + r * 0.6); ctx.lineTo(x, y - r * 0.9); ctx.lineTo(x + r * 1.2, y + r * 0.6);
-    ctx.stroke();
-  } else {
-    ctx.ellipse(x, y, r, r * 1.35, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (mood === 'angry') {
-      ctx.strokeStyle = dark;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - facing * r * 1.8, y - r * 2.1); ctx.lineTo(x + facing * r * 1.7, y - r * 0.8);
-      ctx.stroke();
-    }
+const cranium = (b: Body, facing: number) => { if (b.accessory !== 'kj') return skull(b.headR * 0.86, facing); const p = new Path2D(); p.arc(0, 0, b.headR, 0, Math.PI * 2); return p; };
+/** A head around (0, 0) for a body whose head is `size` big, without the line around it unless it stands alone. */
+export function drawFace(ctx: CanvasRenderingContext2D, b: Body, size: number, facing: number, color: string, dark: string, mood: Mood, blood: number) {
+  const ball = b.accessory === 'kj', flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, r = b.headR * 0.86, was = ctx.globalAlpha, shape = cranium(b, facing);
+  ctx.save();
+  if (size !== b.headR) { ctx.scale(size / b.headR, size / b.headR); ctx.lineJoin = 'round'; ctx.strokeStyle = own ? color : dark; ctx.lineWidth = 3; ctx.stroke(shape); }
+  ctx.fillStyle = flat ? color : ball ? RED : shadeOf(lit, 0.76, color);
+  ctx.fill(shape);
+  if (flat) { if (!own) drawAccessory(ctx, b, 0, 0, facing, dark, color, mood); ctx.restore(); return; }
+  const deep = shadeOf(lit, 0.2, dark);
+  if (!ball) { // the back of it lies in shadow, the brow and the jaw in the light
+    ctx.save();
+    ctx.clip(shape);
+    ctx.fillStyle = deep;
+    ctx.globalAlpha = was * 0.5;
+    ctx.beginPath(); ctx.ellipse(-facing * r * 0.95, r * 0.3, r * 0.95, r * 1.6, facing * 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = lit;
+    ctx.globalAlpha = was;
+    ctx.beginPath(); ctx.ellipse(facing * r * 0.62, -r * 0.66, r * 0.5, r * 0.3, facing * 0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(facing * r * 0.84, r * 0.6, r * 0.18, r * 0.4, facing * -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
+  if (!own) glare(ctx, r, facing, mood, '#ffffff', deep);
+  drawAccessory(ctx, b, 0, 0, facing, dark, color, mood);
+  if (!ball) bloodied(ctx, r, facing, blood);
+  ctx.restore();
 }
+
+/** Those who look the same in every color. */
+const OWN_SKIN: Partial<Record<Body['accessory'], string>> = { kj: RED, jun: SKIN, shinji: GOLD_SKIN };
+const shades = new Map<string, string>();
+/** The same skin in less light; `or` for colors that are not written as #rrggbb. */
+const shadeOf = (skin: string, k: number, or: string) => { if (skin[0] !== '#') return or; const key = skin + k; let v = shades.get(key); if (!v) shades.set(key, (v = darken(skin, k))); return v; };
 
 function constrain(a: Pt, b: Pt, len: number, wa: number) {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -391,17 +380,20 @@ export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number,
       ctx.lineTo(x + r, y - r * 0.25);
       ctx.stroke();
       break;
-    case 'helmet':
-      ctx.fillStyle = dark;
+    case 'helmet': // beaten steel with a painted brow
+      ctx.fillStyle = color === dark ? dark : '#3b434e';
       ctx.beginPath();
-      ctx.moveTo(x - r * 1.25, y - r * 0.1);
-      ctx.lineTo(x - r * 1.0, y - r * 1.15);
-      ctx.lineTo(x + r * 1.0, y - r * 1.15);
-      ctx.lineTo(x + r * 1.25, y - r * 0.1);
-      ctx.closePath();
+      ctx.moveTo(x - facing * r * 0.98, y + r * 0.42);
+      ctx.quadraticCurveTo(x - facing * r * 1.3, y - r * 1.3, x - facing * r * 0.05, y - r * 1.28);
+      ctx.quadraticCurveTo(x + facing * r * 0.95, y - r * 1.16, x + facing * r * 1.02, y - r * 0.3);
+      ctx.lineTo(x - facing * r * 0.2, y - r * 0.4);
+      ctx.lineTo(x - facing * r * 0.28, y + r * 0.42);
       ctx.fill();
+      if (color !== dark) { ctx.fillStyle = '#87919e'; ctx.beginPath(); ctx.ellipse(x + facing * r * 0.36, y - r * 0.92, r * 0.42, r * 0.16, facing * 0.42, 0, Math.PI * 2); ctx.fill(); }
       ctx.fillStyle = color;
-      ctx.fillRect(x - r * 0.9, y - r * 0.75, r * 1.8, r * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(x - facing * r * 1.1, y - r * 0.2); ctx.lineTo(x + facing * r * 1.1, y - r * 0.56); ctx.lineTo(x + facing * r * 1.12, y - r * 0.28); ctx.lineTo(x - facing * r * 1.08, y + r * 0.06);
+      ctx.fill();
       break;
     case 'scarf':
       ctx.fillStyle = dark;
@@ -453,18 +445,19 @@ export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number,
       ctx.beginPath();
       for (const [ex, side] of [[0.56, 1], [-0.12, -1]]) {
         const at = (u: number, v: number): [number, number] => [x + facing * r * (ex + u * side), y + r * v]; // u: away from the nose, which is at 0.22
-        if (mood === 'dizzy') { ctx.moveTo(...at(-0.17, -0.2)); ctx.lineTo(...at(0.17, 0.16)); ctx.moveTo(...at(0.17, -0.2)); ctx.lineTo(...at(-0.17, 0.16)); }
-        else if (mood === 'hurt') { ctx.moveTo(...at(0.2, -0.26)); ctx.lineTo(...at(-0.14, -0.02)); ctx.lineTo(...at(0.2, 0.18)); }
-        else if (mood === 'happy') { ctx.moveTo(...at(-0.2, 0.1)); ctx.lineTo(...at(0, -0.16)); ctx.lineTo(...at(0.2, 0.1)); }
+        if (mood === 'dizzy' || mood === 'hurt') { ctx.moveTo(...at(-0.2, 0.06)); ctx.lineTo(...at(0, 0.1)); ctx.lineTo(...at(0.2, 0.02)); } // shut
         else if (mood === 'angry') { ctx.moveTo(...at(0.24, -0.42)); ctx.lineTo(...at(-0.2, -0.06)); ctx.moveTo(...at(0.2, 0.02)); ctx.lineTo(...at(-0.08, 0.16)); }
         else { ctx.moveTo(...at(-0.2, -0.1)); ctx.lineTo(...at(0.2, -0.16)); ctx.moveTo(...at(0, -0.08)); ctx.lineTo(...at(0, 0.08)); } // bored
       }
       ctx.stroke();
       break;
     case 'jun': // dark, and only his eyes show
-      if (color !== dark) { ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(x, y, r * 0.86, 0, Math.PI * 2); ctx.fill(); }
       ctx.translate(x, y);
       eyes(ctx, r, facing, mood);
+      break;
+    case 'shinji': // blank, but for the light in his eyes
+      ctx.translate(x, y);
+      stare(ctx, r, facing, mood);
       break;
     case 'antenna': {
       ctx.strokeStyle = dark;

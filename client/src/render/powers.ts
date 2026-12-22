@@ -1,12 +1,13 @@
 // What the powers look like: fire, stone and gravity, wind and shadows, lightning.
 // Everything here is drawn from the fighter's move and frame, so a rollback corrects it by itself.
 // What stays behind after a move (craters, rubble, bolts) is in effects.ts.
-import { ROSTER } from '../sim/characters';
 import type { Body } from '../sim/types';
-import { BONES, solvePose } from './figure';
+import { solvePose } from './figure';
+import { outline } from './flesh';
+import { glow } from './downpour';
 import { eyes, INK } from './jun';
+import { FIRE as BLAZE, PALE, SUN, surge } from './shinji';
 import type { Pose } from './poses';
-import { flare, FIST_SPRITE, SPEED } from './kj';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -21,6 +22,7 @@ export const ELEMENT: Record<string, [string, string, string]> = {
   twine: ['#0f8a54', '#5effa0', '#f2fff8'],
   kj: ['#c3142a', '#ff5f7e', '#ffffff'],
   jun: ['#8e1020', '#ffb52e', '#fff6dc'],
+  shinji: ['#0d6c98', '#ffbf1f', '#f4feff'],
 };
 export const GRAVITY = ['#6a2bd9', '#b46bff', '#f3e2ff'] as const;
 
@@ -105,10 +107,11 @@ export function twinkle(ctx: Ctx, x: number, y: number, r: number, rot: number, 
   ctx.rotate(rot);
   ctx.fillStyle = color;
   ctx.beginPath();
+  const thin = r > 14 ? 0.07 : 0.17; // a large one is a glint on steel, long one way and hard; only a small one is a star
   for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * TAU;
-    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    ctx.lineTo(Math.cos(a + TAU / 8) * r * 0.2, Math.sin(a + TAU / 8) * r * 0.2);
+    const a = (i / 4) * TAU, l = r > 14 ? (i % 2 ? r * 0.62 : r * 1.2) : r;
+    ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l);
+    ctx.lineTo(Math.cos(a + TAU / 8) * r * thin, Math.sin(a + TAU / 8) * r * thin);
   }
   ctx.fill();
   ctx.restore();
@@ -220,24 +223,20 @@ export function spike(ctx: Ctx, x: number, y: number, w: number, h: number, lean
 }
 
 /** A figure in one flat color: shadows and afterimages. */
+const shapes = new WeakMap<Pose, Map<Body, Path2D[]>>();
+/** `pose` as one flat shape. The same pose is only worked out once. */
 export function silhouette(ctx: Ctx, b: Body, pose: Pose, x: number, y: number, facing: number, color: string, alpha: number, grounded = true) {
-  const p = solvePose(pose, b, grounded);
+  let known = shapes.get(pose);
+  if (!known) shapes.set(pose, (known = new Map()));
+  let both = known.get(b);
+  if (!both) known.set(b, (both = []));
+  const shape = (both[+grounded] ??= outline(solvePose(pose, b, grounded).map(([px, py]) => ({ x: px, y: -py })), b, 1));
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y);
-  ctx.scale(facing, -1);
-  ctx.strokeStyle = ctx.fillStyle = color;
-  ctx.lineWidth = b.line + 2;
-  ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.beginPath();
-  for (const [i, j] of BONES) {
-    ctx.moveTo(...p[i]);
-    ctx.lineTo(...p[j]);
-  }
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(p[0][0], p[0][1], b.headR + 1, 0, TAU);
-  ctx.fill();
+  ctx.scale(facing, 1);
+  ctx.fillStyle = color;
+  ctx.fill(shape);
   ctx.restore();
 }
 
@@ -332,6 +331,16 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
       shine(ctx, x, y, 26, ELEMENT.kj[1], 0.85);
       smear(ctx, x, y, away, 46, 15, Math.floor(time / 2));
       break;
+    case 'shinji': { // the sun in his fist, and what crawls around it
+      const s = Math.floor(time / 2);
+      glow(ctx, SUN, x, y, 40, 1);
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(away);
+      for (const [color, w, l] of [['#a84a00', 13, 58], [BLAZE, 9.5, 46], [PALE, 5.5, 30]] as const) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, w, Math.PI / 2, -Math.PI / 2); ctx.lineTo(l * (0.8 + 0.4 * hash(s + w)), (hash(s + l) - 0.5) * 8); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      for (let i = 0; i < 3; i++) { const a = hash(s * 3 + i) * TAU; surge(ctx, x + Math.cos(a) * 6, y + Math.sin(a) * 6, x + Math.cos(a + 0.9) * 27, y + Math.sin(a + 0.9) * 27, s + i * 5, 4.5); }
+      break;
+    }
     case 'jun': { // white hot, with the air torn open behind it
       shine(ctx, x, y, 21, ELEMENT.jun[1], 0.85);
       const s = Math.floor(time / 2);

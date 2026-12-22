@@ -21,25 +21,15 @@ export function eyes(c: Ctx, r: number, way: number, mood: Mood = 'calm', wake =
   for (const [x, w] of [[0.56, 0.23], [-0.06, 0.29]]) {
     const cx = x * r, cy = -r * 0.03, l = w * r;
     glow(c, EMBER, cx, cy, r * 0.62 * wake, 0.75);
-    if (mood === 'hurt' || mood === 'dizzy' || mood === 'happy') {
-      const s = x > 0.2 ? 1 : -1;
-      for (const [color, lw] of [[AMBER, 0.15], [CREAM, 0.06]] as const) {
-        c.strokeStyle = color; c.lineWidth = r * lw;
-        c.beginPath();
-        if (mood === 'dizzy') { c.moveTo(cx - l * 0.6, cy - l * 0.6); c.lineTo(cx + l * 0.6, cy + l * 0.6); c.moveTo(cx + l * 0.6, cy - l * 0.6); c.lineTo(cx - l * 0.6, cy + l * 0.6); }
-        else if (mood === 'hurt') { c.moveTo(cx + s * l * 0.8, cy - l * 0.6); c.lineTo(cx - s * l * 0.6, cy); c.lineTo(cx + s * l * 0.8, cy + l * 0.5); }
-        else { c.moveTo(cx - l * 0.8, cy + l * 0.25); c.lineTo(cx, cy - l * 0.35); c.lineTo(cx + l * 0.8, cy + l * 0.25); }
-        c.stroke();
-      }
-      continue;
-    }
-    const tall = r * (mood === 'angry' ? 0.17 : 0.125) * wake, low = x > 0.2 ? -1 : 1; // the inner corners are the lowest
+    const spent = mood === 'dizzy', hurt = mood === 'hurt';
+    if (spent) c.globalAlpha = 0.55;
+    const tall = r * (mood === 'angry' ? 0.17 : hurt ? 0.07 : spent ? 0.04 : 0.125) * wake, low = x > 0.2 ? -1 : 1; // the inner corners are the lowest
     for (const [color, k] of [['#ff7a14', 1.25], [AMBER, 1], [CREAM, 0.55]] as const) {
       c.fillStyle = color;
       poly(c, [cx - l * k, cy - tall * (low > 0 ? 1.15 : 0.1) * k], [cx + l * k, cy + tall * (low > 0 ? 0.25 : -0.9) * k], [cx + l * 0.5 * k, cy + tall * 0.95 * k], [cx - l * 0.55 * k, cy + tall * (low > 0 ? 0.5 : 0.95) * k]);
     }
   }
-  if (mood === 'calm' || mood === 'angry') for (const [color, h, l, a] of [[AMBER, 0.045, 1.75, 0.75], [CREAM, 0.018, 1.2, 1]] as const) { // the streak
+  if (mood !== 'hurt' && mood !== 'dizzy') for (const [color, h, l, a] of [[AMBER, 0.045, 1.75, 0.75], [CREAM, 0.018, 1.2, 1]] as const) { // the streak
     c.globalAlpha *= a;
     c.fillStyle = color;
     poly(c, [r * (0.24 - l * wake), -r * 0.02], [r * 0.24, -r * (0.02 + h)], [r * (0.24 + l * wake), -r * 0.02], [r * 0.24, -r * (0.02 - h)]);
@@ -88,6 +78,13 @@ const STROKES: Record<string, Pt[][]> = {
   重: [[[72, 6], [50, 11], [27, 13]], [[8, 25], [50, 22], [92, 24]], [[26, 35], [26, 63]], [[26, 35], [74, 34], [74, 63]], [[27, 48], [73, 47]], [[26, 62], [74, 61]], [[50, 11], [51, 50], [50, 90]], [[22, 76], [78, 75]], [[6, 92], [50, 89], [94, 91]]],
   術: [[[24, 5], [17, 15], [5, 24]], [[26, 26], [18, 40], [3, 54]], [[17, 42], [17, 94]], [[30, 32], [48, 30], [67, 31]], [[48, 9], [49, 50], [48, 92]], [[46, 34], [40, 52], [28, 66]], [[52, 40], [56, 62], [67, 72]], [[58, 12], [64, 22]], [[72, 20], [95, 19]], [[70, 42], [97, 41]], [[85, 42], [86, 88], [75, 82]]],
   攻: [[[8, 22], [44, 21]], [[26, 22], [26, 70]], [[5, 74], [26, 70], [47, 62]], [[65, 5], [58, 22], [48, 38]], [[56, 28], [93, 26]], [[83, 27], [70, 62], [44, 94]], [[57, 42], [72, 70], [96, 93]]],
+  // Shinji's: cut, hit, beat, break, crush, light
+  斬: [[[8, 16], [28, 14], [50, 15]], [[13, 28], [13, 58]], [[13, 28], [46, 27], [45, 58]], [[14, 43], [45, 42]], [[13, 58], [45, 57]], [[4, 73], [28, 71], [54, 72]], [[29, 5], [30, 50], [29, 95]], [[90, 10], [74, 17], [62, 20]], [[62, 20], [61, 55], [50, 92]], [[63, 44], [80, 42], [98, 43]], [[82, 43], [82, 70], [81, 95]]],
+  打: [[[8, 30], [26, 27], [42, 25]], [[27, 6], [28, 50], [27, 88], [15, 76]], [[6, 64], [24, 56], [42, 46]], [[48, 24], [72, 21], [97, 23]], [[74, 22], [75, 60], [73, 92], [58, 80]]],
+  殴: [[[6, 14], [28, 12], [50, 14]], [[40, 26], [28, 46], [12, 64]], [[16, 28], [30, 46], [44, 62]], [[9, 15], [10, 50], [9, 84], [30, 84], [52, 82]], [[66, 10], [64, 28], [54, 42]], [[66, 10], [84, 9], [84, 30], [97, 34]], [[56, 54], [74, 51], [90, 52], [78, 74], [50, 95]], [[60, 60], [76, 78], [98, 94]]],
+  破: [[[6, 16], [24, 14], [44, 15]], [[26, 16], [20, 40], [5, 62]], [[17, 48], [17, 82]], [[17, 48], [40, 47], [39, 80]], [[18, 79], [39, 78]], [[54, 22], [53, 56], [46, 90]], [[54, 23], [76, 21], [94, 22], [88, 34]], [[74, 6], [74, 30], [74, 48]], [[56, 48], [76, 46], [90, 47], [78, 72], [52, 94]], [[60, 56], [76, 76], [98, 94]]],
+  砕: [[[6, 16], [24, 14], [44, 15]], [[26, 16], [20, 40], [5, 62]], [[17, 48], [17, 82]], [[17, 48], [40, 47], [39, 80]], [[18, 79], [39, 78]], [[66, 6], [63, 26], [50, 46]], [[52, 22], [74, 19], [82, 20], [82, 40], [97, 44]], [[50, 64], [74, 62], [98, 63]], [[74, 46], [75, 70], [74, 96]]],
+  光: [[[50, 5], [50, 24], [50, 42]], [[22, 16], [30, 26], [35, 36]], [[80, 13], [72, 26], [64, 36]], [[6, 46], [50, 43], [95, 45]], [[36, 46], [33, 72], [10, 92]], [[61, 45], [61, 84], [78, 90], [95, 86], [96, 70]]],
 };
 /** One of them, `size` tall around (x, y). `k` 0..1 is how much of it has been written. */
 export function glyph(c: Ctx, id: string, x: number, y: number, size: number, color: string, k = 1, w = 11) {
@@ -129,17 +126,19 @@ const REDS = ['#5a0a13', '#7c121b', '#430710', '#220307', '#96201f'];
 export const WASH = brushed('#33050b', REDS, false, 3);
 export const RAGGED = brushed('#33050b', REDS, true, 11);
 
-/** White smoke, three shapes of it. */
+/** Black smoke with blood in it, torn at the edges; three shapes of it. */
 export const PUFF = [0, 1, 2].map((n) => once(() => {
-  const [cv, c] = canvas(160, 160);
-  const balls = Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * TAU + n, d = i ? 30 + 14 * hash(n * 20 + i) : 0; return [80 + Math.cos(a) * d, 80 + Math.sin(a) * d * 0.86, i ? 17 + 15 * hash(n * 20 + i + 9) : 38]; });
-  for (const [color, dx, dy, k] of [['#5d4a58', 0, 3, 1.1], ['#b9a9b4', 0, 0, 1], ['#ffffff', -4, -6, 0.84]] as const) {
-    c.fillStyle = color;
-    c.beginPath(); for (const [x, y, r] of balls) { c.moveTo(x + dx + r * k, y + dy); c.arc(x + dx, y + dy, r * k, 0, TAU); } c.fill();
+  const [cv, c] = canvas(160, 160), h = (i: number) => hash(n * 57 + i);
+  for (const [tone, count, size, a, lift] of [['12,5,8', 30, 40, 0.5, 0], ['74,14,22', 12, 30, 0.34, 6], ['120,98,104', 9, 24, 0.2, 14]] as const) for (let i = 0; i < count; i++) {
+    const t = h(i + size) * TAU, d = 42 * h(i * 3 + size) ** 0.55, r = size * (0.55 + 0.6 * h(i * 5 + size)), x = 80 + Math.cos(t) * d - lift * 0.5, y = 82 + Math.sin(t) * d * 0.8 - lift, g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, `rgba(${tone},1)`); g.addColorStop(0.35, `rgba(${tone},0.7)`); g.addColorStop(1, `rgba(${tone},0)`);
+    c.save(); c.translate(x, y); c.rotate(t + 1.2); c.scale(1.25, 0.62); c.globalAlpha = a; c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); // drawn out along the way it turns
   }
-  c.fillStyle = c.strokeStyle = 'rgba(150,130,148,0.7)'; // where it folds over itself
-  c.lineWidth = 2.4; c.lineCap = 'round';
-  for (const [i, [x, y, r]] of balls.entries()) if (i % 2) { c.beginPath(); c.arc(x - 3, y - 4, r * 0.6, 0.3 + i, 1.7 + i); c.stroke(); }
+  for (let i = 0; i < 22; i++) { // rags of it, all turning the same way
+    const t = h(i + 5) * TAU, d = 14 + 40 * h(i + 90), l = 14 + 22 * h(i + 120), [x, y] = [80 + Math.cos(t) * d, 82 + Math.sin(t) * d * 0.86];
+    c.globalAlpha = 0.6; c.fillStyle = i % 4 ? '#0b0406' : '#7d0f1b';
+    ink(c, [[x, y], [x + Math.cos(t + 0.9) * l * 0.55, y + Math.sin(t + 0.9) * l * 0.55], [x + Math.cos(t + 1.7) * l, y + Math.sin(t + 1.7) * l]], 3 + 5 * h(i + 150), 0.3);
+  }
   return cv;
 }));
 /** A cloud of it at (x, y): `k` 0..1, from bursting open to thinning out. */
@@ -149,7 +148,9 @@ export function puff(c: Ctx, x: number, y: number, r: number, k: number, seed: n
   c.globalAlpha = was * Math.min(1, (1 - k) * 2.4);
   for (let i = 0; i < 4; i++) {
     const a = hash(seed + i) * TAU, d = r * 0.62 * open * (i ? 1 : 0), s = r * (i ? 0.55 : 0.8) * (0.35 + 0.65 * open) * (1 - 0.35 * k);
-    c.drawImage(PUFF[(seed + i) % 3](), x + Math.cos(a) * d - s, y + Math.sin(a) * d - r * 0.3 * k - s, s * 2, s * 2);
+    c.save(); c.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 - r * 0.3 * k); c.rotate(a * 0.5 + k * 0.8); c.scale(1.45, 0.8); // drawn out, never a ball
+    c.drawImage(PUFF[(seed + i) % 3](), -s, -s, s * 2, s * 2);
+    c.restore();
   }
   c.globalAlpha = was;
 }

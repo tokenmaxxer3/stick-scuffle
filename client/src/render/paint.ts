@@ -43,8 +43,10 @@ export const canvas = (w: number, h: number) => {
 /** Made the first time it is needed, then kept. */
 export const once = <T>(make: () => T) => { let v: T | undefined; return () => (v ??= make()); };
 
-export function darken(hex: string, k = 0.45): string {
-  const n = parseInt(hex.slice(1), 16);
-  const r = ((n >> 16) & 255) * k, g = ((n >> 8) & 255) * k, b = (n & 255) * k;
-  return `rgb(${r | 0},${g | 0},${b | 0})`;
+/** '#rrggbb' or 'rgb(r,g,b)' in numbers. */
+export function rgbOf(color: string): number[] {
+  if (color[0] !== '#') return color.slice(4, -1).split(',').map(Number);
+  const n = parseInt(color.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+export const darken = (color: string, k = 0.45): string => `rgb(${rgbOf(color).map((v) => (v * k) | 0).join(',')})`;

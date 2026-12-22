@@ -4,7 +4,9 @@ import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
 import { stamp } from './effects';
 import { Figure } from './figure';
-import { burst, INK, placard, sprite, swift } from './lettering';
+import { cloud, gush, SPLASH } from './gore';
+import { flare } from './kj';
+import { burst, INK, letter, sprite, swift } from './lettering';
 import { calm, hash, poly, TAU, type Ctx } from './paint';
 import { tint } from './portrait';
 
@@ -98,7 +100,23 @@ function plume(c: Ctx, len: number, w: number, seed: number, age: number) {
 /** The whole column of light, one of four shapes it flickers between; 1040 long and 106 to each side, from (100, 210). */
 const blast = (color: string, j: number) => sprite(`blast ${color} ${j}`, 1300, 420, (c) => {
   c.translate(100, 210);
-  for (const [style, wide, long] of [[INK, 1.2, 1.05], [tint(color, -0.4), 1.06, 1], [color, 0.88, 0.95], [tint(color, 0.6), 0.6, 0.86], ['#ffffff', 0.4, 0.76]] as const) { c.fillStyle = style; plume(c, 1040 * long, 106 * wide, j * 17 + wide * 31, j * 3); }
+  for (const [style, wide, long] of [['#0a0305', 1.16, 1.05], ['#4e050d', 1.02, 1], ['#a80e1c', 0.78, 0.95], [tint(color, 0.25), 0.5, 0.86], ['#ffffff', 0.3, 0.76]] as const) { c.fillStyle = style; plume(c, 1040 * long, 106 * wide, j * 17 + wide * 31, j * 3); }
+});
+
+/** The verdict, carved into something pale that has been bled on. */
+const verdict = (color: string, size: number) => sprite(`verdict ${color}`, size * 3.3, size * 2.3, (c) => {
+  const y = size * 1.42, S = size / 150;
+  c.save(); c.translate(size * 1.65, size); for (const [i, [dx, dy, r, a]] of [[-0.55, -0.1, 1.05, 0.4], [0.6, 0.05, 1.0, 2.6], [0, 0.1, 1.15, 4.4]].entries()) { c.save(); c.translate(dx * size, dy * size); c.rotate(a); c.drawImage(SPLASH[i](), -r * size, -r * size, r * 2 * size, r * 2 * size); c.restore(); } c.restore();
+  const [word, w] = [document.createElement('canvas'), size * 3.3]; word.width = w; word.height = size * 2.3;
+  const q = word.getContext('2d')!;
+  letter(q, 'KO!', w / 2, y, size, { align: 'center', fill: ['#f6efe2', '#a3958a'], edge: tint(color, -0.45), depth: 0.08 });
+  q.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 900; i++) { q.globalAlpha = 0.1 + 0.4 * hash(i); q.fillStyle = i % 5 ? '#1a0a0c' : '#8e0b19'; const r = (0.6 + 3.2 * hash(i + 4) ** 4) * S; q.fillRect(hash(i + 100) * w, size * (0.4 + 1.2 * hash(i + 1100)), r * (1 + 3 * hash(i + 8)), r); }
+  q.globalAlpha = 1;
+  for (let i = 0; i < 9; i++) { const x = w * (0.16 + 0.7 * hash(i + 21)), l = size * (0.3 + 0.75 * hash(i + 31)), b = (2.4 + 6 * hash(i + 41)) * S; q.fillStyle = '#7c0a16'; q.beginPath(); q.moveTo(x - b * 1.6, 0); q.lineTo(x + b * 1.6, 0); q.lineTo(x + b * 0.6, y - size * 0.75 + l); q.arc(x, y - size * 0.75 + l, b * 0.6, 0, Math.PI); q.fill(); } // it runs down the letters
+  q.globalCompositeOperation = 'destination-out'; // three claws, or one bad fall
+  for (const [i, o] of [-0.16, 0, 0.17].entries()) poly(q, [w * (0.2 + 0.03 * i), size * (1.36 + o)], [w * 0.5, size * (0.98 + o) - (3 + 2 * i) * S], [w * (0.84 - 0.05 * i), size * (0.5 + o)], [w * 0.5, size * (0.98 + o) + (3 + 2 * i) * S]);
+  c.drawImage(word, 0, 0);
 });
 
 export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boolean) {
@@ -112,7 +130,7 @@ export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boo
     c.globalAlpha = 1 - age / 9;
     for (let i = 0; i < (low ? 26 : 54); i++) {
       const a = ang + (hash(seed + i) - 0.5) * 3.3, s = far * (0.08 + 0.3 * hash(seed + i * 3)) * (1 + age * 0.12), e = s + far * (0.2 + 0.6 * hash(seed + i * 5)), b = 0.003 + 0.013 * hash(seed + i * 7);
-      c.fillStyle = i % 3 ? color : '#ffffff';
+      c.fillStyle = i % 3 ? (i % 2 ? '#c3142a' : '#7d0a1c') : '#ffffff';
       poly(c, [x + Math.cos(a) * s, y + Math.sin(a) * s], [x + Math.cos(a - b) * e, y + Math.sin(a - b) * e], [x + Math.cos(a + b) * e, y + Math.sin(a + b) * e]);
     }
   }
@@ -127,13 +145,13 @@ export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boo
   const late = Math.max(0, (age - 22) / (BLAST - 22)), grow = swift(age / 6), len = far * (0.42 + 0.3 * grow) * (1 - late * 0.35), w = 118 * u * (0.35 + 0.65 * grow) * (1 + 0.5 * Math.max(0, 1 - age / 7)) * (1 - late) ** 0.7;
   if (age < BLAST + 26) { // smoke pushed ahead of it, slowly curling back
     const puffs = low ? 14 : 44;
-    for (const [style, r, a] of [[INK, 1.14, 1], [tint(color, -0.5), 1, 1], [tint(color, -0.12), 0.8, 1], [tint(color, 0.4), 0.42, 1]] as const) {
+    for (const [style, r, a] of [['soot', 1.9, 0.95], ['ash', 1.3, 0.5]] as const) {
       for (let i = 0; i < puffs; i++) {
         const t = Math.max(0, Math.min(1, (age - hash(seed + i) * 6) / (BLAST + 20 - hash(seed + i * 9) * 20))), side = hash(seed + i * 3) - 0.5;
         const px = far * (0.02 + 0.46 * (i / puffs) * (0.85 + 0.3 * hash(seed + i * 5))) * swift(t * 2.4), py = side * (150 + 120 * swift(t * 1.3)) * u * (1.25 - i / puffs), pr = (30 + 40 * hash(seed + i * 7)) * (1.3 - 0.7 * (i / puffs)) * u * r * Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 0.6;
         if (pr <= 0) continue;
         c.globalAlpha = a;
-        c.drawImage(stamp('disc', style), px - pr - (1 - r) * 16 * u, py - pr - (1 - r) * 22 * u, pr * 2, pr * 2);
+        c.drawImage(cloud(style, seed + i), px - pr, py - pr - (style === 'ash' ? 14 * u : 0), pr * 2, pr * 2);
       }
     }
     c.globalAlpha = 1;
@@ -151,8 +169,9 @@ export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boo
   }
   c.restore();
   c.globalAlpha = 1;
-  if (age < 6) { c.fillStyle = '#ffffff'; burst(c, 0, 0, (150 + age * 40) * u, seed + age, 15, 0.42); }
-  shards(c, u, age, low ? 10 : 34, ang, 2.6, tint(color, 0.45), seed);
+  if (age < 60) for (let i = 0; i < (low ? 3 : 7); i++) gush(c, Math.cos(ang) * 30 * u, Math.sin(ang) * 30 * u, ang + (hash(seed + i * 3) - 0.5) * 1.7, (430 + 380 * hash(seed + i * 5)) * u, Math.min(1, age / (40 + 20 * hash(seed + i))), seed + i); // all of it comes back in
+  if (age < 9) flare(c, 0, 0, 120 * u * (1 - age / 9), far * (0.5 + age * 0.06), '255,240,235');
+  shards(c, u, age, low ? 10 : 34, ang, 2.6, '#b9c4d6', seed);
 
   // The verdict, thrown out of the light.
   if (age > 2 && age < 58) {
@@ -162,7 +181,8 @@ export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boo
     c.translate(tx + (hash(age) - 0.5) * jolt, ty + (hash(age + 9) - 0.5) * jolt);
     c.rotate(-0.1);
     c.globalAlpha = come * (1 - go);
-    placard(c, 'KO!', 0, size * 0.36 * k, size, { align: 'center', fill: ['#ffffff', tint(color, 0.35)], edge: color, depth: 0.1 }, k);
+    const cv = verdict(color, Math.round(size));
+    c.drawImage(cv, (-cv.width / 2) * k, -size * k, cv.width * k, cv.height * k);
     c.restore();
   }
 
@@ -178,6 +198,7 @@ export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boo
     } else {
       broken(c, u, 260 * u, 0, TAU, seed + 2, swift(t / 4), Math.min(1, (KO_FRAMES - age) / 14));
       if (t < 4) { c.fillStyle = '#ffffff'; burst(c, 0, 0, (230 + t * 30) * u, seed + 5, 16, 0.55); }
+      { const b = (300 + 60 * swift(t / 5)) * u; c.globalAlpha = Math.min(1, (KO_FRAMES - age) / 14); for (const i of [0, 1]) c.drawImage(SPLASH[(seed + i) % 3](), -b / 2 + (i - 0.5) * 120 * u, -b * 0.4 + i * 40 * u, b, b); c.globalAlpha = 1; } // the glass will need cleaning
       const hitch = 1 + 0.22 * Math.max(0, 1 - t / 5);
       c.translate(0, slide);
       c.rotate(Math.min(0.12, t * 0.003));

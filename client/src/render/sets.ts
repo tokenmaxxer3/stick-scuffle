@@ -23,7 +23,7 @@ export const clouds = (dark: Rgb, lit: Rgb) => once(() => {
     return [mix(dark[0], lit[0], k), mix(dark[1], lit[1], k), mix(dark[2], lit[2], k), clamp((here - 0.36) / 0.16) * clamp(Math.sin((y / h) * Math.PI) * 1.8) * 255];
   });
 });
-export const SMOKE = clouds([26, 6, 10], [255, 128, 34]), DUST = clouds([34, 18, 44], [226, 138, 96]), NIGHT = clouds([5, 8, 24], [92, 122, 190]), STORM = clouds([6, 9, 30], [96, 150, 255]);
+export const SMOKE = clouds([26, 6, 10], [255, 128, 34]), DUST = clouds([34, 18, 44], [226, 138, 96]), NIGHT = clouds([5, 8, 24], [92, 122, 190]), STORM = clouds([6, 9, 30], [96, 150, 255]), ASH = clouds([9, 10, 14], [132, 118, 104]);
 
 export const SW = 1280, SH = 720;
 /** A still 1280x720 picture: sky, then whatever `paint` adds. */
@@ -118,24 +118,41 @@ export const TEMPEST = picture(['#03040f', '#0a1236', '#1d2f74', '#4a6fc4'], (c)
   grain(c, 0.3);
 });
 
-/** What is left of a city, on the far side of a desert. */
-export const RUINS = picture(['#05030b', '#120a20', '#2c1628', '#6a3626'], (c) => {
-  for (let i = 0; i < 190; i++) { c.fillStyle = `rgba(255,232,214,${0.12 + hash(i) * 0.6})`; const r = 0.6 + hash(i + 50) ** 6 * 2.2; c.fillRect(hash(i + 100) * SW, hash(i + 200) * 440, r, r); }
-  for (const [x, r, a] of [[640, 620, 0.34], [300, 330, 0.16]]) glow(c, AMBER, x, 600, r, a);
-  bank(c, DUST, -240, 130, 800, 230, 0.3);
-  bank(c, DUST, -60, 330, 620, 150, 0.34);
-  for (const [n, y, dark, lit, tall, seed] of [[40, 590, '#241426', 'rgba(255,176,120,0.2)', 150, 1], [21, 612, '#140b17', 'rgba(255,160,96,0.34)', 290, 70]] as const) for (let i = 0; i < n; i++) {
+/** Broken towers, row behind row: [how many, where they stand, stone, the light on it, how tall, seed]. */
+export function skyline(c: Ctx, rows: [number, number, string, string, number, number][]) {
+  for (const [n, y, dark, lit, tall, seed] of rows) for (let i = 0; i < n; i++) {
     const w = (SW / n) * (0.45 + 0.6 * hash(seed + i)), x = (SW * (i + 0.3 * hash(seed + i + 9))) / n, h = 34 + hash(seed + i + 20) ** 2 * tall, at = (k: number) => y - h * (0.72 + 0.32 * hash(seed + i * 7 + k));
     c.fillStyle = dark;
     poly(c, [x, y + 30], [x, at(0)], [x + w * 0.22, at(1)], [x + w * 0.3, at(2) + h * 0.14], [x + w * 0.56, at(3)], [x + w * 0.7, at(4) + h * 0.2], [x + w * 0.86, at(5)], [x + w, at(6) + h * 0.24], [x + w, y + 30]);
     c.fillStyle = lit; c.fillRect(x + w - 2.5, y - h * 0.6, 2.5, h * 0.6);
     c.fillStyle = 'rgba(4,2,8,0.55)'; for (let k = 0; k < h / 24; k++) if (hash(seed + i * 3 + k) > 0.4) c.fillRect(x + w * (0.2 + 0.5 * hash(i + k)), y - h * 0.62 + k * 17, w * 0.13, 8);
   }
+}
+/** What is left of a city, on the far side of a desert. */
+export const RUINS = picture(['#05030b', '#120a20', '#2c1628', '#6a3626'], (c) => {
+  for (let i = 0; i < 190; i++) { c.fillStyle = `rgba(255,232,214,${0.12 + hash(i) * 0.6})`; const r = 0.6 + hash(i + 50) ** 6 * 2.2; c.fillRect(hash(i + 100) * SW, hash(i + 200) * 440, r, r); }
+  for (const [x, r, a] of [[640, 620, 0.34], [300, 330, 0.16]]) glow(c, AMBER, x, 600, r, a);
+  bank(c, DUST, -240, 130, 800, 230, 0.3);
+  bank(c, DUST, -60, 330, 620, 150, 0.34);
+  skyline(c, [[40, 590, '#241426', 'rgba(255,176,120,0.2)', 150, 1], [21, 612, '#140b17', 'rgba(255,160,96,0.34)', 290, 70]]);
   ridge(c, 6, 622, 34, ['#6d4430', '#37201b'], 'rgba(255,200,140,0.55)', 14);
   ridge(c, 17, 684, 40, ['#432820', '#150b0c'], 'rgba(230,150,100,0.4)', 12);
   c.strokeStyle = 'rgba(255,206,150,0.1)'; c.lineWidth = 2; // the wind's own writing
   for (let i = 0; i < 26; i++) { const y = 636 + i * 3.4; c.beginPath(); for (let x = 0; x <= SW; x += 40) c.lineTo(x, y + Math.sin(x * 0.02 + i * 1.3) * 3); c.stroke(); }
   grain(c, 0.45);
+});
+
+/** Another day in the same place: a low sky with no color left in it, and one strip of light along the ground. */
+export const WASTES = picture(['#08090d', '#17181d', '#332e2b', '#7d5c39'], (c) => {
+  glow(c, AMBER, 820, 590, 560, 0.42);
+  bank(c, ASH, -260, -70, 980, 380, 0.95); bank(c, ASH, -520, 120, 760, 260, 0.8); bank(c, ASH, -90, 300, 600, 170, 0.6);
+  skyline(c, [[34, 596, '#2b2623', 'rgba(240,190,130,0.16)', 210, 31], [15, 618, '#16130f', 'rgba(255,196,120,0.3)', 420, 140]]);
+  bank(c, ASH, -300, 480, 700, 170, 0.5); // dust between the houses
+  ridge(c, 23, 626, 26, ['#7a5836', '#3d2a1a'], 'rgba(255,214,150,0.5)', 14);
+  ridge(c, 41, 690, 36, ['#4b3420', '#150e09'], 'rgba(230,170,110,0.35)', 12);
+  c.strokeStyle = 'rgba(255,214,160,0.09)'; c.lineWidth = 2;
+  for (let i = 0; i < 24; i++) { const y = 640 + i * 3.4; c.beginPath(); for (let x = 0; x <= SW; x += 40) c.lineTo(x, y + Math.sin(x * 0.017 + i * 1.7) * 3); c.stroke(); }
+  grain(c, 0.55);
 });
 
 /** Gas lit from inside, folded over itself. */
@@ -610,45 +627,40 @@ export const HEAD = once(() => {
 
 // ---------- the puppeteer ----------
 
-/** A white glove as big as a house. Returns where its fingers end. */
+/** A hand as big as a house, and dead for a long time: bones, tendons, black nails, sewn on at the wrist. Returns where its fingers end. */
 export function glove(c: Ctx, x: number, y: number, side: number, time: number, tense: number, sleeve = 900): Pt[] {
-  const tips: Pt[] = [];
+  const tips: Pt[] = [], [INKY, DIM, PALE, LIT] = ['#0b0a0c', '#4d5147', '#8f9382', '#d3d3bd'];
   c.save();
   c.lineCap = c.lineJoin = 'round';
-  const fingers = [-2, -1, 0, 1, 2].map((i) => {
-    const sway = Math.sin(time * 0.24 + i * 1.3 + side) * 15 * tense, root: Pt = [x + i * 25, y + 22 - Math.abs(i) * 4];
-    const knee: Pt = [x + i * 38 + sway * 0.4, y + 62 - Math.abs(i) * 9 - (i === 2 * side ? 26 : 0)], tip: Pt = [x + i * 41 + sway, y + 112 - Math.abs(i) * 13 + Math.cos(time * 0.24 + i) * 11 * tense - (i === 2 * side ? 34 : 0)];
-    tips.push(tip);
-    return [root, knee, tip];
-  });
-  for (const [s, w, off] of [['#1c1526', 33, 0], ['#8d86a8', 27, 0], ['#efeaf8', 17, -4]] as const) {
-    c.strokeStyle = s;
-    c.lineWidth = w;
-    c.beginPath();
-    for (const [a, b, t] of fingers) { c.moveTo(a[0] + off, a[1]); c.quadraticCurveTo(b[0] + off, b[1], t[0] + off, t[1]); }
-    c.stroke();
-    c.fillStyle = s;
-    c.beginPath();
-    c.ellipse(x + off, y - 6 + off, 74 - (33 - w) * 0.5, 50 - (33 - w) * 0.5, 0, 0, TAU);
-    c.fill();
-  }
-  c.strokeStyle = '#a49dc0'; // the seams on its back
-  c.lineWidth = 3;
-  c.beginPath();
-  for (const i of [-1, 0, 1]) { c.moveTo(x + i * 25, y - 32); c.lineTo(x + i * 26, y + 8); }
-  c.stroke();
-  // Cuff, button and a sleeve that goes on forever, or fades out sooner.
+  const bone = (a: Pt, b: Pt, w0: number, w1: number) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, P = (p: Pt, k: number): Pt => [p[0] + nx * k, p[1] + ny * k];
+    for (const [ink, o] of [[INKY, 3.4], [PALE, 0]] as const) { c.fillStyle = ink; poly(c, P(a, w0 + o), P(b, w1 + o), P(b, -w1 - o), P(a, -w0 - o)); for (const [p, w] of [[a, w0], [b, w1]] as const) { c.beginPath(); c.arc(p[0], p[1], w + o, 0, TAU); c.fill(); } }
+    c.fillStyle = DIM; poly(c, P(a, -w0), P(b, -w1), P(b, -w1 * 0.1), P(a, -w0 * 0.1));
+    c.fillStyle = LIT; poly(c, P(a, w0 * 0.62), P(b, w1 * 0.7), P(b, w1 * 0.36), P(a, w0 * 0.3));
+  };
+  // A sleeve that goes on forever, or fades out sooner.
   const g = sleeve < 900 ? c.createLinearGradient(0, y - 62, 0, y - sleeve) : c.createLinearGradient(x - 90, 0, x + 90, 0);
-  if (sleeve < 900) { g.addColorStop(0, '#1f6b47'); g.addColorStop(1, 'rgba(8,40,26,0)'); }
-  else { g.addColorStop(0, '#08160f'); g.addColorStop(0.4, '#1f6b47'); g.addColorStop(1, '#06100b'); }
+  if (sleeve < 900) { g.addColorStop(0, '#10261b'); g.addColorStop(1, 'rgba(8,24,16,0)'); }
+  else { g.addColorStop(0, '#040806'); g.addColorStop(0.4, '#143222'); g.addColorStop(1, '#030604'); }
+  bone([x + side * 4, y - 84], [x, y - 30], 24, 30);
   c.fillStyle = g;
-  poly(c, [x - 66, y - 62], [x + 66, y - 62], [x + 66 + (62 + side * 60) * sleeve / 900, y - sleeve], [x - 66 - (62 - side * 60) * sleeve / 900, y - sleeve]);
-  c.fillStyle = '#f7f3ff';
-  c.beginPath(); c.roundRect(x - 78, y - 82, 156, 36, 10); c.fill();
-  c.fillStyle = '#c9c3dd';
-  c.fillRect(x - 78, y - 56, 156, 8);
-  c.fillStyle = '#ffd35c';
-  c.beginPath(); c.arc(x + 48 * side, y - 66, 9, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(x - 60 - (62 - side * 60) * sleeve / 900, y - sleeve); c.lineTo(x - 60, y - 84);
+  for (let i = 0; i <= 8; i++) c.lineTo(x - 60 + i * 15, y - (i % 2 ? 62 : 82) + 12 * hash(i + side)); // rags
+  c.lineTo(x + 60 + (62 + side * 60) * sleeve / 900, y - sleeve); c.fill();
+  for (const i of [-2, 2, -1, 1, 0]) {
+    const sway = Math.sin(time * 0.24 + i * 1.3 + side) * 15 * tense, thumb = i === 2 * side ? 1 : 0, root: Pt = [x + i * 17, y + 14 - Math.abs(i) * 5];
+    const knee: Pt = [x + i * 35 + sway * 0.4, y + 58 - Math.abs(i) * 9 - thumb * 26], mid: Pt = [x + i * 39 + sway * 0.7, y + 90 - Math.abs(i) * 11 - thumb * 32], tip: Pt = [x + i * 38 + sway, y + 122 - Math.abs(i) * 13 + Math.cos(time * 0.24 + i) * 11 * tense - thumb * 38];
+    tips[i + 2] = tip;
+    bone(root, knee, 9, 8); bone(knee, mid, 8.6, 6.4); bone(mid, tip, 6.8, 4);
+    c.fillStyle = INKY; const a = Math.atan2(tip[1] - mid[1], tip[0] - mid[0]), at = (d: number, o: number): Pt => [tip[0] + Math.cos(a) * d - Math.sin(a) * o, tip[1] + Math.sin(a) * d + Math.cos(a) * o];
+    poly(c, at(-6, 4), at(15, 0), at(-6, -4));
+    for (const p of [knee, mid]) { c.beginPath(); c.arc(p[0], p[1], 3, 0, TAU); c.fill(); }
+  }
+  for (const [ink, o] of [[INKY, 3.4], [PALE, 0]] as const) { c.fillStyle = ink; c.beginPath(); c.moveTo(x - 30 - o, y - 44 - o); c.quadraticCurveTo(x - 54 - o, y - 6, x - 42 - o, y + 18 + o); c.quadraticCurveTo(x, y + 34 + o, x + 42 + o, y + 18 + o); c.quadraticCurveTo(x + 54 + o, y - 6, x + 30 + o, y - 44 - o); c.fill(); }
+  c.fillStyle = DIM; c.globalAlpha *= 0.8; c.beginPath(); c.moveTo(x - 30, y - 44); c.quadraticCurveTo(x - 54, y - 6, x - 42, y + 18); c.quadraticCurveTo(x - 14, y + 2, x - 4, y - 44); c.fill(); c.globalAlpha /= 0.8;
+  for (const i of [-2, -1, 0, 1, 2]) { c.strokeStyle = INKY; c.lineWidth = 2.6; c.beginPath(); c.moveTo(x + i * 7, y - 40); c.quadraticCurveTo(x + i * 10, y - 12, x + i * 18, y + 14); c.stroke(); c.strokeStyle = LIT; c.lineWidth = 2; c.beginPath(); c.moveTo(x + i * 7 + 4, y - 36); c.quadraticCurveTo(x + i * 10 + 5, y - 12, x + i * 18 + 4, y + 8); c.stroke(); }
+  c.strokeStyle = '#7a0d18'; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 30, y - 44); c.quadraticCurveTo(x, y - 36, x + 30, y - 45); c.stroke(); // where it was sewn on
+  c.strokeStyle = '#7ddc9f'; c.lineWidth = 2.6; c.beginPath(); for (let i = -3; i <= 3; i++) { c.moveTo(x + i * 9 - 2, y - 50); c.lineTo(x + i * 9 + 2, y - 32); } c.stroke();
   c.restore();
   return tips;
 }

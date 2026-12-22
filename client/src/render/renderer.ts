@@ -17,9 +17,9 @@ import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects, Impact } from './effects';
 import { drawClone, drawPowers, orb } from './moves';
 import { beam, JETS } from './sets';
-import { aura, ELEMENT, flame, thread, twinkle, web } from './powers';
+import { aura, ELEMENT, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf } from './ultimates';
-import { darken } from './paint';
+import { darken, hash } from './paint';
 import { beats, drawIntro } from './intro';
 import { drawHud, HudState, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
@@ -62,6 +62,7 @@ const LOOKS = [
 const XRAY: Record<string, (move: string) => [string, string, string] | null> = {
   volt: () => ['#0b2470', '#061440', '#d9fbff'],
   jun: (move) => (move === 'up' || move === 'm4' ? ['#3d1403', '#1d0801', '#ffc65a'] : null),
+  shinji: (move) => (['a4', 'up', 'm2t', 'm4'].includes(move) ? ['#4a0410', '#1c0107', '#ffe9d0'] : null),
 };
 /** Frames of Jun's first move in which his dagger is ahead of him. */
 const KNIFE_OUT = new Set([5, 6, 7, 10, 11, 12]);
@@ -404,6 +405,18 @@ export class Renderer {
   /** The whole fight in two flat colors, first one way, then the other: the hardest hits stop time for a moment, and this is what it looks like. */
   private drawImpact(s: GameState, hit: Impact) {
     const ctx = this.ctx, dark = '#07040c', first = hit.life > 2, [x, y] = this.toScreen(hit.x, hit.y), k = this.scale;
+    ctx.save();
+    if (hit.r) { // torn out of the picture
+      const r = hit.r * this.cam.zoom * k, ca = Math.cos(hit.ang), sa = Math.sin(hit.ang), seed = hit.seed + hit.life;
+      ctx.beginPath();
+      for (let i = 0; i < 52; i++) { // a rip: two ragged lips that meet at both ends
+        const side = i < 26 ? -1 : 1, t = ((i % 26) / 13 - 1) * -side, px = r * 2.3 * t, py = side * r * 0.86 * (1 - Math.abs(t) ** 1.5) * (0.62 + 0.7 * hash(seed + i * 1.7) ** 1.4 * (i % 2 ? 1 : 0.3));
+        ctx.lineTo(x + px * ca - py * sa, y + px * sa + py * ca);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = first ? '#ffffff' : dark; ctx.lineWidth = 4 * k; ctx.stroke();
+      ctx.clip();
+    }
     ctx.fillStyle = first ? dark : '#ffffff';
     ctx.fillRect(0, 0, this.W, this.H);
     blot(ctx, x, y, 150 * k, 110 * k, 210 * k, hit.seed + hit.life, hit.colors[first ? 1 : 0]);
@@ -415,10 +428,11 @@ export class Renderer {
       if (f.state === ST.DEAD || f.state === ST.OUT) return;
       const flat = first ? '#ffffff' : dark;
       ctx.globalAlpha = hit.between.includes(i) ? 1 : 0.5;
-      this.visuals[i]?.fig.draw(ctx, flat, flat, f.facing, 1);
+      const fig = this.visuals[i]?.fig;
+      fig?.draw(ctx, flat, flat, f.facing, 1);
+      if (fig?.pts.length && hit.deep && i === hit.between[1]) skeleton(ctx, fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, first ? '#7d0a1c' : '#ffffff');
     });
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   /** `lit`: outlined in white, to stand out in the middle of an ultimate. `by`: whoever is hitting them at this moment; some hit so hard that you can see their bones. */
@@ -445,6 +459,8 @@ export class Renderer {
     const el = ROSTER[f.char].id;
     const key = mv ? ROSTER[f.char].moveKeys[f.move] : '';
     v.fig.drawn = el === 'jun' && !weapon && (key.startsWith('m2') || (key === 'm1' && !KNIFE_OUT.has(f.moveFrame)));
+    v.fig.blood = Math.min(1, f.percent / 130);
+    v.fig.near = !this.low && this.cam.zoom * this.scale > 1.5;
     v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
     const xray = by && XRAY[ROSTER[by.char].id]?.(ROSTER[by.char].moveKeys[by.move]);
     if (xray && (this.time >> 1) % 2) {
@@ -479,14 +495,6 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
-    if (f.state === ST.BREAK) {
-      // Seeing stars.
-      const h = v.fig.pts[0];
-      for (let i = 0; i < 4; i++) {
-        const a = this.time * 0.1 + (i / 4) * Math.PI * 2;
-        star(ctx, h.x + Math.cos(a) * 24, h.y - 20 + Math.sin(a) * 6, 5.5, '#ffe75e');
-      }
-    }
     this.drawPosture(f, color);
   }
 
@@ -514,20 +522,6 @@ export class Renderer {
     ctx.fillStyle = f.state === ST.BREAK || left < 0.35 ? '#ff6b6b' : '#ffd23f';
     ctx.fillRect(f.x - 21, f.y + 9, 42 * left, 4);
   }
-}
-
-function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
-  ctx.fillStyle = color;
-  ctx.strokeStyle = '#5a3a10';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    ctx.lineTo(x + Math.cos(a) * r * (i % 2 ? 0.45 : 1), y + Math.sin(a) * r * (i % 2 ? 0.45 : 1));
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
 }
 
 /** Sword (1), hammer (2) or gun (3) lying along +x from (x, y). grip > 0 adds the hand's overlap behind the guard. */
