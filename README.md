@@ -4,7 +4,7 @@ A stick-figure platform fighter for 2–4 players, each on their own computer, i
 
 **Play: https://tokenmaxxer3.github.io/stick-scuffle/**
 
-The art is drawn in code and the sounds are synthesized in code. Everything is original except KJ, who comes from an animation (see [Credits](#credits)).
+The art is drawn in code and the sounds are synthesized in code. Everything is original except KJ, who comes from an animation, and Jun, who is modeled on one (see [Credits](#credits)).
 
 ## Play online
 
@@ -24,7 +24,7 @@ Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **So
 
 ## Controls
 
-Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -72,6 +72,7 @@ Everyone but KJ leaves something on the people they hit. The first hit of each *
 | Volt | Static | Jumps to everyone close by when it goes off |
 | Comet | Stars | Each one takes a second off his cooldowns when it goes off |
 | Twine | Stitches | Keep them on his thread for Puppet Show |
+| Jun | Pressure Points | Nothing yet, until One Inch wakes them all up |
 
 ### Blocking and grabs
 
@@ -95,7 +96,7 @@ The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for 
 
 A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
 
-Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, the whole match stands still for a cutscene of about eight seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds, and whoever he catches is out, whatever their damage.
+Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, the whole match stands still for a cutscene of about eight seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds and Jun's 17, and whoever they catch is out, whatever their damage.
 
 | Fighter | Ultimate | How he catches you | What happens then |
 |---|---|---|---|
@@ -106,6 +107,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Comet | Morning Star | A jump, and a dive some way ahead | He kicks you off the planet, bounces you between the stars and drops one on you. |
 | Twine | Curtain Call | Nine threads, almost as far as the screen | You have the leading part in his puppet theatre, until the golden shears close. |
 | KJ | Unlimited Flex Works | A dash that grabs the first person in his way | The 21 Series, ending in one punch. |
+| Jun | No More Games | He and his clones run low; he grabs the first person in his way | He throws you, stops everything you try, takes you apart with his claws, and puts everything he knows into two open hands. |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
 
@@ -234,7 +236,7 @@ Starlight. Rushes in, blinks around and shoots volleys. Hold his 4 to charge it 
 | W + J | Zenith | 3.8% | 1.5 s | Takes both of you into the air. |
 | 1 | Shooting Star | 7.4% | 2.2 s | Turns into a shooting star and streaks up and forward, straight through them. Gets him back to the stage. |
 | 2 | Vanishing Point | 10% | 3.7 s | Grab. Kicks them into the sky, vanishes, is there before they are and hammers them back down. Goes through blocks. |
-| 3 | Star Barrage | 2.3% | 3.5 s | A volley of five stars from both hands. |
+| 3 | Star Barrage | 5×2.3% | 3.5 s | A volley of five stars from both hands. |
 | 4 | Supernova | 15% | 6 s | Finisher. Gathers starlight between his hands and lets it burst. Hold 4 to charge: bigger, stronger, and full it breaks a block. |
 | 5 with the orb | Morning Star | 45% | – | Ultimate. Jumps, and comes down as a shooting star some way ahead. Whoever it hits leaves the planet with him. |
 | J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
@@ -291,6 +293,31 @@ Combos:
 - **Bored already** (9 hits): J J J J 2 4
 - **All the seasons** (18 hits): J J W+J J J J J 1 3 2 4
 
+### Jun
+
+Open hands, a dagger and his own clones. Attacks from every side at once, but has to be close enough to touch for the finisher. Weight 1.01, 2 air jumps.
+
+**Pressure Points:** Every move but the finisher presses a point that goes numb. One Inch wakes them all up.
+
+| Press | Move | Damage | Cooldown | What it does |
+|---|---|---|---|---|
+| J | Open Palm | 2.6% | – | The heel of his hand, straight to the chest. Keep pressing for the string. |
+| J, J | Elbow | 2.6% | – | Steps in behind it. |
+| J, J, J | Wolf Claw | 3×1.4% | – | Three swipes, three lines each. |
+| J, J, J, J | Heaven Kick | 5% | 1 s | Drops onto one hand and kicks straight up. Pops them up, ready for any move. |
+| W + J | Jawbreaker | 4% | 1.5 s | An uppercut that shows everyone their skull. Takes both of you into the air. |
+| 1 | Follow the Knife | 7% | 2.3 s | Throws his dagger and is there to catch it, twice, cutting around him each time. Goes up; hold a direction to go diagonally. Gets him back to the stage. |
+| 2 | Lights Out | 12.6% | 3.9 s | Grab. Draws the dagger and the world goes black. Thin white lines go through them, he is behind them, and the blade is back in its sheath. Goes through blocks. |
+| 3 | Pack of One | 5×2.3% | 5 s | One hand seal, a cloud of white smoke, and five of him. They appear all around whoever is near and rush in one after another, the last from the sky. |
+| 4 | One Inch | 17% | 5.8 s | Finisher. His fist is already touching them. It moves one inch. |
+| 5 with the orb | No More Games | 100% | – | Ultimate. Runs low with the whole pack around him and grabs the first person in his way. If he misses, that was it. If he catches someone, they do not get up again, whatever their %. |
+| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+
+Combos:
+
+- **Surrounded** (12 hits): J J J J 3 4
+- **Every bone** (21 hits): J J W+J J J J J 1 3 2 4
+
 ## Run it locally
 
 You need [Node.js](https://nodejs.org) 20 or newer.
@@ -334,6 +361,8 @@ To set up your own copy:
 
 KJ and the 21 Series come from the animation *KJ's Final Ride*: animation by Stealth (Da Sassy Owl) and King, voice by Sora, character by KJ (kilojoule19). The cutscene of his ultimate is redrawn in code after that scene (`client/src/render/scenes/kj.ts`). Its sound (`client/src/audio/kj21.mp3`) is taken from the animation; the music in it is *God only knows* by A-One (composer ELEMENTAS, lyricist Yassie).
 
+Jun and his moves follow the fighter of the same name in the *Combat Gods II* stick figure animations, seen in [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou and [Jun No More Games](https://www.youtube.com/watch?v=sEaOdUkNUBw) by hiklo. Everything about him here is redrawn and synthesized in code (`client/src/render/scenes/jun.ts`); nothing is copied from the videos.
+
 ## License
 
-[MIT](LICENSE), except KJ and `client/src/audio/kj21.mp3`, which belong to the people named above.
+[MIT](LICENSE), except KJ, Jun as a character and `client/src/audio/kj21.mp3`, which belong to the people named above.
