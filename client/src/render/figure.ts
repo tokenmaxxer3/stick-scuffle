@@ -3,6 +3,7 @@
 import type { Body } from '../sim/types';
 import type { Pose } from './poses';
 import type { Mood } from './motion';
+import { LINE, RED } from './kj';
 
 // Joints: 0 head, 1 neck, 2 hip, 3 back elbow, 4 back hand, 5 front elbow, 6 front hand,
 //         7 back knee, 8 back foot, 9 front knee, 10 front foot
@@ -279,10 +280,11 @@ export class Figure {
       ctx.stroke();
     }
     const limbs = [[1, 3, 4], [2, 7, 8], [1, 2], [2, 9, 10], [1, 5, 6]];
-    for (const pass of [0, 1]) {
-      ctx.strokeStyle = pass ? color : dark;
+    // KJ is always red; his player's color runs around him as a rim.
+    for (const [ink, wide] of b.accessory === 'kj' ? [[dark, 6.5], [color, 3], [RED, 0]] as const : [[dark, 4], [color, 0]] as const) {
+      ctx.strokeStyle = ink;
       ctx.fillStyle = ctx.strokeStyle;
-      ctx.lineWidth = b.line + (pass ? 0 : 4);
+      ctx.lineWidth = b.line + wide;
       for (const chain of limbs) {
         ctx.beginPath();
         ctx.moveTo(P[chain[0]].x, P[chain[0]].y);
@@ -292,7 +294,7 @@ export class Figure {
       // Fists and feet; the one that strikes swells up.
       for (const j of [4, 8, 10, 6]) {
         ctx.beginPath();
-        ctx.arc(P[j].x, P[j].y, (b.line * 0.55 + 2) * (j === this.strike ? 1.45 : 1) + (pass ? 0 : 2), 0, Math.PI * 2);
+        ctx.arc(P[j].x, P[j].y, (b.line * 0.55 + 2) * (j === this.strike ? 1.45 : 1) + wide / 2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -308,8 +310,8 @@ export class Figure {
     ctx.shadowBlur = 0;
     ctx.translate(h.x, h.y);
     ctx.rotate(Math.atan2(h.x - P[1].x, P[1].y - h.y)); // the head turns over with the body
-    drawAccessory(ctx, b, 0, 0, facing, dark, color);
-    drawEye(ctx, facing * b.headR * 0.45, -b.headR * 0.1, b.headR * 0.24, facing, mood, dark);
+    drawAccessory(ctx, b, 0, 0, facing, dark, color, mood);
+    if (b.accessory !== 'kj') drawEye(ctx, facing * b.headR * 0.45, -b.headR * 0.1, b.headR * 0.24, facing, mood, dark);
     ctx.restore();
   }
 }
@@ -351,7 +353,7 @@ function constrain(a: Pt, b: Pt, len: number, wa: number) {
   b.y -= dy * diff * (1 - wa);
 }
 
-export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number, y: number, facing: number, dark: string, color: string) {
+export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number, y: number, facing: number, dark: string, color: string, mood: Mood = 'calm') {
   const r = b.headR;
   ctx.save();
   switch (b.accessory) {
@@ -413,6 +415,25 @@ export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number,
       ctx.fill();
       ctx.fillStyle = color;
       ctx.fillRect(x - r * 0.84, y - r * 1.16, r * 1.68, r * 0.36);
+      break;
+    case 'kj': // a white face with red lines for features, and only the rim in his color
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.84, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = LINE;
+      ctx.lineWidth = r * 0.17;
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (const [ex, side] of [[0.56, 1], [-0.12, -1]]) {
+        const at = (u: number, v: number): [number, number] => [x + facing * r * (ex + u * side), y + r * v]; // u: away from the nose, which is at 0.22
+        if (mood === 'dizzy') { ctx.moveTo(...at(-0.17, -0.2)); ctx.lineTo(...at(0.17, 0.16)); ctx.moveTo(...at(0.17, -0.2)); ctx.lineTo(...at(-0.17, 0.16)); }
+        else if (mood === 'hurt') { ctx.moveTo(...at(0.2, -0.26)); ctx.lineTo(...at(-0.14, -0.02)); ctx.lineTo(...at(0.2, 0.18)); }
+        else if (mood === 'happy') { ctx.moveTo(...at(-0.2, 0.1)); ctx.lineTo(...at(0, -0.16)); ctx.lineTo(...at(0.2, 0.1)); }
+        else if (mood === 'angry') { ctx.moveTo(...at(0.24, -0.42)); ctx.lineTo(...at(-0.2, -0.06)); ctx.moveTo(...at(0.2, 0.02)); ctx.lineTo(...at(-0.08, 0.16)); }
+        else { ctx.moveTo(...at(-0.2, -0.1)); ctx.lineTo(...at(0.2, -0.16)); ctx.moveTo(...at(0, -0.08)); ctx.lineTo(...at(0, 0.08)); } // bored
+      }
+      ctx.stroke();
       break;
     case 'antenna': {
       ctx.strokeStyle = dark;

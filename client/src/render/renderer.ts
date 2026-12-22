@@ -8,12 +8,14 @@ import type { Fighter, GameState } from '../sim/types';
 import { Figure } from './figure';
 import { Motion } from './motion';
 import { drawBackground } from './background';
+import { drawCutscene, drawShatter, type Foe } from './cutscene';
 import { drawFrontRain, drawRooftop } from './downpour';
 import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects } from './effects';
 import { aura, drawPowers, ELEMENT, flame, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf, vanished } from './ultimates';
+import { darken } from './paint';
 import { drawHud, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
 
@@ -31,12 +33,6 @@ interface FighterVisual {
   fig: Figure;
   motion: Motion;
   char: number;
-}
-
-export function darken(hex: string, k = 0.45): string {
-  const n = parseInt(hex.slice(1), 16);
-  const r = ((n >> 16) & 255) * k, g = ((n >> 8) & 255) * k, b = (n & 255) * k;
-  return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 
 export function colorOf(f: Fighter): string {
@@ -70,6 +66,7 @@ export class Renderer {
   scale = 1; // screen pixels per world unit at zoom 1
   time = 0;
   shake = 0;
+  private foe: Foe = { char: 0, color: 0 }; // who the cutscene is about
   /** Low detail: fewer pixels and a still background, for slow computers. */
   low = false;
   /** Close-up on one fighter (the match-winning KO), for a number of sim frames. */
@@ -145,7 +142,7 @@ export class Renderer {
     if (u && !snap && u.fr < u.blast + 12) {
       // Up close while time stands still, then far enough back to see all of it.
       const close = u.fr <= ULT_FREEZE;
-      const [x, y, zoom, k] = close ? [u.f.x + u.f.facing * 20, u.f.y + 12, 2.2, 0.2] : [u.ox + u.f.facing * 150, u.oy - (u.id === 'comet' ? 205 : 165), u.id === 'comet' ? 0.86 : 0.98, 0.45]; // his star needs the room
+      const [x, y, zoom, k] = close ? [u.f.x + u.f.facing * 20, u.f.y + 12, 2.2, 0.2] : u.mv.grab ? [u.f.x + u.f.facing * 110, u.f.y - 90, 1.25, 0.3] : [u.ox + u.f.facing * 150, u.oy - (u.id === 'comet' ? 205 : 165), u.id === 'comet' ? 0.86 : 0.98, 0.45]; // his star needs the room
       this.cam.x += (x - this.cam.x) * k;
       this.cam.y += (y - this.cam.y) * k;
       this.cam.zoom += (zoom - this.cam.zoom) * k;
@@ -201,8 +198,15 @@ export class Renderer {
 
   draw(s: GameState, o: DrawOpts) {
     const ctx = this.ctx;
-    const u = ultOf(s);
+    const u = ultOf(s), scene = u?.mv.cutscene;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (u && scene && u.fr <= scene) { // nothing else is on screen until it is over
+      if (u.f.grab >= 0) this.foe = s.fighters[u.f.grab];
+      if (u.fr > scene - 15) drawShatter(ctx, this.W, this.H, -1, this.foe, this.low); // nothing moves now, so there is time
+      drawCutscene(ctx, this.W, this.H, u.fr, this.foe, this.low);
+      if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
+      return;
+    }
     if (!u || u.alpha < 1) drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer, this.low);
     if (u) drawWorld(ctx, this.W, this.H, u, this.time, this.low);
     else if (o.fx.dim > 0.02) {
@@ -233,6 +237,7 @@ export class Renderer {
     o.fx.draw(ctx, true);
     o.fx.drawFlash(ctx, this.W, this.H);
     if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
+    if (u && scene) drawShatter(ctx, this.W, this.H, u.age, this.foe, this.low);
     if (o.hud && !(u && u.fr <= ULT_FREEZE)) drawHud(ctx, this, s, o.hud, o.fx);
     if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
   }

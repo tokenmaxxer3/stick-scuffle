@@ -8,6 +8,7 @@ import { strung } from '../sim/combat';
 import type { Body, Fighter, GameState, MoveDef } from '../sim/types';
 import { BONES, solvePose } from './figure';
 import type { Pose } from './poses';
+import { flare, FIST_SPRITE, SPEED } from './kj';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -20,6 +21,7 @@ export const ELEMENT: Record<string, [string, string, string]> = {
   volt: ['#2f7bff', '#6df0ff', '#ffffff'],
   comet: ['#ff3fa4', '#ffd35c', '#ffffff'],
   twine: ['#0f8a54', '#5effa0', '#f2fff8'],
+  kj: ['#c3142a', '#ff5f7e', '#ffffff'],
 };
 export const GRAVITY = ['#6a2bd9', '#b46bff', '#f3e2ff'] as const;
 
@@ -317,7 +319,25 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
         thread(ctx, x, y, x + Math.cos(a) * 34, y + Math.sin(a) * 34, 6 * Math.sin(time * 0.4 + i), 1);
       }
       break;
+    case 'kj': // the limb smears, like ink dragged across the page
+      glow(ctx, x, y, 26, ELEMENT.kj[1], 0.85);
+      smear(ctx, x, y, away, 46, 15, Math.floor(time / 2));
+      break;
   }
+}
+/** Streaks of red, black and white dragged from (x, y) along `ang`. */
+function smear(ctx: Ctx, x: number, y: number, ang: number, len: number, wide: number, seed: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  for (let i = 0; i < 9; i++) {
+    const off = ((i + 0.5) / 9 - 0.5) * wide * 1.7, l = len * (0.45 + 0.75 * hash(seed * 3 + i)) * (1 - Math.abs(off / wide) * 0.6), h = wide * (0.12 + 0.12 * hash(seed + i * 5));
+    ctx.fillStyle = ['#12060a', ELEMENT.kj[0], '#ffffff', ELEMENT.kj[0], '#12060a'][i % 5];
+    ctx.beginPath();
+    ctx.moveTo(4, off - h); ctx.lineTo(l, off * 0.7); ctx.lineTo(4, off + h);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 // ---------- powers ----------
@@ -741,7 +761,113 @@ const cradle: Power['front'] = (ctx, { on, wind, fade, time }) => {
   ctx.restore();
 };
 
+// ---------- KJ ----------
+
+/** A pillar of light with him on top of it, arms folded. */
+const stoic: Power['back'] = (ctx, { f, fr, on, fade, wind, time }) => {
+  if (on < 0) {
+    glow(ctx, 0, -30, 70 * wind, ELEMENT.kj[1], wind);
+    ctx.save();
+    ctx.globalAlpha *= wind;
+    for (let i = 0; i < 8; i++) { const a = hash(i + 3) * TAU, d = 90 * (1 - wind) + 14; twinkle(ctx, Math.cos(a) * d, -30 + Math.sin(a) * d, 9, a, i % 2 ? '#ffffff' : ELEMENT.kj[1]); }
+    ctx.restore();
+    return;
+  }
+  const w = 32 * fade * (0.9 + 0.1 * Math.sin(time * 1.3)), long = Math.min(260, (fr - 5) * 19);
+  glow(ctx, 0, 30, 120 * fade, ELEMENT.kj[1], 0.8);
+  for (const [c, k] of [[ELEMENT.kj[0], 1.35], [ELEMENT.kj[1], 1], ['#ffffff', 0.62]] as const) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(-w * k * 0.45, -10);
+    for (let i = 1; i <= 5; i++) ctx.lineTo(-w * k * (0.55 + i * 0.09 + 0.12 * hash(Math.floor(time / 2) + i)) - f.vx * f.facing * i, (long * i) / 5);
+    for (let i = 5; i >= 1; i--) ctx.lineTo(w * k * (0.55 + i * 0.09 + 0.12 * hash(Math.floor(time / 2) + i + 9)) - f.vx * f.facing * i, (long * i) / 5);
+    ctx.lineTo(w * k * 0.45, -10);
+    ctx.fill();
+  }
+  if (on < 7) flare(ctx, 0, 14, 15 * (1 - on / 7), 190 + on * 26);
+};
+const BLOWS = [6, 10, 14];
+const ravage: Power['front'] = (ctx, { f, held, fr, time }) => {
+  if (!held) return;
+  const [x, y] = [(held.x - f.x) * f.facing, held.y - f.y - 38], at = BLOWS.findIndex((b) => fr >= b && fr < b + 3);
+  if (at >= 0) { // each blow is a frame of its own: ink all around where it lands
+    const r = [120, 150, 220][at];
+    ctx.drawImage(SPEED[at](), x - r, y - r, r * 2, r * 2);
+    flare(ctx, x + 8, y, 8 + at * 3, 60 + at * 26);
+  } else if (fr > 15 && fr < 28) smear(ctx, x, y, fr < 21 ? Math.PI / 2 : -Math.PI / 2, 66, 26, Math.floor(time / 2)); // hauled up, then down
+};
+/** [frame it lands, height, size, how high it comes from] of his fists: the last one is the big one. */
+const FISTS: [number, number, number, number][] = [[12, -46, 0.62, -30], [13, -18, 0.46, 40], [16, -64, 0.52, -60], [18, -30, 0.7, 10], [20, -58, 0.48, -70], [21, -12, 0.56, 50], [24, -40, 0.72, -10], [26, -70, 0.5, -50], [28, -24, 0.64, 40], [31, -42, 1.22, 0]];
+const seasons: Power['front'] = (ctx, { fr, on, wind, time }) => {
+  if (on < 0) { glow(ctx, -20, -44, 80 * wind, ELEMENT.kj[1], wind); return; }
+  FISTS.forEach(([hit, y, size, from], i) => {
+    const t = (fr - hit + 5) / 5, last = i === FISTS.length - 1, gone = clamp01((fr - hit) / (last ? 10 : 5));
+    if (t <= 0 || gone >= 1) return;
+    const k = easeOut(t), x = -60 + (last ? 168 : 150 + hash(i) * 22) * k + gone * 14, h = y + from * (1 - k), [w, tall] = [420 * size * 0.62, 260 * size * 0.62];
+    ctx.save();
+    ctx.globalAlpha *= 1 - gone * gone;
+    ctx.translate(x, h);
+    ctx.rotate(Math.atan2(-from, 190) * (1 - k));
+    if (!gone) for (const s of [2, 1]) { ctx.globalAlpha = 0.22; ctx.drawImage(FIST_SPRITE(), -w * 0.9 - s * 34, -tall / 2, w, tall); }
+    ctx.globalAlpha = 1 - gone * gone;
+    ctx.drawImage(FIST_SPRITE(), -w * 0.9, -tall / 2, w, tall);
+    if (fr >= hit && fr < hit + (last ? 7 : 3)) flare(ctx, 0, 0, (last ? 22 : 8) * (1 - gone), last ? 260 : 60);
+    ctx.restore();
+  });
+  if (on < 24) for (let i = 0; i < 6; i++) { // the air goes with them
+    const l = 60 + hash(i + 4) * 90, x = -40 + ((time * 26 + hash(i) * 400) % 230);
+    ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.75)' : '#12060a';
+    ctx.fillRect(x, -88 + i * 15 + hash(Math.floor(time / 3) + i) * 10, l, 1.6);
+  }
+};
+/** One punch: everything it passes is dragged along with it. */
+const twenty: Power['front'] = (ctx, { on, wind, fade, time }) => {
+  if (on < 0) {
+    const [x, y] = [-26, -54];
+    glow(ctx, x, y, 22 + 60 * wind, ELEMENT.kj[0], wind);
+    ctx.save();
+    ctx.globalAlpha *= wind;
+    for (let i = 0; i < 12; i++) { // the light around him runs into his fist
+      const k = 1 - ((time * 0.055 + hash(i)) % 1), a = hash(i + 7) * TAU, d = 12 + k * 100;
+      ctx.fillStyle = i % 3 ? '#ffffff' : '#12060a';
+      ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d); ctx.rotate(a); ctx.fillRect(0, -1, 10 + 26 * k, 2); ctx.restore();
+    }
+    ctx.restore();
+    if (wind > 0.8) flare(ctx, x, y, 6, 70 * (wind - 0.8) * 5);
+    return;
+  }
+  if (fade < 0.04) return;
+  const far = 44 + 118 * easeOut((on + 1) / 3), w = 46 * fade, seed = Math.floor(time / 2), y = -44;
+  if (on < 7) { const r = 250 + on * 30; ctx.globalAlpha = 1 - on / 9; ctx.drawImage(SPEED[Math.floor(on / 2) % 3](), 50 - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
+  glow(ctx, 70, y, 130 * fade, ELEMENT.kj[1], 0.7);
+  for (const [c, k, l] of [[ELEMENT.kj[0], 1, 1], ['#ffffff', 0.72, 0.94], ['#12060a', 0.42, 0.86], [ELEMENT.kj[1], 0.2, 0.8]] as const) { // a ragged cone of force
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(26, y - 4);
+    for (let i = 1; i <= 7; i++) ctx.lineTo(26 + ((far - 26) * l * i) / 7 - (i % 2) * 12, y - w * k * (0.2 + (i / 7) * (0.7 + 0.5 * hash(seed + i))));
+    ctx.lineTo(26 + (far - 26) * l + 16 * hash(seed), y);
+    for (let i = 7; i >= 1; i--) ctx.lineTo(26 + ((far - 26) * l * i) / 7 - (i % 2) * 12, y + w * k * (0.2 + (i / 7) * (0.7 + 0.5 * hash(seed + i + 20))));
+    ctx.lineTo(26, y + 4);
+    ctx.fill();
+  }
+  ctx.save(); // the air closes behind it in rings
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const k = easeOut((on - i) / 7);
+    if (on < i) continue;
+    ctx.globalAlpha = fade * (0.85 - i * 0.2);
+    ctx.strokeStyle = i ? ELEMENT.kj[1] : '#ffffff';
+    ctx.lineWidth = (7 - i * 2) * fade;
+    ctx.beginPath();
+    ctx.ellipse(54 + i * 40, y, 9 + 9 * k, (26 + i * 9) * (0.4 + k), 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (on < 9) flare(ctx, far * 0.72, y, 20 * (1 - on / 9), 160 + on * 60);
+};
+
 const POWERS: Record<string, Record<string, Power>> = {
+  kj: { m1: { back: stoic }, m2t: { front: ravage }, m3: { front: seasons }, m4: { front: twenty } },
   comet: { m1: { back: shootingStar }, m2t: { front: hammer }, m3: { front: barrage }, m4: { front: supernova } },
   twine: { a1: { front: needle(-48) }, a2: { front: needle(-46) }, a3: { front: needle(-52, 56) }, m1: { back: skyhook }, m2: { front: cast }, m2t: { front: puppet }, m3: { front: flick }, m4: { front: cradle } },
   ace: { m1: { back: wings }, m2t: { back: comet }, m3: { back: fireRing(false), front: fireRing(true) }, m4: { front: sunCannon } },

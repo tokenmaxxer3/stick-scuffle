@@ -3,7 +3,8 @@ import { ST, PHASE, FPS, GUN, AMMO } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState } from '../sim/types';
 import { drawAccessory } from './figure';
-import { darken, drawWeapon, type Renderer } from './renderer';
+import { darken } from './paint';
+import { drawWeapon, type Renderer } from './renderer';
 import { CHEER_FRAMES, type Effects } from './effects';
 import { drawOrb } from './ultimates';
 
@@ -41,7 +42,7 @@ export function drawHead(ctx: CanvasRenderingContext2D, f: { char: number; color
   drawAccessory(ctx, body, 0, 0, facing, darken(color), color);
   ctx.fillStyle = '#fff';
   ctx.beginPath();
-  ctx.arc(facing * body.headR * 0.45, -body.headR * 0.15, Math.max(1.6, body.headR * 0.2), 0, Math.PI * 2);
+  if (body.accessory !== 'kj') ctx.arc(facing * body.headR * 0.45, -body.headR * 0.15, Math.max(1.6, body.headR * 0.2), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }

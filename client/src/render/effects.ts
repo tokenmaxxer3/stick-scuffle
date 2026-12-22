@@ -5,6 +5,7 @@ import type { GameState, SimEvent } from '../sim/types';
 import type { Renderer } from './renderer';
 import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
+import { SPEED } from './kj';
 import { bolt, DASH, ELEMENT, flame, GRAVITY, hash, rock, silhouette, slash, spike } from './powers';
 
 const ALL = Object.values(ELEMENT).flat();
@@ -12,7 +13,7 @@ const ALL = Object.values(ELEMENT).flat();
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
-  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'beam' | 'blood' | 'splat' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash';
+  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'beam' | 'blood' | 'splat' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink';
   color: string;
   size: number;
   ang: number;
@@ -192,6 +193,35 @@ export class Effects {
         this.spray(18, eff, x + face * 90, y - 44, 0, 7, 12, (i) => ({ life: 20, max: 20, color: ELEMENT.twine[i % 3], size: 3 }));
         r.shake = Math.min(26, r.shake + 9);
         break;
+      case 'kj m1':
+        this.explode(s, x, y, 120, ELEMENT.kj, eff, false);
+        this.add({ x, y: y + 6, life: 7, max: 7, kind: 'ink', size: 210, eff });
+        chips(16, x, y + 4, 15);
+        this.flash = 0.18;
+        this.flashColor = '#ffe0e6';
+        this.dim = 0.6;
+        r.shake = Math.min(26, r.shake + 15);
+        break;
+      case 'kj m2t': { // the floor they are driven into
+        const cx = x + face * 40;
+        this.explode(s, cx, y, 105, ELEMENT.kj, eff, false);
+        this.add({ x: cx, y: y - 8, life: 8, max: 8, kind: 'ink', size: 260, eff });
+        chips(16, cx, y, 14);
+        for (const side of [-1, 1]) this.spray(6, eff, cx, y - 4, side > 0 ? 0 : Math.PI, 0.4, 12, () => ({ kind: 'dust', life: 30, max: 30, color: 'rgba(255,255,255,0.7)', size: 9 + Math.random() * 9 }));
+        this.dim = 0.7;
+        r.shake = Math.min(26, r.shake + 17);
+        break;
+      }
+      case 'kj m3':
+        r.shake = Math.min(26, r.shake + 6);
+        break;
+      case 'kj m4':
+        this.spray(22, eff, x + face * 50, y - 44, face > 0 ? 0 : Math.PI, 1, 22, (i) => ({ life: 22, max: 22, color: i % 4 ? ELEMENT.kj[i % 3] : '#12060a', size: 5 }));
+        for (const k of [1, 1.8]) this.add({ x: x + face * 90, y: y - 44, life: 13 * k, max: 13 * k, kind: 'ring', color: ELEMENT.kj[1], size: 90 * k, eff });
+        chips(8, x + face * 40, y, 11);
+        this.dim = 0.8;
+        r.shake = Math.min(26, r.shake + 16);
+        break;
       case 'zip m2':
         this.add({ x: x + face * 8, y: y - 34, life: 15, max: 15, kind: 'slash', size: 54, facing: face, char: e.char, eff });
         break;
@@ -216,7 +246,7 @@ export class Effects {
   private blast(e: SimEvent, s: GameState, r: Renderer) {
     const { x, y, id: eff } = e;
     const id = ROSTER[e.char].id;
-    const [ahead, up] = { ace: [0, 0], brick: [170, 0], zip: [130, 80], volt: [210, 0], comet: [165, -196], twine: [180, 110] }[id] ?? [0, 0];
+    const [ahead, up] = { ace: [0, 0], brick: [170, 0], zip: [130, 80], volt: [210, 0], comet: [165, -196], twine: [180, 110], kj: [60, 42] }[id] ?? [0, 0];
     const [cx, cy] = [x + s.fighters[e.slot].facing * ahead, y - up];
     const colors = id === 'brick' ? GRAVITY : ELEMENT[id];
     if (id !== 'zip' && id !== 'twine') this.explode(s, cx, cy, 200, colors, eff, id === 'ace');
@@ -258,6 +288,7 @@ export class Effects {
           this.add({ x: e.x, y: e.y, life, max: life, kind: 'star', color, size: 22 + Math.min(70, kb * 0.3), ang: Math.random() * 3, eff: id });
         }
         if (kb > 120) this.dim = 1;
+        if (kb > 70 && ROSTER[e.char].id === 'kj' && !e.weapon) this.add({ x: e.x, y: e.y, life: 6, max: 6, kind: 'ink', size: 110 + Math.min(200, kb), eff: id });
         break;
       }
       case 'armor':
@@ -592,6 +623,11 @@ export class Effects {
           slash(ctx, 0, 0, p.size, -2.2, 1.1, 1 - t, [...ELEMENT[ROSTER[p.char].id].slice(0, 2), '#ffffff']);
           ctx.restore();
           break;
+        case 'ink': { // speed lines around a hit, a new drawing every other frame
+          const size = p.size * (1.35 - t * 0.35);
+          ctx.drawImage(SPEED[(p.seed + (p.life >> 1)) % 3](), p.x - size, p.y - size, size * 2, size * 2);
+          break;
+        }
         case 'dust':
           ctx.fillStyle = p.color;
           ctx.globalAlpha = t * 0.8;

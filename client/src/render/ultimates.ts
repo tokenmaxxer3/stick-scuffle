@@ -8,20 +8,22 @@ import { stamp } from './effects';
 import { drawAccessory } from './figure';
 import { FONT } from './hud';
 import { hash, poly, TAU, type Ctx } from './paint';
+import { CUTSCENE_PARTS } from './cutscene';
+import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED } from './kj';
 import { bolt, DASH, ELEMENT, flame, GRAVITY, silhouette, spike, thread, twinkle } from './powers';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (t: number) => 1 - (1 - clamp(t)) ** 3;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const VIOLET = halo('176,107,255'), CYAN = halo('110,220,255'), WHITE = halo('255,255,255'), MOONLIT = halo('150,190,255'), FIRE = halo('255,90,20'), PINK = halo('255,80,170'), GOLD = halo('255,215,110'), GREEN = halo('80,255,160');
-const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN };
+const VIOLET = halo('176,107,255'), CYAN = halo('110,220,255'), WHITE = halo('255,255,255'), MOONLIT = halo('150,190,255'), FIRE = halo('255,90,20'), PINK = halo('255,80,170'), GOLD = halo('255,215,110'), GREEN = halo('80,255,160'), ROSE = halo('255,80,115');
+const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE };
 
 export interface Ult {
   f: Fighter;
   id: string; // whose it is
   mv: MoveDef;
   fr: number;
-  blast: number; // the frame the last hit lands
+  blast: number; // the frame the last hit lands; never, for a dash that only grabs
   age: number; // frames since then, counting those everybody is frozen for
   alpha: number; // how far the other world has opened
   ox: number; oy: number; // where it started, for the one who flies off
@@ -45,13 +47,13 @@ export function ultOf(s: GameState): Ult | null {
   let best: Ult | null = null;
   for (const f of s.fighters) {
     const mv = f.state === ST.ATTACK ? ROSTER[f.char].moveList[f.move] : null;
-    if (!mv?.ult || (best && best.fr < f.moveFrame)) continue;
+    if (!mv?.ult || (best && !mv.cutscene && (best.mv.cutscene || best.fr < f.moveFrame))) continue;
     const fr = f.moveFrame;
     const [dx, dy] = flown(mv, fr);
-    const blast = mv.hitboxes[mv.hitboxes.length - 1].start!;
+    const blast = mv.hitboxes[mv.hitboxes.length - 1].start ?? Infinity;
     best = {
-      f, mv, fr, blast, id: ROSTER[f.char].id, age: fr - blast + (fr >= blast && f.hitMask ? ULT_HITSTOP - f.hitstop : 0),
-      alpha: clamp(Math.min(fr / 5, (mv.startup + mv.active + mv.recovery - fr) / 16)),
+      f, mv, fr, blast, id: ROSTER[f.char].id, age: fr - blast + (fr >= blast && (f.hitMask || mv.cutscene) ? ULT_HITSTOP - f.hitstop : 0),
+      alpha: clamp(mv.cutscene ? (mv.cutscene + 14 - fr) / 12 : Math.min(fr / 5, (mv.startup + mv.active + mv.recovery - fr) / 16)),
       ox: f.x - dx * f.facing, oy: f.y - dy,
       foes: s.fighters.filter((v) => v !== f && v.lastHitBy === f.slot && v.state === ST.HITSTUN),
     };
@@ -65,7 +67,12 @@ export const vanished = (u: Ult) => (u.id === 'ace' ? u.fr > 56 && u.fr < 107 : 
 /** Paints what the fighters in this match will need ahead of time, one piece at a time. */
 export function prepare(s: GameState) {
   const todo = [...new Set(s.fighters.map((f) => ROSTER[f.char].id))].flatMap((id) => [WORLDS[id].still, ...WORLDS[id].parts, ...RUSH]);
-  const next = () => { todo.pop()?.(); if (todo.length) setTimeout(next, 30); };
+  const [, warm] = canvas(1, 1);
+  const next = () => {
+    const made = todo.pop()?.();
+    if (made instanceof HTMLCanvasElement) warm.drawImage(made, 0, 0, 1, 1); // browsers put off the painting until a picture is used
+    if (todo.length) setTimeout(next, 30);
+  };
   setTimeout(next, 400);
 }
 
@@ -495,6 +502,22 @@ WORLDS.twine = {
       c.fillRect(-6, -3 * Math.abs(Math.sin(age * 0.09 + i)) - 1, 12, 6 * Math.abs(Math.sin(age * 0.09 + i)) + 2);
       c.restore();
     }
+  },
+};
+
+WORLDS.kj = {
+  still: PINK_SPACE, parts: [FIST_SPRITE, ...CUTSCENE_PARTS], tint: '26,2,16',
+  live: (c, hw, { fr, mv }, time, low) => {
+    // Nothing moves until he does. Then all of it does.
+    const go = mv.grab ? clamp((fr - 48) / 6) : 1, seed = Math.floor(fr / 3);
+    for (let i = 0; i < (low ? 14 : 34) * go; i++) {
+      const l = 260 + hash(i) * 700, y = 720 * hash(i + 8), x = hw - ((time * (60 + hash(i + 3) * 60) + hash(i + 5) * 4000) % (2 * hw + l));
+      c.globalAlpha = 0.2 + hash(i + 1) * 0.6;
+      c.fillStyle = i % 3 ? '#ffffff' : '#ffb3d6';
+      c.fillRect(x, y, l, 1 + hash(i + 2) ** 3 * 8);
+    }
+    c.globalAlpha = 1;
+    if (fr > 26 && !low) for (let i = 0; i < 2; i++) flare(c, (hash(seed + i * 7) - 0.5) * hw * 1.8, 720 * hash(seed + i * 5), 5 + 9 * hash(seed + i));
   },
 };
 
@@ -1128,7 +1151,67 @@ const curtainCall = (c: Ctx, u: Ult, time: number, front: boolean) => {
   c.globalAlpha = 1;
 };
 
-const SETS: Record<string, (c: Ctx, u: Ult, time: number, front: boolean) => void> = { comet: newStar, twine: curtainCall,  ace: phoenix, brick: colossus, zip: midnight, volt: storm };
+// ---------- the twenty-first ----------
+
+const flex = (c: Ctx, u: Ult, time: number, front: boolean) => {
+  const { fr, age, mv, f } = u;
+  if (mv.grab) {
+    if (fr <= 52) {
+      const k = clamp(fr / 40);
+      if (!front) { glow(c, ROSE, 0, -40, 90 + 130 * k, 0.9); flare(c, 0, -44, 3 + 12 * k, 90 + 380 * k); return; }
+      for (let i = 0; i < 14; i++) { // ink runs up off him
+        const t = (time * 0.035 + hash(i)) % 1;
+        c.fillStyle = i % 3 ? ELEMENT.kj[i % 2] : '#12060a';
+        c.globalAlpha = Math.sin(t * Math.PI) * k;
+        c.fillRect(Math.sin(i * 2.4) * 34 * (1 - t * 0.5), -10 - t * 130, 2.5, 14 + 34 * t);
+      }
+      c.globalAlpha = 1;
+      return;
+    }
+    // Faster than the light he leaves behind.
+    const far = Math.abs(f.x - u.ox) + 60, gone = clamp((fr - 66) / 26), top = -76, foot = 2;
+    if (gone >= 1) return;
+    c.globalAlpha = 1 - gone;
+    if (!front) {
+      glow(c, ROSE, -far * 0.4, -40, 60 + far * 0.8, 0.8);
+      const g = c.createLinearGradient(-far, 0, 10, 0);
+      g.addColorStop(0, 'rgba(255,120,190,0)'); g.addColorStop(0.35, 'rgba(255,170,220,0.7)'); g.addColorStop(0.75, '#ffffff'); g.addColorStop(1, '#ffffff');
+      c.fillStyle = g;
+      c.fillRect(-far, top, far + 6, foot - top);
+      for (let i = 0; i < 12; i++) { const l = 60 + hash(i + 3) * 240; c.fillStyle = i % 2 ? '#ffffff' : ELEMENT.kj[1]; poly(c, [-far * 0.3, top + i * 6.6], [-far * 0.3 - l, top + i * 6.6 + 2], [-far * 0.3, top + i * 6.6 + 4]); }
+    } else for (let i = 0; i < 18; i++) { // his back frays into red threads
+      const y = top + 6 + i * 4, l = 12 + hash(i + Math.floor(time / 2) * 5) * 54;
+      c.fillStyle = i % 4 ? ELEMENT.kj[0] : '#12060a';
+      poly(c, [2, y - 2], [-l, y], [2, y + 2]);
+    }
+    c.globalAlpha = 1;
+    return;
+  }
+  // Back in the world, with his fist where the fight used to be.
+  if (age < 0 || age > 46) return;
+  const x = 52, y = -42, k = out(age / 7), gone = clamp((age - 14) / 30);
+  c.globalAlpha = 1 - gone;
+  if (!front) {
+    const w = 210 * (1 - gone * 0.8), seed = Math.floor(time / 2);
+    glow(c, ROSE, x + 100, y, 620 * k, 1);
+    for (const [col, m] of [[ELEMENT.kj[0], 1], ['#12060a', 0.76], [ELEMENT.kj[1], 0.56], ['#ffffff', 0.42]] as const) { // it goes on to the edge of the world
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(x - 30, y);
+      for (let i = 1; i <= 12; i++) c.lineTo(x + i * 190 * k, y - w * m * (0.35 + 0.16 * i ** 0.7 + 0.3 * hash(seed + i)));
+      for (let i = 12; i >= 1; i--) c.lineTo(x + i * 190 * k, y + w * m * (0.35 + 0.16 * i ** 0.7 + 0.3 * hash(seed + i + 40)));
+      c.fill();
+    }
+    return;
+  }
+  for (const [i, m] of [1, 1.8, 3].entries()) { const R = 240 * m * k; c.drawImage(stamp('ring', ['#ffffff', ELEMENT.kj[1], '#ffffff'][i]), x + i * 130 * k - R * 0.32, y - R, R * 0.64, R * 2); }
+  if (age < 22) { const R = 700 + age * 40; c.globalAlpha = 1 - age / 22; c.drawImage(SPEED[Math.floor(age / 3) % 3](), x - R, y - R, R * 2, R * 2); }
+  c.globalAlpha = 1 - gone;
+  flare(c, x, y, 60 * (1 - gone), 1500 * k);
+  c.globalAlpha = 1;
+};
+
+const SETS: Record<string, (c: Ctx, u: Ult, time: number, front: boolean) => void> = { kj: flex, comet: newStar, twine: curtainCall,  ace: phoenix, brick: colossus, zip: midnight, volt: storm };
 /** What happens around the stage, drawn from the fighter's feet: `front` covers the fighters. */
 export function drawUlt(c: Ctx, u: Ult, time: number, front: boolean) {
   c.save();
@@ -1215,9 +1298,17 @@ export function drawCutIn(c: Ctx, W: number, H: number, u: Ult, color: string, d
 
 /** Their face up close, lit from the front by what is coming. */
 function glare(c: Ctx, x: number, y: number, r: number, u: Ult, color: string, dark: string, mid: string, fr: number) {
-  const b = { ...ROSTER[u.f.char].body }, face = u.f.facing;
+  const b = { ...ROSTER[u.f.char].body }, way = u.f.facing;
   c.save();
   c.translate(x, y);
+  if (u.id === 'kj') { // he looks at them, and opens his eyes
+    const awake = out((fr - 14) / 6);
+    ball(c, 0, 0, r, 1, [dark, color, color]);
+    glow(c, ROSE, 0, r * 0.15, r * 1.5, 0.55 * awake);
+    face(c, 0, 0, r, { ...LOOK, yaw: way * 14, pitch: 8, brow: [0.2, -0.16, 0.03], eye: [0.19 - 0.2 * awake, 0.25 + 0.1 * awake], frown: 1, under: awake, mouth: [0, 0.64, 0.44, 0.1 * awake, 0.03], teeth: 1 }, '#c3142a', Math.floor(fr / 5), 1.5);
+    c.restore();
+    return;
+  }
   c.save();
   c.scale(r / b.headR, r / b.headR);
   c.strokeStyle = dark;
@@ -1228,7 +1319,7 @@ function glare(c: Ctx, x: number, y: number, r: number, u: Ult, color: string, d
   c.fill();
   c.stroke();
   c.restore();
-  const g = c.createRadialGradient(face * r * 0.5, -r * 0.4, r * 0.2, 0, 0, r);
+  const g = c.createRadialGradient(way * r * 0.5, -r * 0.4, r * 0.2, 0, 0, r);
   g.addColorStop(0, 'rgba(255,255,255,0.35)');
   g.addColorStop(0.5, 'rgba(0,0,0,0)');
   g.addColorStop(1, 'rgba(4,2,14,0.8)');
@@ -1238,28 +1329,28 @@ function glare(c: Ctx, x: number, y: number, r: number, u: Ult, color: string, d
   c.fill();
   c.save();
   c.scale(r / b.headR, r / b.headR);
-  drawAccessory(c, b, 0, 0, face, dark, color);
+  drawAccessory(c, b, 0, 0, way, dark, color);
   c.restore();
   const wake = out((fr - 9) / 6);
   for (const [ex, w] of [[0.52, 0.27], [-0.12, 0.34]]) {
-    const [cx, cy, l, t] = [face * ex * r, -r * 0.02, w * r, 0.2 * r * wake];
+    const [cx, cy, l, t] = [way * ex * r, -r * 0.02, w * r, 0.2 * r * wake];
     c.fillStyle = 'rgba(4,2,14,0.85)';
-    poly(c, [cx - face * l * 1.25, cy - t * 1.9], [cx + face * l * 1.2, cy - t * 0.3], [cx + face * l * 0.7, cy + t * 1.05], [cx - face * l * 0.9, cy + t * 0.9]);
+    poly(c, [cx - way * l * 1.25, cy - t * 1.9], [cx + way * l * 1.2, cy - t * 0.3], [cx + way * l * 0.7, cy + t * 1.05], [cx - way * l * 0.9, cy + t * 0.9]);
     glow(c, GLOWS[u.id], cx, cy, l * 2.6, 0.9 * wake);
     c.fillStyle = '#ffffff';
-    poly(c, [cx - face * l, cy - t * 1.1], [cx + face * l, cy], [cx + face * l * 0.5, cy + t * 0.72], [cx - face * l * 0.75, cy + t * 0.55]);
+    poly(c, [cx - way * l, cy - t * 1.1], [cx + way * l, cy], [cx + way * l * 0.5, cy + t * 0.72], [cx - way * l * 0.75, cy + t * 0.55]);
     c.fillStyle = mid;
     c.beginPath();
-    c.arc(cx + face * l * 0.12, cy - t * 0.05, t * 0.52, 0, TAU);
+    c.arc(cx + way * l * 0.12, cy - t * 0.05, t * 0.52, 0, TAU);
     c.fill();
     c.fillStyle = '#07040f';
-    c.fillRect(cx + face * l * 0.12 - t * 0.12, cy - t * 0.42, t * 0.24, t * 0.76);
+    c.fillRect(cx + way * l * 0.12 - t * 0.12, cy - t * 0.42, t * 0.24, t * 0.76);
     c.strokeStyle = dark; // brow
     c.lineWidth = r * 0.085;
     c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(cx - face * l * 1.15, cy - t * 2.1);
-    c.lineTo(cx + face * l * 1.1, cy - t * 0.62);
+    c.moveTo(cx - way * l * 1.15, cy - t * 2.1);
+    c.lineTo(cx + way * l * 1.1, cy - t * 0.62);
     c.stroke();
   }
   c.restore();

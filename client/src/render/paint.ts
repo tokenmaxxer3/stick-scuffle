@@ -29,3 +29,18 @@ export function poly(c: Ctx, ...pts: [number, number][]) {
   c.closePath();
   c.fill();
 }
+
+export const canvas = (w: number, h: number) => {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  return [cv, cv.getContext('2d')!] as const;
+};
+/** Made the first time it is needed, then kept. */
+export const once = <T>(make: () => T) => { let v: T | undefined; return () => (v ??= make()); };
+
+export function darken(hex: string, k = 0.45): string {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) * k, g = ((n >> 8) & 255) * k, b = (n & 255) * k;
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}

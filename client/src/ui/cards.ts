@@ -2,7 +2,7 @@ import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
 import { Figure } from '../render/figure';
 import { STANCE } from '../render/poses';
-import { darken } from '../render/renderer';
+import { darken } from '../render/paint';
 import { h } from './dom';
 
 /** Small canvas with the character standing in a color. */

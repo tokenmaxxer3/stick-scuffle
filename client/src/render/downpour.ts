@@ -3,16 +3,9 @@
 
 import { STAGES, platformX, type Platform } from '../sim/stages';
 import { CHEER_FRAMES } from './effects';
-import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { canvas, dot, gradient, hash, once, poly, TAU, type Ctx, type Theme, type View } from './paint';
 
-export const canvas = (w: number, h: number) => {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  return [cv, cv.getContext('2d')!] as const;
-};
-/** Made the first time it is needed, then kept. */
-export const once = <T>(make: () => T) => { let v: T | undefined; return () => (v ??= make()); };
+export { canvas, once };
 export const rolls = (seed: number) => { let i = 0; return () => hash(seed * 31.7 + ++i * 1.37); };
 export const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
