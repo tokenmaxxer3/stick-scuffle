@@ -8,7 +8,7 @@ export default defineCharacter({
   playstyle: 'Lightning. Keeps you away with energy balls and long reach; weak up close.',
   bars: { speed: 3, power: 2, weight: 3, range: 5 },
   stats: {
-    weight: 1.0, runSpeed: 6.2, runAccel: 0.8, friction: 0.7,
+    weight: 1.0, runSpeed: 6.2, runAccel: 0.8, dashSpeed: 14.5, friction: 0.7,
     airSpeed: 4.8, airAccel: 0.42, airFriction: 0.08,
     jumpVel: 14.0, shortHopVel: 9.2, airJumpVel: 12.6,
     gravity: 0.6, maxFall: 10.5, fastFall: 15, airJumps: 2,

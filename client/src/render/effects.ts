@@ -255,6 +255,16 @@ export class Effects {
         }
         break;
       }
+      case 'dash': {
+        // Kicks off in a burst of the fighter's element, with streaks of air behind.
+        const el = ROSTER[e.char].id;
+        const back = e.dx! > 0 ? Math.PI : 0;
+        if (s.fighters[e.slot].grounded) this.spray(6, id, e.x, e.y - 3, back + e.dx! * 0.35, 0.8, 7, () => ({ kind: 'dust', life: 20, max: 20, color: 'rgba(255,255,255,0.85)', size: 6 + Math.random() * 5 }));
+        else this.add({ x: e.x, y: e.y - 32, life: 12, max: 12, kind: 'ring', color: ELEMENT[el][1], size: 34, eff: id });
+        this.spray(6, id, e.x, e.y - 26, back, 0.9, 8, (i) => (el === 'ace' ? { kind: 'flame', life: 16, max: 16, size: 8 } : el === 'brick' ? { kind: 'rock', life: 24, max: 24, size: 5 } : { life: 14, max: 14, color: ELEMENT[el][i % 3], size: 4 }));
+        for (const y of [14, 30, 46]) this.add({ x: e.x - e.dx! * 14, y: e.y - y, vx: e.dx! * 5, life: 12, max: 12, color: '#ffffff', size: 3, ang: back, eff: id });
+        break;
+      }
       case 'attack': // kicking off for a big move
       case 'crate':
       case 'land':
@@ -301,6 +311,7 @@ export class Effects {
     for (const f of s.fighters) {
       const key = f.state === ST.ATTACK && f.hitstop === 0 ? `${ROSTER[f.char].id} ${ROSTER[f.char].moveKeys[f.move]}` : '';
       if ((key === 'ace m1' && f.moveFrame < 20) || key === 'ace m2t') this.spray(2, '', f.x, f.y - 16, Math.PI / 2, 2, 2, () => ({ kind: 'flame', life: 16, max: 16, size: 8 }));
+      if (f.state === ST.DASH && f.stateFrame % 2) this.add({ x: f.x - f.facing * 12, y: f.y, life: 11, max: 16, kind: 'ghost', color: ELEMENT[ROSTER[f.char].id][1], char: f.char, facing: f.facing, eff: '' });
       if (f.state !== ST.HITSTUN || f.hitstop > 0 || f.grounded) continue;
       const [dx, dy] = [f.vx + f.lvx, f.vy + f.lvy];
       const sp = Math.hypot(f.lvx, f.lvy); // only the launch smokes, not the fall after it

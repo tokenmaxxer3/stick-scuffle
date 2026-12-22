@@ -31,8 +31,9 @@ export const ST = {
   BLOCK: 11,
   BREAK: 12, // posture broken: helpless for a moment
   GRABBED: 13,
+  DASH: 14,
 } as const;
-export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstun', 'dodge', 'land', 'dead', 'respawn', 'out', 'block', 'broken', 'grabbed'];
+export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstun', 'dodge', 'land', 'dead', 'respawn', 'out', 'block', 'broken', 'grabbed', 'dash'];
 
 export const PHASE = { COUNTDOWN: 0, PLAY: 1, OVER: 2 } as const;
 
@@ -67,6 +68,11 @@ export const SPOT_DODGE_FRAMES = 22;
 export const AIR_DODGE_FRAMES = 26;
 export const AIR_DODGE_SPEED = 9;
 export const DODGE_COOLDOWN = 60;
+
+export const TAP_FRAMES = 15; // the second tap has to come this soon after the first
+export const DASH_FRAMES = 10;
+export const DASH_DECAY = 0.94;
+export const DASH_COOLDOWN = 30;
 
 export const WALL_JUMP_VX = 6.5;
 export const RESPAWN_WAIT = 60;

@@ -46,7 +46,7 @@ const LOOKS = [
 
 /** A loaded gun is held out where it points, whenever the fighter is free to shoot. */
 function aiming(f: Fighter): boolean {
-  const free = f.state === ST.ATTACK ? ROSTER[f.char].moveKeys[f.move] === 'shot' : f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.AIR || f.state === ST.LAND || f.state === ST.JUMPSQUAT;
+  const free = f.state === ST.ATTACK ? ROSTER[f.char].moveKeys[f.move] === 'shot' : f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.DASH || f.state === ST.AIR || f.state === ST.LAND || f.state === ST.JUMPSQUAT;
   return free && (gunLoaded(f) || (f.weapon === GUN && f.state === ST.ATTACK));
 }
 

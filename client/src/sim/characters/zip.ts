@@ -8,7 +8,7 @@ export default defineCharacter({
   playstyle: 'Wind and shadows. Teleports, and has the longest combos, but light. His 2 is ready again whenever it hits.',
   bars: { speed: 5, power: 1, weight: 1, range: 2 },
   stats: {
-    weight: 0.8, runSpeed: 8.2, runAccel: 1.3, friction: 0.75,
+    weight: 0.8, runSpeed: 8.2, runAccel: 1.3, dashSpeed: 18, friction: 0.75,
     airSpeed: 5.8, airAccel: 0.6, airFriction: 0.1,
     jumpVel: 14.8, shortHopVel: 9.8, airJumpVel: 12.2,
     gravity: 0.66, maxFall: 12, fastFall: 17, airJumps: 3,
@@ -37,7 +37,7 @@ export default defineCharacter({
       ] },
     m2: { name: 'Flash Step', desc: 'Vanishes and cuts them from behind, or just moves ahead if nobody is near. Ready again as soon as it hits, up to three times in a combo.', startup: 7, active: 5, recovery: 18, cd: 210,
       gravity: 0.2, noDrift: true, teleport: { at: [6], dist: 100, behind: true },
-      hitboxes: [{ x: 20, y: 34, r: 19, dmg: 5.8, base: 46, growth: 14, angle: 66 }] },
+      hitboxes: [{ x: 20, y: 34, r: 19, dmg: 6.4, base: 46, growth: 14, angle: 66 }] },
     m3: { name: 'Shadow Dance', desc: 'Grab. Hits them from both sides, blinking back and forth. Goes through blocks.', startup: 5, active: 5, recovery: 18, heavy: true, cd: 240,
       gravity: 0.25, lunge: [{ frame: 1, vx: 7, vy: 0 }], grab: 'm3t', hitboxes: [reach(24, 34, 18)] },
     m3t: { name: 'Shadow Dance', desc: 'The dance.', startup: 20, active: 2, recovery: 12, heavy: true,

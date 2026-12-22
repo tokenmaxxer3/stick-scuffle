@@ -31,6 +31,7 @@ export interface Fighter {
   stocks: number;
   jumpsLeft: number;
   airDodgeUsed: boolean;
+  airDashUsed: boolean;
   recoveryUsed: boolean;
   wallJumpUsed: boolean;
   wallDir: number; // -1 / 1 when touching a wall on that side, else 0
@@ -38,6 +39,8 @@ export interface Fighter {
   dropTimer: number; // frames to ignore soft platforms
   downHeld: number; // frames down has been held while standing
   dodgeCd: number;
+  dashCd: number;
+  tap: number; // frames left for a second tap, negative for left
   invuln: number;
   hitstun: number;
   hitstop: number;
@@ -49,6 +52,7 @@ export interface Fighter {
   stringTimer: number;
   bufGrab: number;
   bufDodge: number;
+  bufDash: number; // negative for left
   comboCount: number; // hits taken in the current combo
   comboDmg: number;
   comboBy: number;
@@ -113,7 +117,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash';
   frame: number;
   slot: number;
   x: number;
@@ -135,6 +139,7 @@ export interface Stats {
   weight: number; // knockback taken is divided by this
   runSpeed: number;
   runAccel: number;
+  dashSpeed: number;
   friction: number;
   airSpeed: number;
   airAccel: number;

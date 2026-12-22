@@ -25,6 +25,7 @@ Every fighter has a basic attack and four powers, one per number key: fire for A
 | Action | Keyboard | Gamepad |
 |---|---|---|
 | Move left and right | A and D | Left stick or D-pad |
+| Dash, on the ground or in the air | A or D twice, quickly | Left or right twice, quickly |
 | Jump (hold for a full jump, tap for a short hop) | Space | A |
 | Basic attack | J | X |
 | Uptilt: takes you and your opponent into the air | W + J | Up + X |
@@ -40,6 +41,10 @@ Every fighter has a basic attack and four powers, one per number key: fire for A
 | Hitboxes and network stats | F1 | – |
 
 Every key and button can be changed under **Controls**.
+
+### Dashing
+
+A dash covers about two body lengths in a sixth of a second. You can go straight from it into an attack, a move, a jump or a block. In the air it holds your height for a moment, which helps you get back to the stage, but you get only one until you land. A dash does not protect you from hits; a dodge does.
 
 ### Combos
 
@@ -99,13 +104,13 @@ Stone and gravity. A heavyweight: slow, but KOs early. Weak hits do not stop his
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
-| J | Hammer Fist | 4.5% | – | Heavy jab. Keep pressing for the string. |
-| J, J | Headbutt | 4.5% | – | Second hit. |
+| J | Hammer Fist | 4% | – | Heavy jab. Keep pressing for the string. |
+| J, J | Headbutt | 4% | – | Second hit. |
 | J, J, J | Stone Pop | 7.8% | 1 s | Stomps, and a rock pops them up, ready for any move. |
 | W + J | Heave | 6.4% | 1.7 s | Takes both of you into the air. |
 | 1 | Pillar | 8.9% | 2.5 s | A stone pillar bursts out of the ground and shoots him up. Gets him back to the stage. |
 | 2 | Gravity Grip | 11.7% | 4.5 s | Grab from afar. Lifts them off their feet without touching them and slams them into the floor. Goes through blocks. |
-| 3 | Quake | 12.2% | 6 s | Armored. Smashes the ground, and rocks burst out on both sides, farther and farther out. In the air he drops first. |
+| 3 | Quake | 12.2% | 7.2 s | Armored. Smashes the ground, and rocks burst out on both sides, farther and farther out. In the air he drops first. |
 | 4 | Meteor | 19% | 7 s | Armored finisher. Calls down a meteor right in front of him. The hardest hit in the game. |
 
 Combos:
@@ -125,7 +130,7 @@ Wind and shadows. Teleports, and has the longest combos, but light. His 2 is rea
 | J, J, J, J | Rising Flip | 4.2% | 1 s | Pops them up, ready for any move. |
 | W + J | Flick Up | 2.8% | 1.3 s | Takes both of you into the air. |
 | 1 | Cyclone | 3×1.7 + 4.2% | 1.7 s | Rides a whirlwind up, hitting several times. Gets him back to the stage. |
-| 2 | Flash Step | 5.8% | 3.5 s | Vanishes and cuts them from behind, or just moves ahead if nobody is near. Ready again as soon as it hits, up to three times in a combo. |
+| 2 | Flash Step | 6.4% | 3.5 s | Vanishes and cuts them from behind, or just moves ahead if nobody is near. Ready again as soon as it hits, up to three times in a combo. |
 | 3 | Shadow Dance | 11.9% | 4 s | Grab. Hits them from both sides, blinking back and forth. Goes through blocks. |
 | 4 | Three Shadows | 3×1.7 + 8.4% | 5 s | Finisher. His shadows cut through them one after another, then he sends them flying. |
 

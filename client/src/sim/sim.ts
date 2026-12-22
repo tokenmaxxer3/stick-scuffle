@@ -4,7 +4,7 @@ import {
   IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT,
   ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, HOLD_PULL, BEHIND, JUMPSQUAT_FRAMES, LAND_LAG,
   POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
-  AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
+  AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, TAP_FRAMES, DASH_FRAMES, DASH_DECAY, DASH_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
   CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO,
 } from './constants';
@@ -58,9 +58,9 @@ function newFighter(slot: number, char: number, color: number, x: number, y: num
     facing: x <= 0 ? 1 : -1, grounded: true, ground: 0, state: ST.IDLE, stateFrame: 0, timer: 0,
     move: -1, moveFrame: 0, moveHold: 0, moveHit: false, hitMask: 0, target: -1, chase: -1, cds: [0, 0, 0, 0, 0, 0, 0], grab: -1, posture: POSTURE,
     percent: 0, stocks: stocks || 1,
-    jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, recoveryUsed: false, wallJumpUsed: false,
-    wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, invuln: 0, hitstun: 0, hitstop: 0,
-    prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0,
+    jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, airDashUsed: false, recoveryUsed: false, wallJumpUsed: false,
+    wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, dashCd: 0, tap: 0, invuln: 0, hitstun: 0, hitstop: 0,
+    prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0, bufDash: 0,
     comboCount: 0, comboDmg: 0, comboBy: -1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000,
     kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO,
   };
@@ -148,9 +148,12 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
   if (f.stringTimer > 0) f.stringTimer--;
   if (f.bufGrab > 0) f.bufGrab--;
   if (f.bufDodge > 0) f.bufDodge--;
+  f.bufDash -= Math.sign(f.bufDash);
+  f.tap -= Math.sign(f.tap);
   bufferPresses(f, input, pressed);
   if (f.invuln > 0) f.invuln--;
   if (f.dodgeCd > 0) f.dodgeCd--;
+  if (f.dashCd > 0) f.dashCd--;
   for (let i = 0; i < f.cds.length; i++) if (f.cds[i] > 0) f.cds[i]--;
   if (f.dropTimer > 0) f.dropTimer--;
   if (f.state !== ST.BLOCK) f.posture = Math.min(POSTURE, f.posture + POSTURE_REGEN);
@@ -227,6 +230,14 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
       }
       if (--f.timer <= 0) setState(f, f.grounded ? ST.IDLE : ST.AIR);
       break;
+    case ST.DASH: {
+      const v = f.vx;
+      f.vx = cap(v, st.runSpeed); // whatever comes out of a dash starts at running speed
+      if (tryActions(s, f, hx, down, emit)) break;
+      if (--f.timer <= 0 || (f.grounded && input & IN_BLOCK)) setState(f, f.grounded ? ST.IDLE : ST.AIR);
+      else f.vx = v * DASH_DECAY;
+      break;
+    }
     case ST.LAND:
       friction(f, st.friction);
       if (--f.timer <= 0) setState(f, ST.IDLE);
@@ -248,6 +259,13 @@ function bufferPresses(f: Fighter, input: number, pressed: number) {
     if (f.cds[slot] <= MOVE_BUFFER_FRAMES) enqueue(f, slot);
   }
   if (pressed & IN_DODGE) f.bufDodge = BUFFER_FRAMES;
+  // Two taps the same way, with nothing else in between, dash.
+  const dir = horiz(pressed);
+  if (pressed & ~(IN_LEFT | IN_RIGHT)) f.tap = 0;
+  else if (dir !== 0) {
+    if (f.tap * dir > 0) f.bufDash = dir * BUFFER_FRAMES;
+    f.tap = f.tap * dir > 0 ? 0 : dir * TAP_FRAMES;
+  }
 }
 
 function enqueue(f: Fighter, slot: number) {
@@ -367,6 +385,12 @@ function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: E
       return true;
     }
   }
+  if (f.bufDash && f.dashCd === 0 && !blocking && (f.grounded || !f.airDashUsed)) {
+    const dir = Math.sign(f.bufDash);
+    f.bufDash = 0;
+    startDash(f, dir, emit);
+    return true;
+  }
   return false;
 }
 
@@ -447,6 +471,20 @@ export function breakPosture(f: Fighter, emit: Emit) {
   setState(f, ST.BREAK);
   f.timer = BREAK_FRAMES;
   emit({ kind: 'break', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'b' });
+}
+
+function startDash(f: Fighter, dir: number, emit: Emit) {
+  setState(f, ST.DASH);
+  f.timer = DASH_FRAMES;
+  f.dashCd = DASH_COOLDOWN;
+  f.facing = dir;
+  f.vx = dir * ROSTER[f.char].stats.dashSpeed;
+  if (!f.grounded) {
+    f.airDashUsed = true;
+    f.fastFall = false;
+    f.vy = 0;
+  }
+  emit({ kind: 'dash', slot: f.slot, x: f.x, y: f.y, dx: dir, char: f.char, tag: 'd' });
 }
 
 function startDodge(f: Fighter, hx: number, down: boolean, emit: Emit) {
@@ -669,8 +707,8 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
 
   if (!f.grounded) {
     const mv = moveOf(f);
-    const floatDodge = f.state === ST.DODGE && f.stateFrame < 16;
-    if (!floatDodge) {
+    const floating = f.state === ST.DASH || (f.state === ST.DODGE && f.stateFrame < 16);
+    if (!floating) {
       if (f.fastFall && f.state !== ST.HITSTUN) f.vy = Math.max(f.vy, st.fastFall);
       else {
         f.vy += st.gravity * (mv?.gravity ?? 1) * (f.state === ST.HITSTUN ? HITSTUN_GRAVITY : 1);
@@ -751,7 +789,7 @@ function land(s: GameState, f: Fighter, plat: number, impact: number, emit: Emit
   f.lvy = 0;
   f.fastFall = false;
   f.jumpsLeft = ch.stats.airJumps;
-  f.airDodgeUsed = false;
+  f.airDodgeUsed = f.airDashUsed = false;
   f.recoveryUsed = false;
   f.wallJumpUsed = false;
   if (impact > 3) emit({ kind: 'land', slot: f.slot, x: f.x, y: f.y, char: f.char, dmg: impact, tag: 'l' });
@@ -883,7 +921,7 @@ function respawn(s: GameState, f: Fighter, emit: Emit) {
   f.cds.fill(0);
   f.posture = POSTURE;
   f.jumpsLeft = ROSTER[f.char].stats.airJumps;
-  f.airDodgeUsed = f.recoveryUsed = f.wallJumpUsed = f.fastFall = false;
+  f.airDodgeUsed = f.airDashUsed = f.recoveryUsed = f.wallJumpUsed = f.fastFall = false;
   leaveGround(f);
   emit({ kind: 'spawn', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 's' });
 }

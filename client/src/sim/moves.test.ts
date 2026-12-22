@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { PHASE, ST, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, POSTURE } from './constants';
+import { PHASE, ST, IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, POSTURE } from './constants';
 import { ROSTER } from './characters';
 import { STAGES } from './stages';
 import type { SimEvent } from './types';
@@ -142,6 +142,51 @@ it.each(ROSTER.map((c, i) => [c.name, i]))("%s's grab from beside a cliff never 
     }
   }
   expect(grabs).toBeGreaterThan(0);
+});
+
+describe('dash', () => {
+  /** Feeds slot 0 a script of [input, frames] and returns the state and events. */
+  function run(char: number, script: [number, number][], air = false) {
+    const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
+    s.phase = PHASE.PLAY;
+    const [a, v] = s.fighters;
+    a.x = -200; v.x = 400;
+    if (air) Object.assign(a, { y: -400, grounded: false, ground: -1, state: ST.AIR });
+    const ev: SimEvent[] = [];
+    for (const [input, n] of script) for (let t = 0; t < n; t++) step(s, [input, 0], ev);
+    return { a, s, dashes: ev.filter((e) => e.kind === 'dash') };
+  }
+  const tap: [number, number][] = [[IN_RIGHT, 3], [0, 3]];
+
+  ROSTER.forEach((ch, i) => {
+    it(`${ch.name}: two quick taps cover more ground than running`, () => {
+      const r = run(i, [...tap, [IN_RIGHT, 12]]);
+      expect(r.dashes.length).toBe(1);
+      expect(r.a.x).toBeGreaterThan(run(i, [[IN_RIGHT, 18]]).a.x + 30);
+    });
+  });
+
+  it('needs the same direction twice, quickly, with nothing in between', () => {
+    expect(run(0, [...tap, [IN_LEFT, 12]]).dashes.length).toBe(0);
+    expect(run(0, [[IN_RIGHT, 3], [0, 20], [IN_RIGHT, 12]]).dashes.length).toBe(0);
+    expect(run(0, [[IN_RIGHT, 3], [IN_ATTACK, 2], [IN_RIGHT, 40]]).dashes.length).toBe(0);
+  });
+
+  it('works once in the air, without falling, until landing', () => {
+    const r = run(0, [...tap, [IN_RIGHT, 1]], true);
+    const y = r.a.y;
+    for (let t = 0; t < 5; t++) step(r.s, [IN_RIGHT, 0], null);
+    expect(r.a.y).toBe(y);
+    expect(run(0, [...tap, [IN_RIGHT, 40], [0, 2], ...tap, [IN_RIGHT, 3]], true).dashes.length).toBe(1);
+  });
+
+  it('turns into a jump or an attack at once, at running speed at most', () => {
+    for (const [input, state] of [[IN_JUMP, ST.JUMPSQUAT], [IN_ATTACK, ST.ATTACK], [IN_BLOCK, ST.BLOCK]]) {
+      const { a } = run(0, [...tap, [IN_RIGHT, 3], [input, 2]]);
+      expect(a.state).toBe(state);
+      expect(Math.abs(a.vx)).toBeLessThanOrEqual(ROSTER[0].stats.runSpeed);
+    }
+  });
 });
 
 it("Brick's pillar hits someone standing right in front of him", () => {

@@ -405,6 +405,12 @@ export const RECIPES = {
   }),
   // Dodge: a breath sucked in and cut off.
   dodge: () => build(0.19, (w) => add(w, 0, air('band', (t) => 600 + 160000 * t * t, 1.3, (t) => (t < 0.13 ? (t / 0.13) ** 2 : Math.exp(-(t - 0.13) / 0.012))))),
+  // Dash: a foot kicks off, and the air tears past.
+  dash: () => build(0.3, (w) => {
+    add(w, 0, air('band', 2600, 0.9, fade(1.6, 0.012)));
+    add(w, 0, thump(glide(230, 90, 0.02), fade(0.7, 0.028)));
+    add(w, 0.015, air('band', glide(3400, 700, 0.09), 1.5, swell(3, 0.26, 0.18)));
+  }),
   // Grab: a fistful of jacket.
   grab: () => build(0.24, (w) => {
     add(w, 0, air('band', 1900, 0.9, fade(2.6, 0.018, 0.005)));

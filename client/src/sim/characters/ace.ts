@@ -8,7 +8,7 @@ export default defineCharacter({
   playstyle: 'Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport.',
   bars: { speed: 3, power: 3, weight: 3, range: 4 },
   stats: {
-    weight: 1.0, runSpeed: 6.2, runAccel: 0.9, friction: 0.7,
+    weight: 1.0, runSpeed: 6.2, runAccel: 0.9, dashSpeed: 15, friction: 0.7,
     airSpeed: 5.0, airAccel: 0.45, airFriction: 0.08,
     jumpVel: 14.2, shortHopVel: 9.4, airJumpVel: 12.8,
     gravity: 0.62, maxFall: 11, fastFall: 16, airJumps: 2,

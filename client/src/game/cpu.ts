@@ -45,6 +45,7 @@ export class Cpu {
   private readonly reaction: number;
   private readonly skill: number;
   private respawnWait = -1;
+  private dash = false; // the next double tap is on purpose; others are left out
   private recoverDir = 0; // held through the recovery move (a teleport reads it a few frames in)
 
   constructor(public readonly slot: number, level: number, seed: number) {
@@ -63,11 +64,21 @@ export class Cpu {
 
   /** An InputSource: call once per frame. */
   input = (s: GameState): number => {
+    const out = this.decide(s);
+    const me = s.fighters[this.slot];
+    const twice = (me.tap > 0 ? IN_RIGHT : me.tap < 0 ? IN_LEFT : 0) & out & ~me.prevInput;
+    if (!twice) return out;
+    const meant = this.dash;
+    this.dash = false;
+    return meant ? out : out & ~twice;
+  };
+
+  private decide(s: GameState): number {
     this.seen.push(s.fighters.map(viewOf));
     if (this.seen.length > this.reaction + 1) this.seen.shift();
     const late = this.seen[0];
     const me = s.fighters[this.slot];
-    if (s.phase !== PHASE.PLAY || !me) return 0;
+    if (s.phase !== PHASE.PLAY) return 0;
     const ch = ROSTER[me.char];
     const main = STAGES[s.stage].platforms[0];
     const left = main.x;
@@ -113,6 +124,10 @@ export class Cpu {
       // Far out but still high: a jump buys the most air time once the fall is at full speed.
       const spend = falling && (below || (far && me.vy > 8));
       if (me.jumpsLeft > 0 && spend) return me.prevInput & IN_JUMP ? steer : steer | IN_JUMP;
+      if (far && falling && !me.airDashUsed && me.dashCd === 0 && this.rand() < this.skill) {
+        this.dash = true;
+        return me.prevInput & steer ? 0 : steer;
+      }
       if (!me.recoveryUsed && me.jumpsLeft === 0 && spend) {
         // A teleport from below the stage's top goes straight up: sideways it would end up under the stage.
         const side = ch.moves.m1.teleport && (hugging || me.y > main.y - 40) ? 0 : toCenter; // it falls during startup
@@ -218,13 +233,19 @@ export class Cpu {
     if (dy > 90 && me.grounded && this.rand() < 0.08) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward]);
     if (dy < -60 && !me.grounded && me.vy > 0) return IN_DOWN; // drop toward them (fast fall)
     if (adx > p.preferredDist + 25) {
+      // Dash in from afar, unless that would end over the edge.
+      const room = toward === IN_RIGHT ? right - me.x : me.x - left;
+      if (adx > p.preferredDist + 130 && room > 200 && me.dashCd === 0 && (me.grounded || !me.airDashUsed) && this.rand() < 0.15 * this.skill) {
+        this.dash = true;
+        return this.queue([0, toward, 0, toward, toward, toward]);
+      }
       if (me.grounded && !nearEdge(toward)) return this.queue(Array(4 + Math.floor(this.rand() * 6)).fill(toward));
       return toward;
     }
     if (adx < p.preferredDist - 40 && p.preferredDist > 100 && !nearEdge(away)) return this.queue(Array(5).fill(away));
     if (this.rand() < 0.05) return this.queue([IN_JUMP, IN_JUMP, toward, toward]);
     return this.rand() < 0.5 ? 0 : toward;
-  };
+  }
 
   private queue(seq: number[]) {
     this.plan = seq.slice(1);

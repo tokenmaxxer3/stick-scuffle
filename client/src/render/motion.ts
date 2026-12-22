@@ -4,6 +4,7 @@ import { ST, PHASE, GUN } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import { heldBy } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
+import { DASH } from './powers';
 import {
   animOf, CHEER, CROUCH, DIVE, DIZZY, FALL, FLINCH, FLUNG_BACK, FLUNG_FRONT, GUARD, HELD, JUMP, KNEEL, ON_BACK, ON_FACE, RUN, STANCE, SWAY, TUCK, TUMBLE,
   type Anim, type Pose,
@@ -118,6 +119,9 @@ export class Motion {
           this.rot += fwd < 0 ? -16 : 16;
           this.spin = Math.sign(fwd || 1) * FLIP;
         }
+        break;
+      case ST.DASH:
+        this.pose = lerpPose(this.pose, DASH, 0.6);
         break;
       case ST.BLOCK:
         this.pose = f.timer > 0 ? lerpPose(GUARD, SWAY, 0.35) : GUARD;

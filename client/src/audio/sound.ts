@@ -121,6 +121,7 @@ export class Sound {
       case 'counter': go('counter', 0.6); break;
       case 'grab': go('grab', 0.45); break;
       case 'dodge': go('dodge', 0.22); break;
+      case 'dash': go('dash', 0.3); break;
       case 'jump': go('jump', 0.2); break;
       case 'walljump': go('walljump', 0.3); break;
       case 'land': go('land', Math.min(0.5, 0.08 + (e.dmg ?? 4) * 0.02)); break;
