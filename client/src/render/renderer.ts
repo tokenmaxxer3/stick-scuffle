@@ -11,7 +11,7 @@ import { drawBackground } from './background';
 import { CATCH_PARTS, catchOf, closeUpOf, drawCatch, drawEnter, hitsNow, inkOf, type Moment } from './catches';
 import type { Ink, Who } from './cinema';
 import { drawCutscene, drawLeave } from './cutscene';
-import { blot, rays, skeleton } from './cinema';
+import { blot, glare, rays, skeleton } from './cinema';
 import { drawFrontRain, drawRooftop } from './downpour';
 import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
@@ -153,7 +153,7 @@ export class Renderer {
         m.rot = 0; // steady while pointing it
       }
       const part = caught?.slots.indexOf(i) ?? -1;
-      if (part < 0) { v.fig.update(f.x, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); return; }
+      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); return; }
       // The two of them do what the catch says, around the place where it happened.
       const at = part ? caught!.foe : caught!.me, { x, y, facing } = caught!.u.f;
       Object.assign(m, { pose: at.pose, rot: at.rot, turn: at.turn, limp: part ? 0.12 : 0 });
@@ -233,10 +233,10 @@ export class Renderer {
     return [(x - this.cam.x) * z + this.W / 2, (y - this.cam.y) * z + this.H / 2];
   }
 
-  beginWorld() {
+  beginWorld(steady = false) {
     const z = this.cam.zoom * this.scale;
-    const sx = (Math.random() - 0.5) * this.shake + this.kick.x * this.scale;
-    const sy = (Math.random() - 0.5) * this.shake + this.kick.y * this.scale;
+    const sx = steady ? 0 : (Math.random() - 0.5) * this.shake + this.kick.x * this.scale;
+    const sy = steady ? 0 : (Math.random() - 0.5) * this.shake + this.kick.y * this.scale;
     this.ctx.setTransform(z, 0, 0, z, this.W / 2 - this.cam.x * z + sx, this.H / 2 - this.cam.y * z + sy);
   }
 
@@ -273,22 +273,24 @@ export class Renderer {
     this.drawProjectiles(s);
     if (s.orb) drawOrb(ctx, s.orb.x, s.orb.y, ORB.r, this.time);
     o.fx.drawBack(ctx, s);
-    drawPowers(ctx, s, this.time, 'back');
+    const paused = this.visuals.map((v) => v?.motion.paused ?? 0);
+    drawPowers(ctx, s, this.time, 'back', paused);
     if (u) drawUlt(ctx, u, this.time, false);
     if (caught) drawCatch(ctx, caught, this.time, false);
+    o.fx.draw(ctx, 'bright');
     s.fighters.forEach((f, i) => {
       if (caught?.slots[1] === i) this.drawFighter(f, this.visuals[i], true, caught.u.id === 'volt' && caught.fr < 34 ? caught.u.f : undefined);
       else this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) ? s.fighters[f.lastHitBy] : undefined);
     });
-    drawPowers(ctx, s, this.time, 'front');
+    drawPowers(ctx, s, this.time, 'front', paused);
     if (u) drawUlt(ctx, u, this.time, true);
     if (caught) drawCatch(ctx, caught, this.time, true);
-    o.fx.draw(ctx, false);
+    o.fx.draw(ctx, 'front');
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!u) PLACES[STAGES[s.stage].id]?.front(ctx, this.W, this.H, this.scale, this.time);
-    if (o.fx.impact && !u) this.drawImpact(s, o.fx.impact);
-    o.fx.draw(ctx, true);
+    if (o.fx.impact && !u) { if (o.fx.impact.r) this.drawWindow(s, o.fx.impact); else this.drawImpact(s, o.fx.impact); }
+    o.fx.draw(ctx, 'screen');
     o.fx.drawFlash(ctx, this.W, this.H);
     if (caught) this.drawCaught(s, caught);
     else if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
@@ -421,24 +423,84 @@ export class Renderer {
     }
   }
 
-  /** The whole fight in two flat colors, first one way, then the other: the hardest hits stop time for a moment, and this is what it looks like. */
+  private stilled = document.createElement('canvas'); // the impact frame that is on the screen now
+  private stillOf = '';
+
+  /**
+   * The hardest hits stop time, and this is what it looks like: light, more of it, and then the same picture turned inside out.
+   * Every drawing is made once and then held; a new one in every frame would only flicker.
+   */
   private drawImpact(s: GameState, hit: Impact) {
-    const ctx = this.ctx, dark = '#07040c', first = hit.life > 2, [x, y] = this.toScreen(hit.x, hit.y), k = this.scale;
-    ctx.save();
-    if (hit.r) { // torn out of the picture
-      const r = hit.r * this.cam.zoom * k, ca = Math.cos(hit.ang), sa = Math.sin(hit.ang), seed = hit.seed + hit.life;
-      ctx.beginPath();
-      for (let i = 0; i < 52; i++) { // a rip: two ragged lips that meet at both ends
-        const side = i < 26 ? -1 : 1, t = ((i % 26) / 13 - 1) * -side, px = r * 2.3 * t, py = side * r * 0.86 * (1 - Math.abs(t) ** 1.5) * (0.62 + 0.7 * hash(seed + i * 1.7) ** 1.4 * (i % 2 ? 1 : 0.3));
-        ctx.lineTo(x + px * ca - py * sa, y + px * sa + py * ca);
-      }
-      ctx.closePath();
-      ctx.strokeStyle = first ? '#ffffff' : dark; ctx.lineWidth = 4 * k; ctx.stroke();
-      ctx.clip();
+    const i = Math.min(hit.n - 1, Math.floor(Math.max(0, hit.age - 1) / hit.each)), key = `${hit.eff} ${i}`, cv = this.stilled;
+    if (this.stillOf === key && cv.width === this.W && cv.height === this.H) { this.ctx.drawImage(cv, 0, 0); return; }
+    this.stillOf = key;
+    this.paintImpact(s, hit, i);
+    [cv.width, cv.height] = [this.W, this.H];
+    cv.getContext('2d')!.drawImage(this.canvas, 0, 0);
+  }
+
+  private paintImpact(s: GameState, hit: Impact, i: number) {
+    const c = this.ctx, k = this.scale, dark = '#07040c', last = i === hit.n - 1, [x, y] = this.toScreen(hit.x, hit.y), far = Math.hypot(this.W, this.H);
+    const [paper, ink] = last ? [dark, '#ffffff'] : ['#ffffff', dark], grown = last ? hit.n - 2 : i, near = (78 + 62 * grown) * k, seed = hit.seed, tone = hit.colors[last ? 1 : 0];
+    c.fillStyle = paper;
+    c.fillRect(0, 0, this.W, this.H);
+    const kind = Math.floor(hash(seed * 1.3 + hit.x) * 3); // one of three pictures
+    if (kind === 0) glare(c, x, y, near, far, seed, ink, 15); // from everywhere
+    else if (kind === 1) { // through them and out on the other side
+      glare(c, x, y, near * 0.75, far, seed, ink, 18, hit.ang, 0.7);
+      glare(c, x, y, near * 1.9, far, seed + 50, ink, 5);
+    } else { // a black star behind them, thrown out of the light
+      blot(c, x, y, (118 + 34 * grown) * k, (84 + 24 * grown) * k, (330 + 120 * grown) * k, seed, ink);
+      glare(c, x, y, near * 4, far, seed + 20, ink, 9);
     }
+    const onInk = kind === 2, me = onInk ? paper : ink;
+    this.inkStage(s, ink, last && !onInk ? hit.colors[0] : ink);
+    this.inkFighters(s, me, tone, onInk ? ink : paper, hit.between, hit.deep && last ? '#ffffff' : '');
+  }
+
+  /** Shinji's: only as far as his arm reaches, torn out of the picture. */
+  private drawWindow(s: GameState, hit: Impact) {
+    const ctx = this.ctx, dark = '#07040c', first = hit.life > hit.each, [x, y] = this.toScreen(hit.x, hit.y), k = this.scale;
+    ctx.save();
+    const r = hit.r * this.cam.zoom * k, ca = Math.cos(hit.ang), sa = Math.sin(hit.ang), seed = hit.seed + (first ? 1 : 0);
+    ctx.beginPath();
+    for (let i = 0; i < 52; i++) { // a rip: two ragged lips that meet at both ends
+      const side = i < 26 ? -1 : 1, t = ((i % 26) / 13 - 1) * -side, px = r * 2.3 * t, py = side * r * 0.86 * (1 - Math.abs(t) ** 1.5) * (0.62 + 0.7 * hash(seed + i * 1.7) ** 1.4 * (i % 2 ? 1 : 0.3));
+      ctx.lineTo(x + px * ca - py * sa, y + px * sa + py * ca);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = first ? '#ffffff' : dark; ctx.lineWidth = 4 * k; ctx.stroke();
+    ctx.clip();
     const flat = first ? '#ffffff' : dark;
-    this.drawInk(s, x, y, { bg: first ? dark : '#ffffff', blot: hit.colors[first ? 1 : 0], rays: flat, me: flat, foe: flat }, first ? hit.colors[0] : dark, hit.seed + hit.life, hit.between, hit.deep ? (first ? '#7d0a1c' : '#ffffff') : '');
+    this.drawInk(s, x, y, { bg: first ? dark : '#ffffff', blot: hit.colors[first ? 1 : 0], rays: flat, me: flat, foe: flat }, first ? hit.colors[0] : dark, seed, hit.between, hit.deep ? (first ? '#7d0a1c' : '#ffffff') : '');
     ctx.restore();
+  }
+
+  /** The stage as one flat shape, with an edge of `rim`. */
+  private inkStage(s: GameState, color: string, rim: string) {
+    const c = this.ctx;
+    this.beginWorld(true);
+    for (const p of STAGES[s.stage].platforms) {
+      const x = platformX(p, s.frame);
+      c.fillStyle = color; c.fillRect(x, p.y, p.w, p.h);
+      if (rim !== color) { c.fillStyle = '#07040c'; c.fillRect(x + 3, p.y + 3, p.w - 6, p.h - 6); }
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** Everybody as a flat shape. Whoever is hit has a color of their own, and `gap` around each of them keeps two bodies apart. */
+  private inkFighters(s: GameState, me: string, foe: string, gap: string, between: readonly number[], bones: string) {
+    const c = this.ctx, order = s.fighters.map((_, i) => i).sort((a, b) => between.indexOf(a) - between.indexOf(b)); // bystanders, then whoever hits, then whoever is hit
+    this.beginWorld(true);
+    for (const i of order) {
+      const f = s.fighters[i], fig = this.visuals[i]?.fig, hit = i === between[1];
+      if (!fig?.pts.length || f.state === ST.DEAD || f.state === ST.OUT) continue;
+      const alpha = between.includes(i) ? 1 : 0.5;
+      if (alpha === 1) for (let a = 0; a < 8; a++) { c.save(); c.translate(Math.cos(a * 0.785) * 2.6, Math.sin(a * 0.785) * 2.6); fig.draw(c, gap, gap, f.facing, 1); c.restore(); }
+      fig.draw(c, hit ? foe : me, hit ? foe : me, f.facing, alpha);
+      if (bones && hit) skeleton(c, fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, bones);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   /** Everything in flat ink: the stage in `ground`, and everybody on it; `bones` shows through whoever is hit. */
@@ -500,7 +562,7 @@ export class Renderer {
     v.fig.near = !this.low && this.cam.zoom * this.scale > 1.5;
     v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
     const xray = by && XRAY[ROSTER[by.char].id]?.(ROSTER[by.char].moveKeys[by.move]);
-    if (xray && (this.time >> 1) % 2) {
+    if (xray && (f.hitstop >> 2) % 2) {
       v.fig.draw(ctx, xray[0], xray[1], f.facing, alpha);
       skeleton(ctx, v.fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, xray[2]);
     }

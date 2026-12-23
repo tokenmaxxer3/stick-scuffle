@@ -21,7 +21,8 @@ interface Cast {
   f: Fighter;
   mv: MoveDef;
   fr: number; // move frame
-  on: number; // frames since it can hit; negative while winding up
+  on: number; // frames since it can hit; negative while winding up. Stands still in a hit pause
+  since: number; // the same, but it goes on during the pause: for everything that only flashes
   wind: number; // 0..1 through the windup
   fade: number; // 1 until it stops hitting, then down to 0
   held: Fighter | null;
@@ -32,6 +33,10 @@ type Power = { back?: (c: Ctx, p: Cast) => void; front?: (c: Ctx, p: Cast) => vo
 type Draw = (c: Ctx, p: Cast) => void;
 
 const all = (...parts: Draw[]): Draw => (c, p) => { for (const d of parts) d(c, p); };
+/** Gathers in front of him and goes off behind everybody, or nobody could see who hit whom. */
+const burst = (d: Draw): Power => ({ front: (c, p) => { if (p.on < 0) d(c, p); }, back: (c, p) => { if (p.on >= 0) d(c, p); } });
+/** The flash of a finisher is gone after this many frames, pause or not. */
+const FLASH = 12;
 /** The path a fist or foot takes: a crescent around (x, y) from one angle to the other, there for a moment after the hit. */
 const swing = (id: string, x: number, y: number, r: number, from: number, to: number, w: number, late = 0): Draw => (c, { on }) => {
   const n = on - late;
@@ -86,7 +91,7 @@ const fireRing = (front: boolean): Draw => (c, { f, on, fade, wind, time }) => {
   if (!front) {
     halo(c, FIRE, 2, -36, 110, 0.7 * k);
     // While he can still counter, there is more than one of him.
-    if (on < 0) for (const s of [-1, 1]) silhouette(c, ROSTER[f.char].body, DASH, s * (14 + 30 * wind) + Math.sin(time * 1.9) * 2, 0, s, ELEMENT.ace[1], 0.3 + 0.35 * hash(Math.floor(time / 2) + s));
+    if (on < 0) for (const s of [-1, 1]) silhouette(c, ROSTER[f.char].body, DASH, s * (14 + 30 * wind) + Math.sin(time * 1.9) * 2, 0, s, ELEMENT.ace[1], 0.3 + 0.35 * hash(Math.floor(time / 5) + s));
   }
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * TAU + time * 0.3;
@@ -94,11 +99,11 @@ const fireRing = (front: boolean): Draw => (c, { f, on, fade, wind, time }) => {
   }
   if (on >= 0 && front) for (const [turn, w] of [[0, 26], [Math.PI, 20]]) crescent(c, 2, -36, 58, turn - 1.4 + on * 0.5, turn + 1.2 + on * 0.5, w, 1, 1 - fade, ELEMENT.ace);
 };
-const sunCannon: Draw = (c, { on, fade, wind, mv, time }) => {
+const sunCannon: Draw = (c, { on, since, fade, wind, mv, time }) => {
   if (on < 0) { // a sun of his own, held at his hip
     const r = 6 + wind * 17 + Math.sin(time) * 1.5, [x, y] = [-15, -35];
     halo(c, FIRE, x, y, r * 5, 0.9);
-    c.save(); c.globalAlpha *= 0.55 * wind; rays(c, x, y, ELEMENT.ace[1], Math.floor(time / 2), 100 - 30 * wind); c.restore();
+    c.save(); c.globalAlpha *= 0.55 * wind; rays(c, x, y, ELEMENT.ace[1], Math.floor(time / 5), 100 - 30 * wind); c.restore();
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + time * 0.16, d = r + 40 * (1 - ((time * 0.07 + i / 8) % 1)); lick(c, x + Math.cos(a) * d, y + Math.sin(a) * d, 4.6, a, time + i, 3); }
     c.save(); c.translate(x, y); c.rotate(time * 0.15); c.drawImage(SUN(), -r, -r, r * 2, r * 2); c.restore();
     return;
@@ -109,7 +114,7 @@ const sunCannon: Draw = (c, { on, fade, wind, mv, time }) => {
   beam(c, JETS.fire, 16, -38, len + 40, w, time);
   c.save(); c.globalAlpha *= 0.85; beam(c, JETS.fire, 20, -38, len + 20, w * 0.45, time * 1.7); c.restore();
   for (const [i, d] of [0, 26, 52].entries()) { const k = ((on * 0.09 + i / 3) % 1); c.save(); c.globalAlpha *= (1 - k) * fade; c.strokeStyle = i % 2 ? '#ffffff' : ELEMENT.ace[2]; c.lineWidth = 3.4; c.beginPath(); c.ellipse(36 + d + k * 34, -38, 7 + 5 * k, w * (1.1 + 0.55 * k), 0, 0, TAU); c.stroke(); c.restore(); }
-  if (on < 4) flare(c, 24, -38, 16 * (1 - on / 4), 130 + on * 40, '255,190,90');
+  if (since < FLASH) flare(c, 24, -38, 16 * (1 - since / FLASH), 130 + since * 14, '255,190,90');
 };
 
 /** Where it ends, everything burns. Behind the one it hits. */
@@ -127,7 +132,7 @@ function hole(c: Ctx, x: number, y: number, r: number, time: number, a: number) 
   c.save();
   c.globalAlpha *= a;
   halo(c, VIOLET, x, y, r * 4, 1);
-  c.save(); c.globalAlpha *= 0.7; rays(c, x, y, GRAVITY[1], Math.floor(time / 3), r * 3.2); c.restore();
+  c.save(); c.globalAlpha *= 0.7; rays(c, x, y, GRAVITY[1], Math.floor(time / 5), r * 3.2); c.restore();
   const ring = (from: number) => { for (const [col, w] of [[GRAVITY[0], 0.5], [GRAVITY[1], 0.28], [GRAVITY[2], 0.1]] as const) { c.strokeStyle = col; c.lineWidth = r * w; c.beginPath(); c.ellipse(x, y, r * 1.75, r * 0.5, -0.32, from, from + Math.PI); c.stroke(); } };
   ring(Math.PI);
   c.fillStyle = '#08030f'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
@@ -154,7 +159,7 @@ const gripHold = (front: boolean): Draw => (c, p) => {
   const [x, y] = toHeld(p), { time, fr } = p, k = clamp01(fr / 6);
   if (!front) {
     halo(c, VIOLET, x, y, 130, 0.9 * k);
-    c.save(); c.globalAlpha *= 0.5; rays(c, x, y, GRAVITY[1], Math.floor(time / 2), 150); c.restore();
+    c.save(); c.globalAlpha *= 0.5; rays(c, x, y, GRAVITY[1], Math.floor(time / 5), 150); c.restore();
     orbit(c, x, y, 50, time, false, 9, 11 * k);
     return;
   }
@@ -253,9 +258,9 @@ const DUSK = (() => { let cv: HTMLCanvasElement | undefined; return () => { if (
 
 // ---------- Volt ----------
 
-const jolts = (c: Ctx, x: number, y: number, r: number, n: number, time: number, w = 5) => { const s = Math.floor(time / 2) * 7; for (let i = 0; i < n; i++) { const a = hash(s + i * 5) * TAU, d = r * (0.6 + 0.5 * hash(s + i)); fork(c, x + Math.cos(a) * r * 0.15, y + Math.sin(a) * r * 0.15, x + Math.cos(a) * d, y + Math.sin(a) * d, w, s + i * 3); } };
+const jolts = (c: Ctx, x: number, y: number, r: number, n: number, time: number, w = 5) => { const s = Math.floor(time / 5) * 7; for (let i = 0; i < n; i++) { const a = hash(s + i * 5) * TAU, d = r * (0.6 + 0.5 * hash(s + i)); fork(c, x + Math.cos(a) * r * 0.15, y + Math.sin(a) * r * 0.15, x + Math.cos(a) * d, y + Math.sin(a) * d, w, s + i * 3); } };
 const lash: Draw = (c, { on, wind, fade, time }) => {
-  const seed = Math.floor(time / 2) * 11;
+  const seed = Math.floor(time / 5) * 11;
   if (on < 0) { // whirling over his head before it cracks
     const a = -2.8 + wind * 9;
     halo(c, CYAN, -8, -74, 60 * wind, 0.8);
@@ -284,7 +289,7 @@ const dome: Draw = (c, { on, wind, fade, time }) => {
 };
 const stormCall: Draw = (c, { on, wind, time }) => {
   if (on >= 0) return; // the strike itself is in effects.ts
-  const seed = Math.floor(time / 2) * 17, w = easeOut(wind * 1.4);
+  const seed = Math.floor(time / 5) * 17, w = easeOut(wind * 1.4);
   halo(c, CYAN, 56, -226, 150 * w, 0.35 + 0.65 * hash(seed));
   c.save(); c.globalAlpha *= Math.min(1, w * 1.4);
   c.drawImage(CLOUDLET(), 56 - 118 * w, -290 + 14 * (1 - w), 236 * w, 118 * w);
@@ -359,12 +364,12 @@ const barrage: Draw = (c, { mv, fr, on, fade, time }) => {
   for (const [i, [at]] of mv.projectile!.volley!.entries()) { const q = (fr - at) / 7; if (q >= 0 && q < 1) { boom(c, STARBURST, x + 6, y + (i % 2 ? -5 : 4), 40, q, i); twinkle(c, x + 6, y, 44 * (1 - q), time * 0.2 + i, '#ffffff'); } }
 };
 /** A star between his hands that swells for as long as he holds it. */
-const supernova: Draw = (c, { f, on, wind, fade, mv, time }) => {
+const supernova: Draw = (c, { f, on, since, wind, fade, mv, time }) => {
   const full = f.charge / mv.charge!.max, [, gold, white] = ELEMENT.comet;
   if (on < 0) {
     const r = 6 + wind * 11 + full * 27 + Math.sin(time * 0.9) * (1 + full * 2), [x, y] = [30 + full * 12, -44 - full * 8];
     halo(c, PINK, x, y, r * 5, 1);
-    c.save(); c.globalAlpha *= 0.35 + 0.5 * full; rays(c, x, y, gold, Math.floor(time / 2), 90 + 90 * full); c.restore();
+    c.save(); c.globalAlpha *= 0.35 + 0.5 * full; rays(c, x, y, gold, Math.floor(time / 5), 90 + 90 * full); c.restore();
     for (let i = 0; i < 10 + Math.round(full * 14); i++) { // light falls in from all around
       const k = 1 - ((time * (0.035 + full * 0.03) + hash(i)) % 1), a = hash(i + 9) * TAU + (1 - k) * 0.7, d = r + k * (50 + full * 100);
       c.save(); c.globalAlpha *= 1 - k; cut(c, x + Math.cos(a) * d, y + Math.sin(a) * d, a, 1.2 + full * 1.4, 1, [i % 3 ? gold : white], 8 + 14 * full); c.restore();
@@ -381,7 +386,7 @@ const supernova: Draw = (c, { f, on, wind, fade, mv, time }) => {
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + full; boom(c, STARBURST, x + Math.cos(a) * r * 0.5 * k, y + Math.sin(a) * r * 0.5 * k, r * (0.9 + 0.2 * hash(i)), k, a); }
   halo(c, WHITE, x, y, r * 1.1 * (1 - k), 1);
   twinkle(c, x, y, r * 2.4 * (1 - k * 0.8), 0.2 + on * 0.02, white); twinkle(c, x, y, r * 1.5 * (1 - k), 0.98 - on * 0.03, gold);
-  if (on < 9) flare(c, x, y, 20 * power * (1 - on / 9), (150 + on * 60) * power, '255,120,190');
+  if (since < FLASH) flare(c, x, y, 20 * power * (1 - since / FLASH), (150 + since * 30) * power, '255,120,190');
 };
 
 // ---------- Twine ----------
@@ -431,7 +436,7 @@ const flick: Draw = (c, { on, wind, fade, time }) => {
 };
 const STRANDS = 13;
 /** A net spun strand by strand between two huge hands; then they pull. */
-const cradle: Draw = (c, { on, wind, fade, time }) => {
+const cradle: Draw = (c, { on, since, wind, fade, time }) => {
   const shut = on < 0 ? 0 : easeOut((on + 1) / 3), flat = 1 - shut * 0.66;
   const at = (i: number): [number, number] => { const a = (i / STRANDS) * TAU, d = 1 + shut * 0.12; return [80 + Math.cos(a) * 62 * d, -44 + Math.sin(a) * 50 * flat]; };
   c.save();
@@ -442,8 +447,8 @@ const cradle: Draw = (c, { on, wind, fade, time }) => {
     const x = 80 + s * (76 + 34 * shut), a = clamp01(wind * 1.6);
     c.save(); c.globalAlpha *= a; c.translate(x, -44); c.rotate((s * Math.PI) / 2); c.scale(0.4, 0.4); glove(c, 0, -80, s, time, on < 0 ? 1 : 0.2, 230); c.restore();
   }
-  if (on >= 0 && on < 11) {
-    const k = 1 - on / 11;
+  if (on >= 0 && since < FLASH + 4) {
+    const k = 1 - since / (FLASH + 4);
     for (const a of [-0.34, 0.34, 0]) cut(c, 84, -44, a, a ? 8 : 15, k, ELEMENT.twine, 125);
     for (const [x, r] of [[112, 54], [74, 34], [40, 24]]) twinkle(c, x, -44, r * k, 0.4, '#ffffff');
   }
@@ -468,8 +473,8 @@ const stoic: Draw = (ctx, { f, fr, on, fade, wind, time }) => {
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.moveTo(-w * k * 0.45, -10);
-    for (let i = 1; i <= 5; i++) ctx.lineTo(-w * k * (0.55 + i * 0.09 + 0.12 * hash(Math.floor(time / 2) + i)) - f.vx * f.facing * i, (long * i) / 5);
-    for (let i = 5; i >= 1; i--) ctx.lineTo(w * k * (0.55 + i * 0.09 + 0.12 * hash(Math.floor(time / 2) + i + 9)) - f.vx * f.facing * i, (long * i) / 5);
+    for (let i = 1; i <= 5; i++) ctx.lineTo(-w * k * (0.55 + i * 0.09 + 0.12 * hash(Math.floor(time / 5) + i)) - f.vx * f.facing * i, (long * i) / 5);
+    for (let i = 5; i >= 1; i--) ctx.lineTo(w * k * (0.55 + i * 0.09 + 0.12 * hash(Math.floor(time / 5) + i + 9)) - f.vx * f.facing * i, (long * i) / 5);
     ctx.lineTo(w * k * 0.45, -10);
     ctx.fill();
   }
@@ -483,7 +488,7 @@ const ravage: Draw = (ctx, { f, held, fr, time }) => {
     const r = [120, 150, 220][at];
     ctx.drawImage(SPEED[at](), x - r, y - r, r * 2, r * 2);
     flare(ctx, x + 8, y, 8 + at * 3, 60 + at * 26);
-  } else if (fr > 15 && fr < 28) smear(ctx, x, y, fr < 21 ? Math.PI / 2 : -Math.PI / 2, 66, 26, Math.floor(time / 2)); // hauled up, then down
+  } else if (fr > 15 && fr < 28) smear(ctx, x, y, fr < 21 ? Math.PI / 2 : -Math.PI / 2, 66, 26, Math.floor(time / 5)); // hauled up, then down
 };
 /** [frame it lands, height, size, how high it comes from] of his fists: the last one is the big one. */
 const FISTS: [number, number, number, number][] = [[12, -46, 0.62, -30], [13, -18, 0.46, 40], [16, -64, 0.52, -60], [18, -30, 0.7, 10], [20, -58, 0.48, -70], [21, -12, 0.56, 50], [24, -40, 0.72, -10], [26, -70, 0.5, -50], [28, -24, 0.64, 40], [31, -42, 1.22, 0]];
@@ -506,11 +511,11 @@ const seasons: Draw = (ctx, { fr, on, wind, time }) => {
   if (on < 24) for (let i = 0; i < 6; i++) { // the air goes with them
     const l = 60 + hash(i + 4) * 90, x = -40 + ((time * 26 + hash(i) * 400) % 230);
     ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.75)' : '#12060a';
-    ctx.fillRect(x, -88 + i * 15 + hash(Math.floor(time / 3) + i) * 10, l, 1.6);
+    ctx.fillRect(x, -88 + i * 15 + hash(Math.floor(time / 5) + i) * 10, l, 1.6);
   }
 };
 /** One punch: everything it passes is dragged along with it. */
-const twenty: Draw = (ctx, { on, wind, fade, time }) => {
+const twenty: Draw = (ctx, { on, since, wind, fade, time }) => {
   if (on < 0) {
     const [x, y] = [-26, -54];
     glow(ctx, x, y, 22 + 60 * wind, ELEMENT.kj[0], wind);
@@ -526,8 +531,8 @@ const twenty: Draw = (ctx, { on, wind, fade, time }) => {
     return;
   }
   if (fade < 0.04) return;
-  const far = 44 + 118 * easeOut((on + 1) / 3), w = 46 * fade, seed = Math.floor(time / 2), y = -44;
-  if (on < 7) { const r = 250 + on * 30; ctx.globalAlpha = 1 - on / 9; ctx.drawImage(SPEED[Math.floor(on / 2) % 3](), 50 - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
+  const far = 44 + 118 * easeOut((on + 1) / 3), w = 46 * fade, seed = Math.floor(time / 5), y = -44;
+  if (since < FLASH) { const r = 250 + since * 18; ctx.globalAlpha = 1 - since / (FLASH + 2); ctx.drawImage(SPEED[Math.floor(since / 5) % 3](), 50 - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
   glow(ctx, 70, y, 130 * fade, ELEMENT.kj[1], 0.7);
   for (const [c, k, l] of [[ELEMENT.kj[0], 1, 1], ['#ffffff', 0.72, 0.94], ['#12060a', 0.42, 0.86], [ELEMENT.kj[1], 0.2, 0.8]] as const) { // a ragged cone of force
     ctx.fillStyle = c;
@@ -552,7 +557,7 @@ const twenty: Draw = (ctx, { on, wind, fade, time }) => {
     ctx.stroke();
   }
   ctx.restore();
-  if (on < 9) flare(ctx, far * 0.72, y, 20 * (1 - on / 9), 160 + on * 60);
+  if (since < FLASH) flare(ctx, far * 0.72, y, 20 * (1 - since / FLASH), 160 + since * 30);
 };
 
 // ---------- Jun ----------
@@ -612,7 +617,7 @@ const knife: Draw = (c, { f, fr, time }) => {
     }
     if (n < 0 || n > 11) return;
     const k = n / 11, big = 1 + i * 0.3;
-    if (i && n < 5) { const r = 128 + n * 14; c.drawImage(SPEED[(n >> 1) % 3](), -r, -38 - r, r * 2, r * 2); }
+    if (i && n < 5) { const r = 128 + n * 14; c.drawImage(SPEED[(n >> 2) % 3](), -r, -38 - r, r * 2, r * 2); }
     crescent(c, 0, -38, 62 * big, -2.9 + i, 2.7 + i, 34 * big, easeOut((n + 1.5) / 5), clamp01((n - 3) / 8), PALE);
     wave(c, 0, -38, (22 + 66 * easeOut(k)) * big, 2.6 * (1 - k), '#ffffff');
     cut(c, 0, -38, 0, 5.5 * (1 - k), 1, PALE, 190 * (1 - k * 0.4)); // one long line of light
@@ -633,7 +638,7 @@ const blackout: Draw = (c, p) => {
   const [x, y] = p.held ? toHeld(p) : [52, -50];
   c.save();
   c.beginPath();
-  for (let i = 0; i < 72; i++) { const a = (i / 72) * TAU, d = r * (i % 2 ? 1 : 1 + 0.05 * hash(i + Math.floor(time / 3))); c.lineTo(x * 0.5 + Math.cos(a) * d, -46 + Math.sin(a) * d * 0.82); }
+  for (let i = 0; i < 72; i++) { const a = (i / 72) * TAU, d = r * (i % 2 ? 1 : 1 + 0.05 * hash(i + Math.floor(time / 5))); c.lineTo(x * 0.5 + Math.cos(a) * d, -46 + Math.sin(a) * d * 0.82); }
   c.closePath();
   c.fillStyle = '#040106'; c.fill();
   c.strokeStyle = '#ffffff'; c.lineWidth = 2.6; c.stroke();
@@ -689,7 +694,7 @@ const oneInch: Draw = (c, { f, on, wind, fade }) => {
   INCH.forEach((id, i) => { const q = clamp01((wind - 0.24 - i * 0.17) * 6); if (q) written(c, f, id, -78, -186 + i * 50, 46 * (1.5 - 0.5 * q), i === 3 && on >= 0 ? '#ffffff' : AMBER, q); });
   c.restore();
 };
-const inch: Draw = (c, { on, wind, fade, time }) => {
+const inch: Draw = (c, { on, since, wind, fade, time }) => {
   const [x, y] = [34, -41];
   if (on < 0) {
     halo(c, EMBER, x - 6, y, 46 * wind, 0.9);
@@ -699,7 +704,7 @@ const inch: Draw = (c, { on, wind, fade, time }) => {
   }
   if (fade < 0.04) return;
   const k = easeOut((on + 1) / 7);
-  if (on < 7) { const r = 230 + on * 26; c.save(); c.globalAlpha *= 1 - on / 9; c.drawImage(SPEED[(on >> 1) % 3](), x + 20 - r, y - r, r * 2, r * 2); c.restore(); }
+  if (since < FLASH) { const r = 230 + since * 16; c.save(); c.globalAlpha *= 1 - since / (FLASH + 2); c.drawImage(SPEED[Math.floor(since / 5) % 3](), x + 20 - r, y - r, r * 2, r * 2); c.restore(); }
   halo(c, EMBER, x + 30, y, 170 * fade, 0.9);
   crescent(c, x - 60, y, 90 + 70 * k, -0.95, 0.95, 60 * fade, 1, 1 - fade, [BLOODY, AMBER, '#ffffff']);
   crescent(c, x - 20, y, 90 + 110 * k, -0.7, 0.7, 34 * fade, 1, 1 - fade, PALE);
@@ -709,7 +714,7 @@ const inch: Draw = (c, { on, wind, fade, time }) => {
     c.strokeStyle = i % 2 ? AMBER : '#ffffff'; c.lineWidth = (8 - i) * (1 - q);
     c.beginPath(); c.ellipse(x + 6 + (40 + i * 34) * easeOut(q), y, 10 + 12 * q, (20 + i * 11) * (0.4 + 1.1 * easeOut(q)), 0, 0, TAU); c.stroke();
   }
-  if (on < 10) { flare(c, x, y, 24 * (1 - on / 10), 200 + on * 50, '255,180,60'); twinkle(c, x, y, 90 * (1 - on / 10), 0.78, '#ffffff'); }
+  if (since < FLASH) { flare(c, x, y, 24 * (1 - since / FLASH), 200 + since * 26, '255,180,60'); twinkle(c, x, y, 90 * (1 - since / FLASH), 0.78, '#ffffff'); }
 };
 const KICKS = [ANIMS.zip.a2.keys[1][1], ANIMS.jun.a3.keys[1][1], ANIMS.jun.m2.keys[1][1]], DROP = [-6, -146, 14, 138, 20, -46, 116, 6, 4];
 /** One of him on its way through somebody. */
@@ -743,7 +748,7 @@ const straight = (y: number, far: number, s: number, late = 0): Draw => (c, { on
   if (n < -1 || n > 8) return;
   const k = 1 - clamp01((n - 1) / 7), wide = easeOut((n + 2) / 8);
   if (n >= 0 && n < 4) for (const [i, color] of [NIGHT, BLAZE].entries()) { const r = (92 - i * 30 + n * 16) * s; rays(c, far, y, color, n + i, r); }
-  surge(c, -52 * s, y + 9 * s, far - 6, y, (n >> 1) + Math.round(far), 12 * s * k);
+  surge(c, -52 * s, y + 9 * s, far - 6, y, (n >> 2) + Math.round(far), 12 * s * k);
   cut(c, far * 0.66, y, 0, 13 * s * k, 1, GLEAM, far * 0.86);
   for (let i = 0; i < 2; i++) { c.strokeStyle = i ? COLD : '#ffffff'; c.lineWidth = (5 - i * 2) * s * k + 0.2; c.beginPath(); c.ellipse(far + (4 + i * 17) * wide * s, y, (5 + 8 * wide) * s, (12 + (24 + i * 12) * wide) * s, 0, 0, TAU); c.stroke(); }
   if (n < 5) twinkle(c, far + 2, y, (34 - n * 6) * s, 0.78, '#ffffff');
@@ -764,7 +769,7 @@ const wrongSide: Draw = (c, { on }) => {
   if (on >= 0 && on < 4) rays(c, 24, -72, NIGHT, on, 130 + on * 14);
   crescent(c, 0, -40, 66, 1.7, -1.75, 40, easeOut((on + 2) / 4), clamp01((on - 1) / 9), BOLT);
   crescent(c, 2, -42, 50, 1.5, -1.7, 20, easeOut((on + 2) / 4), clamp01((on - 1) / 7), GLEAM);
-  surge(c, 20, 12, 26, -96 - on * 11, on >> 1, 15 * k);
+  surge(c, 20, 12, 26, -96 - on * 11, on >> 2, 15 * k);
   if (on >= 0) twinkle(c, 26, -84, 50 * k, 0.2, '#ffffff');
 };
 const kneeUp: Draw = (c, { on }) => {
@@ -792,7 +797,7 @@ const reachFor: Draw = (c, { f, on, wind, fade }) => {
   const k = on < 0 ? wind * wind : fade, pose = posed('m2', 1);
   for (let i = 4; i > 0; i--) silhouette(c, ROSTER[f.char].body, pose, -i * 30 * k, 0, 1, i % 2 ? COLD : ELEMENT.shinji[0], (0.8 - i * 0.16) * k, f.grounded);
   for (const [y, w] of [[-50, 5], [-34, 12], [-16, 5]]) cut(c, -90 * k, y, 0, w * k, 1, BOLT, 150 * k);
-  if (on >= 0) surge(c, -150 * fade, -36, 26, -40, on >> 1, 13 * fade);
+  if (on >= 0) surge(c, -150 * fade, -36, 26, -40, on >> 2, 13 * fade);
 };
 /** Three bones, each heard from another side. */
 const SNAPS = [9, 18, 27], BREAKS: [number, number, number][] = [[-18, -14, -0.5], [6, 30, 0.7], [0, 2, 1.5]], FALLS = 37;
@@ -825,7 +830,7 @@ const nothing: Draw = (c, p) => {
   const gone = clamp01((over - 5) / 9);
   if (gone >= 1) return;
   const x = 70, y = -38;
-  if (over < 0) { const r = 88; blot(c, x, y, r * 1.35, r * 0.72, 40, fr >> 1, COLD); blot(c, x, y, r * 1.28, r * 0.66, 34, fr >> 1, '#03161f'); }
+  if (over < 0) { const r = 88; blot(c, x, y, r * 1.35, r * 0.72, 40, fr >> 2, COLD); blot(c, x, y, r * 1.28, r * 0.66, 34, fr >> 2, '#03161f'); }
   for (let i = 0; i < n; i++) {
     const age = fr - PASSES[i], side = (n - i) % 2 ? 1 : -1, w = age < 3 ? 17 - age * 4 : 2.4 * (1 - gone);
     cut(c, x, y, TILTS[i] * side, w, 1, age < 3 ? BOLT : ['#ffffff'], 190);
@@ -836,7 +841,7 @@ const nothing: Draw = (c, p) => {
 /** The air around him gives way first. */
 const FISTS_AT = solvePose(posed('m4', 0.9), ROSTER.find((r) => r.id === 'shinji')!.body, true)[6];
 const pressure: Draw = (c, { f, on, wind, fade, mv, time }) => {
-  const full = f.charge / mv.charge!.max, k = on < 0 ? easeOut(wind * 1.1) : fade, r = (92 + 62 * full) * k, s = time >> 1;
+  const full = f.charge / mv.charge!.max, k = on < 0 ? easeOut(wind * 1.1) : fade, r = (92 + 62 * full) * k, s = Math.floor(time / 5);
   if (r < 4) return;
   halo(c, SPARK, -6, -44, r * 2.2, 0.9 * k); halo(c, HEAT, -6, -40, r * 1.3, 0.9 * k);
   c.save(); c.globalAlpha *= k; rays(c, -6, -44, time & 4 ? COLD : BLAZE, time >> 2, r * 2.4); rays(c, -6, -44, NIGHT, (time >> 2) + 1, r * 1.9); c.restore();
@@ -844,10 +849,10 @@ const pressure: Draw = (c, { f, on, wind, fade, mv, time }) => {
   for (let i = 0; i < 4 + full * 5; i++) { const x = (hash(s + i) - 0.5) * r * 2.6; surge(c, x, 2, x + (hash(s + i * 3) - 0.5) * 40, -(40 + 120 * hash(s + i * 5)) * k, s + i, 8 * k); } // straight up out of the ground
   for (let i = 0; i < 12; i++) { const q = (time * (0.012 + 0.02 * hash(i)) + hash(i + 4)) % 1; boulder(c, i, (hash(i + 8) - 0.5) * r * 2.4, -q * r * 1.5, (2.5 + 5 * hash(i + 2)) * k * (1 - q), time * 0.06 + i); }
 };
-const onePunch: Draw = (c, { f, on, wind, fade, mv, time }) => {
+const onePunch: Draw = (c, { f, on, since, wind, fade, mv, time }) => {
   const full = f.charge / mv.charge!.max;
   if (on < 0) {
-    const [x, y] = [FISTS_AT[0], -FISTS_AT[1]], k = wind * (0.75 + 0.55 * full), s = time >> 1;
+    const [x, y] = [FISTS_AT[0], -FISTS_AT[1]], k = wind * (0.75 + 0.55 * full), s = Math.floor(time / 5);
     halo(c, HEAT, x, y, 74 * k, 1); halo(c, HEAT, x, y, 34 * k, 1);
     for (let i = 0; i < 4 + full * 4; i++) { const a = hash(s * 5 + i) * TAU, d = (26 + 34 * hash(s + i * 3)) * k; surge(c, x + Math.cos(a) * 7, y + Math.sin(a) * 7, x + Math.cos(a + 0.7) * d, y + Math.sin(a + 0.7) * d, s * 3 + i, 6 * k); }
     for (let i = 0; i < 9; i++) { const q = 1 - ((time * 0.06 + hash(i)) % 1), a = hash(i + 7) * TAU, d = 14 + q * 96; cut(c, x + Math.cos(a) * d, y + Math.sin(a) * d, a, 2.2 * k, 1, [i % 3 ? BLAZE : '#ffffff'], 8 + 16 * q); }
@@ -857,17 +862,17 @@ const onePunch: Draw = (c, { f, on, wind, fade, mv, time }) => {
   }
   if (fade < 0.04) return;
   const s = 1.25 + 0.6 * full, x = 40, y = -43, k = easeOut((on + 1) / 6);
-  if (on < 7) { rays(c, x + 14, y, on < 2 ? NIGHT : on < 4 ? BLAZE : '#ffffff', on, (190 + on * 26) * s); }
+  if (since < FLASH) rays(c, x + 14, y, since < 5 ? NIGHT : BLAZE, Math.floor(since / 5), (190 + since * 16) * s);
   halo(c, HEAT, x + 40, y, 180 * fade * s, 1);
   for (const [color, w, l] of [['#a84a00', 0.5, 300], [BLAZE, 0.4, 270], [WARMTH, 0.26, 226], ['#ffffff', 0.13, 180]] as const) { // all of it goes one way
     c.fillStyle = color; c.beginPath(); c.moveTo(x - 8, y);
-    for (let i = 0; i <= 14; i++) { const a = w * (i / 7 - 1), d = l * s * fade * k * (i % 2 ? 0.78 + 0.34 * hash((on >> 1) * 5 + i) : 0.6) * (1 - 0.3 * Math.abs(i / 7 - 1)); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 1.5); }
+    for (let i = 0; i <= 14; i++) { const a = w * (i / 7 - 1), d = l * s * fade * k * (i % 2 ? 0.78 + 0.34 * hash((on >> 2) * 5 + i) : 0.6) * (1 - 0.3 * Math.abs(i / 7 - 1)); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 1.5); }
     c.fill();
   }
   cut(c, x + 26, y, -Math.PI / 2, 15 * s * fade, 1, GLEAM, 150 * s); cut(c, x + 40, y, 0, 24 * s * fade, 1, GLEAM, 230 * s);
   for (let i = 0; i < 3; i++) { const q = clamp01((on - i * 1.5) / 11); if (!q || q === 1) continue; c.strokeStyle = i === 1 ? COLD : '#ffffff'; c.lineWidth = (9 - i * 2) * (1 - q); c.beginPath(); c.ellipse(x + (50 + i * 44) * easeOut(q) * s, y, (9 + 11 * q) * s, (22 + i * 12) * (0.5 + easeOut(q)) * s, 0, 0, TAU); c.stroke(); }
-  for (let i = 0; i < 5; i++) surge(c, x, y, x + (90 + 60 * hash(i + on)) * s, y + (hash(i * 3 + (on >> 1)) - 0.5) * 150 * s, i * 7 + (on >> 1), 9 * fade);
-  if (on < 9) flare(c, x + 12, y, 26 * (1 - on / 9) * s, 220 + on * 50, '255,190,70');
+  for (let i = 0; i < 5; i++) surge(c, x, y, x + (90 + 60 * hash(i + (on >> 2))) * s, y + (hash(i * 3 + (on >> 2)) - 0.5) * 150 * s, i * 7 + (on >> 2), 9 * fade);
+  if (since < FLASH) flare(c, x + 12, y, 26 * (1 - since / FLASH) * s, 220 + since * 28, '255,190,70');
 };
 /** His eyes are always a little behind him. */
 function gaze(c: Ctx, f: Fighter) {
@@ -883,19 +888,19 @@ const POWERS: Record<string, Record<string, Power>> = {
   shinji: {
     a1: { back: echoes('a1', [-22, 0, 0.8], [-44, 0, 0.45]), front: straight(-45, 43, 1) }, a2: { back: echoes('a2', [-26, 0, 0.85], [-52, 0, 0.5]), front: straight(-46, 45, 1.25) },
     a3: { back: echoes('a3', [-14, -6, 0.7], [-20, 6, 0.5], [-40, 0, 0.35]), front: flurry }, a4: { back: echoes('a4', [-12, 14, 0.7], [-22, 30, 0.4]), front: wrongSide },
-    up: { back: echoes('up', [-3, 24, 0.75], [-6, 50, 0.45]), front: kneeUp }, m1: { front: skybreak }, m2: { back: reachFor }, m2t: { back: pain, front: snap }, m3: { back: nothing }, m4: { back: pressure, front: onePunch },
+    up: { back: echoes('up', [-3, 24, 0.75], [-6, 50, 0.45]), front: kneeUp }, m1: { front: skybreak }, m2: { back: reachFor }, m2t: { back: pain, front: snap }, m3: { back: nothing }, m4: { back: (c, p) => { pressure(c, p); burst(onePunch).back!(c, p); }, front: burst(onePunch).front },
   },
   jun: {
     a1: { back: prints('a1', [-13, 0, 0.6], [-26, 0, 0.3]), front: press(44, -44) }, a2: { back: prints('a2', [-15, 0, 0.6], [-30, 0, 0.3]), front: press(42, -46, 1.25) },
     a3: { back: prints('a3', [-16, 0, 0.45]), front: rake }, a4: { back: prints('a4', [-10, 12, 0.6], [-20, 22, 0.32]), front: all(swing('jun', 2, -42, 62, 1.9, -1.8, 34), heaven) },
     up: { back: all(rise, prints('up', [-3, 26, 0.7], [-6, 52, 0.4], [-9, 78, 0.2])), front: all(swing('jun', 2, -46, 58, 1.7, -1.9, 20), jaw) },
-    m1: { front: knife }, m2: { back: drawn }, m2t: { back: blackout, front: lines }, m3: { back: seal, front: vanish }, m4: { back: oneInch, front: inch },
+    m1: { front: knife }, m2: { back: drawn }, m2t: { back: blackout, front: lines }, m3: { back: seal, front: vanish }, m4: { back: (c, p) => { oneInch(c, p); burst(inch).back!(c, p); }, front: burst(inch).front },
   },
-  kj: { m1: { back: stoic }, m2t: { front: ravage }, m3: { front: seasons }, m4: { front: twenty } },
+  kj: { m1: { back: stoic }, m2t: { front: ravage }, m3: { front: seasons }, m4: burst(twenty) },
   ace: {
     a1: { front: all(jab('ace', -42), pop('ace', 40, -42, 22)) }, a2: { front: all(jab('ace', -40, 50, 11), pop('ace', 44, -40, 25)) },
     a3: { front: all(swing('ace', 4, -38, 54, 1.5, -1.5, 28), pop('ace', 34, -62, 34)) }, up: { front: all(swing('ace', 4, -44, 50, 1.6, -1.9, 26), pop('ace', 20, -74, 34)) },
-    m1: { back: phoenix }, m2: { back: kindle }, m2t: { back: fallingStar }, m3: { back: fireRing(false), front: fireRing(true) }, m4: { back: sunCannonEnd, front: sunCannon },
+    m1: { back: phoenix }, m2: { back: kindle }, m2t: { back: fallingStar }, m3: { back: fireRing(false), front: fireRing(true) }, m4: { back: (c, p) => { sunCannonEnd(c, p); burst(sunCannon).back!(c, p); }, front: burst(sunCannon).front },
     counterStrike: { front: all(swing('ace', 2, -40, 82, -2.5, 1.1, 46), pop('ace', 42, -40, 66, 13)) },
   },
   brick: {
@@ -907,7 +912,7 @@ const POWERS: Record<string, Record<string, Power>> = {
     a1: { front: jab('zip', -38, 46, 7) }, a2: { front: all(jab('zip', -36, 48, 7), swing('zip', 8, -36, 40, 0.9, -0.7, 12)) },
     a3: { front: all(jab('zip', -44, 52, 6), jab('zip', -30, 52, 6, 3), jab('zip', -38, 56, 7, 6)) }, a4: { front: all(swing('zip', 2, -40, 56, 1.9, -2.2, 24), swing('zip', 2, -40, 40, 2.3, -1.6, 14, 1)) },
     up: { front: swing('zip', 4, -44, 50, 1.6, -1.8, 22) }, m1: { back: cyclone(false), front: cyclone(true) }, m2: { front: flashStep }, m3: { front: swing('zip', 6, -36, 44, 1.6, -1.1, 18) },
-    m3t: { back: night, front: dance }, m4: { front: shadows },
+    m3t: { back: night, front: dance }, m4: burst(shadows),
   },
   volt: {
     a1: { front: all(jab('volt', -40), pop('volt', 38, -40, 24)) }, a2: { front: all(jab('volt', -40, 48, 10), pop('volt', 42, -40, 28)) }, a3: { front: all(swing('volt', 4, -40, 50, 1.4, -1.5, 22), pop('volt', 26, -60, 42)) },
@@ -917,11 +922,11 @@ const POWERS: Record<string, Record<string, Power>> = {
     a1: { front: all(jab('comet', -42), pop('comet', 38, -42, 22)) }, a2: { front: all(jab('comet', -40, 48, 10), pop('comet', 42, -40, 25)) },
     a3: { front: all(jab('comet', -50, 56, 7), jab('comet', -32, 54, 7, 2), jab('comet', -42, 60, 8, 4), jab('comet', -54, 52, 6, 6), pop('comet', 46, -42, 38, 14)) },
     a4: { front: all(swing('comet', 2, -42, 58, 1.7, -1.9, 38), pop('comet', 30, -70, 32)) }, up: { front: all(swing('comet', 2, -46, 54, 1.7, -1.9, 30), pop('comet', 18, -84, 34)) },
-    m1: { back: shootingStar }, m2: { back: stardash }, m2t: { front: hammer }, m3: { front: barrage }, m4: { front: supernova },
+    m1: { back: shootingStar }, m2: { back: stardash }, m2t: { front: hammer }, m3: { front: barrage }, m4: burst(supernova),
   },
   twine: {
     a1: { front: needle(-48) }, a2: { front: needle(-46) }, a3: { front: all(needle(-52, 56), swing('twine', 6, -44, 54, 1.2, -1.5, 14)) }, up: { front: all(swing('twine', 4, -48, 56, 1.6, -1.8, 18), needle(-60, 60)) },
-    m1: { back: skyhook(false), front: skyhook(true) }, m2: { front: cast }, m2t: { front: puppet }, m3: { front: flick }, m4: { front: cradle },
+    m1: { back: skyhook(false), front: skyhook(true) }, m2: { front: cast }, m2t: { front: puppet }, m3: { front: flick }, m4: burst(cradle),
   },
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
@@ -957,7 +962,7 @@ function drawMarks(c: Ctx, s: GameState, f: Fighter, time: number) {
     if (id === 'ace') { halo(c, FIRE, f.x + on[0], f.y - h * on[1], 22, 0.8); lick(c, f.x + on[0], f.y - h * on[1], 7.5, -Math.PI / 2 + Math.sin(time * 0.2 + i) * 0.3, time + i * 9, 3.4); }
     else if (id === 'brick') { halo(c, VIOLET, x, y, 18, 0.9); boulder(c, i, x, y, 7.5, a); }
     else if (id === 'zip') cut(c, f.x + on[0] * 0.5, f.y - h * on[1], [0.7, -0.6, 0.35][i], 3.4 + Math.sin(time * 0.3 + i), 1, [colors[0], colors[1], '#ffffff'], 21);
-    else if (id === 'volt') { const n = Math.floor(time / 3) * 3 + i, [p, q] = [hash(n) * TAU, hash(n + 7) * TAU]; halo(c, CYAN, x, y, 16, 0.8); bolt(c, f.x + Math.cos(p) * 18, f.y - h / 2 + Math.sin(p) * h * 0.45, f.x + Math.cos(q) * 18, f.y - h / 2 + Math.sin(q) * h * 0.45, 4, n); }
+    else if (id === 'volt') { const n = Math.floor(time / 5) * 3 + i, [p, q] = [hash(n) * TAU, hash(n + 7) * TAU]; halo(c, CYAN, x, y, 16, 0.8); bolt(c, f.x + Math.cos(p) * 18, f.y - h / 2 + Math.sin(p) * h * 0.45, f.x + Math.cos(q) * 18, f.y - h / 2 + Math.sin(q) * h * 0.45, 4, n); }
     else if (id === 'jun') { const [px, py, q] = [f.x + on[0], f.y - h * on[1], (time * 0.03 + i / 3) % 1]; halo(c, EMBER, px, py, 17, 0.9); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(px, py, 2.6, 0, TAU); c.fill(); wave(c, px, py, 4 + 10 * q, 2.2 * (1 - q), colors[1]); cut(c, px, py, 0, 1.2, 1, [colors[2]], 15); }
     else if (id === 'comet') { halo(c, PINK, x, y, 18, 0.9); twinkle(c, x, y, 11, time * 0.1 + i, i % 2 ? colors[1] : '#ffffff'); }
     else { const [px, py] = [f.x + on[0], f.y - h * on[1]]; halo(c, GREEN, px, py, 16, 0.7); for (const d of [-0.8, 0.8]) line(c, colors[2], 1.8, [px - Math.cos(d) * 5.5, py - Math.sin(d) * 5.5], [px + Math.cos(d) * 5.5, py + Math.sin(d) * 5.5]); }
@@ -965,8 +970,8 @@ function drawMarks(c: Ctx, s: GameState, f: Fighter, time: number) {
   c.restore();
 }
 
-/** The power a fighter is using right now, behind (`back`) or in front of everyone. */
-export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front') {
+/** The power a fighter is using right now, behind (`back`) or in front of everyone. `paused`: how long each one's move has stood still in hit pauses. */
+export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front', paused: number[] = []) {
   if (layer === 'front') for (const f of s.fighters) drawMarks(ctx, s, f, time);
   for (const f of s.fighters) {
     if (layer === 'back' && ROSTER[f.char].id === 'shinji' && f.state !== ST.DEAD && f.state !== ST.OUT) gaze(ctx, f);
@@ -987,7 +992,7 @@ export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' |
     ctx.translate(f.x, f.y);
     ctx.scale(f.facing, 1);
     draw(ctx, {
-      f, mv, on, time, fr: f.moveFrame,
+      f, mv, on, since: on < 0 ? on : on + (paused[f.slot] ?? 0), time, fr: f.moveFrame,
       wind: clamp01(f.moveFrame / (mv.startup + 1)),
       fade: on < mv.active ? 1 : clamp01(1 - (on - mv.active + 1) / Math.min(12, mv.recovery)),
       held: heldBy(s, f),

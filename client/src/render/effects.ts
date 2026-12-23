@@ -36,13 +36,15 @@ interface Particle {
 
 const MAX_STAINS = 160;
 const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'crack', 'spike', 'pillar', 'boom']); // drawn behind the fighters
+const BRIGHT = new Set<Particle['kind']>(['star', 'ink', 'gush', 'ring', 'wave', 'fork']); // too large to go in front of them: right behind them, over their powers
 
 /** Textured blasts, by the color they burn in. */
 const BLASTS = new Map<unknown, (() => HTMLCanvasElement)[]>([[ELEMENT.ace[1], FIREBALL], [GRAVITY[1], CRUSH], [ELEMENT.volt[1], DISCHARGE], [ELEMENT.comet[1], STARBURST]]);
 
-/** An impact frame: for a moment the whole fight is two flat colors. */
-export interface Impact { eff: string; x: number; y: number; life: number; colors: readonly string[]; seed: number; between: number[]; /** Only this far around the blow, torn at the edge; 0 is everywhere. */ r: number; /** Which way it is torn. */ ang: number; /** You can see into whoever is hit. */ deep: boolean }
-const IMPACT = 5, IMPACT_GAP = 40, WINDOW = 4, WINDOW_GAP = 8;
+/** An impact frame: for a moment the whole fight is flat ink. `age` counts the frames it has been there, `each` is how long every drawing is held, `n` how many there are. */
+export interface Impact { eff: string; x: number; y: number; life: number; age: number; each: number; n: number; colors: readonly string[]; seed: number; between: number[]; /** Only this far around the blow, torn at the edge; 0 is everywhere. */ r: number; /** Which way it is torn. */ ang: number; /** You can see into whoever is hit. */ deep: boolean }
+const EACH = 3, IMPACT_GAP = 60, WINDOW = 4, WINDOW_GAP = 8;
+const GATHER = 8; // frames before a finisher lands in which the scenery goes dark
 /** Shinji's come in his two lights and in blood. */
 const SHOCKS = [['#a83a00', FIRE, '#ffffff'], ['#0a4a66', CYAN, '#ffffff'], ['#5c0713', '#d3121f', '#ffffff']];
 /** How somebody stands who is not there any more. */
@@ -105,7 +107,8 @@ export class Effects {
     this.rested = 0;
     if (!r) this.whole = 0;
     const deep = id === 'shinji' && e.weapon !== LATE;
-    this.impact = { eff: e.id, x, y, r, deep, ang: Math.atan((e.dy ?? 0) / (Math.abs(e.dx ?? 1) + 1)) * Math.sign(e.dx ?? 1) + (e.frame % 7 - 3) * 0.09, life: r ? WINDOW : IMPACT, colors: id === 'shinji' ? SHOCKS[e.weapon === LATE ? 1 : e.move === 'm2t' ? 2 : e.frame % 3] : id === 'brick' ? GRAVITY : ELEMENT[id], seed: e.frame, between: [e.slot, e.victim ?? -1] };
+    const n = r ? 2 : 3 + (e.dmg ?? 0) * 0.5 >= 8 ? 3 : 2; // it has to fit into the hit pause, or somebody loses time to act
+    this.impact = { eff: e.id, x, y, r, deep, n, age: 0, each: r ? WINDOW / 2 : EACH, ang: Math.atan((e.dy ?? 0) / (Math.abs(e.dx ?? 1) + 1)) * Math.sign(e.dx ?? 1) + (e.frame % 7 - 3) * 0.09, life: r ? WINDOW : EACH * n + 1, colors: id === 'shinji' ? SHOCKS[e.weapon === LATE ? 1 : e.move === 'm2t' ? 2 : e.frame % 3] : id === 'brick' ? GRAVITY : ELEMENT[id], seed: e.frame, between: [e.slot, e.victim ?? -1] };
   }
 
   private add(p: Partial<Particle> & { x: number; y: number; eff: string }) {
@@ -691,9 +694,13 @@ export class Effects {
     this.kos = this.kos.filter((k) => k.age < KO_FRAMES);
     this.rested++;
     this.whole++;
-    if (this.impact && --this.impact.life <= 0) this.impact = null;
-    this.flash *= 0.8;
-    this.dim *= 0.9;
+    if (this.impact && (this.impact.age++, --this.impact.life <= 0)) this.impact = null;
+    if (!this.impact || this.impact.r) { this.flash *= 0.8; this.dim *= 0.9; } // both wait for the picture to come back
+    // Everything holds its breath before a finisher.
+    for (const f of s.fighters) {
+      const mv = f.state === ST.ATTACK ? ROSTER[f.char].moveList[f.move] : null, left = mv ? mv.startup + 1 - f.moveFrame : 0;
+      if (mv && left > 0 && left <= GATHER && ROSTER[f.char].moveKeys[f.move] === 'm4') this.dim = Math.max(this.dim, 0.85 * (1 - (left - 1) / GATHER));
+    }
     if (this.cheer > 0) this.cheer--;
     for (let i = 0; i < 4; i++) this.hudShake[i] *= 0.82;
   }
@@ -772,11 +779,12 @@ export class Effects {
     ctx.restore();
   }
 
-  draw(ctx: CanvasRenderingContext2D, screen: boolean) {
+  /** `bright`: large lights, right behind the fighters. `front`: what flies past them. `screen`: on the glass. */
+  draw(ctx: CanvasRenderingContext2D, layer: 'bright' | 'front' | 'screen') {
     ctx.save();
     ctx.lineCap = 'round';
     for (const p of this.parts) {
-      if (p.screen !== screen || p.wait > 0 || BACK.has(p.kind)) continue;
+      if (p.wait > 0 || BACK.has(p.kind) || layer !== (p.screen ? 'screen' : BRIGHT.has(p.kind) ? 'bright' : 'front')) continue;
       const t = p.life / p.max;
       ctx.globalAlpha = Math.min(1, t * 1.5);
       switch (p.kind) {
@@ -820,7 +828,7 @@ export class Effects {
           lick(ctx, p.x, p.y, p.size * Math.min(1, t * 1.6), Math.atan2(p.vy - 3, p.vx), p.life + p.seed, 3.2);
           break;
         case 'bolt':
-          bolt(ctx, p.x, p.y, p.x2, p.y2, p.size * t, p.seed + Math.floor(p.life / 3) * 31);
+          bolt(ctx, p.x, p.y, p.x2, p.y2, p.size * t, p.seed + Math.floor(p.life / 5) * 31);
           break;
         case 'cut':
           ctx.globalAlpha = 1;
@@ -831,7 +839,7 @@ export class Effects {
           puff(ctx, p.x, p.y, p.size, 1 - t, p.seed);
           break;
         case 'surge':
-          surge(ctx, p.x, p.y, p.x2, p.y2, p.seed + (p.life >> 1), p.size * t);
+          surge(ctx, p.x, p.y, p.x2, p.y2, p.seed + (p.life >> 2), p.size * t);
           break;
         case 'echo': {
           const b = ROSTER[p.char].body, pose = ECHOES[p.seed % ECHOES.length], on = p.facing * 14 * (1 - t);
@@ -843,7 +851,7 @@ export class Effects {
           twinkle(ctx, p.x, p.y, p.size * t, p.ang, p.color);
           break;
         case 'fork':
-          fork(ctx, p.x, p.y, p.x2, p.y2, p.size * (0.35 + 0.65 * t), p.seed + Math.floor(p.life / 3));
+          fork(ctx, p.x, p.y, p.x2, p.y2, p.size * (0.35 + 0.65 * t), p.seed + Math.floor(p.life / 5));
           break;
         case 'wave': { // a ring running along the ground
           const r = p.size * (1 - t * t);
@@ -867,9 +875,9 @@ export class Effects {
           slash(ctx, 0, 0, p.size, -2.2, 1.1, 1 - t, [...ELEMENT[ROSTER[p.char].id].slice(0, 2), '#ffffff']);
           ctx.restore();
           break;
-        case 'ink': { // speed lines around a hit, a new drawing every other frame
+        case 'ink': { // speed lines around a hit
           const size = p.size * (1.35 - t * 0.35);
-          ctx.drawImage(SPEED[(p.seed + (p.life >> 1)) % 3](), p.x - size, p.y - size, size * 2, size * 2);
+          ctx.drawImage(SPEED[(p.seed + (p.life >> 2)) % 3](), p.x - size, p.y - size, size * 2, size * 2);
           break;
         }
         case 'dust': {
@@ -906,7 +914,7 @@ export class Effects {
 
   drawFlash(ctx: CanvasRenderingContext2D, W: number, H: number) {
     for (const k of this.kos) drawKnockout(ctx, W, H, k, this.low);
-    if (this.flash < 0.02) return;
+    if (this.flash < 0.02 || (this.impact && !this.impact.r)) return;
     ctx.save();
     ctx.globalAlpha = this.flash;
     ctx.fillStyle = this.flashColor;

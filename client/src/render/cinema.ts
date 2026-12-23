@@ -170,6 +170,21 @@ export function blot(c: Ctx, x: number, y: number, rx: number, ry: number, amp: 
   c.fillStyle = color;
   torn(c, Array.from({ length: 34 }, (_, i) => [x + Math.cos((i / 34) * TAU) * rx, y + Math.sin((i / 34) * TAU) * ry]), amp, seed, undefined, 4);
 }
+/**
+ * A light too bright for the eye at (x, y): wedges in bundles with gaps between them, all pointing at it. They start `near` it, so a halo stays free, and run out to `far`.
+ * `cone` below PI gathers them before and behind it, along `ang`. The same seed draws the same bundles, so a second drawing can grow out of the first.
+ */
+export function glare(c: Ctx, x: number, y: number, near: number, far: number, seed: number, color: string, bundles = 13, ang = 0, cone = Math.PI) {
+  c.fillStyle = color;
+  for (let i = 0; i < bundles; i++) {
+    const mid = ang + (i % 2 ? Math.PI : 0) + (cone < Math.PI ? (hash(seed + i * 3.1) * 2 - 1) * cone : ((i + 0.7 * hash(seed + i * 3.1)) / bundles) * TAU - (i % 2 ? Math.PI : 0));
+    const wide = 0.05 + 0.12 * hash(seed + i * 5.3) ** 1.5, n = 3 + Math.floor(5 * hash(seed + i * 7.7));
+    for (let j = 0; j < n; j++) {
+      const a = mid + ((j + 0.5) / n - 0.5) * 2 * wide, w = (wide / n) * (0.35 + 1.1 * hash(seed + i * 11 + j)), from = near * (1 + 1.5 * hash(seed + i * 13 + j) ** 1.4 + 0.9 * Math.abs(j / n - 0.5));
+      poly(c, [x + Math.cos(a) * from, y + Math.sin(a) * from], [x + Math.cos(a - w) * far, y + Math.sin(a - w) * far], [x + Math.cos(a + w) * far, y + Math.sin(a + w) * far]);
+    }
+  }
+}
 /** Drops thrown from (x, y) along `ang`: blood, ink or sparks. `k` 0..1 is how far they are. */
 export function spray(c: Ctx, x: number, y: number, ang: number, cone: number, far: number, n: number, seed: number, k: number, color: string, size = 7) {
   c.fillStyle = color;
@@ -229,11 +244,11 @@ export function dust(c: Ctx, x: number, y: number, wide: number, k: number, seed
   }
   c.globalAlpha = 1;
 }
-/** The hand camera after a blow: `k` 1 right after it, 0 when it is calm again. */
+/** The hand camera after a blow: `k` 1 right after it, 0 when it is calm again. Small and not too often: a hard edge that jumps far at every picture flickers as much as a light does. */
 export function jolt(c: Ctx, t: number, k: number, amp = 12) {
-  const n = held(t, 30), z = 1 + 0.07 * k * k;
+  const n = held(t, 15), z = 1 + 0.07 * k * k; amp *= calm ? 0.15 : 0.55;
   c.translate(W / 2 + (hash(n) - 0.5) * 2 * amp * k, H / 2 + (hash(n + 9) - 0.5) * 2 * amp * k);
-  c.scale(z, z); c.rotate((hash(n + 4) - 0.5) * 0.03 * k);
+  c.scale(z, z); c.rotate((hash(n + 4) - 0.5) * 0.02 * k);
   c.translate(-W / 2, -H / 2);
 }
 
@@ -243,8 +258,14 @@ export const NIGHT_INK: Ink = { bg: '#050308', blot: '#ffffff', rays: '#ffffff',
 export const PAPER_INK: Ink = { bg: '#ffffff', blot: '#050308', rays: '#050308', me: '#ffffff', foe: '#ffffff' };
 export const BLOOD_INK: Ink = { bg: '#050308', blot: RED, rays: RED, me: '#ffffff', foe: '#ffffff' };
 export const EMPTY: Ink = { bg: '#ffffff', blot: '#ffffff', me: '#050308', foe: '#050308' };
+/** The same drawings sorted by brightness, up or down depending on the first one, so the picture goes from dark to light (or back) only once. Back and forth is what can hurt people. */
+export const steady = (inks: Ink[]): Ink[] => {
+  const light = (i: Ink) => { const [r, g, b] = rgbOf(i.bg); return r * 0.3 + g * 0.59 + b * 0.11; }, up = light(inks[0]) < 110 ? 1 : -1;
+  return [...inks].sort((a, b) => (light(a) - light(b)) * up);
+};
 /** The three-odd drawings at the moment a blow lands, held for two pictures each; then the shot itself, still shaking. `at` is where it lands. */
-export function strobe(c: Ctx, t: number, at: Pt, inks: Ink[], cast: (ink: Ink | null) => void, back: () => void, seed = 1, each = 1 / 15) {
+export function strobe(c: Ctx, t: number, at: Pt, drawings: Ink[], cast: (ink: Ink | null) => void, back: () => void, seed = 1, each = 1 / 15) {
+  const inks = steady(drawings);
   const i = Math.floor(t / each + 1e-6), ink = calm && i < inks.length ? inks[0] : inks[i]; // no flicker for those who asked for less motion
   if (!ink) {
     const k = clamp(1 - (t - inks.length * each) / 0.35);
