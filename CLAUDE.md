@@ -14,6 +14,7 @@ You are taking over a finished, live game. This file has the rules and the daily
 | [docs/HISTORY.md](docs/HISTORY.md) | **Always, right after this file.** Where things stand, open problems, and what was done for every request |
 | [docs/SETUP.md](docs/SETUP.md) | The PC is new, you run in a cloud session, or a tool, plugin or skill is missing |
 | [docs/DESIGN.md](docs/DESIGN.md) | You change anything a player sees, hears or feels. What the owner likes and has turned down |
+| [docs/ANIMATION.md](docs/ANIMATION.md) | You make or change a move, a power, an ultimate, a reaction to a hit or an impact frame. Rules with numbers, a checklist, and what the game still does badly |
 | [docs/CODE.md](docs/CODE.md) | You write code. Every file, how it all fits together, and how to add fighters, moves, ultimates, maps and sounds |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | You test, measure, look at the game, or put something live. Also the traps that have already cost time |
 | [docs/SPEC.md](docs/SPEC.md) | You want the original brief |
@@ -58,8 +59,9 @@ Run them in the repo's root folder.
 | `npm run soak` | Five minutes of game time per fighter over a bad connection; must report no desync | 10 s |
 | `npm run play -- ultimate Shinji` | Plays an ultimate in an invisible Chrome and saves pictures to `shots/` | 35 s |
 | `npm run play -- online Jun Twine` | Plays a two-player match through the server and looks for desyncs | 50 s |
+| `npm run play -- docs/play/strip.js Jun 4 10 1 100` | A film strip of a move, every single frame side by side | 10 s |
 
-The last two need `npm run dev` running, or `--live` to use the public page.
+The last three need `npm run dev` running, or `--live` to use the public page.
 
 ## What to do for every prompt
 

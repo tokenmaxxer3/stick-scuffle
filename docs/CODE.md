@@ -141,6 +141,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 |---|---|
 | `scripts/dev.mjs` | `npm run dev`: client and server together |
 | `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome; see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
+| `docs/play/*.js` | Two more scripts for it: film strips of a move, and a count of flashes |
 | `client/scripts/balance.ts`, `client/scripts/soak.ts` | Balance table, desync soak test |
 | `.claude/launch.json` | Lets the Claude app start the `client` and `server` previews |
 | `.github/workflows/pages.yml` | Tests, builds and deploys the page |
@@ -197,9 +198,11 @@ A fighter goes through these steps: state → `motion.ts` picks a pose from `pos
 
 A **pose** is nine angles in degrees: torso lean, back shoulder, back elbow, front shoulder, front elbow, back hip, back knee, front hip, front knee. Limb angles count from straight down, positive toward where the fighter looks.
 
+How a good move is timed, what an impact frame looks like and how powers burst and fade is in [ANIMATION.md](ANIMATION.md).
+
 An **animation** is a list of keys `[when, pose, somersault, pirouette]`. `when` runs from 0 (the move starts) over 1 (it can hit) and 2 (it stops hitting) to 3 (it ends). It must begin and end in the stance and end on whole turns. The tests check that every move has one.
 
-Draw moves from the fighter's move and frame alone, not from a timer of your own: after a rollback, the picture then corrects itself. What stays behind after a move (craters, smoke) belongs in `effects.ts` and is started by an event.
+Draw moves from the fighter's move and frame alone, not from a timer of your own: after a rollback, the picture then corrects itself. The frame of a move stands still during the hit pause, and so does everything drawn from it; `f.hitstop` tells how much of the pause is left. What stays behind after a move (craters, smoke) belongs in `effects.ts` and is started by an event.
 
 ## Drawing fast
 
@@ -274,7 +277,7 @@ Copy the way Shinji was built (`git show 5f67c97 68a058a 488091c --stat` and lat
 
 ### A move
 
-Change the entry in the fighter's file, its animation in `poses.ts`, its look in `moves.ts` and its sound in `POWERS`. Then check the two combos, the balance and the README's move table.
+Read the checklist in [ANIMATION.md](ANIMATION.md#checklist-for-every-new-move) first. Then change the entry in the fighter's file, its animation in `poses.ts`, its look in `moves.ts` and its sound in `POWERS`. Then check the two combos, the balance and the README's move table.
 
 ### A map
 

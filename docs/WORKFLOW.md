@@ -51,6 +51,20 @@ for (const n of [1, 2, 3]) { await wait(120); await shot(`volt3-${n}`); }
 return app.match.state.fighters.map((f) => Math.round(f.percent));
 ```
 
+### Frame by frame
+
+A move is over in a third of a second, so pictures taken by the clock miss the important moments. This makes a film strip of 24 frames on one picture, and stops the game between them, so nothing is skipped:
+
+```powershell
+npm run play -- docs/play/strip.js Jun 4 10 1 100
+```
+
+The numbers are: fighter, key (`1` to `4`, `J`, or `5` for the ultimate), first frame, every how many frames, percent of the other fighter. Two more are optional: how much of the stage to show (300 is close, 420 normal, 1100 shows a whole flight) and the distance between the two (50). Use it before and after every change to a move.
+
+`npm run play -- docs/play/flashes.js 4` counts how much of the picture flashes more than three times in a second, for the finishers; `5` for the ultimates (25 s), `none` for a run without any move. Why that matters is in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
+
+Both need the local page. They are in `docs/play/` because everything outside `docs/` redeploys the page when it is pushed to `main`. Move them to `scripts/play/` together with the next change to the game.
+
 ### In the app's built-in browser
 
 Good for menus and for trying things by hand. Its page **stands still while the Claude window is covered or minimized** (about one frame per second). That looks like a broken game, but isn't. Use the invisible Chrome then, or step by hand: `app.advance(performance.now()); app.draw()`.
@@ -89,9 +103,22 @@ You can't hear, so compute. The recipes in `audio/synth.ts` run in Node; compare
 Do this on the owner's PC. A cloud session can't open YouTube unless the owner allows it, and that was never tried.
 
 1. Open the video in the app's built-in browser, turn the sound off and decline optional cookies.
-2. With JavaScript in the page, step through the part you need (`video.currentTime = t`, then wait for `seeked`), and draw each picture into a canvas laid over the page, 20 or so in a grid. Steps of 0.1 to 0.2 seconds show how a move works.
-3. Take a screenshot of the grid, and write down what happens when: poses, camera, colors, and how many frames each thing lasts.
-4. Build your own version from the notes. Don't download the video, and don't trace it.
+2. With JavaScript in the page, step through the video (`video.currentTime = t`, then wait until `!video.seeking && video.readyState >= 2`), and draw each picture into a canvas laid over the page, 25 or so in a grid. Steps of 1 to 5 seconds first, to find the interesting parts.
+3. **For the timing, show only the drawings that differ.** Go through a part at the video's own frame rate, at `t0 + (i + 0.5) / fps`. Shrink each picture to 64 × 36, compare it with the last one you kept, and draw it into the grid only if the average difference is above a threshold (0.4 to 2.5 of 255 for thin stick figures, more for full pictures). Write the time and how many frames it was held next to it. That gives exact numbers, such as "3 drawings, one frame each".
+4. Take a screenshot of the grid, and write down what happens when: poses, camera, colors, and how long each thing lasts.
+5. Build your own version from the notes. Don't download the video, and don't trace it.
+
+The frame rate is in `ytInitialPlayerResponse.streamingData.adaptiveFormats[].fps`. What is said is in the transcript: open the description, then "Show transcript". Some videos have none.
+
+What goes wrong on YouTube:
+
+- At the end it jumps to the next video. Set `video.loop = true` and keep it paused.
+- After a long jump an advertisement can start (`.ad-showing`). Let it play, then draw the grid again.
+- The first grid after opening a page is often empty, because the video has no size yet. Do it again.
+- A script may run for 45 seconds. Stay below 60 pictures per call.
+- Ten tabs are the limit. Use `navigate` in a tab you no longer need.
+
+What the eight videos on impact frames taught is in [ANIMATION.md](ANIMATION.md).
 
 ## Branches
 
@@ -151,6 +178,8 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 - A canvas that isn't attached to the page may have no real size. Times measured on it mean nothing.
 - On a computer without a graphics card (a cloud session), many game frames pass between two pictures, so a script's key presses arrive late and the same keys can do different damage. That is not a desync. To compare numbers, use low detail, or run `step` in Node as the tests do.
 - Heavy scripts running next to `npm test` can make the audio test time out.
+- Don't start more than three `npm run play` at the same moment. With four, one got stuck and never ended.
+- Downpour's lightning brightens the whole picture every 840 frames. Compare brightness and colors on another map.
 - `gh run list` shows a deploy only a few seconds after the push.
 - Windows writes other line endings; git's warnings about CRLF are harmless.
 - Don't open a visible test browser on the owner's screen. It has been closed by accident.

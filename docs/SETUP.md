@@ -27,6 +27,8 @@ A few minutes, for Windows. Claude does the rest in part 2.
 
 ## Part 2: for Claude
 
+If the folder is empty and `git status` says "not a git repository", step 2 of part 1 was skipped. Get the game into the folder you are in: `git clone https://github.com/tokenmaxxer3/stick-scuffle .`
+
 0. Install what is missing (check with `node -v`, `gh --version`), if the owner has allowed it:
 
    ```powershell
@@ -35,12 +37,12 @@ A few minutes, for Windows. Claude does the rest in part 2.
    winget install -e --id Google.Chrome
    ```
 
-   A shell that was already open doesn't find new programs. Read `PATH` again, or ask the owner to restart the Claude app. Then ask the owner to run `gh auth login` in PowerShell: GitHub.com, HTTPS, yes, "Login with a web browser". Without it you can't push.
+   A shell that was already open doesn't find new programs. Read `PATH` again, or ask the owner to restart the Claude app. The GitHub CLI is for watching deploys. If it is there, ask the owner to run `gh auth login` in PowerShell: GitHub.com, HTTPS, yes, "Login with a web browser".
 
 1. Set the git identity for this repo only: the owner's GitHub account, with the private address that GitHub gives everybody. Never use a real email address, this repo is public:
 
    ```powershell
-   $u = gh api user | ConvertFrom-Json
+   $u = Invoke-RestMethod https://api.github.com/users/tokenmaxxer3
    git config user.name $u.login
    git config user.email "$($u.id)+$($u.login)@users.noreply.github.com"
    ```
@@ -67,7 +69,7 @@ A few minutes, for Windows. Claude does the rest in part 2.
 
    It prints the frames per second and puts pictures into `shots/`. Look at a few. If it doesn't find Chrome, set the environment variable `CHROME` to the path of the program.
 
-6. Check that you may push: `gh auth status`, and `gh variable list` shows `VITE_SERVER_URL`.
+6. Check that you may push: `git push --dry-run`. If it says "could not read Username", nobody has signed in on this PC yet. Ask the owner to run `git push` once in PowerShell, in the project's folder: Git for Windows opens a window to sign in to GitHub with the browser, and remembers it. With the GitHub CLI, `gh variable list` also shows `VITE_SERVER_URL`.
 
 7. Tell the owner in a few words what works and what doesn't.
 

@@ -20,7 +20,7 @@ Halfway between cartoonish and brutal. Clean, athletic stick figures with real m
 
 - The ultimate is each fighter's coolest moment. It has to catch somebody; if it misses, it is used up.
 - **It must visibly hit on the stage first.** Then comes a transition into the cutscene that only this fighter has, and then the cutscene. Jumping straight into the cutscene was a complaint ("you cant even tell that it happened"). A new fighter needs one too (`render/catches.ts`).
-- Use impact frames: single frames in two or three flat colors when a blow lands. "They give hype and aura."
+- Use impact frames: single frames in two or three flat colors when a blow lands. "They give hype and aura." How to make them is in [ANIMATION.md](ANIMATION.md#impact-frames).
 - Keep to who the fighter is. Shinji once made the sun rise and said "GOOD MORNING."; the owner had it removed as weird. No invented powers, symbols or lines that don't come from the character.
 - KJ, Jun and Shinji set the bar for quality.
 
@@ -89,6 +89,8 @@ Watch the part that matters when you work on these things. How to watch a video 
 | https://www.youtube.com/watch?v=XEtHpGSSTOU | *Combat gods II*: Jun's moves (the red fighter) |
 
 KJ's cutscene follows a clip the owner cut from *KJ's Final Ride* (6:17 to 6:38).
+
+On 2026-12-23 the owner sent eight more, to learn animation from: impact frames, stick figure fights, explosions. They were watched frame by frame; links, notes and what follows from them are in [ANIMATION.md](ANIMATION.md).
 
 ## How the owner likes to work
 
