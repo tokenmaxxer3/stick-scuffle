@@ -9,7 +9,7 @@ type Combat = Pick<MatchSettings, 'ez' | 'breakouts'>;
 export const combatRules = (now: Combat, set?: (c: Combat) => void): Rule[] => [
   // EZ Mode is the game from before there were ways out, so it starts without any.
   { label: 'EZ Mode', value: now.ez, options: [false, true], show: (v) => (v ? 'On' : 'Off'), set: set && ((v) => set({ ez: v, breakouts: v ? 0 : DEFAULT_BREAKOUTS })), note: now.ez ? 'Land a hit, then press 1, 2, 3 and 4 in any order.' : undefined },
-  { label: 'Breakouts', value: now.breakouts, options: Array.from({ length: MAX_BREAKOUTS + 1 }, (_, i) => i), show: (v) => (v ? `${v} per life` : 'None'), set: set && ((v) => set({ ...now, breakouts: v })) },
+  { label: 'Breakouts', value: now.breakouts, options: Array.from({ length: MAX_BREAKOUTS + 1 }, (_, i) => i), show: (v) => (v ? `Up to ${v}` : 'None'), set: set && ((v) => set({ ...now, breakouts: v })) },
 ];
 
 /** What the character select shows in a room. Null when you have no seat in it. */

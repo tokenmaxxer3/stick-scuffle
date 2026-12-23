@@ -56,13 +56,14 @@ export const INK = '#150d22';
 /**
  * A cartoon's outline: whatever `draw` fills or strokes is first laid down `w` wider all around in ink, and then drawn over it.
  * Light, haze and shading (see-through colors, blending) get none. Lines inside come from calling this once per part.
+ * With 'own' for ink, each part gets a line in a darker tone of itself: for what is far away and must not compete with the fighters.
  */
 export function inked(c: Ctx, w: number, draw: (c: Ctx) => void, ink = INK) {
-  let line = c.lineWidth, solid = true, bare = true;
+  let line = c.lineWidth, solid = true, bare = true, own = INK;
   const clear = (v: unknown) => typeof v === 'string' && v.startsWith('rgba');
   const stroke = (wide: number, path: () => void) => {
     if (c.globalCompositeOperation !== 'source-over' || c.globalAlpha < 0.6) return;
-    c.strokeStyle = ink; c.lineWidth = wide; c.lineJoin = 'round';
+    c.strokeStyle = ink === 'own' ? own : ink; c.lineWidth = wide; c.lineJoin = 'round';
     path();
   };
   const pen = new Proxy(c, {
@@ -75,7 +76,7 @@ export function inked(c: Ctx, w: number, draw: (c: Ctx) => void, ink = INK) {
       return typeof v === 'function' ? v.bind(c) : v;
     },
     set(_, k, v) {
-      if (k === 'fillStyle') solid = !clear(v);
+      if (k === 'fillStyle') { solid = !clear(v); if (typeof v === 'string' && v[0] === '#') own = darken(v, 0.5); }
       else if (k === 'strokeStyle') bare = !clear(v);
       else if (k === 'lineWidth') line = v as number;
       else (c as unknown as Record<PropertyKey, unknown>)[k] = v;

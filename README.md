@@ -14,7 +14,7 @@ The fights are bloody, and so are the cutscenes.
 
 1. Open the link above, enter a name and choose **Play online**, then **Create room**.
 2. Send the 5-letter code or the invite link (**Copy invite link**) to 1–3 friends. They open the link, or choose **Play online** and enter the code.
-3. Everyone picks a fighter (or **Random**) and a color, and presses **Ready**. The host sets the stage, stocks and timer, turns weapons and orbs on or off, then starts.
+3. Everyone picks a fighter (or **Random**) and a color, and presses **Ready**. The host sets the stage, stocks and timer, turns weapons and orbs and [EZ Mode](#ez-mode) on or off, picks how many breakouts there are, then starts.
 
 The game server sleeps when nobody has used it for a while. The first connection can then take up to a minute; the game keeps trying and says so.
 
@@ -24,7 +24,7 @@ Every fight opens with a versus screen that introduces the fighters. Against the
 
 No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all nine and performs every move, combo and ultimate for you on a little stage.
 
-Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound volumes** in Settings and **Sound** in the pause menu have a master volume and one each for attacks, hits, movement, pickups, rain and thunder, and the menu.
+Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound**, in Settings and in the pause menu, has a master volume and one each for attacks, hits, movement, pickups, rain and thunder, and the menu.
 
 ## Controls
 
@@ -79,7 +79,16 @@ The one who gets hit first has not lost yet:
 | **Steer** | Hold a direction while you fly, to come down where they don't expect it | |
 | **Break a grab** | E, right as they grab you | |
 
-**Guts** are the gold bar under your name, two at most. You get them for being hit, a few for hitting, and for a parry or a slip.
+**Guts** are the gold bar under your name. You start every life with a full bar, and get them back by being hit, a little by hitting, and for a parry or a slip. How many there are, two if nobody changes it, is the setting **Breakouts**: from none to five.
+
+### EZ Mode
+
+For everybody who just wants to press 1, 2, 3, 4. Turn it on where you set up a fight: in a room (only the host can), against the CPU or in training.
+
+- **Every hit goes into every move.** Land one, then press 1, 2, 3 and 4 in any order. Mashing is fine, up to eight keys are remembered.
+- The new attacks are all still there: low hits, dash attacks, air attacks, dives and launchers.
+- No parry, clash, counter or slip, and no way to shake off a grab. Breaking out is off too, unless you set **Breakouts** to more than none.
+- Every fighter has two combos made for it. They are listed below and under **Fighters**, in the tab **EZ Mode combos**.
 
 ### Parry, clash and counter
 

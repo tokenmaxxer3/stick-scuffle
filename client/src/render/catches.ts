@@ -151,7 +151,7 @@ export const CATCHES: Record<string, Catch> = {
           c.save(); c.translate(0, 2 * y - 1); c.scale(1, -1); pyre(c, y, tall, t, 1, i * 3); c.restore();
           pyre(c, y, tall, t, 1, i * 3);
         }
-        const near = c.createLinearGradient(0, top + 40, 0, top + 320); near.addColorStop(0, 'rgba(255,150,40,0)'); near.addColorStop(1, 'rgba(255,150,40,0.45)'); c.fillStyle = near; c.fillRect(0, top + 40, 800, H * 2.6); // so close that you see the glow more than the flames
+        const near = c.createLinearGradient(0, top + 20, 0, top + 230); near.addColorStop(0, 'rgba(255,150,40,0)'); near.addColorStop(1, 'rgba(255,150,40,0.76)'); c.fillStyle = near; c.fillRect(0, top + 40, 800, H * 2.6); // so close that you see the glow more than the flames
         if (die > 0) for (const [i, up] of [46, 20, 0].entries()) { // and burns out the same way it came
           const n = calm ? 0 : Math.floor(k * 5);
           for (let x = -((n * 83 + i * 60) % 400) - 40; x < 800; x += 400) c.drawImage(ASHES[(n + i) % 4][i](), x, low - 300 - up, 401, 300);

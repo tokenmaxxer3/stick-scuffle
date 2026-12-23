@@ -4,7 +4,7 @@ Decisions about the look, sound and feel of the game. They come from the owner's
 
 ## The quality bar
 
-**KJ, Jun and Shinji are the standard for everything.** The owner, on 2026-12-23: "characters should be HIGH QUALITY like KJ, Jun and Shinji", "we want insane characters with crazy moves", "this is supposed to be cinematic, not bland", "nothing half-good or half-bad, only greatness". The six fighters before KJ were called "pretty ass": bland, weak designs, weak ultimates. They got new looks, animations, powers, sounds, portraits and cutscenes that day (see [HISTORY.md](HISTORY.md)); the owner hasn't judged them yet.
+**KJ, Jun and Shinji are the standard for everything.** The owner, on 2026-12-23: "characters should be HIGH QUALITY like KJ, Jun and Shinji", "we want insane characters with crazy moves", "this is supposed to be cinematic, not bland", "nothing half-good or half-bad, only greatness". The six fighters before KJ were called "pretty ass": bland, weak designs, weak ultimates. They got new animations, powers, sounds, portraits and cutscenes that day (see [HISTORY.md](HISTORY.md)). Their new bodies were turned down the same day, and became stickmen again; about the rest the owner hasn't said anything yet.
 
 Before a fighter, a move or a cutscene counts as finished, compare it side by side with KJ's, Jun's or Shinji's. What makes those three good:
 
@@ -16,21 +16,22 @@ Before a fighter, a move or a cutscene counts as finished, compare it side by si
 
 ## The style in one paragraph
 
-Halfway between cartoonish and brutal. Clean, athletic stick figures with real muscles and personality, in worlds that are detailed, textured and always moving. Fights are fast and loud: impact frames, lightning, flying bodies, some blood. Ultimates are the best thing in the game.
+A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs like tubes and a thick line of ink, in worlds that are drawn the same way, detailed and always moving. Fights are fast and loud: impact frames, lightning, flying bodies, some blood. Ultimates are the best thing in the game.
 
 ## Look
 
-- **Fighters.** The current models are approved ("Green light to the new models"): athletic bodies, personality instead of a scowl. No googly eyes or cute props, but nothing grittier or angrier either. Since then the early six also have looks of their own (lava, stone, a shadow's mask and scarf, storm glass, night sky, a wooden puppet). Everything about models is in [CODE.md](CODE.md).
-- **Blood.** Yes, at the current amount. It was tuned up on request, then "a small bit" down again. Don't add more.
+- **Fighters are stickmen, like KJ.** The owner, on 2026-12-23: "I lowkey wanna go back to a more cartoonish theme, but still keeping the blood and stuff. These new characters aint it, go back to a more stickman type (similar to kj)". That turned down the bodies with muscles, stone and lava skin of the same day. So: a round head, limbs of one thickness, balls for fists and feet, one flat color with one edge of shade, a bold outline. **One** thing they wear tells them apart (headband, beanie, scarf, a bolt, a star of hair, a top hat). No googly eyes or cute props, and nothing grittier or angrier either. How it is drawn is in [CODE.md](CODE.md#drawing).
+- **Everything is a drawing.** Flat tones with hard edges and ink around them, also for fire, smoke, stone, clouds and blood. Black lines are for the fighters and the stage; scenery far away gets lines in a darker tone of its own color, or it competes with the fighters.
+- **Blood.** Yes, at the current amount. It was tuned up on request, then "a small bit" down again. Don't add more. On 2026-12-23: "Make the blood cooler". Since then it is thick and glossy, runs together into pools that hang over the edge in drips, and whoever runs through a pool leaves footprints.
 - **Backgrounds.** Detailed, textured and atmospheric, with a lot going on. The owner turned down bright pastel shapes with smooth gradients ("too bright and looks very simple and claudey") and also empty, gloomy ones. Downpour is the quality to aim for. Every map needs its own theme that no other map has.
 - **Moves.** Real powers: elements, beams, teleports, clones. "Pretty much every move is a punch" was a complaint. Every move has a full animation in several steps, not a raised fist.
 - **How they move.** Everybody stands, walks, runs, jumps, stops, guards, fidgets and celebrates in their own way, and it has to come from who they are. "Insanely clunky" was the word for Shinji walking away at the end of his old cutscene: a walk needs weight on each step, hips and shoulders that turn against each other, and feet that don't slide.
-- **Fire.** Realistic and easy to look at: soft-edged, layered from dark red to nearly white, with smoke. The flat cartoon flames were "pretty bad". It must not hide the fighters.
+- **Fire.** Realistic and easy to look at: soft-edged, layered from dark red to nearly white, with smoke. The flat cartoon flames of the first version were "pretty bad". With the cartoon look it kept the simulated shapes, but in flat tones with a dark edge; the owner hasn't judged that yet. It must not hide the fighters.
 - **Jun's dagger** is always visible: in its sheath while he fights with his hands, drawn when he cuts. Only seeing the slashes was a complaint.
-- **Weapons** are painted like the fighters, with swings, sounds and pictures of their own.
+- **Weapons** are drawn like the fighters, with swings, sounds and pictures of their own.
 - **Portraits** show a personality, not a mug shot. The owner likes KJ's and Jun's best.
 - **Flying bodies.** Launched fighters lean back, flip and tumble.
-- **Menus, HUD, character select.** Personality and plenty of animation, like the big platform fighters and the big versus fighters. Plain panels were called "bland". The endless fight behind the main menu is liked and stays.
+- **Menus, HUD, character select.** Personality and plenty of animation, like the big platform fighters and the big versus fighters. Plain panels were called "bland". The endless fight behind the main menu is liked and stays. "The settings still look the same and dont match a theme" was a complaint, so **every menu belongs to one place**: neon signs and steel boxes on a scaffold across from the roof. Settings, Sound, Controls, Play online and Connecting are the sign you pressed, opened up; the rules of a match and the training panel are boxes from the same workshop. A new setting becomes a lamp or a tube on such a box, never a gray panel.
 - **Knockouts.** Big: a column of light, broken glass, "KO!".
 
 ## Ultimates and cutscenes
@@ -73,6 +74,8 @@ Halfway between cartoonish and brutal. Clean, athletic stick figures with real m
   - The one being hit always has an answer: break out, slip the finisher, steer the fall, shake off a grab. The one hitting has an answer to that: wait and block, or hold 4.
   - A fight between two hits is a game of its own: parry, clash, counter, low against high, dash attacks and dives.
   - The display shows it all: what can follow lights up, and the way out appears under your feet. Combos stay easy to *press*; the skill is in what you choose.
+- **EZ Mode** is the way it was before, for those who want it: "reverts combat to its old state where you could just press 1 2 3 4", with the new kinds of attacks kept. Only the host can turn it on. Don't take anything away from it, and don't let new rules of the normal game leak into it.
+- **The host decides how many breakouts there are**, from none to five. Two is normal, none in EZ Mode.
 - Gliding to the opponent after a hit stays (the model was Anime Battle Arena on Roblox: five keys, five moves).
 - **1** launches and is the way back to the stage. **4** is the finisher. One of **2** and **3** is a grab; every moveset has at least one.
 - Everyone but KJ leaves marks with 1, 2 and 3 that the 4 sets off. Each fighter's mark does something different.

@@ -268,19 +268,21 @@ Black and white pictures in quick succession can trigger seizures in people with
 - **Let impact frames lead into what follows:** dark to light before a bright picture, light to dark before a dark one.
 - Count with `npm run play -- flashes 4` or `5`. It is a rough check of our own, not a medical test, and stricter than the standard: it also counts small fields and things that fly past.
 
-**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "first" is `da70f6b`, "live" is `e99d946`, "new" are the reworked fighters on `next`, 2026-12-23):
+**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "first" is `da70f6b`, "live" is `e99d946`, "new" are the reworked fighters, "now" the same with the cartoon look, both on `next`, 2026-12-23. Two runs can differ by 3 points):
 
-| | Finisher first | live | new | Ultimate first | live | new |
-|---|---|---|---|---|---|---|
-| Ace | 18 % | 16 % | 22 % | 89 % | 60 % | 45 % |
-| Brick | 28 % | 19 % | 15 % | 86 % | 30 % | 29 % |
-| Zip | 25 % | 11 % | 12 % | 100 % | 22 % | 29 % |
-| Volt | 18 % | 14 % | 10 % | 99 % | 53 % | 53 % |
-| Comet | 16 % | 9 % | 11 % | 88 % | 35 % | 24 % |
-| Twine | 14 % | 11 % | 13 % | 51 % | 19 % | 20 % |
-| KJ | 30 % | 12 % | 13 % | 61 % | 58 % | 55 % |
-| Jun | 22 % | 12 % | 13 % | 66 % | 37 % | 40 % |
-| Shinji | 33 % | 26 % | 25 % | 100 % | 62 % | 63 % |
+| | Finisher first | live | new | now | Ultimate first | live | new | now |
+|---|---|---|---|---|---|---|---|---|
+| Ace | 18 % | 16 % | 22 % | 29 % | 89 % | 60 % | 45 % | 51 % |
+| Brick | 28 % | 19 % | 15 % | 24 % | 86 % | 30 % | 29 % | 33 % |
+| Zip | 25 % | 11 % | 12 % | 15 % | 100 % | 22 % | 29 % | 31 % |
+| Volt | 18 % | 14 % | 10 % | 17 % | 99 % | 53 % | 53 % | 52 % |
+| Comet | 16 % | 9 % | 11 % | 18 % | 88 % | 35 % | 24 % | 28 % |
+| Twine | 14 % | 11 % | 13 % | 22 % | 51 % | 19 % | 20 % | 24 % |
+| KJ | 30 % | 12 % | 13 % | 20 % | 61 % | 58 % | 55 % | 58 % |
+| Jun | 22 % | 12 % | 13 % | 18 % | 66 % | 37 % | 40 % | 38 % |
+| Shinji | 33 % | 26 % | 25 % | 29 % | 100 % | 62 % | 63 % | 66 % |
+
+The finishers went up again with the cartoon look, because ink lines, blood and flames in flat tones have harder edges. That is counted on the brightest map; on Singularity the same finisher of Volt's has 3 %. What brought it down a little: scenery outlined in its own colors instead of black.
 
 When nothing happens it is 0 %. What is left: for Volt it is mostly the dragon's coils, which are movement and not flicker; for Ace the flames and the way into the cutscene; for Shinji the twelve blows of "TOO LATE."; for KJ the shards at the end. The owner was offered fewer cuts in these scenes and didn't take it up; don't offer it again.
 

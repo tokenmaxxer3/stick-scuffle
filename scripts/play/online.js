@@ -1,6 +1,6 @@
 // Two players in one page, through the real server: create a room, join it, fight for 26 seconds, and look for desyncs.
-// npm run play -- online [fighter] [fighter] [--live]
-const [one = 'Shinji', two = 'Ace'] = args, players = [];
+// npm run play -- online [fighter] [fighter] [ez] [--live]. With `ez` the host turns on EZ Mode.
+const [one = 'Shinji', two = 'Ace', ez = ''] = args, players = [];
 const base = location.pathname;
 document.body.replaceChildren();
 document.body.style.cssText = 'margin:0;display:flex;background:#000';
@@ -35,6 +35,15 @@ await wait(1500);
 await button(one, A);
 await button(two, B);
 await wait(400);
+if (ez) {
+  const rows = (w) => [...w.document.querySelectorAll('.cs-rules .stepper')].filter((r) => r.textContent.startsWith('EZ Mode'));
+  rows(B)[0].click(); // only the host can
+  await wait(400);
+  if (!rows(A)[0].textContent.includes('Off')) throw new Error('A guest changed the rules');
+  rows(A)[0].click();
+  await wait(600);
+  for (const w of players) if (!rows(w)[0].textContent.includes('On')) throw new Error('EZ Mode did not reach everybody');
+}
 await button('Ready!', A);
 await button('Ready!', B);
 await wait(500);

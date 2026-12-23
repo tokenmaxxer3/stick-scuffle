@@ -35,10 +35,11 @@ This works whether or not the Claude window is visible, and it uses the real gra
 npm run play -- ultimate Shinji
 npm run play -- ultimate KJ 24 --size=2560,1440
 npm run play -- online Jun Twine
+npm run play -- online Brick Twine ez
 npm run play -- online --live
 ```
 
-`--live` plays the public page; otherwise `npm run dev` or both previews must be running. Pictures go to `shots/` (not in git). Look at them with the Read tool.
+With `ez` behind the two names, the host turns on EZ Mode, and the script checks that a guest can't. `--live` plays the public page; otherwise `npm run dev` or both previews must be running. Pictures go to `shots/` (not in git). Look at them with the Read tool.
 
 Write your own script for anything else, in `scripts/play/` if it is worth keeping, or anywhere on the disk by giving its path. It runs in the page as the body of an async function, with these helpers: `args`, `wait(ms)`, `await shot('name')`, `await button('text on it')`, `key('KeyD', true)`, `await press('KeyJ', 60)`. What it returns is printed. On the local page you also have `window.app`:
 
@@ -73,7 +74,7 @@ npm run play -- scene Brick 0 18 24 6 Jun
 
 All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. If it says that the ultimate hit nobody, run it again.
 
-`--calm` behind any of these plays like a computer that is set to show less motion. `--url=http://localhost:5199/` plays another copy of the game: to compare with an older version, check it out into a folder of its own with `git worktree add`, and serve it on another port.
+`--calm` behind any of these plays like a computer that is set to show less motion. `--url=http://localhost:5199/` plays another copy of the game: to compare with an older version, check it out into a folder of its own with `git worktree add`, link `node_modules` into it, and serve it on another port (`npx vite --port 5199 --strictPort` in its `client`). The same trick lets you try something without disturbing the owner's running game. Remove the link before you remove the folder.
 
 **Don't time the drawing by reading the picture back** (`getImageData` in every frame). Chrome then switches to slow drawing without the graphics card, and everything looks ten times slower than it is. Measure the gaps between `requestAnimationFrame` calls instead.
 
@@ -183,6 +184,7 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 
 ## Traps
 
+- The versus screen and the countdown take about 300 ticks. A picture of a fight needs 440 or more, or you photograph the intro.
 - In Training, the fighters start 560 apart, and not every ultimate reaches that far. Walk closer first.
 - The position of the ultimate in a fighter's `moveList` differs. Use `moveIndex.ult`.
 - `ROSTER` and `CHARACTER_IDS`, `STAGES` and `STAGE_IDS` must be in the same order.
@@ -196,6 +198,6 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 - Windows writes other line endings; git's warnings about CRLF are harmless.
 - Don't open a visible test browser on the owner's screen. It has been closed by accident.
 - Stop only programs you started yourself.
-- An impact frame that looks fine alone can flicker in a row of blows. Count with `flashes 5 <Fighter>` after every change to a cutscene.
+- An impact frame that looks fine alone can flicker in a row of blows. Count with `flashes 5 <Fighter>` after every change to a cutscene, and with `flashes 4` after every change to the scenery: hard black lines on a bright map count too, because they sweep over the picture when the camera follows somebody who flies.
 - Before you call a move broken or fine, try it with real key presses at several distances. Dash attacks ran through anybody closer than two steps for a while; the test had only tried two distances.
 - In the invisible Chrome the page has no window focus, so focus events don't fire there. `document.activeElement` still works.

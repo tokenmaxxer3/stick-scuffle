@@ -11,20 +11,23 @@ const FESTIVE = ['#ffd23f', '#ff5d8f', '#4de1ff', '#7dff8a', '#ff9a3d', '#c79bff
 
 // ---------- scenery ----------
 
+/** Lines in the scenery's own colors; the black ones belong to the stage and the fighters. */
+const lined = (c: Ctx, w: number, draw: (c: Ctx) => void, ink = 'own') => inked(c, w, draw, ink);
+
 const ridge = (x: number, seed: number, wave: number, amp: number) => amp * (Math.sin(x / wave + seed) + 0.5 * Math.sin(x / (wave * 0.43) + seed * 2.3));
-function hills(on: Ctx, v: View, y: number, seed: number, wave: number, amp: number, fill: string | CanvasGradient) {
-  inked(on, 2.2, (c) => {
+function hills(on: Ctx, v: View, y: number, seed: number, wave: number, amp: number, fill: string | CanvasGradient, line: string) {
+  lined(on, 2.2, (c) => {
     c.fillStyle = fill;
     c.beginPath();
     c.moveTo(-v.hw, v.floor);
     for (let x = -v.hw; x <= v.hw + 12; x += 12) c.lineTo(x, y + ridge(x, seed, wave, amp));
     c.lineTo(v.hw, v.floor);
     c.fill();
-  });
+  }, line);
 }
 
 function peaks(on: Ctx, v: View, y: number, color: string, snow: string) {
-  for (let i = -9; i <= 9; i++) inked(on, 1.8, (c) => {
+  for (let i = -9; i <= 9; i++) lined(on, 1.8, (c) => {
     const x = i * 130 + hash(i + 40) * 70;
     const h = 120 + hash(i + 7) * 130;
     const w = 130 + hash(i) * 50;
@@ -55,7 +58,7 @@ function castle(c: Ctx, x: number, y: number, s: number, p: Paint) {
     c.rect(px - w / 2, py, w, w * 1.1);
     c.fill();
   };
-  for (const [tx, w, h, roof] of TOWERS) inked(c, 2, (c) => {
+  for (const [tx, w, h, roof] of TOWERS) lined(c, 2, (c) => {
     c.fillStyle = p.wall;
     c.fillRect(tx - w / 2, -h, w, h + 40);
     c.fillRect(tx - w / 2 - 4, -h, w + 8, 12);
@@ -67,7 +70,7 @@ function castle(c: Ctx, x: number, y: number, s: number, p: Paint) {
     poly(c, [tx + w * 0.1, -h], [tx, -h - roof], [tx + w * 0.2, -h - roof * 0.5], [tx + w / 2 + 8, -h]);
     for (let wy = -h + 30; wy < -92; wy += 46) pane(c, tx, wy, w * 0.24);
   });
-  inked(c, 2, (c) => { c.fillStyle = p.wall; c.fillRect(-196, -72, 396, 120); merlons(c, -196, 200, -72, 9); });
+  lined(c, 2, (c) => { c.fillStyle = p.wall; c.fillRect(-196, -72, 396, 120); merlons(c, -196, 200, -72, 9); });
   c.fillStyle = p.shade;
   c.fillRect(-196, -60, 396, 5);
   c.beginPath();
@@ -97,7 +100,7 @@ function banners(c: Ctx, x: number, y: number, s: number, t: number, colors: str
 }
 
 function house(on: Ctx, x: number, y: number, s: number, wall: string, roof: string, glass: string) {
-  inked(on, 1.7, (c) => {
+  lined(on, 1.7, (c) => {
     c.fillStyle = wall;
     c.fillRect(x - 17 * s, y - 24 * s, 34 * s, 40 * s);
     c.fillStyle = roof;
@@ -109,7 +112,7 @@ function house(on: Ctx, x: number, y: number, s: number, wall: string, roof: str
   });
 }
 function tree(on: Ctx, x: number, y: number, s: number, dark: string, light: string) {
-  inked(on, 1.8, (c) => {
+  lined(on, 1.8, (c) => {
     c.fillStyle = '#9a6a45';
     c.fillRect(x - 3 * s, y - 16 * s, 6 * s, 24 * s);
     c.fillStyle = dark;
@@ -119,7 +122,7 @@ function tree(on: Ctx, x: number, y: number, s: number, dark: string, light: str
   });
 }
 function windmill(on: Ctx, x: number, y: number, s: number) {
-  inked(on, 1.8, (c) => {
+  lined(on, 1.8, (c) => {
     c.fillStyle = '#fff4dc';
     poly(c, [x - 20 * s, y + 20], [x - 12 * s, y - 72 * s], [x + 12 * s, y - 72 * s], [x + 20 * s, y + 20]);
     c.fillStyle = '#e8d3b4';
@@ -129,7 +132,7 @@ function windmill(on: Ctx, x: number, y: number, s: number) {
   });
 }
 function sails(on: Ctx, x: number, y: number, s: number, a: number) {
-  inked(on, 1.5, (c) => {
+  lined(on, 1.5, (c) => {
     c.save();
     c.translate(x, y - 74 * s);
     c.rotate(a);
@@ -148,7 +151,7 @@ function sails(on: Ctx, x: number, y: number, s: number, a: number) {
 // ---------- things that move ----------
 
 function cloud(on: Ctx, x: number, y: number, s: number, color: string, under: string) {
-  inked(on, 2.2, (c) => { for (const [fill, dy] of [[under, 7], [color, 0]] as const) {
+  lined(on, 2.2, (c) => { for (const [fill, dy] of [[under, 7], [color, 0]] as const) {
     c.fillStyle = fill;
     c.beginPath();
     for (const [dx, cy, r] of [[-46, 4, 19], [-20, -9, 27], [14, -14, 31], [44, 0, 22]]) {
@@ -180,11 +183,11 @@ function sun(c: Ctx, x: number, y: number, r: number, t: number, core: string, r
   }
   c.fillStyle = ray;
   dot(c, 0, 0, r * 1.45);
-  inked(c, 2, (c) => { c.fillStyle = core; dot(c, 0, 0, r); });
+  lined(c, 2, (c) => { c.fillStyle = core; dot(c, 0, 0, r); });
   c.restore();
 }
 function balloon(on: Ctx, x: number, y: number, s: number, a: string, b: string) {
-  inked(on, 2, (c) => {
+  lined(on, 2, (c) => {
     c.save();
     c.translate(x, y);
     c.scale(s, s);
@@ -236,7 +239,7 @@ function birds(c: Ctx, v: View, n: number, y: number, color: string) {
 }
 /** A long friendly dragon that swims across the sky. */
 function dragon(on: Ctx, v: View, y: number) {
-  inked(on, 2.4, (c) => {
+  lined(on, 2.4, (c) => {
     const span = v.hw * 2 + 900;
     const x0 = ((v.t * 1.5) % span) - span / 2;
     const at = (i: number): [number, number] => [x0 - i * 11, y + Math.sin(v.t * 0.045 - i * 0.24) * 26 + Math.sin(v.t * 0.011) * 40];
@@ -388,7 +391,7 @@ function waterfall(c: Ctx, x: number, y: number, w: number, len: number, t: numb
 }
 /** Rock hanging under a floating island's grass. */
 function island(on: Ctx, x: number, y: number, w: number, d: number, grass: string, rock: string, shade: string) {
-  inked(on, 2, (c) => {
+  lined(on, 2, (c) => {
     c.fillStyle = rock;
     poly(c, [x - w / 2, y], [x - w * 0.36, y + d * 0.45], [x - w * 0.18, y + d * 0.6], [x - w * 0.04, y + d], [x + w * 0.12, y + d * 0.66], [x + w * 0.33, y + d * 0.42], [x + w / 2, y]);
     c.fillStyle = shade;
@@ -430,7 +433,7 @@ const THEMES: Theme[] = [
       { depth: 0.05, paint: (c, v) => peaks(c, v, v.h * 0.63, '#93b8f2', '#ffffff') },
       { depth: 0.09,
         paint: (c, v) => {
-          hills(c, v, v.h * 0.64, 1.2, 210, 16, gradient(c, v.h * 0.56, v.h, '#a6e87c', '#57c46a'));
+          hills(c, v, v.h * 0.64, 1.2, 210, 16, gradient(c, v.h * 0.56, v.h, '#a6e87c', '#57c46a'), '#4c9a52');
           castle(c, DAY_CASTLE[0], v.h * DAY_CASTLE[1], DAY_CASTLE[2], DAY);
           for (const [x, y, s] of DAY_MILLS) windmill(c, x, v.h * y, s);
           const roofs = ['#ff7a5c', '#4d9bff', '#ffb52e', '#b06cf0', '#2fc4a0'];
@@ -448,7 +451,7 @@ const THEMES: Theme[] = [
           birds(c, v, 7, 180, '#4a6fa5');
         } },
       { depth: 0.2, paint: (c, v) => {
-        hills(c, v, v.h * 0.83, 3.4, 170, 18, gradient(c, v.h * 0.76, v.h, '#5fd06a', '#2fa35c'));
+        hills(c, v, v.h * 0.83, 3.4, 170, 18, gradient(c, v.h * 0.76, v.h, '#5fd06a', '#2fa35c'), '#2b8048');
         for (let i = -11; i <= 11; i++) {
           const x = i * 92 + hash(i + 90) * 50;
           tree(c, x, v.h * 0.83 + ridge(x, 3.4, 170, 18), 0.9 + hash(i + 70) * 0.6, i % 4 === 1 ? '#ff8fb6' : '#2f9e58', i % 4 === 1 ? '#ffc2d8' : '#6fd66f');
@@ -476,7 +479,7 @@ const THEMES: Theme[] = [
       { depth: 0.05, paint: (c, v) => peaks(c, v, v.h * 0.66, '#d36bb5', '#ffc9b8') },
       { depth: 0.09,
         paint: (c, v) => {
-          hills(c, v, v.h * 0.68, 0.4, 230, 14, gradient(c, v.h * 0.6, v.h, '#b04fae', '#7a3aa8'));
+          hills(c, v, v.h * 0.68, 0.4, 230, 14, gradient(c, v.h * 0.6, v.h, '#b04fae', '#7a3aa8'), '#6a2f80');
           castle(c, DUSK_CASTLE[0], v.h * DUSK_CASTLE[1], DUSK_CASTLE[2], DUSK);
           const roofs = ['#6a35ad', '#8a3fae', '#5430a0'];
           for (let i = 0; i < 26; i++) house(c, -640 + i * 29 + hash(i) * 12, v.h * 0.7 + hash(i + 4) * 26, 0.7 + hash(i + 8) * 0.4, '#d670b4', roofs[i % 3], '#ffe98f');
@@ -488,7 +491,7 @@ const THEMES: Theme[] = [
         } },
       { depth: 0.2,
         paint: (c, v) => {
-          hills(c, v, v.h * 0.86, 2.1, 190, 10, gradient(c, v.h * 0.8, v.h, '#8a3fb0', '#5a2a94'));
+          hills(c, v, v.h * 0.86, 2.1, 190, 10, gradient(c, v.h * 0.8, v.h, '#8a3fb0', '#5a2a94'), '#4a1f70');
           for (let i = -8; i <= 8; i++) house(c, i * 118 + hash(i + 9) * 40, v.h * 0.87, 1.5 + hash(i + 30) * 0.5, i % 2 ? '#ff8f8a' : '#ffb27a', i % 2 ? '#7d3cc0' : '#c2417f', '#fff2a8');
         },
         live: (c, v) => { for (let i = -4; i < 4; i++) garland(c, i * 236, (i + 1) * 236, v.h * 0.72, 34, v.t); } },

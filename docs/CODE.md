@@ -91,23 +91,23 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 |---|---|
 | `renderer.ts` | Camera, and the order everything is drawn in |
 | `figure.ts` | A fighter on the stage: pose to joints, floppy points that chase them, face, accessory |
-| `flesh.ts` | The body itself: muscle over bone, used everywhere a body is seen |
+| `flesh.ts` | The body itself: round head, tubes for limbs, balls for fists and feet, ink around all of it. Used everywhere a body is seen |
 | `bust.ts`, `portrait.ts` | Heads, fists and torsos up close; portraits for menus and HUD. Painted once per color and mood |
 | `life.ts` | Everything a body does when it isn't hitting anybody: idle, fidgets, walk, run, jump, land, stop, guard, win. No two fighters share a pose. Feet are placed first and the legs worked out from them, so nobody slides |
 | `props.ts` | What they have with them meanwhile (a spinning dagger, thread between the fingers, sparks), and what their feet leave on the ground |
-| `outfits.ts` | What each of them is made of and wears on the stage, laid over the body limb by limb |
-| `looks.ts` | The first six up close, for portraits and cutscenes: the same materials, near enough to see the seams |
+| `outfits.ts` | What tells them apart on the stage: a color, one thing they wear, and a face in a few strokes |
+| `looks.ts` | The same for the first six up close, for portraits and cutscenes |
 | `backdrops.ts` | The place behind each portrait |
 | `poses.ts` | The animation of every move (`ANIMS`), the swings of sword and hammer, and how a body bends when it is hit (`FLINCH`) |
 | `motion.ts` | What a fighter is doing to a pose and a body angle, with flips and tumbling |
 | `moves.ts` | What each move looks like while it runs |
 | `powers.ts` | Shared elements: bolts, rocks, threads, slashes; the colors of each element (`ELEMENT`) |
-| `fire.ts` | Fire, blasts and smoke: a small simulation of hot air, run once, its pictures kept and stamped. Other colors make starlight and discharges of the same films |
+| `fire.ts` | Fire, blasts and smoke: a small simulation of hot air, run once, its pictures kept in flat tones and stamped. Other colors make starlight and discharges of the same films |
 | `arcs.ts` | What a fist or a foot leaves in the air, for everybody something else |
 | `arms.ts` | Sword, hammer, gun, their swings, tracers, and the supply crates |
-| `neon.ts` | Neon letters, stick figures and steel boxes, for Downpour and the main menu |
-| `effects.ts` | Everything events leave behind: sparks, blood, craters, impact frames, shake |
-| `gore.ts` | Blood, smoke and torn bits as stamps |
+| `neon.ts` | Neon letters, stick figures and steel boxes, for Downpour and the menus |
+| `effects.ts` | Everything events leave behind: sparks, blood, craters, impact frames, shake. Drops that land near a stain run into it and make it grow; `tread` leaves footprints when somebody walks through one |
+| `gore.ts` | Blood, smoke and torn bits as stamps in ink |
 | `kj.ts`, `jun.ts`, `shinji.ts` | How these three look; their moves, portrait and cutscene share it |
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
@@ -123,7 +123,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `hud.ts` | Plates with damage and guts, cooldowns, what can follow a hit, the way out of a combo, combo counter, clock |
 | `knockout.ts` | Column of light, broken glass, "KO!" |
 | `lettering.ts` | The heavy slanted lettering |
-| `paint.ts` | Small helpers: `canvas`, `once`, `gradient`, `hash`, `calm` |
+| `paint.ts` | Small helpers: `canvas`, `once`, `gradient`, `hash`, `calm`; and the outlines: `INK`, `inked`, `rimmed` |
 | `debug.ts` | The F1 overlay |
 
 ### `client/src/audio`
@@ -144,12 +144,13 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | File | What it does |
 |---|---|
 | `dom.ts` | `h()` to build elements, buttons, sliders, and the screen stack with keyboard and gamepad focus |
-| `title.ts` | The main menu, a scaffold of neon signs |
+| `title.ts` | The main menu, a scaffold of neon signs; `neonSign` and `scaffold` for the other screens |
+| `board.ts` | Every screen behind it (Settings, Sound, Controls, Play online, Connecting): `board` is the sign with whatever rows you give it, `lamps` a choice with one lamp per option, `plate` a small sign as a button |
 | `select.ts` | Character select, for practice, training and online rooms |
 | `theater.ts` | A small stage with a real simulation and the real renderer that performs a move, a combo or an ultimate over and over |
 | `fighters.ts` | The Fighters screen, also the move list in a match; and `keycaps` |
 | `pause.ts` | The pause menu |
-| `lobby.ts` | Turns the server's lobby message into a model for `select.ts` |
+| `lobby.ts` | Turns the server's lobby message into a model for `select.ts`; `combatRules`, the rows for EZ Mode and breakouts on every screen that sets up a fight |
 | `movelist.ts` | Every attack of a fighter as data, with keys, damage and what it goes into. The Fighters screen, the pause menu and the README are made from it |
 | `results.ts`, `logo.ts`, `pictures.ts` | Results, the neon title, moving pictures on menu screens |
 
@@ -175,9 +176,10 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 - **Input** is one number of 18 bits per frame. A new bit needs a higher `MAX_INPUT` in `shared`, or the server rejects it.
 - **Knockback:** `(base + growth × (percent + damage) / 100) / weight`. Longer combos do less damage and knockback, and repeated moves even less.
 - **Combos:** key presses queue up (`MOVE_QUEUE`), and after a hit the next move pulls the attacker to the target (`chase`). `linkOf(f, v, slot)` decides what may follow: 0 no, 1 yes, 2 for one guts. It reads the fighter's `links` (a letter for each kind of move, and the letters it goes into) and `flow` (how many of 1 to 3 fit in for free). The display and the move list ask the same function or data, so they can't be wrong.
-- **Guts** (`f.guts`, 0 to 2): earned by being hit, hitting, parrying and slipping; spent on an extra move and on breaking out.
+- **Guts** (`f.guts`, 0 to `s.breakouts`): everybody starts a life with all of them; earned by being hit, hitting, parrying and slipping; spent on an extra move and on breaking out.
 - **The finisher at the end of a combo** dooms its victim (`doom`, `doomedBy`, `untilBlow`): `WINDUP` frames until it lands, up to `DELAY` more while 4 is held. A dodge in the last `SLIP_WINDOW` frames slips it.
 - **Between two hits:** a block in its first `PARRY_FRAMES` parries, and sends shots back (`RETURNED`); two attacks at the same time clash; a hit into somebody's attack is a counter (`COUNTER_MULT`).
+- **EZ Mode** (`s.ez`) is the game before all of that. `linkOf` always says yes, the queue is longer (`EZ_QUEUE`), and parry, clash, counter, slip, steering, shaking off a grab and the finisher's delay are off. A new rule for fights needs a look at `s.ez` too. Its combos are `ezCombos` in each fighter's file, and tests play them.
 - **A dash attack** ends its run in front of the first opponent (`stops`, `stopShort`).
 - **Blocking** stops everything but grabs. Posture is the damage it can take.
 - **Marks:** moves 1 to 3 leave one, up to three; the 4 sets them off. See `Mark` in `types.ts`.
@@ -224,6 +226,14 @@ A fighter goes through these steps: state → `motion.ts` picks a pose from `pos
 A **pose** is nine angles in degrees: torso lean, back shoulder, back elbow, front shoulder, front elbow, back hip, back knee, front hip, front knee. Limb angles count from straight down, positive toward where the fighter looks.
 
 How a good move is timed, what an impact frame looks like and how powers burst and fade is in [ANIMATION.md](ANIMATION.md).
+
+**The cartoon look** comes from three helpers. Use them for anything new:
+
+- `inked(c, w, draw, ink)` draws whatever `draw` paints twice, first `w` wider in ink, so everything gets its outline by itself. Light and haze (see-through colors, blending) get none. Call it once per part that needs its own line. Its cost is real; use it for what is painted once, or for a few shapes per frame. With `'own'` for ink, each part gets a line in a darker tone of itself: for scenery.
+- `rimmed(canvas, w)` puts the outline around a finished picture. It needs that much room at its sides.
+- `texture(w, h, pixel, tones)` in `downpour.ts` paints noise in flat tones, five if you don't say otherwise; 0 leaves it smooth, for light and haze.
+
+Bodies have their own ink in `flesh.ts`: the outline is black with the player's color around it.
 
 An **animation** is a list of keys `[when, pose, somersault, pirouette]`. `when` runs from 0 (the move starts) over 1 (it can hit) and 2 (it stops hitting) to 3 (it ends). It must begin and end in the stance and end on whole turns. The tests check that every move has one.
 
@@ -282,7 +292,7 @@ A new message needs a type in `shared`, a check in `validate.ts`, handling in `s
 
 ## Menus
 
-Menus are plain DOM elements made with `h()` from `ui/dom.ts`, over the canvas that keeps drawing the fight. Text always goes in as text and never as HTML, because player names come from strangers. Everything must work with mouse, keyboard and gamepad.
+Menus are plain DOM elements made with `h()` from `ui/dom.ts`, over the canvas that keeps drawing the fight. Signs, tubes and boxes are painted on small canvases inside them, with an `aria-label` that says what they are. A screen for settings is one call of `board()`; its rows are `lamps`, `slider` or anything else with the class `nav`, and the keyboard and gamepad find them by themselves. Text always goes in as text and never as HTML, because player names come from strangers. Everything must work with mouse, keyboard and gamepad.
 
 Keys in the menus' texts are written as the default ones (`J`, `W+J`); `KEYS` in `movelist.ts` holds what the player has put them on, and `keycaps` shows those.
 

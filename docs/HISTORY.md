@@ -7,9 +7,9 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `e99d946` (2026-12-23), page and server.
-- **Waiting for "Put it live" on the branch `next`:** the big rework of 2026-12-23: fighting, looks, animations, fire, five cutscenes, sounds, weapons, portraits, menus. See the top of the log. `shared` and `server` are unchanged, but the fight rules are new, so everybody in a room has to reload the page after it goes live.
+- **Waiting for "Put it live" on the branch `next`:** the big rework of 2026-12-23 (fighting, animations, fire, five cutscenes, sounds, weapons, portraits, menus), and what followed on it the same day: EZ Mode, the number of breakouts, the cartoon look with stickmen, the new blood, and settings in the style of the main menu. See the top of the log. **`shared` and `server` have changed** (the two new settings), so the server has to restart with it, and everybody in a room has to reload the page.
 - **Next step:** the owner's reaction to all of that. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
-- **Not reacted to yet:** this rework, and the two live updates before it.
+- **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, and the two live updates before it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
 
@@ -18,13 +18,27 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | Never tested | Firefox, a real gamepad, two different PCs or networks, and all sound by ear |
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
-| Too much flashing | The ultimates still flash more than three times in a second on 20 % (Twine) to 63 % (Shinji) of the picture, the finishers on 10 to 25 %. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 66 % (Shinji) of the picture, the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
-| First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles |
+| First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second |
 
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-23: EZ Mode, and back to a cartoon (on `next`, not live)
+
+- **Asked:** an EZ Mode where you can just press 1 2 3 4 as before, with the new attacks kept, that only the host can turn on, in rooms and in training; a setting for how many breakouts there are; settings screens that match a theme; cooler blood; a more cartoonish look with stickmen like KJ instead of the new bodies.
+- **Done:**
+  - **EZ Mode:** every hit goes into every move, the combos of the old version work again, and there is no parry, clash, counter or slip. In rooms, against the CPU and in training. A tag shows it in the fight; pause menu and Fighters screen list its combos.
+  - **Breakouts:** from none to five, two normally, none in EZ Mode unless the host raises it. The bar under the name has that many parts.
+  - **Stickmen:** round heads, limbs like tubes, balls for fists and feet, thick ink, one thing to wear each. The same bodies in menus, portraits, cutscenes and the pile of losers behind the main menu.
+  - **Cartoon worlds:** all six maps, fire, smoke, explosions and stone are drawn in flat tones with outlines. Scenery has lines in its own colors, so the fighters stand out.
+  - **Blood:** thick glossy drops that run together into pools, hang over the edge in drips, and leave footprints when somebody runs through.
+  - **Settings:** Settings, Sound, Controls, Play online and Connecting are lit signs on the main menu's scaffold, with lamps, glowing volume bars and key caps. The rules of a match and the training panel are boxes in the same style.
+- **Problems found and repaired on the way:** the EZ combos ran off the bottom of the Fighters screen, long ones off the side of the pause menu; the hint of the main menu ran past the scaffold; black lines on the bright maps made finishers flicker about twice as much, colored ones took back a part of it; the wall of fire that leads into Ace's cutscene is calmer.
+- **Checked:** all 436 tests, the build, balance at 400 fights per pairing (worst 64 to 37), the soak test, two online matches (one in EZ Mode, set by the host; a guest can't), the EZ combos against the old version's, steady pictures with four fighters in high and low detail, all nine cutscenes as sheets, all maps in both details, everybody's portraits, all menus, the settings with keyboard only, in three window sizes and with `--calm`.
+- **Not checked:** how EZ Mode and any of it feels to a person, sound (none was changed), a real gamepad, two real PCs, Firefox.
 
 ### 2026-12-23: the big rework (on `next`, not live)
 

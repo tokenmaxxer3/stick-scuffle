@@ -32,7 +32,7 @@ input { font: inherit; }
 .neon canvas { position: absolute; left: calc(var(--u) * var(--pad) * -1); top: calc(var(--u) * var(--pad) * -1); width: calc(100% + var(--u) * var(--pad) * 2); height: calc(100% + var(--u) * var(--pad) * 2); pointer-events: none; }
 .neon:focus, .neon:focus-visible { outline: none; transform: scale(1.045); z-index: 2; }
 .neon:active { transform: scale(0.98); }
-.title-hint { position: absolute; left: calc(var(--u) * 40); top: calc(var(--u) * 652); margin: 0; max-width: calc(var(--u) * 560); font-size: calc(var(--u) * 17); font-weight: 600; color: #e4efe9; text-shadow: 0 1px 0 #000, 0 0 8px #000; }
+.title-hint { position: absolute; left: calc(var(--u) * 40); top: calc(var(--u) * 652); margin: 0; max-width: calc(var(--u) * 462); font-size: calc(var(--u) * 17); font-weight: 600; color: #e4efe9; text-shadow: 0 1px 0 #000, 0 0 8px #000; }
 .title-hint span { display: inline-block; animation: hint 200ms cubic-bezier(0.2, 1, 0.4, 1) both; }
 .tally { position: absolute; right: calc(var(--u) * 26); bottom: calc(var(--u) * 22); width: calc(var(--u) * 190); height: calc(var(--u) * 74); }
 @keyframes hint { from { opacity: 0; transform: translateX(-14px); } }
