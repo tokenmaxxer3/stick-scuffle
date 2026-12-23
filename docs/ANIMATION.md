@@ -268,9 +268,9 @@ Black and white pictures in quick succession can trigger seizures in people with
 - **Let impact frames lead into what follows:** dark to light before a bright picture, light to dark before a dark one.
 - Count with `npm run play -- flashes 4` or `5`. It is a rough check of our own, not a medical test, and stricter than the standard: it also counts small fields and things that fly past.
 
-**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "first" is `da70f6b`, "live" is `e99d946`, "new" are the reworked fighters, "now" the same with the cartoon look, both on `next`, 2026-12-23. Two runs can differ by 3 points):
+**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "first" is `da70f6b`, "before" is `e99d946`, "new" are the reworked fighters, "now" the same with the cartoon look, `7c646de`, which is what is live since 2026-12-23. Two runs can differ by 3 points):
 
-| | Finisher first | live | new | now | Ultimate first | live | new | now |
+| | Finisher first | before | new | now | Ultimate first | before | new | now |
 |---|---|---|---|---|---|---|---|---|
 | Ace | 18 % | 16 % | 22 % | 29 % | 89 % | 60 % | 45 % | 51 % |
 | Brick | 28 % | 19 % | 15 % | 24 % | 86 % | 30 % | 29 % | 33 % |

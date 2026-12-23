@@ -6,10 +6,9 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `e99d946` (2026-12-23), page and server.
-- **Waiting for "Put it live" on the branch `next`:** the big rework of 2026-12-23 (fighting, animations, fire, five cutscenes, sounds, weapons, portraits, menus), and what followed on it the same day: EZ Mode, the number of breakouts, the cartoon look with stickmen, the new blood, and settings in the style of the main menu. See the top of the log. **`shared` and `server` have changed** (the two new settings), so the server has to restart with it, and everybody in a room has to reload the page.
+- **Live:** the game as of commit `7c646de` (2026-12-23), page and server. That is the big rework, and what followed on it the same day: EZ Mode, the number of breakouts, the cartoon look with stickmen, the new blood, and settings in the style of the main menu.
 - **Next step:** the owner's reaction to all of that. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
-- **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, and the two live updates before it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
+- **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
 
@@ -19,6 +18,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
 | Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 66 % (Shinji) of the picture, the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Very quick taps can get lost | `InputReader.read` only looks at which keys are down at that moment. A tap shorter than one slow picture is never seen |
 | Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second |
 
@@ -26,7 +26,15 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-23: EZ Mode, and back to a cartoon (on `next`, not live)
+### 2026-12-23: "Put it live": the rework and EZ Mode
+
+- **Asked:** "Put it live".
+- **Done:** 23 commits from `next` went to `main`, up to `7c646de`. Page and server came up by themselves.
+- **Checked on the public page:** an online match in EZ Mode (needs the new server; a guest can't change the setting) and a normal one, both without a desync or an error; Brick's ultimate at 197 pictures per second; Settings and Sound; a training fight in EZ Mode.
+- **Found:** a key that goes down and up again within one slow picture is never seen by the game. It happened with the 2 of an EZ combo, while the first fireball was being drawn for 49 ms. The rules are fine: the same keys at the same pace give the same combo as in the old version. It was like that before, too.
+- **Not checked:** sound, how it feels to a person, a real gamepad, two real PCs, Firefox.
+
+### 2026-12-23: EZ Mode, and back to a cartoon (live)
 
 - **Asked:** an EZ Mode where you can just press 1 2 3 4 as before, with the new attacks kept, that only the host can turn on, in rooms and in training; a setting for how many breakouts there are; settings screens that match a theme; cooler blood; a more cartoonish look with stickmen like KJ instead of the new bodies.
 - **Done:**
@@ -40,7 +48,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Checked:** all 436 tests, the build, balance at 400 fights per pairing (worst 64 to 37), the soak test, two online matches (one in EZ Mode, set by the host; a guest can't), the EZ combos against the old version's, steady pictures with four fighters in high and low detail, all nine cutscenes as sheets, all maps in both details, everybody's portraits, all menus, the settings with keyboard only, in three window sizes and with `--calm`.
 - **Not checked:** how EZ Mode and any of it feels to a person, sound (none was changed), a real gamepad, two real PCs, Firefox.
 
-### 2026-12-23: the big rework (on `next`, not live)
+### 2026-12-23: the big rework (live)
 
 - **Asked:** idle poses and walks that are alive and unlike each other; realistic fire for Ace; Brick's cutscene, and the early fighters in general, up to the standard of KJ, Jun and Shinji, with a note about that standard; sounds that aren't the same at different pitches; fighting with skill and variety instead of one combo for everybody; a new main menu, a better character select; new weapons; better portraits; Jun's dagger visible; look for problems and fix them.
 - **Done:**
