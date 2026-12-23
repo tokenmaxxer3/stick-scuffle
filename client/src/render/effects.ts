@@ -34,7 +34,7 @@ interface Particle {
   eff: string; // id of the event that made it, so rolled-back events can be removed
 }
 
-const MAX_STAINS = 240;
+const MAX_STAINS = 160;
 const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'crack', 'spike', 'pillar', 'boom']); // drawn behind the fighters
 
 /** Textured blasts, by the color they burn in. */
@@ -138,7 +138,7 @@ export class Effects {
   }
 
   bleed(x: number, y: number, ang: number, cone: number, n: number, speed: number, eff: string) {
-    if (n > 8) this.add({ x, y, vx: Math.cos(ang) * speed * 0.22, vy: Math.sin(ang) * speed * 0.22, ang, life: 26, max: 26, kind: 'gush', size: 60 + n * 5 + speed * 5, eff });
+    if (n > 8) this.add({ x, y, vx: Math.cos(ang) * speed * 0.22, vy: Math.sin(ang) * speed * 0.22, ang, life: 26, max: 26, kind: 'gush', size: 48 + n * 4.5 + speed * 4, eff });
     this.spray(n, eff, x, y, ang, cone, speed, (i) => ({ kind: 'blood', life: 90, max: 90, color: BLOOD[i % 3], size: 0.9 + Math.random() ** 2 * 3 }));
   }
   /** It hits the glass between you and them. */
@@ -441,8 +441,8 @@ export class Effects {
           this.add({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 10 + dmg * 0.4, max: 10 + dmg * 0.4, kind: 'spark', color: i % 3 === 0 ? color : e.weapon === LATE ? CYAN : e.weapon ? '#ffffff' : ELEMENT[ROSTER[e.char].id][i % 3], size: 2 + dmg * 0.15, ang: a, eff: id });
         }
         // Blood flies on past the victim, and more of it the harder the hit.
-        this.bleed(e.x, e.y, dirA - 0.25 * Math.sign(e.dx ?? 1), kb > 90 ? 1.1 : 1.9, Math.min(44, Math.round(4 + dmg * 2 + kb * 0.07) * (e.weapon === 1 ? 2 : 1)), 6 + dmg * 0.4 + kb * 0.04, id);
-        if (kb > 110 || dmg > 13) { this.bleed(e.x, e.y, dirA + Math.PI, 0.8, 9, 7, id); this.spatter(r, 2 + Math.floor(kb / 90), id); }
+        this.bleed(e.x, e.y, dirA - 0.25 * Math.sign(e.dx ?? 1), kb > 90 ? 1.1 : 1.9, Math.min(32, Math.round(3 + dmg * 1.5 + kb * 0.05) * (e.weapon === 1 ? 1.6 : 1)), 6 + dmg * 0.4 + kb * 0.04, id);
+        if (kb > 110 || dmg > 13) { this.bleed(e.x, e.y, dirA + Math.PI, 0.8, 6, 7, id); this.spatter(r, 1 + Math.floor(kb / 110), id); }
         this.add({ x: e.x, y: e.y, life: 10, max: 10, kind: 'ring', color: '#fff', size: 10 + dmg * 1.5, eff: id });
         r.shake = Math.min(26, r.shake + kb * 0.09);
         if (e.victim !== undefined) this.hudShake[e.victim] = Math.min(14, 4 + dmg * 0.6);
@@ -505,9 +505,9 @@ export class Effects {
           this.add({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 26, max: 26, kind: 'burst', color: i % 2 ? color : '#ffffff', size: (5 + Math.random() * 7) * u, ang: a, screen: true, eff: id });
         }
         // Whoever is thrown out there does not come back in one piece.
-        for (const a of [-0.5, 0.5, 0]) this.add({ x: cx, y: cy, ang: inward + a, life: 40, max: 40, kind: 'gush', size: (a ? 420 : 620) * u, screen: true, eff: id });
-        this.spray(26, id, cx, cy, inward, 2.2, 30 * u, (i) => ({ life: 70, max: 70, kind: 'gib', color: darken(color, 0.5), size: (5 + 13 * Math.random() ** 2) * u, screen: true, x2: i % 2 ? 1 : -1 }));
-        this.spatter(r, 7, id);
+        for (const a of [-0.5, 0.5, 0]) this.add({ x: cx, y: cy, ang: inward + a, life: 40, max: 40, kind: 'gush', size: (a ? 320 : 480) * u, screen: true, eff: id });
+        this.spray(17, id, cx, cy, inward, 2.2, 30 * u, (i) => ({ life: 70, max: 70, kind: 'gib', color: darken(color, 0.5), size: (5 + 13 * Math.random() ** 2) * u, screen: true, x2: i % 2 ? 1 : -1 }));
+        this.spatter(r, 4, id);
         r.shake = 34;
         r.kick = { x: Math.cos(inward) * -46, y: Math.sin(inward) * -46 };
         this.flash = 0.2;
@@ -676,7 +676,7 @@ export class Effects {
             p.y = q.y;
             p.vy *= -0.35;
             p.vx *= 0.6;
-          } else Object.assign(p, { kind: 'stain', plat, x: p.x - platformX(q, s.frame), y: q.y, vx: 0, vy: 0, life: 1500, max: 1500, seed: Math.floor(Math.random() * 1000), size: p.size * (2.2 + Math.random() * 3) });
+          } else Object.assign(p, { kind: 'stain', plat, x: p.x - platformX(q, s.frame), y: q.y, vx: 0, vy: 0, life: 1000, max: 1000, seed: Math.floor(Math.random() * 1000), size: p.size * (2.2 + Math.random() * 3) });
         }
       }
       if (p.kind === 'gib') { p.vy += 0.5; p.ang += 0.16 * p.x2; }

@@ -288,7 +288,7 @@ export class Figure {
       ctx.stroke();
     }
     // Some have a skin of their own; their player's color runs around it as a rim.
-    const flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, skin = flat ? color : shadeOf(lit, 0.76, color), deep = shadeOf(lit, 0.2, dark);
+    const flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, skin = flat ? color : shadeOf(lit, 0.92, color), deep = shadeOf(lit, 0.32, dark);
     if (b.accessory === 'jun') { // across the back of his belt
       ctx.save();
       ctx.translate(P[2].x - facing * 4, P[2].y - 3);
@@ -324,26 +324,25 @@ export class Figure {
   }
 }
 
-const cranium = (b: Body, facing: number) => { if (b.accessory !== 'kj') return skull(b.headR * 0.86, facing); const p = new Path2D(); p.arc(0, 0, b.headR, 0, Math.PI * 2); return p; };
+const cranium = (b: Body, facing: number) => { if (b.accessory !== 'kj') return skull(b.headR * 0.93, facing); const p = new Path2D(); p.arc(0, 0, b.headR, 0, Math.PI * 2); return p; };
 /** A head around (0, 0) for a body whose head is `size` big, without the line around it unless it stands alone. */
 export function drawFace(ctx: CanvasRenderingContext2D, b: Body, size: number, facing: number, color: string, dark: string, mood: Mood, blood: number) {
-  const ball = b.accessory === 'kj', flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, r = b.headR * 0.86, was = ctx.globalAlpha, shape = cranium(b, facing);
+  const ball = b.accessory === 'kj', flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, r = b.headR * 0.93, was = ctx.globalAlpha, shape = cranium(b, facing);
   ctx.save();
   if (size !== b.headR) { ctx.scale(size / b.headR, size / b.headR); ctx.lineJoin = 'round'; ctx.strokeStyle = own ? color : dark; ctx.lineWidth = 3; ctx.stroke(shape); }
-  ctx.fillStyle = flat ? color : ball ? RED : shadeOf(lit, 0.76, color);
+  ctx.fillStyle = flat ? color : ball ? RED : shadeOf(lit, 0.92, color);
   ctx.fill(shape);
   if (flat) { if (!own) drawAccessory(ctx, b, 0, 0, facing, dark, color, mood); ctx.restore(); return; }
-  const deep = shadeOf(lit, 0.2, dark);
+  const deep = shadeOf(lit, 0.32, dark);
   if (!ball) { // the back of it lies in shadow, the brow and the jaw in the light
     ctx.save();
     ctx.clip(shape);
     ctx.fillStyle = deep;
-    ctx.globalAlpha = was * 0.5;
+    ctx.globalAlpha = was * 0.3;
     ctx.beginPath(); ctx.ellipse(-facing * r * 0.95, r * 0.3, r * 0.95, r * 1.6, facing * 0.25, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = lit;
     ctx.globalAlpha = was;
-    ctx.beginPath(); ctx.ellipse(facing * r * 0.62, -r * 0.66, r * 0.5, r * 0.3, facing * 0.6, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(facing * r * 0.84, r * 0.6, r * 0.18, r * 0.4, facing * -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(facing * r * 0.42, -r * 0.74, r * 0.46, r * 0.2, facing * 0.36, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   if (!own) glare(ctx, r, facing, mood, '#ffffff', deep);

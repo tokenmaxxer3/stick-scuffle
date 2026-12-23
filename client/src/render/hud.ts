@@ -156,7 +156,7 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
   });
   ctx.drawImage(back, x - m, base - h - m);
 
-  const wounds = dead ? 0 : Math.min(7, Math.floor((f.percent - 30) / 20)); // the higher, the more it bleeds
+  const wounds = dead ? 0 : Math.min(5, Math.floor((f.percent - 50) / 25)); // the higher, the more it bleeds
   if (wounds > 0) ctx.drawImage(sprite(`wounds ${i} ${wounds}`, w + h * LEAN, h * 1.75, (c) => {
     c.lineCap = 'round';
     for (const [color, k] of [['#3d0309', 1], ['#a50f1d', 0.72], ['#e8394a', 0.16]] as const) for (let d = 0; d < 3 + wounds * 3; d++) {
@@ -206,7 +206,7 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
   const nx = x + w - 6 * u, ny = base - 11 * u;
   if (dead) placard(ctx, out ? 'Out' : 'KO', nx, ny, 42 * u, { fill: out ? '#a5a2c0' : ['#ff8b6b', '#d3122a'], align: 'right' });
   else {
-    if (hit > 0 && !r.low) { const q = (74 + 120 * p.power) * u * (1.15 - 0.15 * hit); ctx.globalAlpha = Math.min(1, hit * 2.2); ctx.drawImage(SPLASH[(p.hitAt + i) % 3](), nx - 46 * u - q / 2, ny - 14 * u - q * 0.42, q, q); ctx.globalAlpha = 1; }
+    if (hit > 0 && !r.low) { const q = (62 + 96 * p.power) * u * (1.15 - 0.15 * hit); ctx.globalAlpha = Math.min(1, hit * 2.2); ctx.drawImage(SPLASH[(p.hitAt + i) % 3](), nx - 46 * u - q / 2, ny - 14 * u - q * 0.42, q, q); ctx.globalAlpha = 1; }
     const size = 47 * u, k = 1 + (0.18 + 0.4 * p.power) * hit * hit, jit = () => (Math.random() - 0.5) * sh * 1.4;
     const pulse = f.percent >= 120 ? 0.85 + 0.05 * Math.round(3 * Math.sin(now * 0.2)) : 1, heat = Math.round(p.shown / 6) * 6;
     const fill = hit > 0.72 ? '#ffffff' : [percentColor(heat, pulse), percentColor(heat + 40, pulse * 0.92)] as const;

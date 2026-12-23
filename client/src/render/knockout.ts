@@ -169,7 +169,7 @@ export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boo
   }
   c.restore();
   c.globalAlpha = 1;
-  if (age < 60) for (let i = 0; i < (low ? 3 : 7); i++) gush(c, Math.cos(ang) * 30 * u, Math.sin(ang) * 30 * u, ang + (hash(seed + i * 3) - 0.5) * 1.7, (430 + 380 * hash(seed + i * 5)) * u, Math.min(1, age / (40 + 20 * hash(seed + i))), seed + i); // all of it comes back in
+  if (age < 60) for (let i = 0; i < (low ? 3 : 5); i++) gush(c, Math.cos(ang) * 30 * u, Math.sin(ang) * 30 * u, ang + (hash(seed + i * 3) - 0.5) * 1.7, (340 + 320 * hash(seed + i * 5)) * u, Math.min(1, age / (40 + 20 * hash(seed + i))), seed + i); // all of it comes back in
   if (age < 9) flare(c, 0, 0, 120 * u * (1 - age / 9), far * (0.5 + age * 0.06), '255,240,235');
   shards(c, u, age, low ? 10 : 34, ang, 2.6, '#b9c4d6', seed);
 

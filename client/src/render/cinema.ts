@@ -184,10 +184,10 @@ export const RED = '#c3142a', DRY = '#7d0a1c';
 export function bleed(c: Ctx, x: number, y: number, ang: number, k: number, seed: number, s = 1) {
   c.save();
   c.globalAlpha *= clamp((1 - k) * 2.4);
-  glow(c, BLOOD, x + Math.cos(ang) * 60 * s * k, y + Math.sin(ang) * 60 * s * k, (70 + 90 * k) * s, 0.8);
-  spray(c, x, y, ang, 0.75, 250 * s, 34, seed, k, DRY, 9 * s);
-  for (const [i, d] of [0, -0.34, 0.3].entries()) gush(c, x, y, ang + d, (i ? 300 : 430) * s, k, seed + i);
-  spray(c, x, y, ang, 0.5, 330 * s, 26, seed + 7, k, RED, 7 * s);
+  glow(c, BLOOD, x + Math.cos(ang) * 60 * s * k, y + Math.sin(ang) * 60 * s * k, (56 + 74 * k) * s, 0.62);
+  spray(c, x, y, ang, 0.75, 215 * s, 22, seed, k, DRY, 7.5 * s);
+  for (const [i, d] of [0, -0.34, 0.3].entries()) gush(c, x, y, ang + d, (i ? 200 : 300) * s, k, seed + i);
+  spray(c, x, y, ang, 0.5, 280 * s, 18, seed + 7, k, RED, 6 * s);
   c.restore();
 }
 /** A crescent of light, as a blade or a foot leaves it: `k` 0..1 how much of it is there, `gone` 0..1 how much has gone again. */
