@@ -1,47 +1,75 @@
+// What a fighter can do, as data for the Fighters screen: every attack with its keys, its numbers and how to show it.
 import type { Character, MoveDef } from '../sim/types';
 import { FPS, MARKS } from '../sim/constants';
-import { h } from './dom';
+import type { Act } from './theater';
 
-function damage(ch: Character, mv: MoveDef): string {
+export function damage(ch: Character, mv: MoveDef): string {
   if (mv.grab) return `${+ch.moves[mv.grab].hitboxes.reduce((sum, b) => sum + b.dmg, 0).toFixed(1)}`;
+  if (mv.counter) return `${Math.max(...ch.moves[mv.counter.strike].hitboxes.map((b) => b.dmg))}`;
   if (mv.ult) return `up to ${Math.round(mv.hitboxes.reduce((sum, b) => sum + b.dmg * (b.hits ?? 1), 0))}`;
-  if (!mv.hitboxes.length) return mv.projectile ? `${mv.projectile.volley ? `${mv.projectile.volley.length}×` : ''}${mv.projectile.dmg}` : '-';
+  if (!mv.hitboxes.length) return mv.projectile ? `${mv.projectile.volley ? `${mv.projectile.volley.length} \u00d7 ` : ''}${mv.projectile.dmg}` : '';
   const multi = mv.hitboxes.find((b) => b.hits);
   if (multi) {
     const fin = mv.hitboxes.filter((b) => !b.hits).reduce((m, b) => Math.max(m, b.dmg), 0);
-    return `${multi.hits}×${multi.dmg}${fin ? ` + ${fin}` : ''}`;
+    return `${multi.hits} \u00d7 ${multi.dmg}${fin ? ` + ${fin}` : ''}`;
   }
   return `${Math.max(...mv.hitboxes.map((b) => b.dmg))}`;
 }
 
-/** Everything a fighter can press, in order; the basic string continues by pressing J again. */
-export function moveRows(ch: Character) {
-  const rows: { input: string; mv: MoveDef; damage: string }[] = [];
-  const add = (input: string, key: string) => rows.push({ input, mv: ch.moves[key], damage: damage(ch, ch.moves[key]) });
-  let input = 'J';
-  for (let key: string | undefined = 'a1'; key; key = ch.moves[key].next, input += ', J') add(input, key);
-  add('W + J', 'up');
-  for (const n of [1, 2, 3, 4]) add(`${n}`, `m${n}`);
-  add('5 with the orb', 'ult');
-  add('5 with a sword', 'w1');
-  add('5 with a hammer', 'w2');
-  add('5 with a gun', 'w3');
-  add('J with a gun', 'shot');
-  return rows;
+export interface Entry {
+  id: string;
+  name: string;
+  /** Pressed one after the other; a word is a hint, everything else a key. */
+  keys: string[];
+  /** The move whose picture stands for it. */
+  icon: string;
+  notes: string;
+  damage: string;
+  cooldown: string;
+  /** What it links into, as keys. */
+  into: string[];
+  act: Act;
+}
+/** The letters of `links` as keys. */
+const PRESS: Record<string, string> = { J: 'J', W: 'W+J', S: 'S+J', X: 'S+J', 1: '1', 2: '2', 3: '3', 4: '4' };
+export const intoOf = (ch: Character, key: string): string[] => {
+  const kind = ch.kinds[ch.moveIndex[key]];
+  if (kind === '4' || ch.moves[key].ult) return [];
+  return [...new Set([...(ch.links[kind] ?? '1234')].map((k) => PRESS[k]).filter(Boolean))].sort((a, b) => a.length - b.length || (a === 'J' ? -1 : b === 'J' ? 1 : a.localeCompare(b)));
+};
+
+/** Everything a fighter can press, in groups. */
+export function moveGroups(ch: Character): { title: string; entries: Entry[] }[] {
+  const entry = (key: string, keys: string[], act: Act, more: Partial<Entry> = {}): Entry => {
+    const mv = ch.moves[key];
+    return { id: key, name: mv.name, keys, icon: key, notes: mv.desc, damage: damage(ch, mv), cooldown: mv.cd ? `${+(mv.cd / FPS).toFixed(1)} s` : '', into: intoOf(ch, key), act, ...more };
+  };
+  const string: string[] = [];
+  for (let key: string | undefined = 'a1'; key; key = ch.moves[key].next) string.push(key);
+  return [
+    { title: 'Moves', entries: [
+      ...[1, 2, 3, 4].map((n) => entry(`m${n}`, [`${n}`], { keys: [`${n}`] })),
+      entry('ult', ['5'], { keys: ['5'] }, { notes: `Needs the glowing orb: hit it, or grab it with E. ${ch.moves.ult.desc}` }),
+    ] },
+    { title: 'Attacks', entries: [
+      entry(string[string.length - 1], string.map(() => 'J'), { keys: string.map(() => 'J') }, { id: 'string', name: string.map((k) => ch.moves[k].name).join(', '), icon: 'a1', damage: string.map((k) => damage(ch, ch.moves[k])).join(' + '), notes: `Your basic string, ${string.length} hits long. Any of them can go into something else.`, into: intoOf(ch, 'a1') }),
+      entry('up', ['W+J'], { keys: ['W+J'] }),
+      entry('low', ['S+J'], { keys: ['S+J'] }),
+      entry('rush', ['dash', 'J'], { keys: ['dash J'] }),
+      entry('air', ['jump', 'J'], { keys: ['jump J'] }),
+      entry('dive', ['jump', 'S+J'], { keys: ['jump S+J'] }),
+    ] },
+    { title: 'Weapons', entries: [
+      entry('w1', ['sword', '5'], { keys: ['5'], weapon: 1 }),
+      entry('w2', ['hammer', '5'], { keys: ['5'], weapon: 2 }),
+      entry('w3', ['gun', '5'], { keys: ['5'], weapon: 3 }),
+    ] },
+    { title: 'Combos', entries: ch.combos.map((c, i) => ({
+      id: `combo${i}`, name: c.name, keys: c.keys.split(' '), icon: 'm4', damage: '', cooldown: '', into: [],
+      notes: `${c.hits} hits${c.from > 0 || c.to < 100 ? `, from ${c.from} to ${c.to}%` : ''}. Press each key as the one before it lands.`, act: { keys: c.keys.split(' ') },
+    })) },
+  ];
 }
 
-export function moveListTable(ch: Character): HTMLElement {
-  return h('div', { class: 'movelist-wrap' },
-    ch.mark ? h('p', { class: 'mark' }, h('b', {}, ch.mark.name), ` ${ch.mark.desc} Up to ${MARKS.max} at a time${ch.mark.fuse ? '' : `, gone ${MARKS.life / FPS} seconds after the last one`}.`) : '',
-    h('table', { class: 'moves' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Press'), h('th', {}, 'Move'), h('th', {}, 'Damage'), h('th', {}, 'Cooldown'), h('th', {}, 'Notes'))),
-      h('tbody', {}, ...moveRows(ch).map(({ input, mv, damage }) =>
-        h('tr', {},
-          h('td', { class: 'input' }, input),
-          h('td', {}, mv.name),
-          h('td', { class: 'num' }, damage),
-          h('td', { class: 'num' }, mv.cd ? `${+(mv.cd / FPS).toFixed(1)} s` : '-'),
-          h('td', { class: 'desc' }, mv.desc),
-        ))),
-    ));
-}
+/** What their marks do, in words. */
+export const markNote = (ch: Character) => ch.mark && `${ch.mark.desc} Up to ${MARKS.max} at a time${ch.mark.fuse ? '' : `, gone ${MARKS.life / FPS} seconds after the last one`}.`;

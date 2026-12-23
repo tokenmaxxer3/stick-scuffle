@@ -93,6 +93,8 @@ export class UI {
   private root = document.getElementById('ui')!;
   current: Screen | null = null;
   private readyAt = 0;
+  shownAt = 0;
+  onBack: () => void = () => {};
   private view: string | null = null;
 
   show(screen: Screen) {
@@ -103,6 +105,7 @@ export class UI {
     if (fresh && (this.view || screen.sudden)) this.wipe(screen.el);
     this.view = view;
     this.current = screen;
+    this.shownAt = performance.now();
     this.readyAt = screen.sudden ? performance.now() + 700 : 0;
     const first = screen.el.querySelector<HTMLElement>('[data-first]') ?? screen.el.querySelector<HTMLElement>('.nav:not([disabled]), input');
     first?.focus({ preventScroll: true }); // start at the top, even if the first button is at the bottom
@@ -166,7 +169,9 @@ export class UI {
   }
 
   back() {
-    if (performance.now() >= this.readyAt) this.current?.back?.();
+    if (performance.now() < this.readyAt || !this.current?.back) return;
+    this.onBack();
+    this.current.back();
   }
 
   /** Keyboard navigation; returns true if the key was used by the menu. */

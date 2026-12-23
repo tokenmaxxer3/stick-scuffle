@@ -9,12 +9,14 @@ import { STAGES } from '../sim/stages';
 import { CPU_LEVELS } from '../game/cpu';
 import { apart } from '../render/background';
 import { Effects } from '../render/effects';
-import { land, swift } from '../render/lettering';
+import { burst, land, letter, swift } from '../render/lettering';
 import { calm } from '../render/paint';
-import { drawTile } from '../render/portrait';
+import { backdrop } from '../render/backdrops';
+import { colorsOf, drawSlab, drawTile } from '../render/portrait';
 import { Renderer } from '../render/renderer';
 import { h, lettering, stepper, type NavEl } from './dom';
-import { animate, Demo, drawRandom, fit } from './pictures';
+import { animate, drawRandom, fit, sizeOf } from './pictures';
+import { Theater } from './theater';
 
 export interface Seat {
   who: string;
@@ -70,7 +72,7 @@ const key = <T extends HTMLElement>(el: T, k: string): T => { el.dataset.k = k; 
 const accent = (color: number) => `--accent:${COLORS[color % COLORS.length]}`;
 
 interface Tile { char: number; el: HTMLElement; art: HTMLCanvasElement; tokens: HTMLElement; still: string; at: number }
-interface Chair { el: HTMLElement; art: HTMLCanvasElement; name: HTMLElement; extra: HTMLElement; shown: number; at: number }
+interface Chair { el: HTMLElement; art: HTMLCanvasElement; name: HTMLElement; extra: HTMLElement; shown: number; at: number; locked: number }
 
 export class Select {
   readonly el: HTMLElement;
@@ -79,7 +81,9 @@ export class Select {
   private keys = new Map<string, string>();
   private tiles: Tile[] = [];
   private chairs: Chair[] = [];
-  private demo = new Demo();
+  private theater: Theater;
+  private playing = '';
+  private world = h('canvas', { class: 'cs-world', width: 480, height: 270, 'aria-hidden': 'true' });
   private time = 0;
   private head = h('header', { class: 'cs-head' });
   private roster = h('div', { class: 'cs-roster', role: 'group', 'aria-label': 'Fighters' });
@@ -88,12 +92,13 @@ export class Select {
   private rules = h('div', { class: 'cs-rules' });
   private seats = h('div', { class: 'cs-seats' });
   private foot = h('footer', { class: 'cs-foot' });
-  private demoArt = h('canvas', { class: 'cs-demo' });
+  private demoArt = h('canvas', { class: 'cs-demo', width: 420, height: 200 });
   private infoText = h('div', { class: 'cs-info-text' });
 
   constructor(private read: () => Model) {
     this.info.append(this.demoArt, this.infoText);
-    this.el = h('div', { class: 'cs', 'data-view': 'select' }, h('div', { class: 'cs-back', 'aria-hidden': 'true' }), this.head, this.roster, this.info, h('div', { class: 'cs-side' }, this.stage, this.rules), this.seats, this.foot);
+    this.theater = new Theater(this.demoArt, 430);
+    this.el = h('div', { class: 'cs', 'data-view': 'select' }, this.world, h('div', { class: 'cs-back', 'aria-hidden': 'true' }), this.head, this.roster, this.info, h('div', { class: 'cs-side' }, this.stage, this.rules), this.seats, this.foot);
     this.update();
     animate(this.el, (t, steps) => { this.time = t; this.draw(steps); });
   }
@@ -138,9 +143,10 @@ export class Select {
         const el = key(h('button', {
           class: 'nav tile', style: `--n:${n}`,
           onclick: () => {
-            const done = this.m.pick(char);
+            const seat = this.chairs[this.m.active], done = this.m.pick(char);
             this.over = NONE;
             this.update();
+            if (seat) seat.locked = this.time;
             if (done) this.foot.querySelector<HTMLElement>('.fight')?.focus();
           },
           onpointerenter: () => this.look(char), onpointerleave: () => this.look(NONE), onfocus: () => this.look(char), onblur: () => this.look(NONE),
@@ -195,12 +201,13 @@ export class Select {
         if (s && before[i]?.art.isConnected) return before[i]; // nobody else gets up when somebody joins
         const art = h('canvas', {}), name = h('span', { class: 'seat-label' }), extra = h('div', { class: 'seat-extra' });
         const face = !s ? (m.add ? key(h('button', { class: 'nav seat-face', onclick: () => this.act(() => this.m.add!()) }, h('span', { class: 'slant' }, h('span', { class: 'seat-open' }, h('b', {}, '+'), m.open ?? ''))), `seat-${i}`) : h('div', { class: 'seat-face' }, h('span', { class: 'slant' }, h('span', { class: 'seat-open' }, m.open ?? ''))))
-          : m.choose ? key(h('button', { class: 'nav seat-face', onclick: () => this.act(() => this.m.choose!(i)) }, h('span', { class: 'slant' }, art), name), `seat-${i}`)
-          : h('div', { class: 'seat-face' }, h('span', { class: 'slant' }, art), name);
+          : m.choose ? key(h('button', { class: 'nav seat-face', onclick: () => this.act(() => this.m.choose!(i)) }, art, name), `seat-${i}`)
+          : h('div', { class: 'seat-face' }, art, name);
         for (const k of [`name ${i}`, `extra ${i}`]) this.keys.delete(k);
-        return { el: h('div', { class: `seat${s ? '' : ' open'}`, style: `--n:${i}` }, face, extra), art, name, extra, shown: NONE, at: this.time };
+        return { el: h('div', { class: `seat${s ? '' : ' open'}`, style: `--n:${i}` }, face, extra), art, name, extra, shown: NONE, at: this.time, locked: -99 };
       });
-      return this.chairs.map((c) => c.el);
+      const els = this.chairs.map((c) => c.el), two = m.seats.filter(Boolean).length === 2 && m.seats[1];
+      return two ? [els[0], h('b', { class: 'versus', 'aria-hidden': 'true' }, h('canvas', { width: 220, height: 220 })), ...els.slice(1)] : els;
     });
     m.seats.forEach((s, i) => {
       const chair = this.chairs[i];
@@ -243,12 +250,41 @@ export class Select {
     m.seats.forEach((s, i) => {
       const chair = this.chairs[i], on = s && fit(chair.art);
       if (!on) return;
-      const [c, w, hh] = on, age = t - chair.at, zoom = 0.98 * (calm ? 1 : 1.5 - 0.5 * land(age / 14));
-      if (chair.shown < 0) drawRandom(c, w, hh, t + i * 20, COLORS[s.color], zoom);
-      else drawTile(c, w, hh, chair.shown, s.color, t + i * 33, { zoom, n: 0.5, y: 0.5, mood: s.away ? 'out' : 'angry' });
-      if (age < 14 && !calm) { c.globalAlpha = 0.9 * (1 - swift(age / 14)); c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, hh); }
+      const [c, w, hh] = on, k = hh / 224, age = t - chair.at, hit = t - chair.locked, face = chair.art.parentElement!, active = i === m.active && m.seats.length > 1;
+      const chosen = face === document.activeElement || face.matches('button:hover');
+      c.clearRect(0, 0, w, hh);
+      c.save();
+      if (hit < 12 && !calm) c.translate((hit % 4 < 2 ? 1 : -1) * (12 - hit) * 0.7 * k, 0); // the choice lands
+      drawSlab(c, w, hh, 46 * k, chair.shown, s.color, t + i * 33, { zoom: calm ? 1 : 1.35 - 0.35 * land(age / 14) + 0.12 * Math.max(0, 1 - hit / 16), edge: chosen ? '#ffffff' : COLORS[s.color], line: (active || chosen ? 4 : 2.4) * k, dim: active || chosen || hit < 40 ? 0 : 0.16, mood: s.away ? 'out' : 'angry' });
+      if (chair.shown < 0) letter(c, '?', w / 2, hh * 0.78, 118 * k * (1 + 0.04 * Math.sin(t * 0.08)), { align: 'center', fill: ['#ffffff', COLORS[s.color]] });
+      if (age < 12 && !calm) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.85 * (1 - swift(age / 12)); c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, hh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+      if (hit < 18 && !calm) { const [, mid, hot] = chair.shown < 0 ? ['', COLORS[s.color], '#ffffff'] : colorsOf(chair.shown), q = swift(hit / 18); c.globalAlpha = 1 - q; for (const [col, r] of [[mid, 150], [hot, 104]] as const) { c.strokeStyle = col; c.lineWidth = 7 * k * (1 - q); c.beginPath(); c.arc(w / 2, hh * 0.58, r * k * (0.4 + q), 0, Math.PI * 2); c.stroke(); } c.fillStyle = hot; if (hit < 6) burst(c, w / 2, hh * 0.58, 96 * k * (0.7 + q), hit >> 1, 13, 0.5); }
+      c.restore();
     });
-    const on = fit(this.demoArt);
-    if (on) this.demo.draw(...on, this.shown(m.active), mine.color, steps, t);
+    const vs = this.seats.querySelector<HTMLCanvasElement>('.versus canvas');
+    if (vs && !vs.dataset.done) { vs.dataset.done = '1'; const c = vs.getContext('2d')!; c.translate(110, 110); c.fillStyle = '#0b0714'; burst(c, 0, 0, 106, 3, 14, 0.62); c.fillStyle = '#e2182c'; burst(c, 0, 0, 92, 3, 14, 0.62); c.fillStyle = '#ff7a2a'; burst(c, 0, 0, 62, 5, 12, 0.6); c.rotate(-0.1); letter(c, 'VS', -2, 30, 84, { align: 'center', fill: ['#ffffff', '#ffe08a'] }); }
+    this.drawWorlds(t);
+    const at = this.shown(m.active), size = sizeOf(this.demoArt);
+    if (!size) return;
+    if (at < 0) { this.playing = ''; const on = fit(this.demoArt)!; drawRandom(...on, t, COLORS[mine.color], 0.9); return; }
+    const who = `${at} ${mine.color}`;
+    if (who !== this.playing) { this.playing = who; this.theater.tour(at, mine.color, m.seats.find((x, i) => x && i !== m.active && x.char >= 0)?.char ?? (at + 4) % ROSTER.length); }
+    this.theater.draw(steps, ...size);
+  }
+
+  /** Behind everything: the places they come from, side by side, the brightest being yours. */
+  private drawWorlds(t: number) {
+    const c = this.world.getContext('2d')!, { width: w, height: hh } = this.world, on = this.m.seats.flatMap((s, i) => (s ? [[this.shown(i), s.color, i]] : []));
+    on.forEach(([char, color, i], n) => {
+      const x = (k: number, y: number) => (k <= 0 ? -60 : k >= on.length ? w + 60 : (w * k) / on.length + (0.5 - y / hh) * 60);
+      c.save();
+      c.beginPath(); c.moveTo(x(n, 0), 0); c.lineTo(x(n + 1, 0), 0); c.lineTo(x(n + 1, hh), hh); c.lineTo(x(n, hh), hh); c.closePath(); c.clip();
+      const mid = (x(n, hh / 2) + x(n + 1, hh / 2)) / 2;
+      c.translate(mid - w / 2, 0);
+      if (char < 0 || !backdrop(c, ROSTER[char].id, w, hh, t + n * 90)) { const [deep, hot] = char < 0 ? ['#0b0714', COLORS[color]] : colorsOf(char), g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, '#0b0714'); g.addColorStop(0.6, deep); g.addColorStop(1, hot); c.fillStyle = g; c.fillRect(-w, 0, w * 3, hh); }
+      c.fillStyle = `rgba(9,5,17,${i === this.m.active ? 0.52 : 0.72})`; c.fillRect(-w, 0, w * 3, hh);
+      c.restore();
+      if (n) { c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x(n, 0), 0); c.lineTo(x(n, hh), hh); c.stroke(); }
+    });
   }
 }

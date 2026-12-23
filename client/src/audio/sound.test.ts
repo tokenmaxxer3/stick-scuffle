@@ -30,7 +30,7 @@ describe('sounds', () => {
   it('are never made on the main thread, where the picture would wait for them', () => {
     const s = new Sound();
     s.unlock();
-    s.click();
+    s.menu('click');
     s.rain(true);
     vi.advanceTimersByTime(20000);
     expect(made).toEqual([]);
@@ -41,7 +41,7 @@ describe('sounds', () => {
     const s = new Sound();
     s.unlock();
     deliver('click0');
-    for (let i = 0; i < 20; i++) s.click();
+    for (let i = 0; i < 20; i++) s.menu('click');
     expect(played.length).toBe(20);
   });
 
@@ -64,7 +64,7 @@ describe('sounds', () => {
     maker.onerror!();
     vi.advanceTimersByTime(20000);
     expect(new Set(made).size).toBe(Object.keys(RECIPES).length);
-    s.click();
+    s.menu('click');
     expect(played.length).toBe(1);
   });
 });

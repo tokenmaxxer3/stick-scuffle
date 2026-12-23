@@ -17,6 +17,7 @@ import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, HEAT, SPARK, surge } from './shi
 
 /** Portraits are painted on a square this big, looking right, with the head around (344, 310). */
 export const ART = 640;
+const INKY = '#0b0714';
 /** Where the drawings below sit in that square, leaving room for tall hats and hair. */
 const fit = (c: Ctx) => { c.translate(60, 110); c.scale(0.86, 0.86); };
 export type { Face, Paint };
@@ -276,8 +277,8 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
   c.restore();
 }
 
-/** Paints a whole tile: the element's colors, light from behind, the fighter in front. Fills w x h; `t` in frames. */
-export function drawTile(c: Ctx, w: number, h: number, char: number, color: number, t: number, o: { mood?: Face; zoom?: number; y?: number; n?: number } = {}) {
+/** Paints a whole tile: the element's colors, light from behind, the fighter in front. Fills w x h; `t` in frames. `top` is where their head begins, as a share of h. */
+export function drawTile(c: Ctx, w: number, h: number, char: number, color: number, t: number, o: { mood?: Face; zoom?: number; y?: number; n?: number; top?: number } = {}) {
   const [deep, mid] = colorsOf(char), k = (Math.max(w, h) / ART) * (o.zoom ?? 1);
   if (!backdrop(c, ROSTER[char].id, w, h, t)) {
     const g = c.createLinearGradient(0, 0, w * 0.3, h);
@@ -286,11 +287,58 @@ export function drawTile(c: Ctx, w: number, h: number, char: number, color: numb
     c.fillRect(0, 0, w, h);
   }
   c.save();
-  c.translate(w / 2 - 344 * k, Math.max(h * (o.y ?? 0.46) - 320 * k, h - (ART - 34) * k)); // never so high that you see where they end
+  c.translate(w / 2 - 344 * k, o.top !== undefined ? h * o.top - topOf(char) * k : Math.max(h * (o.y ?? 0.46) - 320 * k, h - (ART - 34) * k)); // never so high that you see where they end
   c.scale(k, k);
   drawElement(c, char, t, 'back', o.n);
   if (ROSTER[char].id === 'shinji') for (const [i, a] of [0.16, 0.26, 0.4].entries()) { c.globalAlpha = a; c.drawImage(ghostOf(char, color, o.mood), -(3 - i) * (54 + 10 * Math.sin(t * 0.05 + i)), 0); c.globalAlpha = 1; } // he was there a moment ago
   c.drawImage(portrait(char, color, o.mood), 0, Math.sin(t * 0.04) * 4);
   drawElement(c, char, t, 'front', o.n);
   c.restore();
+}
+
+const tops = new Map<number, number>();
+/** How far down their picture somebody begins, of ART. */
+function topOf(char: number) {
+  let y = tops.get(char);
+  if (y === undefined) {
+    const [, c] = canvas(80, 80);
+    c.drawImage(shadeOf(char), 0, 0, 80, 80);
+    const px = c.getImageData(0, 0, 80, 80).data;
+    y = 0;
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 120) { y = (Math.floor(i / 320) / 80) * ART; break; }
+    tops.set(char, y);
+  }
+  return y;
+}
+/** A slanted slab with a fighter too big for it: their place inside, their head over the top edge, which is `top` pixels down. */
+export function drawSlab(c: Ctx, w: number, h: number, top: number, char: number, color: number, t: number, o: { mood?: Face; zoom?: number; edge: string; line: number; dim?: number }) {
+  const lean = 0.158, e = o.line * 2, x = (y: number, side: number) => (side ? w - e : e) + ((h + top) / 2 - y) * lean * 1 + (side ? -1 : 1) * ((h - top) / 2) * lean;
+  const slab = (from: number) => { c.beginPath(); c.moveTo(x(from, 0), from); c.lineTo(x(from, 1), from); c.lineTo(x(h - e, 1), h - e); c.lineTo(x(h - e, 0), h - e); c.closePath(); };
+  const edge = (style: string, width: number, path: () => void) => { c.strokeStyle = style; c.lineWidth = width; c.lineJoin = 'miter'; path(); c.stroke(); };
+  const who = char < 0 ? Math.floor(t / 9) % ROSTER.length : char, k = Math.max(h / 560, Math.min(h / 400, (h - o.line * 4) / (600 - topOf(who)))) * (o.zoom ?? 1), put = () => { c.translate(w / 2 - 344 * k, h - 600 * k); c.scale(k, k); };
+  slab(top);
+  c.fillStyle = INKY; c.fill();
+  c.save(); c.clip();
+  c.translate(0, top);
+  if (char < 0 || !backdrop(c, ROSTER[char].id, w, h - top, t)) { const [deep, mid] = char < 0 ? [darken(o.edge, 0.2), darken(o.edge, 0.7)] : colorsOf(char), g = c.createLinearGradient(0, 0, w * 0.3, h); g.addColorStop(0, darken(deep, 0.5)); g.addColorStop(1, mid); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+  c.translate(0, -top);
+  if (char >= 0) { put(); drawElement(c, char, t, 'back', 0.6); }
+  c.restore();
+  edge(INKY, o.line * 3.4, () => slab(top)); edge(o.edge, o.line * 1.3, () => slab(top));
+  c.save(); slab(0); c.clip();
+  if (char >= 0) {
+    c.save(); put();
+    if (ROSTER[char].id === 'shinji') for (const [i, a] of [0.16, 0.26, 0.4].entries()) { c.globalAlpha = a; c.drawImage(ghostOf(char, color, o.mood), -(3 - i) * (54 + 10 * Math.sin(t * 0.05 + i)), 0); c.globalAlpha = 1; }
+    c.drawImage(portrait(char, color, o.mood), 0, Math.sin(t * 0.04) * 4);
+    drawElement(c, char, t, 'front', 0.6);
+    c.restore();
+  } else c.drawImage(shadeOf(who), w / 2 - 344 * k, h - 600 * k, ART * k, ART * k);
+  const g = c.createLinearGradient(0, top + (h - top) * 0.42, 0, h);
+  g.addColorStop(0, 'rgba(8,4,15,0)'); g.addColorStop(1, 'rgba(8,4,15,0.92)');
+  c.fillStyle = g; c.fillRect(0, top, w, h - top);
+  if (o.dim) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(8,4,15,${o.dim})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; }
+  c.restore();
+  // The sides and the bottom go in front of them, the top edge stays behind.
+  const frame = () => { c.beginPath(); c.moveTo(x(top, 0), top); c.lineTo(x(h - e, 0), h - e); c.lineTo(x(h - e, 1), h - e); c.lineTo(x(top, 1), top); };
+  edge(INKY, o.line * 3.4, frame); edge(o.edge, o.line * 1.3, frame);
 }

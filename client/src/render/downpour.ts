@@ -3,6 +3,7 @@
 
 import { STAGES, platformX, type Platform } from '../sim/stages';
 import { CHEER_FRAMES, canvas, dot, gradient, hash, once, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { sign, tube, word } from './neon';
 
 export { canvas, once };
 export const rolls = (seed: number) => { let i = 0; return () => hash(seed * 31.7 + ++i * 1.37); };
@@ -433,38 +434,6 @@ function bolt(c: Ctx, v: View) {
 
 // ---------- neon ----------
 
-/** A glass tube: a wide halo, the colored glass, then a white-hot core. */
-function tube(c: Ctx, color: string, path: () => void, width = 3.4) {
-  c.lineCap = c.lineJoin = 'round';
-  c.shadowColor = color;
-  for (const [w, stroke, blur] of [[width, color, 26], [width, color, 9], [width * 0.36, '#fff6ea', 0]] as const) {
-    c.shadowBlur = blur;
-    c.strokeStyle = stroke;
-    c.lineWidth = w;
-    c.beginPath();
-    path();
-    c.stroke();
-  }
-}
-const sign = (w: number, h: number, draw: (c: Ctx) => void) => once(() => {
-  const [cv, c] = canvas(w * 2, h * 2);
-  c.scale(2, 2);
-  draw(c);
-  return cv;
-});
-/** Letters bent out of tube, on a 10 by 14 grid. */
-const GLYPHS: Record<string, number[][]> = {
-  H: [[0, 0, 0, 14], [10, 0, 10, 14], [0, 7, 10, 7]], O: [[2, 0, 8, 0, 10, 3, 10, 11, 8, 14, 2, 14, 0, 11, 0, 3, 2, 0]],
-  T: [[0, 0, 10, 0], [5, 0, 5, 14]], E: [[10, 0, 0, 0, 0, 14, 10, 14], [0, 7, 7, 7]], L: [[0, 0, 0, 14, 10, 14]],
-  G: [[10, 2, 8, 0, 2, 0, 0, 3, 0, 11, 2, 14, 8, 14, 10, 11, 10, 8, 6, 8]], Y: [[0, 0, 5, 7, 10, 0], [5, 7, 5, 14]],
-  M: [[0, 14, 0, 0, 5, 8, 10, 0, 10, 14]], N: [[0, 14, 0, 0, 10, 14, 10, 0]], D: [[0, 0, 6, 0, 10, 4, 10, 10, 6, 14, 0, 14, 0, 0]],
-  S: [[10, 2, 8, 0, 2, 0, 0, 3, 2, 6, 8, 8, 10, 11, 8, 14, 2, 14, 0, 12]],
-};
-function word(c: Ctx, text: string, x: number, y: number, s: number, dx: number, dy: number) {
-  [...text].forEach((ch, i) => GLYPHS[ch].forEach((line) => {
-    for (let k = 0; k < line.length; k += 2) c[k ? 'lineTo' : 'moveTo'](x + i * dx + line[k] * s, y + i * dy + line[k + 1] * s);
-  }));
-}
 const HOTEL = sign(66, 226, (c) => {
   c.fillStyle = '#0d1314';
   c.fillRect(13, 14, 40, 198);

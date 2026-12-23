@@ -1,4 +1,5 @@
 // The fight screen's display: a plate for every fighter, your moves, combos, the score, the clock and the big words.
+import { COLORS } from '@stick/shared';
 import { ST, PHASE, FPS, GUN, AMMO, READY_FRAMES } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState } from '../sim/types';
@@ -235,8 +236,8 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
 // ---------- your moves ----------
 
 /** The move itself, caught at the moment it lands. */
-const moveIcon = (f: Fighter, move: string, size: number) => sprite(`move ${f.char} ${f.color} ${move}`, size, size, (c) => {
-  const ch = ROSTER[f.char], [deep, mid, hot] = colorsOf(f.char), color = colorOf(f), k = size / 100;
+export const moveIcon = (f: { char: number; color: number }, move: string, size: number) => sprite(`move ${f.char} ${f.color} ${move}`, size, size, (c) => {
+  const ch = ROSTER[f.char], [deep, mid, hot] = colorsOf(f.char), color = COLORS[f.color % COLORS.length], k = size / 100;
   c.scale(k, k);
   slab(c, 4, 96, 74, 92);
   c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 8; c.stroke();

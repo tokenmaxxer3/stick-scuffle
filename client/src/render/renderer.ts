@@ -34,6 +34,8 @@ export interface DrawOpts {
   debug: { net: NetDebug | null; adv: number | null } | null;
   /** Something in the world between the stage and the fighters. */
   behind?: (ctx: CanvasRenderingContext2D) => void;
+  /** Paints the whole place, in pixels, instead of the map. */
+  place?: (ctx: CanvasRenderingContext2D, W: number, H: number) => void;
 }
 
 export interface Camera { x: number; y: number; zoom: number }
@@ -270,14 +272,15 @@ export class Renderer {
       if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
       return;
     }
-    if (!u || u.alpha < 1) drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer, this.low);
+    if (o.place && (!u || u.alpha < 1)) o.place(ctx, this.W, this.H);
+    else if (!u || u.alpha < 1) drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer, this.low);
     if (u) drawWorld(ctx, this.W, this.H, caught ? { ...u, fr: u.fr + 60 } : u, this.time, this.low); // it opened before they were caught
     else if (o.fx.dim > 0.02) {
       ctx.fillStyle = `rgba(28,12,66,${o.fx.dim * 0.6})`;
       ctx.fillRect(0, 0, this.W, this.H);
     }
     this.beginWorld();
-    this.drawStage(s);
+    if (!o.place) this.drawStage(s);
     if (u) {
       ctx.fillStyle = shade(u);
       for (const p of STAGES[s.stage].platforms) ctx.fillRect(platformX(p, s.frame) - 4, p.y - 4, p.w + 8, p.h + 8);

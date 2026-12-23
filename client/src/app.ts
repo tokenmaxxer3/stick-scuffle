@@ -14,10 +14,11 @@ import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { Brawl, VIEW } from './render/brawl';
 import { UI, type Screen, h, btn, slider, stepper } from './ui/dom';
-import { logoCanvas } from './ui/logo';
+import { titleScreen } from './ui/title';
 import { Select } from './ui/select';
 import { Cpu } from './game/cpu';
-import { moveListTable } from './ui/movelist';
+import { fightersScreen } from './ui/fighters';
+import type { Theater } from './ui/theater';
 import { loadSettings, saveSettings, cleanName } from './settings';
 import { RollbackSession } from './net/rollback';
 import { FakeLink, simpleBot } from './net/loopback';
@@ -93,6 +94,7 @@ export class App {
   match: Controller | null = null;
   brawl = new Brawl();
   private main: Screen | null = null;
+  private theater: Theater | null = null; // the little stage of the Fighters screen, while it is open
   debug = false;
   paused = false;
   adv = new FrameAdvTracker();
@@ -129,8 +131,11 @@ export class App {
     this.sound.setVolumes(this.settings.volume, this.settings.mix);
     this.applyDetail();
     document.getElementById('ui')!.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('button, .stepper')) this.sound.click();
+      const on = (e.target as HTMLElement).closest('button, .stepper');
+      if (on) this.sound.menu(on.matches('.neon, .fight, .primary') ? 'confirm' : on.textContent === 'Back' ? 'back' : 'click');
     });
+    document.getElementById('ui')!.addEventListener('focusin', () => { if (performance.now() - this.ui.shownAt > 80) this.sound.menu('hover'); });
+    this.ui.onBack = () => this.sound.menu('back');
     this.conn.onMessage = (m) => this.onServer(m);
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.showBrawl();
@@ -185,7 +190,10 @@ export class App {
 
   private tick() {
     const m = this.match, u = m && !(this.paused && m.pausable) ? ultOf(m.state) : null;
-    this.sound.scene(u?.mv.cutscene && u.fr <= u.mv.cutscene ? (u.fr - 1 - u.mv.lead!) / 60 : null, u?.id); // below 0 while they are being caught
+    const shown = m ? null : this.theater?.music;
+    if (shown) this.sound.scene(...shown);
+    else this.sound.scene(u?.mv.cutscene && u.fr <= u.mv.cutscene ? (u.fr - 1 - u.mv.lead!) / 60 : null, u?.id); // below 0 while they are being caught
+    if (!m && this.ui.current?.el.matches('.cs, .fx')) return; // nobody sees the roof from here
     if (!m) {
       const events = this.brawl.update(this.renderer, this.fx);
       if (this.ui.current === this.main) this.hear(events, 0.2); // quietly, and not while you set the volume or wait in a room
@@ -283,6 +291,7 @@ export class App {
 
   private draw() {
     const m = this.match;
+    if (!m && this.ui.current?.el.matches('.cs, .fx')) return;
     const s = m ? m.state : this.brawl.state;
     const keys = MOVE_ACTIONS.map((a) => keyLabel(this.input.bindings.keys[a][0] ?? ''));
     const skip = m?.pausable ? keyLabel(this.input.bindings.keys.attack[0] ?? 'Enter') : undefined;
@@ -446,17 +455,14 @@ export class App {
 
   mainMenu() {
     this.ui.show(this.main = {
-      el: h('div', { class: 'screen' },
-        logoCanvas(Math.min(window.innerWidth * 0.8, Math.max(560, window.innerWidth * 0.38))),
-        h('div', { class: 'menu' },
-          btn('Play online', () => this.onlineMenu(), { accent: COLORS[0] }),
-          btn('Practice vs CPU', () => this.practiceSetup(), { accent: COLORS[1] }),
-          btn('Training', () => this.trainingSetup(), { accent: COLORS[2] }),
-          btn('Controls', () => this.controls(), { accent: COLORS[3] }),
-          btn('Settings', () => this.settingsScreen(), { accent: COLORS[4] }),
-        ),
-        h('div', { class: 'status-line', id: 'status' }),
-      ),
+      el: titleScreen([
+        { id: 'online', label: 'Play online', hint: 'Up to four players, each at their own PC. Send your friends the room code.', run: () => this.onlineMenu() },
+        { id: 'cpu', label: 'Practice against the CPU', hint: 'One to three opponents, as nasty as you like.', run: () => this.practiceSetup() },
+        { id: 'training', label: 'Training', hint: 'A dummy that never gets tired. Try out combos and see every hitbox.', run: () => this.trainingSetup() },
+        { id: 'fighters', label: 'Fighters', hint: 'Meet all nine and watch every move, combo and ultimate.', run: () => this.moveList(ROSTER[Math.floor(Math.random() * ROSTER.length)].id, () => this.mainMenu()) },
+        { id: 'controls', label: 'Controls', hint: 'Every key and button, and how to change them.', run: () => this.controls() },
+        { id: 'settings', label: 'Settings', hint: 'Your name, sound and picture quality.', run: () => this.settingsScreen() },
+      ], () => this.brawl.dead),
     });
   }
 
@@ -655,22 +661,13 @@ export class App {
     else this.mainMenu();
   }
 
+  /** Who they are and everything they can do, shown on a stage of its own. */
   moveList(charId: string, back: () => void) {
-    const ch = ROSTER.find((c) => c.id === charId) ?? ROSTER[0];
-    this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'panel' },
-          h('h1', {}, `${ch.name} moves`),
-          h('p', {}, ch.playstyle),
-          performer(ROSTER.indexOf(ch), this.match?.state.fighters.find((f) => ROSTER[f.char] === ch)?.color ?? 0),
-          moveListTable(ch),
-          h('p', {}, 'When something hits, press J or a number right away to link it: you glide to the target on your own. 4 hits hardest, so save it for last. Hold F to block, but only briefly; grabs go through it.'),
-          ch.combos.length ? h('h2', {}, 'Combos') : null,
-          ...ch.combos.map((c) => h('p', {}, `${c.name} (${c.from}–${c.to}%): ${c.keys}`)),
-          h('div', { class: 'actions' }, btn('Back', back)),
-        )),
-      back,
-    });
+    const char = Math.max(0, ROSTER.findIndex((c) => c.id === charId)), color = this.match?.state.fighters.find((f) => f.char === char)?.color ?? 0;
+    const leave = () => { this.theater = null; back(); };
+    const { el, theater } = fightersScreen(char, color, leave, (e) => { if (!this.match) this.hear(e, 0.5); });
+    this.theater = theater;
+    this.ui.show({ el, back: leave });
   }
 
   // ---------- practice vs CPU ----------
@@ -691,7 +688,7 @@ export class App {
         pick: (c) => {
           const s = seat(active);
           if (s) s.char = c; else p.me = c;
-          this.sound.pick();
+          this.sound.pick(c);
           if (active === p.cpus.length) return true;
           active++; // on to the next one
           return false;
@@ -755,15 +752,15 @@ export class App {
         active,
         pick: (c) => {
           if (active) dummy = c; else me = c;
-          this.sound.pick();
+          this.sound.pick(c);
           return !!active || !(active = 1);
         },
-        random: false,
+        random: true,
         choose: (i) => { active = i; },
         stage,
         setStage: (i) => { stage = i; },
         rules: [],
-        buttons: [{ label: 'Back', run: back }, { label: 'Train!', fight: true, run: () => this.startTraining(me, dummy, stage) }],
+        buttons: [{ label: 'Back', run: back }, { label: 'Train!', fight: true, run: () => this.startTraining(...([me, dummy].map((c) => (c < 0 ? Math.floor(Math.random() * ROSTER.length) : c)) as [number, number]), stage) }],
       })).el,
       back,
     });

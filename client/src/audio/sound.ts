@@ -335,12 +335,15 @@ export class Sound {
   }
 
   /** A fighter is chosen. */
-  pick() {
+  /** A fighter is chosen, and says so in their own way: the hit they are known for. -1 is a random one. */
+  pick(char: number) {
     this.start('menu', 'panel', 0.2, 0, 1.35);
+    const hit: [SoundName, number?] | undefined = ROSTER[char] && (HITS[ROSTER[char].id].m4 ?? ['kjHeavy']); // KJ's hits are his own
+    if (hit) this.start('menu', hit[0], 0.5, 0, hit[1] ?? 1);
   }
 
-  /** Menu buttons. */
-  click() {
-    this.start('menu', 'click', 0.15);
+  /** Moving through a menu, pressing something, going back. */
+  menu(what: 'hover' | 'click' | 'confirm' | 'back') {
+    this.start('menu', what, { hover: 0.22, click: 0.15, confirm: 0.4, back: 0.32 }[what]);
   }
 }

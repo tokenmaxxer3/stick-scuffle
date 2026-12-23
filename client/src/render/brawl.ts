@@ -12,8 +12,8 @@ import { BONES, Figure } from './figure';
 import { STANCE } from './poses';
 import type { Renderer } from './renderer';
 
-/** Room for the title on the left, and the roof low enough for the pile to grow. */
-export const VIEW = { x: -75, y: -172, zoom: 1.18 };
+/** Room for the signs on the left, and the roof low enough for the pile to grow. */
+export const VIEW = { x: -232, y: -150, zoom: 0.98 };
 const FALL = 0.55; // gravity
 const FIGHTERS = 5;
 const BIN = 6; // world units per step of the pile's outline
