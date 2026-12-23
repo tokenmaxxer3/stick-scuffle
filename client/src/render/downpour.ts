@@ -51,21 +51,28 @@ export function texture(w: number, h: number, pixel: (x: number, y: number) => [
   return cv;
 }
 
-/** Storm clouds: cold light from the upper right, the city's amber on their bellies. */
+/** Storm clouds, heap over heap: cold light from the upper right, the city's amber on their bellies. Repeats sideways. */
 const storm = once(() => {
-  const [w, h] = [768, 256];
-  const mass = field(w, h, 3, 1.5), puffs = field(w, h, 5, 1.2, true);
-  const at = (x: number, y: number) => {
-    const i = Math.max(0, Math.min(h - 1, y)) * w + ((x + w) % w);
-    return mass[i] * 0.62 + puffs[i] * 0.6;
-  };
-  return texture(w, h, (x, y) => {
-    const here = at(x, y);
-    const lit = clamp(0.24 + (here - at(x + 5, y - 6)) * 3.4 + (here - at(x + 14, y - 15)) * 1.5);
-    const belly = clamp((here - at(x - 3, y + 10)) * 3.4) * (y / h) ** 1.4;
-    const a = clamp((here - 0.36) / 0.17) * clamp(Math.sin((y / h) * Math.PI) * 1.9);
-    return [7 + lit * 92 + belly * 190, 21 + lit * 136 + belly * 98, 29 + lit * 134 + belly * 22, a * 255];
-  });
+  const [w, h] = [1280, 420], [cv, c] = canvas(w, h), roll = rolls(5), n = 30;
+  for (let i = 0; i < n; i++) {
+    const near = i / n, x = ((i * 0.382) % 1) * w, y = h * (0.12 + 0.6 * near + 0.1 * roll()), s = 46 + 34 * near + 20 * roll();
+    const balls = Array.from({ length: 9 }, (_, j) => { const k = j / 4 - 1, up = Math.sqrt(1 - k * k * 0.92); return [k * s * 2.3, -up * s * (0.35 + 0.35 * roll()), s * (0.3 + 0.42 * up * (0.75 + 0.4 * roll()))]; });
+    const shade = (k: number, dark: number[], lit: number[]) => `rgb(${dark.map((v, q) => Math.round(v + (lit[q] - v) * k)).join(',')})`, k = 1 - near;
+    for (const at of [x - w, x, x + w]) {
+      if (at < -s * 4 || at > w + s * 4) continue;
+      const heap = (dx: number, dy: number, thin: number) => { const p = new Path2D(); for (const [bx, by, r] of balls) { const q = Math.max(1, r - thin); p.moveTo(at + bx + dx + q, y + by + dy); p.arc(at + bx + dx, y + by + dy, q, 0, TAU); } return p; };
+      const whole = heap(0, 0, 0);
+      c.strokeStyle = '#0a1c24'; c.lineWidth = 3.4; c.stroke(whole);
+      c.fillStyle = shade(k, [10, 27, 35], [19, 46, 54]); c.fill(whole);
+      c.save();
+      c.clip(whole);
+      c.fillStyle = shade(k, [17, 43, 52], [28, 64, 71]); c.fill(heap(s * 0.07, -s * 0.13, s * 0.05));
+      c.fillStyle = shade(k, [29, 65, 74], [44, 90, 96]); c.fill(heap(s * 0.17, -s * 0.3, s * 0.14));
+      c.fillStyle = gradient(c, y - s * 0.1, y + s * 0.65, 'rgba(196,112,44,0)', `rgba(196,112,44,${0.16 + 0.3 * near})`); c.fillRect(at - s * 4, y - s * 0.1, s * 8, s * 2);
+      c.restore();
+    }
+  }
+  return cv;
 });
 const mist = once(() => {
   const [w, h] = [512, 128];

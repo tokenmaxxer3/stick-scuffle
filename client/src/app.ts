@@ -144,7 +144,11 @@ export class App {
     this.showBrawl();
     prepareMenus();
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.sound.rain(false); });
-    this.renderer.onStep = (char, x, y) => { if (this.match) this.sound.step(char, this.pan(x, y)); };
+    this.renderer.onStep = (char, x, y, slot) => {
+      if (this.match) this.sound.step(char, this.pan(x, y));
+      const s = this.match?.state ?? this.brawl?.state;
+      if (s) this.fx.tread(s, slot, x, y);
+    };
     this.keepAliveInBackground();
     const q = new URLSearchParams(location.search);
     const room = q.get('room')?.toUpperCase() ?? '';

@@ -23,7 +23,7 @@ const ALL = Object.values(ELEMENT).flat();
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
-  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'gush' | 'gib' | 'splash' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint' | 'surge' | 'echo' | 'muzzle' | 'plank' | 'word';
+  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'gush' | 'gib' | 'splash' | 'stain' | 'print' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint' | 'surge' | 'echo' | 'muzzle' | 'plank' | 'word';
   color: string;
   size: number;
   ang: number;
@@ -38,7 +38,7 @@ interface Particle {
 }
 
 const MAX_STAINS = 160;
-const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'scorch', 'crack', 'spike', 'pillar', 'boom']); // drawn behind the fighters
+const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'print', 'scorch', 'crack', 'spike', 'pillar', 'boom']); // drawn behind the fighters
 const BRIGHT = new Set<Particle['kind']>(['star', 'ink', 'gush', 'ring', 'wave', 'fork']); // too large to go in front of them: right behind them, over their powers
 
 /** Textured blasts, by the color they burn in. */
@@ -97,8 +97,10 @@ export class Effects {
   /** % shake per fighter slot, decays over time. */
   hudShake: number[] = [0, 0, 0, 0];
 
+  private soles: number[] = []; // how many bloody footprints each of them still leaves
   clear() {
     this.parts = [];
+    this.soles = [];
     this.kos = [];
     this.flash = this.dim = this.cheer = 0;
     this.impact = null;
@@ -727,6 +729,17 @@ export class Effects {
     for (const side of [1, -1]) for (let i = 0; i < 3; i++) this.add({ x: x + side * 10, y: y - 4, vx: side * (3 + i * 2.4), vy: -0.6, life: 22, max: 22, kind: 'dust', color: 'rgba(255,255,255,0.8)', size: 7 + i * 2, eff });
   }
 
+  /** A foot comes down: in a pool it splashes, and the next few leave prints. */
+  tread(s: GameState, slot: number, x: number, y: number) {
+    const plat = groundAt(s, x, y);
+    if (plat < 0) return;
+    const q = STAGES[s.stage].platforms[plat], at = x - platformX(q, s.frame), facing = s.fighters[slot].facing;
+    if (this.parts.some((p) => p.kind === 'stain' && p.plat === plat && p.size > 5 && Math.abs(p.x - at) < p.size * 1.8)) {
+      this.soles[slot] = 7;
+      if (!this.low) this.spray(2, '', x, q.y - 2, -Math.PI / 2 - facing * 0.5, 0.9, 3.4, () => ({ kind: 'blood', life: 40, max: 40, color: BLOOD[0], size: 1 + Math.random() }));
+    } else if (this.soles[slot] > 0) this.add({ x: at, y: q.y, plat, life: 420, max: 420, kind: 'print', size: 3.2 + 0.55 * this.soles[slot]--, facing, eff: '' });
+  }
+
   /** Per-frame: move particles, add launch trails. */
   update(s: GameState) {
     const plats = STAGES[s.stage].platforms;
@@ -765,12 +778,19 @@ export class Effects {
             p.y = q.y;
             p.vy *= -0.35;
             p.vx *= 0.6;
-          } else Object.assign(p, { kind: 'stain', plat, x: p.x - platformX(q, s.frame), y: q.y, vx: 0, vy: 0, life: 1000, max: 1000, seed: Math.floor(Math.random() * 1000), size: p.size * (2.2 + Math.random() * 3) });
+          } else {
+            // Drops that land close together run into one pool, which spreads and hangs lower with each of them.
+            const at = p.x - platformX(q, s.frame), size = p.size * (2.2 + Math.random() * 3), pool = this.parts.find((o) => o.kind === 'stain' && o.plat === plat && Math.abs(o.x - at) < 10 + o.x2 * 1.3);
+            if (pool) {
+              const more = Math.min(90, 1000 - pool.life);
+              pool.x += (at - pool.x) * 0.12; pool.x2 = Math.min(27, Math.hypot(pool.x2, size * 0.6)); pool.life += more; pool.max += more; p.life = 0;
+            } else Object.assign(p, { kind: 'stain', plat, x: at, y: q.y, vx: 0, vy: 0, life: 1000, max: 1000, seed: Math.floor(Math.random() * 1000), size: 1, x2: Math.max(5, size) });
+          }
         }
       }
       if (p.kind === 'gib' || p.kind === 'plank') { p.vy += 0.5; p.ang += 0.16 * p.x2; }
       if (p.kind === 'flame') { p.vx *= 0.9; p.vy = p.vy * 0.9 - 0.25; }
-      if (p.kind === 'stain') stains++;
+      if (p.kind === 'stain') { stains++; p.size += (p.x2 - p.size) * 0.14; }
       if (p.kind === 'spark' || p.kind === 'burst') { p.vx *= 0.86; p.vy *= 0.86; }
       if (p.kind === 'dust') { p.vx *= 0.9; p.vy -= 0.03; }
       p.life--;
@@ -816,6 +836,13 @@ export class Effects {
         // A flat splash on top that runs down the front.
         const w = Math.min(p.size * 2.2, p.x + 6, q.w - p.x + 6), h = p.size * 2.2 * (0.7 + 0.6 * hash(p.seed));
         if (w > 1) ctx.drawImage(POOL[p.seed % 5](), 0, 0, 160, 30 + 90 * Math.min(1, age / 60), left + p.x - w, p.y - h * 0.24, w * 2, h * 1.5 * (0.25 + 0.75 * Math.min(1, age / 60)));
+      } else if (p.kind === 'print') {
+        // Where a foot came down after it had been in somebody.
+        ctx.globalAlpha = Math.min(1, p.life / 60);
+        for (const [color, k] of [[EDGE, 1.3], [BLOOD[1], 0]] as const) {
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.ellipse(left + p.x + p.facing * p.size * 0.5, p.y + 0.6, p.size + k, p.size * 0.3 + k, 0, 0, 6.3); ctx.ellipse(left + p.x - p.facing * p.size * 0.9, p.y + 0.6, p.size * 0.45 + k, p.size * 0.26 + k, 0, 0, 6.3); ctx.fill();
+        }
       } else if (p.kind === 'crack') {
         // Splits running outward along the top and down the front, glowing until they cool.
         const grow = Math.min(1, (age + 2) / 6), heat = Math.max(0, 1 - age / 45);
