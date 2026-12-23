@@ -7,6 +7,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `7c646de` (2026-12-23), page and server. That is the big rework, and what followed on it the same day: EZ Mode, the number of breakouts, the cartoon look with stickmen, the new blood, and settings in the style of the main menu.
+- **Waiting for "Put it live" on the branch `next`:** very quick taps on the keyboard no longer get lost (`client/src/input/input.ts`). Only the page changes, not the server.
 - **Next step:** the owner's reaction to all of that. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
@@ -18,7 +19,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
 | Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 66 % (Shinji) of the picture, the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
-| Very quick taps can get lost | `InputReader.read` only looks at which keys are down at that moment. A tap shorter than one slow picture is never seen |
+| Very quick taps can get lost | On the live page a tap on the keyboard that is shorter than one slow picture is never seen. Repaired on `next`. Buttons of a gamepad can still be missed that way, because browsers only tell what is down right now |
 | Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second |
 
@@ -31,7 +32,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Asked:** "Put it live".
 - **Done:** 23 commits from `next` went to `main`, up to `7c646de`. Page and server came up by themselves.
 - **Checked on the public page:** an online match in EZ Mode (needs the new server; a guest can't change the setting) and a normal one, both without a desync or an error; Brick's ultimate at 197 pictures per second; Settings and Sound; a training fight in EZ Mode.
-- **Found:** a key that goes down and up again within one slow picture is never seen by the game. It happened with the 2 of an EZ combo, while the first fireball was being drawn for 49 ms. The rules are fine: the same keys at the same pace give the same combo as in the old version. It was like that before, too.
+- **Found:** a key that goes down and up again within one slow picture is never seen by the game. It happened with the 2 of an EZ combo, while the first fireball was being drawn for 49 ms. The rules are fine: the same keys at the same pace give the same combo as in the old version. It was like that before, too. **Repaired on `next`, not live:** `InputReader` remembers each tap until the fight has looked at it once, for at most a quarter of a second. Four new tests; with taps that are over at once, all four moves of an EZ combo come out for Ace, Brick, Zip, Jun, KJ and Shinji, where the live page does nothing at all.
 - **Not checked:** sound, how it feels to a person, a real gamepad, two real PCs, Firefox.
 
 ### 2026-12-23: EZ Mode, and back to a cartoon (live)

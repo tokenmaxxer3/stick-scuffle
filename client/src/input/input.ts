@@ -67,20 +67,25 @@ export function padLabel(i: number): string {
   return PAD_NAMES[i] ?? `B${i}`;
 }
 
+/** How long a tap waits for the fight to look at it, in ms. Longer than any slow picture, shorter than anybody would notice. */
+const TAP_WAITS = 250;
+
 /** Reads keyboard and gamepad into the input mask. */
 export class InputReader {
   bindings = loadBindings();
   private down = new Set<string>();
+  private taps = new Map<string, number>(); // keys pressed since the last look, and when: one may be up again by then
   enabled = true;
 
   constructor() {
     window.addEventListener('keydown', (e) => {
       if (isTyping(e)) return;
       this.down.add(e.code);
+      if (this.enabled && !e.repeat) this.taps.set(e.code, performance.now());
       if (this.isGameKey(e.code)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
-    window.addEventListener('blur', () => this.down.clear());
+    window.addEventListener('blur', () => { this.down.clear(); this.taps.clear(); });
   }
 
   private isGameKey(code: string) {
@@ -90,7 +95,9 @@ export class InputReader {
   read(): number {
     if (!this.enabled) return 0;
     let bits = 0;
-    for (const a of ACTIONS) if (this.bindings.keys[a].some((c) => this.down.has(c))) bits |= ACTION_BITS[a];
+    const now = performance.now(), hit = (c: string) => this.down.has(c) || now - (this.taps.get(c) ?? -Infinity) < TAP_WAITS;
+    for (const a of ACTIONS) if (this.bindings.keys[a].some(hit)) bits |= ACTION_BITS[a];
+    this.taps.clear();
     for (const pad of navigator.getGamepads?.() ?? []) {
       if (!pad) continue;
       for (const a of ACTIONS) if (this.bindings.pad[a].some((i) => pad.buttons[i]?.pressed)) bits |= ACTION_BITS[a];

@@ -184,6 +184,7 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 
 ## Traps
 
+- `press` holds a key for a moment in real time. If a slow picture swallows it on a version without the repair of 2026-12-23, the move is missing although the rules are fine. To tell the two apart, play the same keys through `step` in a small `tsx` script.
 - The versus screen and the countdown take about 300 ticks. A picture of a fight needs 440 or more, or you photograph the intro.
 - In Training, the fighters start 560 apart, and not every ultimate reaches that far. Walk closer first.
 - The position of the ultimate in a fighter's `moveList` differs. Use `moveIndex.ult`.
