@@ -135,6 +135,7 @@ export class App {
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.showBrawl();
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.sound.rain(false); });
+    this.renderer.onStep = (char, x, y) => { if (this.match) this.sound.step(char, this.pan(x, y)); };
     this.keepAliveInBackground();
     const q = new URLSearchParams(location.search);
     const room = q.get('room')?.toUpperCase() ?? '';
@@ -222,11 +223,13 @@ export class App {
     }
   }
 
+  /** How far left (-0.7) or right (0.7) something in the arena is heard. */
+  private pan(x: number, y: number) {
+    return Math.max(-0.7, Math.min(0.7, ((this.renderer.toScreen(x, y)[0] / this.renderer.W) * 2 - 1) * 0.7));
+  }
+
   private hear(events: SimEvent[], gain = 1) {
-    for (const e of events) {
-      const [sx] = this.renderer.toScreen(e.x, e.y);
-      this.sound.play(e, Math.max(-0.7, Math.min(0.7, ((sx / this.renderer.W) * 2 - 1) * 0.7)), gain);
-    }
+    for (const e of events) this.sound.play(e, this.pan(e.x, e.y), gain);
   }
 
   /** Rain on Downpour, and thunder a moment after each flash of lightning. */

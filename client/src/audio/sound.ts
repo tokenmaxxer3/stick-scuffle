@@ -55,6 +55,23 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'comet ult': ['gather', 0.24],
   'twine ult': ['puppets', 0.36],
 };
+/** What each blow sounds like when it lands, and how fast it plays. Whatever is missing takes the fighter's light hits in turn. Nobody shares a sound with anybody: see voices.ts. */
+export const HITS: Record<string, Record<string, [SoundName, number?]>> = {
+  ace: { a1: ['aceA'], a2: ['aceC'], a3: ['aceD'], up: ['aceB'], low: ['aceC', 0.84], rush: ['aceD', 1.12], air: ['aceB', 1.12], dive: ['aceD', 0.86], m2t: ['aceBig', 1.1], counterStrike: ['aceBig', 1.1], m4: ['aceBig'] },
+  brick: { a1: ['brickA'], a2: ['brickC'], a3: ['brickD'], up: ['brickB'], low: ['brickB', 0.86], rush: ['brickD', 0.8], air: ['brickC', 0.84], dive: ['brickHeavy', 1.15], m4: ['brickBig'] },
+  zip: { a1: ['zipA'], a2: ['zipB'], a3: ['zipC'], a4: ['zipD'], up: ['zipB', 1.2], low: ['zipD', 0.86], rush: ['zipB', 0.84], air: ['zipA', 1.18], dive: ['zipD', 1.16], m2: ['zipHeavy', 1.1], m4: ['zipBig'] },
+  volt: { a1: ['voltA'], a2: ['voltC'], a3: ['voltB'], up: ['voltD'], low: ['voltC', 0.8], rush: ['voltB', 1.25], air: ['voltA', 1.2], dive: ['voltD', 0.75], m1: ['voltB', 1.4], m4: ['voltBig'] },
+  comet: { a1: ['cometA'], a2: ['cometB'], a3: ['cometC'], a4: ['cometD'], up: ['cometC'], low: ['cometB'], rush: ['cometD'], air: ['cometA'], dive: ['cometC'], m4: ['cometBig'] },
+  twine: { a1: ['twineA'], a2: ['twineC'], a3: ['twineB'], up: ['twineD'], low: ['twineB', 0.8], rush: ['twineA', 0.8], air: ['twineC', 1.15], dive: ['twineD', 0.8], m4: ['twineBig'] },
+  kj: {},
+  jun: { a1: ['junA'], a2: ['junD'], a3: ['junC'], a4: ['junB'], up: ['junD', 1.15], low: ['junC', 0.86], rush: ['junCut', 1.1], air: ['junC', 1.12], dive: ['junCut', 0.9], m1: ['junCut'], m2t: ['slice'], m4: ['junBig'] }, // in the dark, all you hear is the blade
+  shinji: { a1: ['shinjiA'], a2: ['shinjiB'], a3: ['shinjiA', 1.15], a4: ['shinjiC'], up: ['shinjiD'], low: ['shinjiC', 1.15], rush: ['shinjiD', 0.86], air: ['shinjiB', 1.12], dive: ['shinjiC', 0.86], m4: ['shinjiBig'] },
+};
+/** Every hit in a row takes Comet a step up the scale. */
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+/** Played exactly as written; everything else is never quite the same twice. */
+const TUNED = /^(comet|star|gather|nova|newstar|spark|brim|charge|weave|puppets)/;
+
 /** What marks sound like when the finisher sets them off. */
 const POPS: Record<string, SoundName> = { ace: 'fireball', brick: 'slam', zip: 'cuts', volt: 'skybolt', comet: 'starfall', twine: 'cradle', jun: 'ripple', shinji: 'late' };
 /** The last hit of each ultimate. */
@@ -63,7 +80,7 @@ const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip:
 /** The sounds with a volume of their own, and one of each to hear while setting it. */
 export const GROUPS = {
   attacks: { label: 'Attacks and ultimates', sample: ['beam', 0.45] },
-  hits: { label: 'Hits and knockouts', sample: ['aceHeavy', 0.6] },
+  hits: { label: 'Hits and knockouts', sample: ['aceHeavy', 0.5] },
   movement: { label: 'Jumps and dashes', sample: ['dash', 0.1] },
   items: { label: 'Pickups and orbs', sample: ['bladePickup', 0.4] },
   ambience: { label: 'Rain and thunder', sample: ['rumble', 0.25] },
@@ -75,6 +92,7 @@ export type Mix = Record<Group, number>;
 const GROUP_OF: Partial<Record<SimEvent['kind'], Group>> = {
   hit: 'hits', block: 'hits', break: 'hits', armor: 'hits', grab: 'hits', ko: 'hits', pop: 'hits',
   jump: 'movement', walljump: 'movement', land: 'movement', dash: 'movement', dodge: 'movement', spawn: 'movement',
+  clash: 'hits', parry: 'hits', tech: 'hits', slip: 'movement',
   crate: 'items', pickup: 'items', throw: 'items', orb: 'items', catch: 'items',
 };
 
@@ -89,6 +107,7 @@ export class Sound {
   private rainGain: GainNode | null = null;
   private raining = false;
   private clip: AudioBuffer | null = null; // the first part of KJ's cutscene
+  private rows = new Map<number, [n: number, frame: number]>(); // how many hits in a row each fighter has landed
   private scenes: { from: number; srcs: AudioBufferSourceNode[]; out: GainNode } | null = null;
 
   /** Making all the sounds takes seconds, so another thread does it, from the moment the page opens. */
@@ -166,7 +185,7 @@ export class Sound {
     if (!c || c.state !== 'running' || !buffer) return;
     const src = c.createBufferSource();
     src.buffer = buffer;
-    src.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
+    src.playbackRate.value = rate * (TUNED.test(name) ? 1 : 0.95 + Math.random() * 0.1);
     const g = c.createGain();
     g.gain.value = gain;
     const p = c.createStereoPanner();
@@ -231,7 +250,7 @@ export class Sound {
 
   /** `pan` is where on the screen it happened, -1 left to 1 right. */
   play(e: SimEvent, pan = 0, volume = 1) {
-    const voice = ROSTER[e.char]?.sound ?? 'ace';
+    const voice = ROSTER[e.char]?.sound ?? 'ace', id = ROSTER[e.char]?.id ?? 'ace';
     const go = (name: SoundName, gain: number, rate = 1) => { this.start(GROUP_OF[e.kind] ?? 'attacks', name, gain * volume, pan, rate); };
     switch (e.kind) {
       case 'hit': {
@@ -241,10 +260,15 @@ export class Sound {
         if (e.weapon === BULLET) go('bullet', 0.3);
         else if (e.weapon === WEB) go('stuck', 0.4);
         else if (e.weapon === LATE) go('late', 0.42, 0.9 + Math.random() * 0.25);
-        else if (voice === 'jun' && e.move === 'm2t') go('slice', gain, 1.2 - power * 0.3); // in the dark, all you hear is the blade
         else if (e.weapon === 1) go('blade', gain * 1.4, 1.1 - power * 0.25);
         else if (e.weapon === 2) go('hammer', gain * 0.7, 1.15 - power * 0.3);
-        else go(power > 0.5 ? `${voice}Heavy` : voice, voice === 'zip' ? gain * 0.65 : gain); // his hits come in bunches
+        else {
+          const [last, at] = this.rows.get(e.slot) ?? [-1, 0], n = e.frame - at < 50 && e.frame >= at ? last + 1 : 0, own = HITS[id][e.move ?? ''];
+          this.rows.set(e.slot, [n, e.frame]);
+          const [name, rate = 1]: [SoundName, number?] = own && (power <= 0.5 || /Big|Heavy|Cut|slice/.test(own[0])) ? own : voice === 'kj' ? [power > 0.5 ? 'kjHeavy' : 'kj'] : [power > 0.5 ? `${voice}Heavy` : `${voice}${(['A', 'C', 'B', 'D'] as const)[n % 4]}`];
+          go(name, voice === 'zip' ? gain * 0.8 : gain, voice === 'comet' && power <= 0.5 ? 2 ** (SCALE[Math.min(n, SCALE.length - 1)] / 12) : rate); // Zip's hits come in bunches
+        }
+        if (e.counter) go('punish', 0.4);
         if (power > 0.35 && e.weapon !== BULLET) go('splat', 0.25 * power);
         break;
       }
@@ -256,7 +280,9 @@ export class Sound {
       case 'attack': {
         const power = e.weapon ? undefined : POWERS[`${ROSTER[e.char].id} ${e.move}`];
         if (power) go(...power);
-        else go(e.weapon === 1 ? 'bladeSwing' : e.weapon === 2 ? 'hammerSwing' : `${voice}Swing`, e.heavy ? 0.1 : 0.06, e.heavy ? 0.8 : 1);
+        else if (e.weapon === 1 || e.weapon === 2) go(e.weapon === 1 ? 'bladeSwing' : 'hammerSwing', e.heavy ? 0.12 : 0.08, e.heavy ? 0.85 : 1);
+        else if (voice === 'kj') go('kjSwing', e.heavy ? 0.1 : 0.06, e.heavy ? 0.8 : 1);
+        else { const big = e.heavy || /^(a[34]|up|dive|rush)$/.test(e.move!); go(big ? `${voice}Swing2` : `${voice}Swing`, big ? 0.1 : 0.07); }
         break;
       }
       case 'blink': voice === 'jun' ? go('step', 0.2) : voice === 'shinji' ? /m1|m3/.test(e.move!) || go('bolt', 0.2, 0.9 + Math.random() * 0.3) : go(voice === 'volt' || voice === 'comet' ? 'warp' : voice === 'ace' ? 'puff' : 'vanish', voice === 'volt' ? 0.3 : 0.12); break;
@@ -270,7 +296,7 @@ export class Sound {
       case 'counter': go('counter', 0.6); break;
       case 'grab': go('grab', 0.45); if (e.move === 'm2t' && voice === 'jun') go('dark', 0.45); break;
       case 'dodge': go('dodge', 0.07); break;
-      case 'dash': go('dash', 0.1); break;
+      case 'dash': go(`${voice}Dash`, 0.13); break;
       case 'jump': go('jump', 0.07); break;
       case 'walljump': go('walljump', 0.12); break;
       case 'land': go('land', Math.min(0.5, 0.08 + (e.dmg ?? 4) * 0.02)); break;
@@ -280,10 +306,22 @@ export class Sound {
       case 'spawn': go('spawn', 0.18); break;
       case 'orb': go('orb', 0.3); break;
       case 'catch': go('catch', 0.4); break;
+      case 'clash': go('clash', 0.5, e.heavy ? 0.86 : 1); break;
+      case 'parry': go('parry', 0.55); break;
+      case 'burst': go('breakout', 0.45); break;
+      case 'windup': go('windup', 0.32); break;
+      case 'slip': go('slip', 0.35); break;
+      case 'tech': go('tech', 0.45); break;
+      case 'guts': go('guts', 0.16); break;
       case 'ult': go('stop', 0.4); break;
       case 'blast': go(BLASTS[ROSTER[e.char].id], 0.4); break;
       case 'ko': go('ko', 0.4); break;
     }
+  }
+
+  /** A foot comes down. */
+  step(char: number, pan: number, volume = 1) {
+    this.start('movement', `${ROSTER[char].sound}Step`, 0.05 * volume, pan);
   }
 
   /** Countdown: n = 2, 1 for Ready / Set, 0 for Fight. */

@@ -89,6 +89,8 @@ export class Renderer {
   time = 0;
   private now: GameState | undefined; // what was last shown
   private steps: Step[] = [];
+  /** Told about every foot that comes down, to give it a sound. */
+  onStep: ((char: number, x: number, y: number) => void) | null = null;
   shake = 0;
   /** Pushes the picture one way; it swings back. World units. */
   kick = { x: 0, y: 0 };
@@ -164,7 +166,7 @@ export class Renderer {
         m.rot = 0; // steady while pointing it
       }
       const part = caught?.slots.indexOf(i) ?? -1;
-      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); if (m.foot && f.grounded) this.steps.push({ x: v.fig.pts[m.foot === 1 ? 10 : 8].x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); return; }
+      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); if (m.foot && f.grounded) { const x = v.fig.pts[m.foot === 1 ? 10 : 8].x; this.steps.push({ x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); this.onStep?.(f.char, x, f.y); } return; }
       // The two of them do what the catch says, around the place where it happened.
       const at = part ? caught!.foe : caught!.me, { x, y, facing } = caught!.u.f;
       Object.assign(m, { pose: at.pose, rot: at.rot, turn: at.turn, limp: part ? 0.12 : 0 });

@@ -1,0 +1,160 @@
+// What each fighter sounds like. Everybody is made of something else, and it is never the same thing at another pitch:
+// Ace leather and gas flames, Brick loose rock, Zip wooden clappers and silk, Volt arcs of current, Comet tuned starlight,
+// Twine wood, wire and a music box, Jun skin, bone and one knife, Shinji the air that is missing where he hit.
+// `npm test` measures that they stay apart. For each: four light hits (A to D), a heavy one, the biggest one, two swings, a dash and a step.
+import { add, air, arc, backwards, body, build, drive, echo, fade, filtered, glide, gravel, grains, knock, pops, ring, rnd, room, saws, sparks, struck, swell, thump, tube, twang, whoomp, wobble, type Curve, type Modes, type Wave } from './tools';
+
+const LEATHER: Modes = [[128, 1, 0.03], [236, 0.8, 0.02], [410, 0.55, 0.013], [770, 0.4, 0.008], [1480, 0.22, 0.004]];
+const ROCK: Modes = [[168, 1, 0.034], [281, 0.9, 0.028], [447, 0.8, 0.022], [713, 0.6, 0.015], [1130, 0.45, 0.009], [1890, 0.3, 0.005]];
+const SLAB: Modes = [[61, 1, 0.09], [97, 0.9, 0.07], [158, 0.8, 0.05], [262, 0.6, 0.035], [431, 0.4, 0.02]];
+const CLAPPER: Modes = [[1180, 1, 0.017], [2240, 0.8, 0.012], [3510, 0.45, 0.007], [5230, 0.2, 0.004]];
+const BAMBOO: Modes = [[392, 1, 0.05], [1015, 0.5, 0.02], [1910, 0.25, 0.01]];
+const PUPPET: Modes = [[534, 1, 0.022], [876, 0.8, 0.017], [1395, 0.6, 0.011], [2310, 0.35, 0.006]];
+const STEEL: Modes = [[2930, 0.8, 0.16], [4410, 0.7, 0.12], [6170, 0.5, 0.09], [8350, 0.35, 0.06]];
+const BONE: Modes = [[690, 1, 0.009], [1240, 0.8, 0.007], [2150, 0.6, 0.004]];
+const SKIN: Modes = [[340, 0.5, 0.012], [980, 1, 0.006], [1720, 0.9, 0.0045], [2890, 0.6, 0.003]];
+const TINE: Modes = [[1, 1, 0.5], [6.27, 0.3, 0.05], [17.5, 0.1, 0.012]];
+/** Comet never plays a wrong note: whatever happens, it is on this scale. */
+const NOTE = (n: number) => 523.25 * 2 ** ([0, 2, 4, 7, 9][((n % 5) + 5) % 5] / 12 + Math.floor(n / 5));
+const tine = (f: number, g: number): Curve => struck(TINE.map(([m, a, tau]) => [m * f, a * g, tau]));
+/** Glass and light: a note with a wet edge. */
+const star = (n: number, g: number, tau = 0.2): Curve => ring(() => NOTE(n), 3.007, fade(2.2, tau * 0.35), fade(g, tau, 0.001));
+const glitter = (w: Wave, from: number, len: number, n: number, gain: number) => grains(w, from, len, n, () => star(8 + Math.floor(rnd(0, 9)), gain * rnd(0.3, 1), rnd(0.03, 0.12)), 0.5, 1.3);
+/** Cloth pulled tight: a hiss that flaps. */
+const silk = (len: number, a: number, b: number, gain: number, flap = 46): Curve => { const lift = swell(gain, len, 0.3); return air('band', (t) => a + (b - a) * Math.min(1, t / len), 3.2, (t) => lift(t) * (0.45 + 0.55 * Math.abs(Math.sin(Math.PI * flap * t)))); };
+/** Breath over the end of a bamboo flute. */
+const flute = (f: Curve, len: number, gain: number): Curve => { const g = swell(gain, len, 0.25); return tube(air('band', (t) => f(t) * 1.02, 2, g), (t) => 1 / f(t), 0.93, 0.15); };
+const drop = (f: number, gain: number): Curve => thump((t) => f * (0.62 + 9 * t), fade(gain, 0.034, 0.003));
+const wire = (f0: number, f1: number, tau: number, gain: number, back = 0.988): Curve => twang(glide(f0, f1, tau), gain, back, 0.18);
+/** The air is gone, and comes back all at once. */
+const vacuum = (w: Wave, len: number) => { add(w, 0, air('band', (t) => 500 + 5200 * (t / len) ** 2, 1.1, (t) => (t < len ? 1.7 * (t / len) ** 4 : 0)), len); };
+
+export const VOICES = {
+  // ---------- Ace: gloves, and gas catching light ----------
+
+  aceA: () => build(0.22, (w) => { add(w, 0, knock(LEATHER, 0.0032, 0.55)); add(w, 0.004, air('low', 620, 0.8, fade(0.5, 0.016))); pops(w, 0.03, 0.12, 5, 0.5); }), // a jab: leather, and a few sparks off it
+  aceB: () => build(0.4, (w) => { add(w, 0, knock(LEATHER, 0.006, 0.4, 0.62, 1.1)); add(w, 0.012, whoomp(0.34, 0.95, 1.9)); add(w, 0.012, air('band', glide(900, 340, 0.09), 1.1, (t) => swell(0.9, 0.3, 0.2)(t) * (0.55 + 0.45 * Math.sin(t * 190)))); pops(w, 0.05, 0.28, 8, 0.6); }), // into the ribs, and his glove flares up
+  aceC: () => build(0.42, (w) => { add(w, 0, knock([[310, 1, 0.012], [890, 0.9, 0.006], [1660, 0.6, 0.004]], 0.0011, 0.7)); add(w, 0.01, air('high', (t) => 3200 + 2600 * t / 0.3, 0.8, (t) => 0.62 * Math.min(1, t / 0.02) * Math.exp(-t / 0.1) * (0.7 + 0.3 * Math.random()))); pops(w, 0.03, 0.3, 26, 0.8); }), // a shin, and it sizzles where it was
+  aceD: () => build(0.46, (w) => { add(w, 0, knock(LEATHER, 0.003, 0.5, 1.1)); add(w, 0.052, knock(LEATHER, 0.005, 0.5, 0.74, 1.5)); add(w, 0.06, whoomp(0.36, 0.75, 1.1)); pops(w, 0.1, 0.3, 14, 0.7); }), // one-two, and the second one burns
+  aceHeavy: () => build(0.95, (w) => { add(w, 0, knock(LEATHER, 0.007, 0.5, 0.58, 1.9)); add(w, 0, knock(BONE, 0.0008, 0.5, 0.8, 0.5)); drive(w, 1.3); add(w, 0.03, whoomp(0.72, 1.25, 1.2)); add(w, 0.01, thump(glide(104, 40, 0.06), fade(0.8, 0.16))); pops(w, 0.08, 0.7, 40, 0.9); room(w, 0.7, 0.16); }),
+  aceBig: () => build(1.5, (w) => { add(w, 0, knock(LEATHER, 0.008, 0.6, 0.5, 2)); drive(w, 1.5); add(w, 0.02, whoomp(1.2, 1.9, 1.7)); add(w, 0.02, air('band', (t) => 380 + 1500 * Math.min(1, t / 0.4), 0.8, (t) => swell(1.1, 1, 0.2)(t) * (0.6 + 0.4 * Math.sin(t * 71 + 3 * Math.sin(t * 23))))); add(w, 0, thump(glide(120, 33, 0.09), fade(1, 0.3))); pops(w, 0.1, 1.2, 80, 1); room(w, 1.2, 0.24); }),
+  aceSwing: () => build(0.2, (w) => { const f = wobble(38, 0.8); add(w, 0, air('low', (t) => 420 + 900 * swell(1, 0.19, 0.4)(t), 1.1, (t) => swell(1, 0.19, 0.4)(t) * f(t))); pops(w, 0.05, 0.12, 4, 0.16); }),
+  aceSwing2: () => build(0.36, (w) => { add(w, 0, whoomp(0.34, 1, 1.5)); add(w, 0, air('band', glide(300, 1300, 0.16), 1, swell(0.8, 0.34, 0.6))); pops(w, 0.1, 0.22, 10, 0.4); }),
+  aceDash: () => build(0.42, (w) => { add(w, 0, knock(LEATHER, 0.004, 0.6, 0.9, 0.4)); add(w, 0.01, whoomp(0.38, 0.9, 1.8)); add(w, 0, air('band', glide(700, 2400, 0.1), 1, swell(0.8, 0.3, 0.2))); pops(w, 0.05, 0.3, 14, 0.5); }),
+  aceStep: () => build(0.13, (w) => { add(w, 0, knock([[142, 1, 0.014], [330, 0.4, 0.007]], 0.005, 0.8)); add(w, 0.008, air('high', 3400, 0.7, fade(0.1, 0.014))); }),
+
+  // ---------- Brick: nothing on him is soft ----------
+
+  brickA: () => build(0.3, (w) => { add(w, 0, knock(ROCK, 0.0009, 0.5)); add(w, 0.007, knock(ROCK, 0.0007, 0.5, 1.31, 0.6)); gravel(w, 0.03, 0.2, 9, 0.5); }), // stone on something softer
+  brickB: () => build(0.42, (w) => { add(w, 0, knock(SLAB, 0.004, 0.5, 1.3)); add(w, 0.02, body(grit(0.24, 210, 0.5), ROCK, 0.8)); gravel(w, 0.05, 0.3, 8, 0.4, 300, 1500); }), // it lands, and then it slides
+  brickC: () => build(0.36, (w) => { for (const [i, at] of [0, 0.011, 0.018, 0.036, 0.041, 0.067].entries()) add(w, at, knock(ROCK, 0.0006, 0.6, rnd(0.8, 1.9), 1 - i * 0.12)); gravel(w, 0.05, 0.26, 16, 0.55, 700, 4200); }), // something in there breaks
+  brickD: () => build(0.6, (w) => { const [a, b]: Modes[] = [[[830, 1, 0.026], [1370, 0.9, 0.018], [2190, 0.7, 0.011], [3300, 0.4, 0.006]], [[610, 1, 0.02], [1490, 0.7, 0.012]]]; add(w, 0, knock(a, 0.0004, 0.4, 1, 1.5)); for (const [at, g] of [[0.1, 0.7], [0.178, 0.5], [0.234, 0.36], [0.272, 0.26], [0.297, 0.18]]) add(w, at, knock(b, 0.0005, 0.4, rnd(0.9, 1.2), g)); }), // two boulders, and one of them bounces
+  brickHeavy: () => build(1.3, (w) => { add(w, 0, knock(SLAB, 0.005, 0.8, 0.9, 2)); add(w, 0, knock(ROCK, 0.0011, 0.8, 0.7, 1.4)); add(w, 0.012, knock(ROCK, 0.0009, 0.7, 1.1, 1)); drive(w, 1.7); add(w, 0, thump(glide(84, 29, 0.09), fade(1.1, 0.3))); gravel(w, 0.05, 1, 74, 0.75, 240, 2900); gravel(w, 0.03, 0.4, 14, 1.2, 140, 420); room(w, 0.8, 0.14); }),
+  brickBig: () => build(2.2, (w) => { for (const [at, p] of [[0, 0.7], [0.03, 0.95], [0.075, 0.6]]) { add(w, at, knock(SLAB, 0.006, 1, p, 2)); add(w, at, knock(ROCK, 0.001, 0.9, p, 1.2)); } drive(w, 2); add(w, 0, body(grit(1.6, 60, 0.9), SLAB, 0.9)); add(w, 0, thump(glide(74, 22, 0.2), fade(1.3, 0.6))); gravel(w, 0.08, 1.9, 150, 0.8, 200, 2600); gravel(w, 0.05, 1, 26, 1.4, 110, 360); room(w, 1.6, 0.26, 0.6); }),
+  brickSwing: () => build(0.36, (w) => { add(w, 0, air('low', 210, 1.6, swell(1.4, 0.34, 0.45))); add(w, 0.04, body(grit(0.22, 90, 0.16), ROCK, 0.7)); }),
+  brickSwing2: () => build(0.6, (w) => { add(w, 0, air('low', (t) => 120 + 260 * swell(1, 0.56, 0.6)(t), 2.2, swell(1.6, 0.56, 0.6))); add(w, 0, thump((t) => 34 + 30 * t, swell(0.5, 0.55, 0.6))); add(w, 0.05, body(grit(0.4, 60, 0.22), ROCK, 0.55)); }),
+  brickDash: () => build(0.5, (w) => { add(w, 0, knock(SLAB, 0.004, 0.6, 1.5, 0.8)); add(w, 0.02, body(grit(0.42, 160, 0.9), ROCK, 0.9)); gravel(w, 0.03, 0.4, 24, 0.5, 500, 2600); }),
+  brickStep: () => build(0.4, (w) => { add(w, 0, knock(SLAB, 0.007, 0.5, 0.85, 1.2)); add(w, 0, thump(glide(70, 36, 0.03), fade(0.5, 0.07))); gravel(w, 0.03, 0.24, 6, 0.22); }),
+
+  // ---------- Zip: you hear where he was ----------
+
+  zipA: () => build(0.12, (w) => { add(w, 0, knock(CLAPPER, 0.0005, 0.3)); }), // one clean clack
+  zipB: () => build(0.16, (w) => { add(w, 0, air('high', 3600, 0.8, fade(0.5, 0.0025))); add(w, 0.014, air('band', 2500, 2.4, fade(1.6, 0.006))); add(w, 0.014, silk(0.12, 5200, 2100, 0.7, 70)); }), // a sleeve, snapped straight
+  zipC: () => build(0.26, (w) => { add(w, 0, knock(CLAPPER, 0.0004, 0.2, 1.42, 0.7)); add(w, 0.032, knock(CLAPPER, 0.0005, 0.3, 0.9)); add(w, 0.02, knock(STEEL, 0.0002, 0.3, 1.3, 0.16)); }), // two, close together
+  zipD: () => build(0.42, (w) => { add(w, 0, knock(BAMBOO, 0.0011, 0.3, 1, 0.8)); add(w, 0, flute(glide(660, 440, 0.06), 0.36, 0.9)); add(w, 0.004, silk(0.24, 1800, 6400, 0.3, 30)); }), // hollow bamboo, and wind through it
+  zipHeavy: () => build(0.8, (w) => { for (const [at, p, g] of [[0, 1.3, 0.35], [0.05, 1.15, 0.55], [0.085, 1, 1.4]]) add(w, at, knock(CLAPPER, 0.0006, 0.4, p, g)); add(w, 0.085, knock(BAMBOO, 0.0014, 0.4, 0.72, 0.9)); add(w, 0.09, flute((t) => 330 + 210 * Math.exp(-t / 0.08), 0.6, 0.42)); add(w, 0.085, silk(0.5, 7000, 1500, 0.5, 26)); room(w, 0.9, 0.2, 0.3); }), // ta, ta-TAK, and the wind behind it
+  zipBig: () => build(1.6, (w) => { add(w, 0, knock(BAMBOO, 0.002, 0.4, 0.55, 1.5)); add(w, 0, knock(CLAPPER, 0.0008, 0.5, 0.8, 1.2)); add(w, 0.02, flute((t) => 196 + 60 * Math.sin(t * 6), 1.3, 0.6)); add(w, 0.02, flute((t) => 294 + 50 * Math.sin(t * 5 + 2), 1.2, 0.4)); add(w, 0, silk(1.1, 900, 5200, 0.6, 19)); add(w, 0.12, knock(STEEL, 0.0003, 0.2, 0.8, 0.18)); room(w, 1.6, 0.34, 0.25); }),
+  zipSwing: () => build(0.11, (w) => { add(w, 0, silk(0.1, 3200, 7600, 1, 90)); }),
+  zipSwing2: () => build(0.26, (w) => { add(w, 0, silk(0.24, 1700, 8200, 1, 52)); add(w, 0, flute((t) => 520 + 900 * t, 0.22, 0.3)); }),
+  zipDash: () => build(0.24, (w) => { add(w, 0, silk(0.2, 8200, 1900, 1, 64)); add(w, 0.005, flute(glide(880, 300, 0.05), 0.2, 0.24)); }),
+  zipStep: () => build(0.05, (w) => { add(w, 0, air('band', 2900, 1.4, swell(1, 0.045, 0.3))); }),
+
+  // ---------- Volt: he is not touching you, the current is ----------
+
+  voltA: () => build(0.13, (w) => { add(w, 0, body(arc(() => 236, fade(1, 0.028)), [[1700, 1, 0.0012], [3400, 0.7, 0.0008]])); add(w, 0, air('high', 5200, 0.8, fade(0.6, 0.0016))); }), // bzt
+  voltB: () => build(0.3, (w) => { add(w, 0, body(arc(glide(150, 74, 0.09), swell(1, 0.28, 0.08), 0.3), [[620, 1, 0.002], [1500, 0.8, 0.0012], [2900, 0.4, 0.0008]])); }), // bzzzrt, lower and longer
+  voltC: () => build(0.24, (w) => { for (const at of [0, 0.021, 0.034, 0.075, 0.082, 0.13]) add(w, at, knock([[rnd(1700, 4200), 1, 0.0032], [rnd(5000, 8000), 0.7, 0.0014]], 0.00012, 0.8, 1, rnd(0.5, 1.2))); add(w, 0, sparks(fade(2600, 0.07), fade(0.6, 0.08))); add(w, 0, body(arc(() => 118, fade(0.5, 0.05), 0.6), [[1400, 1, 0.0014]])); }), // static off a doorknob
+  voltD: () => build(0.34, (w) => { for (const [at, f] of [[0, 180], [0.07, 270], [0.13, 405]]) add(w, at, body(arc(() => f, fade(1, 0.03), 0.05), [[f * 6, 1, 0.0016], [f * 11, 0.6, 0.001]]), 0.12); }), // three rungs up a ladder
+  voltHeavy: () => build(1.1, (w) => { add(w, 0, air('high', 1600, 0.7, fade(1.4, 0.006))); add(w, 0, body(arc(glide(128, 58, 0.2), fade(1.7, 0.2), 0.5), [[480, 1, 0.003], [1300, 0.9, 0.0016], [3300, 0.7, 0.0009]])); add(w, 0, sparks(fade(3200, 0.2), fade(0.8, 0.22))); drive(w, 1.4); for (const at of [0.19, 0.27, 0.41, 0.47, 0.66]) add(w, at, knock([[rnd(1800, 5200), 1, 0.002]], 0.0002, 0.9, 1, rnd(0.4, 0.9))); add(w, 0.03, air('low', glide(700, 90, 0.16), 0.9, swell(0.9, 0.9, 0.1))); room(w, 0.8, 0.14, 0.3); }),
+  voltBig: () => build(1.9, (w) => { add(w, 0, body(arc((t) => 70 + 520 * (t / 0.13) ** 2, (t) => (t < 0.13 ? 0.2 + t * 5 : 0), 0.1), [[900, 1, 0.002], [2600, 0.8, 0.001]]), 0.13); for (const d of [0, 0.006, 0.02, 0.05]) add(w, 0.13 + d, air('high', 900, 0.7, fade(2.4, 0.009))); add(w, 0.13, body(arc(glide(96, 44, 0.3), fade(1.8, 0.3), 0.6), [[340, 1, 0.004], [1100, 0.9, 0.002], [3100, 0.7, 0.001]])); drive(w, 1.7); for (const [at, g] of [[0.16, 1], [0.34, 0.7], [0.55, 0.8], [0.86, 0.45]]) add(w, at, air('low', glide(1100, 80, 0.12), 0.8, swell(g, 0.55, 0.12))); room(w, 1.5, 0.24, 0.5); }), // it charges, and it goes
+  voltSwing: () => build(0.24, (w) => { const near = swell(1, 0.23, 0.45); add(w, 0, filtered(saws(100, [0, 0.05, 12]), (t) => 260 + 2100 * near(t), 2.4, near)); }), // a transformer going by
+  voltSwing2: () => build(0.38, (w) => { const near = swell(1, 0.36, 0.55); add(w, 0, filtered(saws(60, [0, 0.07, 12, 19]), (t) => 200 + 3200 * near(t), 3, near)); add(w, 0.05, body(arc((t) => 90 + 300 * t, swell(0.6, 0.3, 0.6), 0.4), [[2200, 1, 0.001]])); }),
+  voltDash: () => build(0.3, (w) => { add(w, 0, body(arc((t) => 700 * Math.exp(-t / 0.05) + 80, fade(1.3, 0.08), 0.1), [[1300, 1, 0.0018], [3900, 0.7, 0.0008]])); add(w, 0.09, knock([[4100, 1, 0.0015]], 0.0002, 0.8)); }),
+  voltStep: () => build(0.07, (w) => { add(w, 0, body(arc(() => 310, fade(1, 0.014)), [[2600, 1, 0.001]])); }),
+
+  // ---------- Comet: every hit is a note, and the string is the tune ----------
+
+  cometA: () => build(0.34, (w) => { add(w, 0, thump(glide(NOTE(0) * 3.4, NOTE(0) * 0.5, 0.016), fade(0.9, 0.05))); add(w, 0.008, star(5, 0.35, 0.09)); }), // pew
+  cometB: () => build(0.38, (w) => { add(w, 0, thump((t) => NOTE(1) * (0.4 + 7 * t), fade(1, 0.055, 0.002))); add(w, 0.05, star(7, 0.34, 0.1)); add(w, 0.09, star(8, 0.2, 0.08)); }), // bwip, the other way around
+  cometC: () => build(0.46, (w) => { [2, 4, 7, 9].forEach((n, i) => add(w, i * 0.026, star(n, 0.6 - i * 0.08, 0.1))); add(w, 0, thump(glide(420, 120, 0.02), fade(0.5, 0.04))); }), // four notes up
+  cometD: () => build(0.62, (w) => { for (const [n, d] of [[0, 0], [3, 0.004], [5, 0.009], [7, 0.013]] as const) add(w, d, star(n, 0.5, 0.18)); add(w, 0, tube(air('band', 2600, 0.8, fade(0.9, 0.04)), (t) => 0.0011 + 0.0024 * t, 0.86, 0.1)); glitter(w, 0.06, 0.4, 7, 0.16); }), // the whole chord
+  cometHeavy: () => build(1.3, (w) => { add(w, 0, air('high', 3000, 0.7, fade(0.7, 0.004))); add(w, 0, tube(air('band', glide(4200, 500, 0.12), 0.8, fade(1.6, 0.11)), (t) => 0.0006 + 0.009 * t, 0.9, 0.12)); add(w, 0, thump(glide(310, 46, 0.045), fade(1.1, 0.16))); add(w, 0.01, filtered(saws(NOTE(-5), [0, 0.12, 7, 12, 16]), glide(5200, 420, 0.16), 1.4, fade(0.9, 0.2, 0.003))); glitter(w, 0.05, 0.95, 26, 0.24); room(w, 1, 0.2, 0.15); }),
+  cometBig: () => build(2.3, (w) => { glitter(w, 0.02, 0.2, 14, 0.4); backwards(w, 0, 0.26); add(w, 0.26, tube(air('band', glide(6000, 300, 0.3), 0.7, fade(1.9, 0.3)), (t) => 0.0005 + 0.0065 * t, 0.92, 0.1)); add(w, 0.26, thump(glide(360, 34, 0.08), fade(1.3, 0.4))); for (const [d, n] of [[0, -5], [0.02, -2], [0.04, 0], [0.06, 2], [0.09, 5]] as const) add(w, 0.26 + d, filtered(saws(NOTE(n), [0, 0.13, -0.12]), glide(6000, 600, 0.4), 1, fade(0.42, 0.5, 0.004))); glitter(w, 0.35, 1.7, 60, 0.26); room(w, 1.8, 0.3, 0.1); }),
+  cometSwing: () => build(0.24, (w) => { add(w, 0, tube(air('band', 1900, 0.7, swell(0.6, 0.22, 0.4)), (t) => 0.0034 - 0.011 * t, 0.9, 0.05)); }),
+  cometSwing2: () => build(0.44, (w) => { add(w, 0, tube(air('band', 1400, 0.6, swell(0.7, 0.4, 0.5)), (t) => 0.0062 - 0.013 * t, 0.93, 0.04)); glitter(w, 0.1, 0.28, 8, 0.16); }),
+  cometDash: () => build(0.5, (w) => { add(w, 0, tube(air('band', 2400, 0.6, swell(0.8, 0.34, 0.15)), (t) => 0.0008 + 0.011 * t, 0.92, 0.05)); [5, 7, 8, 10].forEach((n, i) => add(w, 0.02 + i * 0.035, star(n, 0.3, 0.09))); }),
+  cometStep: () => build(0.16, (w) => { add(w, 0, star(5 + Math.floor(rnd(0, 5)), 0.6, 0.04)); add(w, 0, knock([[190, 1, 0.01]], 0.003, 0.4, 1, 0.7)); }),
+
+  // ---------- Twine: an old puppet, and what it hangs from ----------
+
+  twineA: () => build(0.26, (w) => { for (const [at, g] of [[0, 1], [0.038, 0.62], [0.068, 0.44], [0.091, 0.33], [0.108, 0.24], [0.121, 0.17]]) add(w, at, knock(PUPPET, 0.0009, 0.3, rnd(0.8, 1.15), g)); add(w, 0, wire(140, 118, 0.05, 0.4, 0.95)); }), // loose joints, rattling
+  twineB: () => build(0.5, (w) => { add(w, 0, wire(330, 176, 0.08, 1)); add(w, 0, knock(PUPPET, 0.0007, 0.3, 1.2, 0.3)); }), // dwoing
+  twineC: () => build(0.28, (w) => { for (let i = 0; i < 5; i++) add(w, i * 0.021 - i * i * 0.0014, knock([[1900 + i * 160, 1, 0.003], [3700, 0.5, 0.002]], 0.0002, 0.4, 1, 0.5 + i * 0.08)); add(w, 0.09, knock(PUPPET, 0.0011, 0.4, 0.7, 1.2)); }), // a ratchet, and then the arm it winds up
+  twineD: () => build(0.6, (w) => { add(w, 0, twang(glide(74, 65, 0.05), 1.1, 0.99, 0.42, 0.012)); add(w, 0, air('high', 3000, 0.8, fade(0.4, 0.002))); add(w, 0.002, knock(PUPPET, 0.0006, 0.4, 1.5, 0.6)); add(w, 0.06, tine(1318, 0.12)); }), // the thickest string, slapped
+  twineHeavy: () => build(1.2, (w) => { add(w, 0, wire(240, 1500, 0.05, 1.2, 0.985)); add(w, 0.05, air('high', 2400, 0.8, fade(1.2, 0.005))); for (const [i, at] of [0.055, 0.075, 0.11, 0.135, 0.19, 0.26, 0.31, 0.43].entries()) add(w, at, knock(PUPPET, 0.0009, 0.4, rnd(0.55, 1.3), 1.5 - i * 0.15)); add(w, 0.055, thump(glide(150, 58, 0.04), fade(0.7, 0.1))); [0, 0.13, 0.22].forEach((d, i) => add(w, 0.3 + d, tine([1318, 1245, 988][i], 0.14))); room(w, 0.8, 0.16); }), // the cable goes, and all of him comes down
+  twineBig: () => build(2.4, (w) => { for (let i = 0; i < 6; i++) add(w, i * 0.018, wire(rnd(160, 520), rnd(90, 1900), rnd(0.04, 0.2), 0.7, 0.99)); for (let i = 0; i < 20; i++) add(w, 0.06 + rnd(0, 1) ** 2 * 1.1, knock(PUPPET, 0.001, 0.4, rnd(0.4, 1.4), rnd(0.4, 1.5))); add(w, 0.05, thump(glide(130, 41, 0.08), fade(0.6, 0.14))); for (let i = 0; i < 4; i++) add(w, 0.12 + i * 0.05, wire(rnd(70, 130), rnd(300, 700), 0.5, 0.8, 0.994)); [1760, 1661, 1318, 1245, 1047, 988, 831, 880].forEach((f, i) => add(w, 0.35 + i * 0.15 + i * i * 0.012, tine(f, 0.42))); room(w, 1.6, 0.26, 0.3); }),
+  twineSwing: () => build(0.18, (w) => { const g = swell(1, 0.17, 0.45); add(w, 0, thump((t) => 1900 + 1700 * g(t) + 60 * Math.sin(t * 260), (t) => g(t) * 0.5)); add(w, 0, air('band', (t) => 1900 + 1700 * g(t), 9, (t) => g(t) * 2)); }), // a wire through the air
+  twineSwing2: () => build(0.36, (w) => { add(w, 0, body(creak(0.3, 52, 130), PUPPET, 0.7)); const g = swell(1, 0.33, 0.7); add(w, 0, air('band', (t) => 900 + 2600 * g(t), 8, (t) => g(t) * 1.6)); }),
+  twineDash: () => build(0.4, (w) => { add(w, 0, tube(air('band', 3000, 0.8, swell(0.5, 0.3, 0.2)), (t) => 1 / (180 + 1500 * t), 0.95, 0.1)); for (const [at, p] of [[0, 1], [0.24, 0.8], [0.27, 1.1]]) add(w, at, knock(PUPPET, 0.0009, 0.3, p, 0.6)); }),
+  twineStep: () => build(0.09, (w) => { add(w, 0, knock(PUPPET, 0.0016, 0.3, 0.62)); add(w, 0.018, knock(PUPPET, 0.001, 0.3, 1.1, 0.25)); }),
+
+  // ---------- Jun: skin, bone, and one knife ----------
+
+  junA: () => build(0.16, (w) => { add(w, 0, knock(SKIN, 0.0006, 0.9)); add(w, 0.001, air('band', 1500, 1, fade(0.4, 0.005))); }), // an open hand
+  junB: () => build(0.42, (w) => { add(w, 0, knock([[210, 1, 0.012]], 0.002, 0.1, 1, 0.4)); for (const [at, f, g] of [[0.012, 300, 1], [0.09, 430, 0.6], [0.15, 610, 0.34]]) add(w, at, drop(f, g)); }), // two fingers, and something under the skin gives
+  junC: () => build(0.4, (w) => { add(w, 0, air('band', glide(9600, 3400, 0.03), 4, swell(1.5, 0.1, 0.2))); add(w, 0.002, knock(STEEL, 0.0002, 0.3, 1.12, 0.2)); add(w, 0.022, wet(0.12, 0.7)); }), // the knife
+  junD: () => build(0.3, (w) => { add(w, 0, knock([[150, 1, 0.02], [260, 0.6, 0.012]], 0.004, 0.3)); for (const at of [0.006, 0.017, 0.024, 0.047]) add(w, at, knock(BONE, 0.0003, 0.5, rnd(0.8, 1.5), rnd(0.5, 1.1))); }), // an elbow, and a rib
+  junHeavy: () => build(1.4, (w) => { add(w, 0, knock(SKIN, 0.0008, 1, 0.9, 0.7)); add(w, 0.07, thump(glide(96, 47, 0.05), fade(1.4, 0.32, 0.002))); add(w, 0.07, knock([[74, 1, 0.12], [118, 0.6, 0.08], [171, 0.35, 0.05]], 0.006, 0.4, 1, 1.4)); for (const at of [0.08, 0.1, 0.108, 0.15, 0.21]) add(w, at, knock(BONE, 0.0003, 0.5, rnd(0.6, 1.4), rnd(0.4, 0.9))); add(w, 0.09, wet(0.2, 0.4)); room(w, 1.3, 0.3, 0.55); }), // he touches them. Then the drum.
+  junBig: () => build(2.4, (w) => { add(w, 0, knock(SKIN, 0.001, 1, 0.8, 0.8)); add(w, 0, knock(STEEL, 0.0002, 0.3, 0.7, 0.14)); add(w, 0.11, thump(glide(110, 34, 0.09), fade(1.7, 0.55, 0.002))); add(w, 0.11, knock([[52, 1, 0.3], [83, 0.8, 0.2], [139, 0.5, 0.12]], 0.007, 0.6, 1, 1.8)); for (let i = 0; i < 9; i++) add(w, 0.12 + i * i * 0.006, knock(BONE, 0.0004, 0.5, rnd(0.5, 1.3), 1 - i * 0.09)); [0.3, 0.46, 0.64].forEach((at, i) => add(w, at, drop(260 + i * 90, 0.3 - i * 0.08))); room(w, 2.1, 0.4, 0.6); }),
+  junCut: () => build(0.5, (w) => { for (const [at, f] of [[0, 10500], [0.05, 8200]]) { add(w, at, air('band', glide(f, 2900, 0.028), 4.5, swell(1.6, 0.11, 0.15))); add(w, at, knock(STEEL, 0.0002, 0.3, 1.2 - at * 4, 0.24)); } add(w, 0.06, wet(0.2, 0.8)); }), // there and back
+  junSwing: () => build(0.11, (w) => { add(w, 0, air('low', 900, 1.4, swell(1, 0.1, 0.55))); add(w, 0.062, knock([[1900, 1, 0.002], [3600, 0.6, 0.0015]], 0.0004, 1, 1, 0.3)); }),
+  junSwing2: () => build(0.28, (w) => { add(w, 0, air('band', glide(5200, 9000, 0.1), 7, swell(1.4, 0.24, 0.4))); add(w, 0.02, knock(STEEL, 0.0002, 0.2, 1.4, 0.1)); }),
+  junDash: () => build(0.26, (w) => { add(w, 0, knock(SKIN, 0.001, 1, 0.6, 0.6)); add(w, 0.01, air('low', glide(2400, 300, 0.05), 1, swell(1.1, 0.22, 0.12))); add(w, 0.15, air('band', 1700, 1.2, fade(0.5, 0.007))); }),
+  junStep: () => build(0.07, (w) => { add(w, 0, knock([[250, 1, 0.007], [900, 0.4, 0.003]], 0.0018, 0.9)); }),
+
+  // ---------- Shinji: the air that was there ----------
+
+  shinjiA: () => build(0.26, (w) => { vacuum(w, 0.024); add(w, 0.024, knock([[1050, 1, 0.003], [2700, 0.8, 0.002], [5100, 0.5, 0.001]], 0.0002, 0.9, 1, 1.3)); add(w, 0.026, air('band', glide(2400, 700, 0.05), 1.2, fade(0.42, 0.04))); add(w, 0.024, thump(glide(230, 74, 0.014), fade(0.6, 0.035))); }), // sucked in, cut off
+  shinjiB: () => build(0.24, (w) => { for (const [at, g] of [[0, 1], [0.017, 0.8], [0.034, 0.65]]) add(w, at, air('high', 2000, 0.8, fade(g, 0.0014))); add(w, 0.034, thump(glide(190, 88, 0.012), fade(0.5, 0.03))); }), // three of them, though you only saw one
+  shinjiC: () => build(0.44, (w) => { add(w, 0, thump(glide(74, 43, 0.03), fade(1, 0.07, 0.004))); add(w, 0.05, air('band', (t) => 240 + 2300 * t, 1.6, swell(1.1, 0.34, 0.5))); }), // all weight and no sound, and then the air comes back
+  shinjiD: () => build(0.6, (w) => { add(w, 0, air('band', 1250, 0.9, fade(2, 0.0065))); add(w, 0.003, air('high', 3600, 0.8, fade(0.5, 0.004))); add(w, 0.002, thump(glide(310, 96, 0.012), fade(0.5, 0.03))); echo(w, [[0.067, 0.5], [0.139, 0.34], [0.233, 0.22], [0.351, 0.13]]); }), // it comes back off every wall
+  shinjiHeavy: () => build(1.5, (w) => { vacuum(w, 0.07); for (const [at, g] of [[0.084, 1], [0.133, 0.85]]) { add(w, at, air('high', 700, 0.7, fade(2 * g, 0.0035))); add(w, at, thump(glide(150, 26, 0.035), fade(1.5 * g, 0.16))); } drive(w, 1.5); add(w, 0.14, air('low', (t) => 900 * Math.exp(-t / 0.3) + 70, 0.8, swell(1.2, 1.25, 0.1))); echo(w, [[0.21, 0.2], [0.43, 0.13]]); }), // the boom has two ends
+  shinjiBig: () => build(2.8, (w) => { vacuum(w, 0.16); for (const [at, g] of [[0.21, 1], [0.275, 0.9]]) { add(w, at, air('high', 500, 0.7, fade(2.2 * g, 0.005))); add(w, at, air('low', glide(5200, 120, 0.06), 0.8, fade(1.4 * g, 0.1))); add(w, at, thump(glide(130, 21, 0.06), fade(1.8 * g, 0.4))); } drive(w, 1.9); const roll = wobble(5, 0.7); add(w, 0.3, air('low', (t) => 620 * Math.exp(-t / 0.7) + 60, 0.8, (t) => swell(1.5, 2.4, 0.12)(t) * roll(t))); echo(w, [[0.29, 0.26], [0.61, 0.18]]); }),
+  shinjiSwing: () => build(0.09, (w) => { add(w, 0, air('high', 6200, 0.9, (t) => (t < 0.05 ? (t / 0.05) ** 3 : 0))); add(w, 0, air('low', 240, 1, swell(0.7, 0.08, 0.6))); }),
+  shinjiSwing2: () => build(0.3, (w) => { vacuum(w, 0.2); add(w, 0.2, air('low', 170, 1, fade(1, 0.03))); }),
+  shinjiDash: () => build(0.34, (w) => { add(w, 0, air('high', 2600, 0.8, fade(1.4, 0.002))); add(w, 0.045, air('high', 1400, 0.8, fade(1, 0.003))); add(w, 0.045, thump(glide(240, 38, 0.02), fade(0.9, 0.06))); add(w, 0.05, air('low', glide(1300, 140, 0.06), 0.9, swell(0.7, 0.28, 0.1))); }),
+  shinjiStep: () => build(0.1, (w) => { add(w, 0, knock([[118, 1, 0.012], [410, 0.3, 0.004]], 0.006, 0.5)); }),
+
+  // ---------- KJ keeps the sounds he has; these are only the ones that were missing ----------
+
+  kjDash: () => build(0.34, (w) => { add(w, 0, knock([[92, 1, 0.04], [160, 0.7, 0.025]], 0.004, 0.8)); add(w, 0.004, air('low', glide(1900, 180, 0.07), 0.9, swell(1.4, 0.32, 0.1))); drive(w, 1.4); }),
+  kjStep: () => build(0.16, (w) => { add(w, 0, knock([[84, 1, 0.024], [205, 0.4, 0.01]], 0.007, 0.6)); }),
+} satisfies Record<string, () => Wave>;
+
+/** Stone dragged over stone, `rate` catches a second. */
+function grit(len: number, rate: number, gain: number): Curve {
+  const g = swell(gain, len, 0.15);
+  let kick = 0;
+  return (t) => { if (Math.random() < rate / 44100) kick = rnd(0.4, 1); const v = kick * (Math.random() * 2 - 1); kick *= 0.985; return v * g(t); };
+}
+/** Old wood that has to turn: it sticks and slips, faster and faster. */
+function creak(len: number, from: number, to: number): Curve {
+  const g = swell(1, len, 0.5);
+  let phase = 0, kick = 0;
+  return (t) => { phase += (from + (to - from) * (t / len)) / 44100; if (phase >= 1) { phase -= 1 + rnd(-0.2, 0.2); kick = 1; } const v = kick; kick *= 0.6; return v * g(t); };
+}
+/** Something you would rather not hear up close. */
+function wet(len: number, gain: number): Curve {
+  const flap = wobble(140, 1), g = swell(gain * 2.2, len, 0.12);
+  return air('band', (t) => 900 + 700 * flap(t), 1.8, (t) => g(t) * flap(t) ** 2);
+}

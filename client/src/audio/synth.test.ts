@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../sim/characters';
-import { POWERS } from './sound';
+import { HITS, POWERS } from './sound';
 import { SCORES } from './scores';
-import { RATE, rainLoop, RECIPES } from './synth';
+import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
+import { loudness } from './tools';
 
 describe('sounds', () => {
   it('every recipe is audible, never clips and ends silent', () => {
     for (const [name, make] of Object.entries(RECIPES)) {
       const w = make();
       const peak = w.reduce((m, v) => Math.max(m, Math.abs(v)), 0); // NaN would show up here too
-      expect(peak, name).toBeCloseTo(1, 3);
+      expect(peak, name).toBeLessThan(1.001);
+      expect(loudness(w), name).toBeGreaterThan(-21);
       expect(Math.abs(w[w.length - 1]), name).toBe(0);
     }
-  });
+  }, 30000);
 
   it('the rain never stops or clicks where it loops', () => {
     const w = rainLoop(2);
@@ -22,8 +24,18 @@ describe('sounds', () => {
     expect(Math.abs(w[0] - w[w.length - 1])).toBeLessThanOrEqual(steps.reduce((m, v) => Math.max(m, v), 0));
   });
 
-  it('every power with a sound is a real move', () => {
-    for (const key of Object.keys(POWERS)) {
+  it('no two fighters hit with the same sound, not even at another pitch', () => {
+    const ids = ROSTER.map((c) => c.sound).filter((id) => id !== 'kj');
+    for (const kinds of [['A', 'B', 'C', 'D'], ['Heavy'], ['Big']]) {
+      const all = ids.flatMap((id) => kinds.map((k) => ({ id, pic: picture(RECIPES[(id + k) as SoundName]()) })));
+      let sum = 0, n = 0;
+      for (const a of all) for (const b of all) if (a.id < b.id) { sum += alike(a.pic, b.pic); n++; }
+      expect(sum / n, kinds.join()).toBeLessThan(0.62); // it was 0.75 when each of them had one burst of noise and a thump
+    }
+  }, 30000);
+
+  it('every power and every blow with a sound is a real move', () => {
+    for (const key of [...Object.keys(POWERS), ...Object.entries(HITS).flatMap(([id, moves]) => Object.keys(moves).map((m) => `${id} ${m}`))]) {
       const [id, move] = key.split(' ');
       expect(ROSTER.find((c) => c.id === id)?.moves[move], key).toBeDefined();
     }
@@ -47,3 +59,32 @@ describe('sounds', () => {
     expect(loud(0.2, 0.3)).toBeGreaterThan(0.005);
   });
 });
+
+/** How loud each sixth of an octave is over time: rows of pitch, columns of time that get longer. */
+function picture(w: Float32Array) {
+  const bands = 44, times = 32, edge = Array.from({ length: times + 1 }, (_, i) => Math.round(0.45 * RATE * (i / times) ** 2)), out: number[][] = [];
+  for (let b = 0; b < bands; b++) {
+    const k = Math.tan((Math.PI * 70 * 2 ** (b / 6)) / RATE), row = new Array<number>(times).fill(0);
+    for (let i = 0, j = 0, s1 = 0, s2 = 0; i < edge[times]; i++) {
+      while (i >= edge[j + 1]) j++;
+      const band = (s1 + k * ((w[i] ?? 0) - s2)) / (1 + k * (k + 0.2)), low = s2 + k * band;
+      s1 = 2 * band - s1; s2 = 2 * low - s2;
+      row[j] += (band / 5) ** 2;
+    }
+    out.push(row.map((v, i) => Math.log10(1e-4 + v / Math.max(1, edge[i + 1] - edge[i]))));
+  }
+  return out;
+}
+/** 1 for the same sound at any pitch, 0 for nothing in common: the best match when one picture is slid up and down over the other. */
+function alike(a: number[][], b: number[][]) {
+  let best = -1;
+  for (let up = -12; up <= 12; up++) {
+    const xs: number[] = [], ys: number[] = [];
+    for (let i = Math.max(0, -up); i < Math.min(a.length, a.length - up); i++) { xs.push(...a[i]); ys.push(...b[i + up]); }
+    const mx = xs.reduce((s, v) => s + v, 0) / xs.length, my = ys.reduce((s, v) => s + v, 0) / ys.length;
+    let xy = 0, xx = 0, yy = 0;
+    for (let i = 0; i < xs.length; i++) { const x = xs[i] - mx, y = ys[i] - my; xy += x * y; xx += x * x; yy += y * y; }
+    best = Math.max(best, xy / Math.sqrt(xx * yy));
+  }
+  return best;
+}
