@@ -59,7 +59,7 @@ Run them in the repo's root folder.
 | `npm run soak` | Five minutes of game time per fighter over a bad connection; must report no desync | 10 s |
 | `npm run play -- ultimate Shinji` | Plays an ultimate in an invisible Chrome and saves pictures to `shots/` | 35 s |
 | `npm run play -- online Jun Twine` | Plays a two-player match through the server and looks for desyncs | 50 s |
-| `npm run play -- docs/play/strip.js Jun 4 10 1 100` | A film strip of a move, every single frame side by side | 10 s |
+| `npm run play -- strip Jun 4 10 1 100` | A film strip of a move, every single frame side by side | 10 s |
 
 The last three need `npm run dev` running, or `--live` to use the public page.
 

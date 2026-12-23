@@ -93,7 +93,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `figure.ts` | A fighter on the stage: pose to joints, floppy points that chase them, face, accessory |
 | `flesh.ts` | The body itself: muscle over bone, used everywhere a body is seen |
 | `bust.ts`, `portrait.ts` | Heads, fists and torsos up close; portraits for menus and HUD. Painted once per color and mood |
-| `poses.ts` | Stances, runs and the animation of every move (`ANIMS`) |
+| `poses.ts` | Stances, runs, the animation of every move (`ANIMS`), and how a body bends when it is hit (`FLINCH`) |
 | `motion.ts` | What a fighter is doing to a pose and a body angle, with flips and tumbling |
 | `moves.ts` | What each move looks like while it runs |
 | `powers.ts` | Shared elements: flames, bolts, rocks, threads, slashes; the colors of each element (`ELEMENT`) |
@@ -140,8 +140,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | File | What it does |
 |---|---|
 | `scripts/dev.mjs` | `npm run dev`: client and server together |
-| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome; see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
-| `docs/play/*.js` | Two more scripts for it: film strips of a move, and a count of flashes |
+| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome: `online`, `ultimate`, `strip` (every frame of a move), `flashes` (a count); see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
 | `client/scripts/balance.ts`, `client/scripts/soak.ts` | Balance table, desync soak test |
 | `.claude/launch.json` | Lets the Claude app start the `client` and `server` previews |
 | `.github/workflows/pages.yml` | Tests, builds and deploys the page |
@@ -202,7 +201,9 @@ How a good move is timed, what an impact frame looks like and how powers burst a
 
 An **animation** is a list of keys `[when, pose, somersault, pirouette]`. `when` runs from 0 (the move starts) over 1 (it can hit) and 2 (it stops hitting) to 3 (it ends). It must begin and end in the stance and end on whole turns. The tests check that every move has one.
 
-Draw moves from the fighter's move and frame alone, not from a timer of your own: after a rollback, the picture then corrects itself. The frame of a move stands still during the hit pause, and so does everything drawn from it; `f.hitstop` tells how much of the pause is left. What stays behind after a move (craters, smoke) belongs in `effects.ts` and is started by an event.
+Draw moves from the fighter's move and frame alone, not from a timer of your own: after a rollback, the picture then corrects itself. The frame of a move stands still during the hit pause, and so does everything drawn from it. For a burst at the moment of contact, use `burst()` and `since` in `moves.ts`: they go on during the pause, last `FLASH` frames and lie behind the fighters, so nobody is covered. What stays behind after a move (craters, smoke) belongs in `effects.ts` and is started by an event. It draws in three layers: `bright` behind the fighters, `front` before them, `screen` over everything.
+
+**Who is hit** bends in one of five ways: head back, folded around the belly, lifted, driven down, or hit from behind. `bendOf()` in `motion.ts` picks it from the direction of the launch and the height of the hit. Nothing to do for a new move.
 
 ## Drawing fast
 

@@ -1,5 +1,5 @@
 // Counts how often the picture flashes, for the limit in docs/ANIMATION.md: at most three flashes in any second.
-// npm run play -- docs/play/flashes.js [4 | 5 | none] [fighter]     4: the finisher, at 100 %. 5: the ultimate. none: nothing happens, to compare with.
+// npm run play -- flashes [4 | 5 | none] [fighter]     4: the finisher, at 100 %. 5: the ultimate. none: nothing happens, to compare with.
 // A flash is there and back again: two opposite changes of at least 10 % relative luminance, the darker side below 80 %. The picture is counted in 32 x 18 fields.
 const [what = '4', only = ''] = args, NAMES = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji'], [W, H] = [32, 18];
 const lin = Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
@@ -15,9 +15,9 @@ for (const name of only ? [only.toLowerCase()] : what === 'none' ? ['ace'] : NAM
   for (let i = 0; i < 30; i++) app.tick();
   if (what !== 'none') key(`Digit${what}`, true);
   const last = new Float32Array(W * H).fill(-1), way = new Int8Array(W * H), turns = Array.from({ length: W * H }, () => []);
-  let share = 0, at = 0, most = 0, end = what === '5' ? 1500 : 90;
+  let share = 0, at = 0, most = 0, longest = 0, end = what === '5' ? 1500 : 90;
   for (let n = 0; n < end; n++) {
-    app.tick(); app.draw();
+    app.tick(); app.draw(); longest = Math.max(longest, app.match.state.fighters[0].moveFrame);
     if (n === 8 && what !== 'none') key(`Digit${what}`, false);
     let from = app.renderer.canvas;
     for (const [cv, c, w, h] of steps) { c.drawImage(from, 0, 0, w, h); from = cv; }
@@ -35,6 +35,6 @@ for (const name of only ? [only.toLowerCase()] : what === 'none' ? ['ace'] : NAM
     if (what === '5' && n > 200 && app.match.state.fighters[0].move < 0) end = Math.min(end, n + 60);
     if (n % 120 === 0) await wait(0);
   }
-  out[name] = `${Math.round((share / (W * H)) * 100)} % of the picture flashes more than three times in a second${share ? `, around frame ${at}` : ''}; the most in one field: ${most}`;
+  out[name] = what === '5' && longest < 300 ? 'the ultimate hit nobody, so this counts for nothing: run it again' : `${Math.round((share / (W * H)) * 100)} % of the picture flashes more than three times in a second${share ? `, around frame ${at}` : ''}; the most in one field: ${most}`;
 }
 return out;

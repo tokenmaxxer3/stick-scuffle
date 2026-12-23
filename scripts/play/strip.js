@@ -1,5 +1,5 @@
 // A film strip of a move: game frames one after another, side by side on one picture.
-// npm run play -- docs/play/strip.js [fighter] [key] [first frame] [every] [percent] [width] [distance]
+// npm run play -- strip [fighter] [key] [first frame] [every] [percent] [width] [distance]
 //   key: 1 to 4, J, or 5 for the ultimate. percent: how hurt the other one is. width: how much of the stage to show; 300 is close, 1100 is wide.
 // Above each picture: the frame since the key was pressed, the frame of the move, and how much of the hit pause is left.
 const [who = 'KJ', what = '4', first = '1', every = '1', percent = '0', width = '420', distance = '50'] = args;

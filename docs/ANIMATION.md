@@ -87,8 +87,8 @@ What that means in frames, for our moves (**ours**, from the videos and today's 
 
 **Then look at it**
 
-- [ ] `npm run play -- docs/play/strip.js Jun 4 10 1 100`: every single frame, side by side.
-- [ ] `npm run play -- docs/play/flashes.js 4 Jun`: not worse than before.
+- [ ] `npm run play -- strip Jun 4 10 1 100`: every single frame, side by side.
+- [ ] `npm run play -- flashes 4 Jun`: not worse than before.
 - [ ] Facing left, in the air, in low detail, and with `calm`.
 
 ## A hit, part by part
@@ -188,13 +188,13 @@ m4: anim(FH, [0.35, WOUND_UP], [0.9, WOUND_UP], [1, CONTACT], [2.2, CONTACT], ..
 | V5 0:11.9, the punch | speed lines, 1 drawing | 5 | 2.5, 2.5, 5, 5, 5 f | 20 f |
 | V5 0:14.7, the stamp | the foot is planted, a ripple | 5 | 5 f | 25 f |
 | V6 0:12.7 | cracks light up | 7 | 2 to 6 f | 26 f |
-| **Our fights** | nothing | 2 | 2 f | **4 f** |
-| **Our hit moments** (`catches.ts`) | a windup | 2 to 5 | 2 f | 4 to 10 f |
+| **Our fights** | dimmed for 8 f before a finisher | 3, or 2 if the hit pause is shorter than 8 f | 3 f | **9 f**, or 6 |
+| **Our hit moments** (`catches.ts`) | a windup | 2 to 5 | 3 f, or 2 f if there are more than three | 6 to 10 f |
 | **Our cutscenes** (`strobe`) | the shot before | 1 to 3 | 4 f | 4 to 12 f |
 
 So use (**ours**):
 
-- **In a fight: 3 drawings of 3 f.** They must fit into the hit pause (7 to 12 f for our finishers), or somebody loses frames in which they could act. If the pause is shorter, 2 drawings.
+- **In a fight: 3 drawings of 3 f.** They must fit into the hit pause (7 to 12 f for our finishers), or somebody loses frames in which they could act. If the pause is shorter, 2 drawings. The game does this by itself.
 - **In a hit moment or a cutscene: 3 to 5 drawings of 4 f.** Hold the first one and the last one a little longer.
 - Never as many as V4: 23 flickering drawings are far beyond [the limit](#flashing-the-limit).
 
@@ -232,6 +232,8 @@ Orders that work:
 - **Dark lines from the edges, fewer lines, nearly empty**: V2's recipe (14:48). The light expands until it swallows everything.
 - **Dark, dark, light, light, dark**: V3 (1:36), with the star growing from one to the next.
 
+**Sort them by brightness** when there are more than three: all the dark ones, then all the light ones, or the other way around. The eye still gets a new picture each time, but only one flash. `steady()` in `cinema.ts` does it.
+
 What makes it flicker nicely is that **every drawing is different**: another weight, another place for the big shapes (V2 9:01). And hold each drawing still. Don't redraw it in every frame.
 
 ### After
@@ -244,8 +246,11 @@ What makes it flicker nicely is that **every drawing is different**: another wei
 
 | Place | What |
 |---|---|
-| `effects.ts`, `strike()` | Starts one, with `IMPACT`, `IMPACT_GAP` for the whole screen and `WINDOW`, `WINDOW_GAP` for Shinji's torn windows |
-| `renderer.ts`, `drawImpact()` and `drawInk()` | Draws it: ground, `blot`, `rays`, the stage in one color, the figures |
+| `effects.ts`, `strike()` | Starts one. `EACH`: frames per drawing. `IMPACT_GAP`: frames until the next one is allowed. `WINDOW`, `WINDOW_GAP`: the same for Shinji's torn windows. `GATHER`: how long the scenery darkens before a finisher |
+| `renderer.ts`, `drawImpact()` | Paints each drawing once, keeps the picture, and stamps it until the next one |
+| `renderer.ts`, `paintImpact()` | The three compositions: lines from everywhere, lines through them along the blow, a black star. Each one light, then grown, then reversed. The victim has the attacker's element color, with a gap around the figure |
+| `cinema.ts`, `glare()` | The bundles of tapered lines, with a halo that stays free |
+| `cinema.ts`, `steady()` | Sorts drawings, so that a series turns from dark to light only once |
 | `cinema.ts`, `strobe()`, `Ink`, `blot`, `rays` | The same for cutscenes. `strobe` zooms in by 5 % per drawing, then shakes for 0.35 s |
 | `catches.ts`, `inks:` | The colors of each hit moment |
 
@@ -255,18 +260,28 @@ Black and white pictures in quick succession can trigger seizures in people with
 
 - One impact frame of three drawings, dark, light, dark, costs one to two flashes. So **no second one within a second** (**ours**).
 - Longer sequences: change the shapes, not the brightness. Three dark drawings in a row with a growing star don't flash.
-- `calm` (the computer is set to show less motion) must always take them out. It does today.
-- Count with `npm run play -- docs/play/flashes.js 4` or `5`. It is a rough check of our own, not a medical test.
+- `calm` (the computer is set to show less motion) must take out full-screen impact frames and hold those of the cutscenes still. It does. It isn't free of flicker, though: flames, bolts and flying pieces still move, and the count is 23 % for Shinji's finisher and 39 and 42 % for the ultimates of Ace and Shinji. Check with `--calm`.
+- **Neighboring shots need the same brightness.** A dark picture of 2 f between two light ones is a flash, just like an impact frame. For quick exchanges of blows, take inks that are about as bright as the scene.
+- **Everything that gets a new random shape** (speed lines, rays, bolts, flames) gets it at most 7 times a second: `held(t, 7)` in cutscenes, `Math.floor(time / 5)` for smaller things in fights.
+- **Camera shake flickers too**, when hard edges jump far. `jolt` in `cinema.ts` moves 15 times a second and only a little.
+- **Let impact frames lead into what follows:** dark to light before a bright picture, light to dark before a dark one.
+- Count with `npm run play -- flashes 4` or `5`. It is a rough check of our own, not a medical test, and stricter than the standard: it also counts small fields and things that fly past.
 
-**Today the game is over that limit** (**game**, on Plateau, share of the picture that flashes more than three times in a second):
+**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "before" is the version that is live since `da70f6b`):
 
-| | Share |
-|---|---|
-| Nothing happens | 0 % |
-| The finishers at 100 % | 16 % (Comet, Twine) to 33 % (Shinji) |
-| The ultimates | 51 % (Twine), 60 % (KJ), 66 % (Jun), 86 to 88 % (Brick, Ace, Comet), 99 to 100 % (Volt, Zip, Shinji) |
+| | Finisher before | now | Ultimate before | now |
+|---|---|---|---|---|
+| Ace | 18 % | 16 % | 89 % | 60 % |
+| Brick | 28 % | 19 % | 86 % | 30 % |
+| Zip | 25 % | 11 % | 100 % | 22 % |
+| Volt | 18 % | 14 % | 99 % | 53 % |
+| Comet | 16 % | 9 % | 88 % | 35 % |
+| Twine | 14 % | 11 % | 51 % | 19 % |
+| KJ | 30 % | 12 % | 61 % | 58 % |
+| Jun | 22 % | 12 % | 66 % | 37 % |
+| Shinji | 33 % | 26 % | 100 % | 62 % |
 
-For the finishers, a bit less than half of it comes from the impact frame. The camera shake adds next to nothing. The rest is everything else that flickers around the blow, probably most of all the lines and flares that get a new shape every other frame; that part was not taken apart. Don't make it worse, and hold drawings longer instead of redrawing them.
+When nothing happens it is 0 %. What is left: for Ace and Volt the worst second is the way from the stage into the cutscene, for Shinji the twelve blows of "TOO LATE.", for KJ the shards at the end, which is movement more than flicker.
 
 ## Stick figures
 
@@ -341,7 +356,7 @@ Pale plumes shoot straight up on both sides between f 6 and 28. Behind it the sc
 - Three nested bands: dark outside, color, white core. Hard corners, tapered ends (**ours**).
 - For a surge at the camera: petals from the inside out, one color step every 3 to 4 drawings, screen full after 10 (V6 0:04.6).
 
-**In our code:** `bolt` in `powers.ts`, `fork` in `sets.ts`, `surge` in `shinji.ts`. What `effects.ts` leaves behind already gets thinner with its life and jumps to a new path every 2 or 3 f. Holding each path for 4 or 5 f would flash less.
+**In our code:** `bolt` in `powers.ts`, `fork` in `sets.ts`, `surge` in `shinji.ts`. What `effects.ts` leaves behind already gets thinner with its life and jumps to a new path every 4 or 5 f. Don't go below that; it flashes.
 
 ### Smoke and dust
 
@@ -410,21 +425,25 @@ The full-screen impact frame needs a knockback above 135. Finishers reach that f
 
 ### Where it falls short
 
-The most gain for the least work comes first. Nothing here has been changed; it needs the owner's go.
+The most gain for the least work comes first. Each of these needs the owner's go.
 
 | # | What you see | Why | What to do |
 |---|---|---|---|
-| 1 | **On a finisher you can't see the fighters.** KJ's 4 at 100 %: contact on frame 16, impact frame until 19, then star, flare, ink and blood cover both until 28. The flare is there until 36 | What `moves.ts` draws goes by the frame of the move, which stands still during the hit pause. An effect of 7 f lasts 7 + 12 | Count from the hit instead: frames since contact plus how much of the pause is over, as `ultimates.ts` does for `age`. Then at most 4 f, and behind the figures |
-| 2 | **The first blow folds the victim toward the attacker**, right over the fist. It then keeps that pose for 20 f without moving | `FLINCH` in `poses.ts` has two poses, and `motion.ts` takes them in turn, whatever hit whom where | Four poses (head back, folded around the belly, lifted, driven down), picked by the direction of the launch and the height of the hit. Ease out of them in the last third of the stun |
-| 3 | **Nothing gets dark before a big hit** | `dim` in `effects.ts` is set by the hit itself | Raise it during the last 8 f of a finisher's windup, to about half |
-| 4 | **The impact frame is over too soon and always the same:** 2 drawings of 2 f, one shape with its colors swapped | `drawImpact` in `renderer.ts` knows `first` and not first | 3 drawings of 3 f, held still, in the order B, C, D, and a few different compositions |
-| 5 | **Attacker and victim melt into one blob** in the impact frame | `drawImpact` gives both the same flat color, although `drawInk` can take two | Give the victim the second color, or outline one of them |
-| 6 | **The camera shakes at random** | `shake` has no direction. `kick` does, but only knockouts and Shinji's 4 use it | `kick` along the blow for every knockback above 90, 8 to 20 units |
-| 7 | **The shudder of a victim** is always sideways and stops abruptly | One line in `renderer.ts` (`jitter`) | Let it fade with the pause; up and down in the air; a third of it for the attacker |
-| 8 | **Rings grow evenly** | `ring` in `effects.ts` | Ease it out like `wave` |
-| 9 | **Some things are too short to see.** Brick's boulder is on the screen for 2 f before it lands | It starts at the end of the windup | At least 5 f |
-| 10 | **Limbs never stretch**, and only KJ's fists have a smear. The others have crescents and the trail of a limb | `figure.ts` keeps the length of every bone | One drawing with the striking limb about 15 % longer, or the `smear` from `powers.ts` in the colors of the others |
-| 11 | **Everything flashes more than it should**, see [the limit](#flashing-the-limit) | New random shapes every other frame, and quick cuts in the cutscenes | Hold drawings for 4 to 5 f. Look at Shinji, Zip and Volt first |
+| 1 | **The cutscenes still flash more than they should**, see [the limit](#flashing-the-limit). Ace, Volt, KJ and Shinji most | Fast cuts, and big bright things that fly past | Fewer cuts within a second in the places named there. That changes how the scenes look, so ask the owner first |
+| 2 | **The camera shakes at random** | `shake` has no direction. `kick` does, but only knockouts and Shinji's 4 use it | `kick` along the blow for every knockback above 90, 8 to 20 units |
+| 3 | **The shudder of a victim** is always sideways and stops abruptly | One line in `renderer.ts` (`jitter`) | Let it fade with the pause; up and down in the air; a third of it for the attacker |
+| 4 | **Rings grow evenly** | `ring` in `effects.ts` | Ease it out like `wave` |
+| 5 | **Some things are too short to see.** Brick's boulder is on the screen for 2 f before it lands | It starts at the end of the windup | At least 5 f |
+| 6 | **Limbs never stretch**, and only KJ's fists have a smear. The others have crescents and the trail of a limb | `figure.ts` keeps the length of every bone | One drawing with the striking limb about 15 % longer, or the `smear` from `powers.ts` in the colors of the others |
+
+**Repaired on 2026-12-23**, so that nobody brings it back:
+
+| What it was | What keeps it away |
+|---|---|
+| On a finisher, flare, ink and blood hid both fighters for about ten frames, because a move stands still during the hit pause and its effects stood still with it | `burst()` in `moves.ts` and `since`, which goes on during the pause: a burst lasts `FLASH` = 12 f from contact and lies behind the figures. In `effects.ts`, everything in `BRIGHT` is drawn behind them too |
+| The first blow of a combo folded the victim toward the attacker | Five bends in `FLINCH` (`poses.ts`), picked by `bendOf()` in `motion.ts` from the launch and the height of the hit |
+| Nothing got dark before a big hit | `dim` rises during the last 8 f of every finisher's windup |
+| The impact frame was over after 4 f and always looked the same; both fighters melted into one shape | `drawImpact()` and `paintImpact()`, see [in our code](#in-our-code) |
 
 ## Notes on each video
 

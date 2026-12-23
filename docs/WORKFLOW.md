@@ -56,14 +56,18 @@ return app.match.state.fighters.map((f) => Math.round(f.percent));
 A move is over in a third of a second, so pictures taken by the clock miss the important moments. This makes a film strip of 24 frames on one picture, and stops the game between them, so nothing is skipped:
 
 ```powershell
-npm run play -- docs/play/strip.js Jun 4 10 1 100
+npm run play -- strip Jun 4 10 1 100
 ```
 
 The numbers are: fighter, key (`1` to `4`, `J`, or `5` for the ultimate), first frame, every how many frames, percent of the other fighter. Two more are optional: how much of the stage to show (300 is close, 420 normal, 1100 shows a whole flight) and the distance between the two (50). Use it before and after every change to a move.
 
-`npm run play -- docs/play/flashes.js 4` counts how much of the picture flashes more than three times in a second, for the finishers; `5` for the ultimates (25 s), `none` for a run without any move. Why that matters is in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
+`npm run play -- flashes 4` counts how much of the picture flashes more than three times in a second, for the finishers; `5` for the ultimates (25 s), `none` for a run without any move. Why that matters is in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
 
-Both need the local page. They are in `docs/play/` because everything outside `docs/` redeploys the page when it is pushed to `main`. Move them to `scripts/play/` together with the next change to the game.
+Both need the local page. For one fighter alone, add the name: `flashes 5 Volt`. If it says that the ultimate hit nobody, run it again.
+
+`--calm` behind any of these plays like a computer that is set to show less motion. `--url=http://localhost:5199/` plays another copy of the game: to compare with an older version, check it out into a folder of its own with `git worktree add`, and serve it on another port.
+
+**Don't time the drawing by reading the picture back** (`getImageData` in every frame). Chrome then switches to slow drawing without the graphics card, and everything looks ten times slower than it is. Measure the gaps between `requestAnimationFrame` calls instead.
 
 ### In the app's built-in browser
 

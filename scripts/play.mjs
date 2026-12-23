@@ -1,7 +1,7 @@
 // Plays the game in an invisible Chrome on the real graphics card, prints what the script returns, and closes Chrome again.
-// Usage: npm run play -- <script> [args...] [--live] [--url=...] [--size=1600,900] [--slow]
+// Usage: npm run play -- <script> [args...] [--live] [--url=...] [--size=1600,900] [--slow] [--calm]
 //   <script> is a name in scripts/play/ or a path. --live plays the public page, otherwise it is http://localhost:5173/.
-//   --slow also lists what was running in frames longer than 45 ms.
+//   --slow also lists what was running in frames longer than 45 ms. --calm plays like a computer that is set to show less motion.
 // Inside a script: args, wait(ms), shot(name), button(text, win), key(code, down, win), press(code, ms, win). Pictures go to shots/.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,7 +36,7 @@ const key = (code, down, win = window) => win.dispatchEvent(new win.KeyboardEven
 const press = async (code, ms = 60, win = window) => { key(code, true, win); await wait(ms); key(code, false, win); };
 `;
 
-const p = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${flag('size') || '1600,900'}`, '--no-first-run', '--no-default-browser-check',
+const p = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${flag('size') || '1600,900'}`, ...(flag('calm') ? ['--force-prefers-reduced-motion'] : []), '--no-first-run', '--no-default-browser-check',
   '--mute-audio', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
 const wait = (n) => new Promise((r) => setTimeout(r, n));
 let code = 0;

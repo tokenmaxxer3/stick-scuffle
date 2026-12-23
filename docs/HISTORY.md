@@ -7,8 +7,8 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `da70f6b` (2026-12-23), page and server.
-- **Waiting for "Put it live":** nothing. There is no `next` branch.
-- **Next step:** nothing is ordered. The animation guide is written ([ANIMATION.md](ANIMATION.md)). Its list of [where the game falls short](ANIMATION.md#where-it-falls-short) is ready to be worked through as soon as the owner says so.
+- **Waiting for "Put it live":** the branch `next`: finishers on which you can see both fighters, reactions that fit the blow, longer and different impact frames, and less flashing. The log below has the details.
+- **Next step:** the owner decides whether it goes live. After that, nothing is ordered. The list of [where the game falls short](ANIMATION.md#where-it-falls-short) has six more points.
 - **Not reacted to yet:** the last live update (hit moments before the cutscenes, Shinji's new finish, less blood).
 
 ## Open problems
@@ -19,12 +19,25 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | Never tested | Firefox, a real gamepad, two different PCs or networks, and all sound by ear |
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
-| Too much flashing | Measured on 2026-12-23: in every ultimate, half to all of the picture flashes more than three times in a second, and 16 to 33 % of it with the finishers. Three is the limit of the web standard, because more can trigger seizures. People who have set their computer to show less motion are spared; everybody else only finds a warning in the README. Details in [ANIMATION.md](ANIMATION.md#flashing-the-limit). The owner was told; nothing is decided |
+| Too much flashing | Better on `next`, not solved. With the ultimates, 19 % (Twine) to 62 % (Shinji) of the picture flashes more than three times in a second; it was 51 to 100 %. With the finishers it is 9 to 26 %; it was 14 to 33 %. Three is the limit of the web standard, because more can trigger seizures. The live game still has the old numbers. Going further means fewer cuts in the cutscenes of Ace, Volt, KJ and Shinji. Details in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles |
 
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-23: hits you can see and feel (on `next`)
+
+- **Asked:** make the four changes that came out of the animation guide.
+- **Done, only pictures, no rules of the fight:**
+  - **Finishers:** flare, ink and explosion lie behind the fighters and burn out sooner, so both can be seen from the blow to the flight.
+  - **Reactions:** whoever is hit bends away from the blow, in five ways, worst pose first, and straightens up at the end.
+  - **Impact frames:** the scenery darkens for 8 frames before a finisher lands. Then three drawings of three frames instead of two of two, in three compositions. The victim has the attacker's color, so the two don't melt together.
+  - **Flashing:** drawings are held longer and sorted by brightness, neighboring shots match, flames, speed lines and shake are calmer. Numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
+- **Also:** `strip` and `flashes` moved to `scripts/play/`; `npm run play` knows `--calm`.
+- **Checked:** all 304 tests (4 new), the build, Jun against Twine online (no desync), film strips of all nine finishers, facing left and low detail with Brick and Shinji, and the changed parts of all ultimates except KJ's. Pictures come as evenly as in the old version; the short stutter at the first finisher after opening the page was there before.
+- **Not checked:** how it feels in a real match against a person, sound (none was changed, but the impact frames are longer now), and KJ's ultimate by eye beyond its ending; the rest of it was only measured.
+- **Not run:** balance and soak test, because `client/src/sim` was not touched.
 
 ### 2026-12-23: this PC may push
 
