@@ -27,6 +27,11 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
+### 2026-12-23: What to do about the things that can't be checked
+
+- **Asked:** what the owner should do about sound, feel, a real gamepad, two PCs and Firefox, which every report lists as not checked.
+- **Answered:** nothing has to be done. One match online with a friend covers sound, feel and two PCs; a gamepad and Firefox only matter if somebody uses them. No change to the game.
+
 ### 2026-12-23: "Put it live": the rework and EZ Mode
 
 - **Asked:** "Put it live".
