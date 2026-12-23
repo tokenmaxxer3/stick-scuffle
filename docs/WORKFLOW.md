@@ -86,6 +86,8 @@ You can't hear, so compute. The recipes in `audio/synth.ts` run in Node; compare
 
 ## Studying a video
 
+Do this on the owner's PC. A cloud session can't open YouTube unless the owner allows it, and that was never tried.
+
 1. Open the video in the app's built-in browser, turn the sound off and decline optional cookies.
 2. With JavaScript in the page, step through the part you need (`video.currentTime = t`, then wait for `seeked`), and draw each picture into a canvas laid over the page, 20 or so in a grid. Steps of 0.1 to 0.2 seconds show how a move works.
 3. Take a screenshot of the grid, and write down what happens when: poses, camera, colors, and how many frames each thing lasts.

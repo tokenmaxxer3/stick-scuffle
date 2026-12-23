@@ -8,8 +8,48 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 - **Live:** the game as of commit `da70f6b` (2026-12-23), page and server.
 - **Waiting for "Put it live":** nothing. There is no `next` branch.
-- **Next step:** none agreed. The owner has started a Claude cloud session, which is set up and waits for the first request. For a new PC, start with [SETUP.md](SETUP.md).
+- **Next step:** the animation guide, see [The next job](#the-next-job-the-animation-guide). Nothing of it is done yet. If the PC is new, do [SETUP.md](SETUP.md) first.
 - **Not reacted to yet:** the last live update (hit moments before the cutscenes, Shinji's new finish, less blood).
+
+## The next job: the animation guide
+
+Delete this section when the job is done.
+
+**What the owner asked for (2026-12-23), word for word:** "Study everything about impact frames, animation, stickman animation etc. This way you can create quality movesets and animations and cool powers for the game. Remember to note this down inside of the github vault thing. This is going to be a great tool for you to use when needed." The "vault" is this `docs` folder.
+
+**The videos, none of them watched yet:**
+
+1. https://www.youtube.com/watch?v=jJMDwMRycd4
+2. https://www.youtube.com/watch?v=6UaUi5fBmJc
+3. https://www.youtube.com/watch?v=SWCoTziH_98
+4. https://www.youtube.com/watch?v=CtO_XE2Nrho
+5. https://www.youtube.com/watch?v=HiqEBf-gn-I
+6. https://www.youtube.com/watch?v=XWLX25o650c
+7. https://www.youtube.com/watch?v=FshTCeFbK9o
+8. https://www.youtube.com/watch?v=frVz12Guzzw
+
+**Where to do it:** on the owner's PC, in the app's built-in browser, as described in [WORKFLOW.md](WORKFLOW.md#studying-a-video). A cloud session can't open YouTube.
+
+**What to deliver:** a new guide `docs/ANIMATION.md`, linked in the table at the top of `CLAUDE.md`. It is for a Claude that is about to make a move, a power, an ultimate or an impact frame, so it needs rules with numbers (which frame, how many frames, how far, which colors) more than theory:
+
+- Timing and poses of a hit: windup, smear, contact, hold, follow-through, settling. Weight. What a body does when it is hit and when it flies.
+- Impact frames: when they come, how many, how long each lasts, colors, shapes, what the figures look like in them, and when to leave them out.
+- What is special about stick figures: silhouettes, line of action, bending limbs, fight choreography, camera.
+- Powers: how fire, lightning, smoke, shockwaves, debris and speed lines are built up and fall apart.
+- For each of these, where it lives in this game: `poses.ts`, `motion.ts`, `moves.ts`, `powers.ts`, `effects.ts`, `cinema.ts`, `catches.ts`. What the game already does, and where it falls short.
+- A short checklist to go through for every new move.
+- Notes on each video: title, author, what it teaches, at what time. Mark what was seen in a video, and what comes from elsewhere.
+
+It changes only instructions, so it goes straight to `main`. The game itself doesn't change until the owner asks for it.
+
+**Found so far**, only from summaries of web searches, not checked at the source:
+
+- Impact frames are usually given as 1 to 3 pictures, right on the contact, in black and white, inverted or a few strong colors. A darkened background often comes just before.
+- A punch is one or two pictures of the arm moving, then many of the reaction.
+- *Skullgirls* gave a punch about six pictures, and mixed smears with an overshoot that is pulled back: [GDC talk](https://gdcvault.com/play/1020575/Animation-Bootcamp-Fluid-and-Powerful).
+- *Guilty Gear Xrd* holds each pose like a drawing and doesn't blend between them, because blending looked wrong: [article](https://gamedeveloper.com/art/video-behind-the-scenes-of-i-guilty-gear-xrd-i-s-striking-2d-3d-art).
+- Sakurai on hitstop: shake the one who is hit more than the attacker, sideways on the ground and up and down in the air, and let it fade: [summary](https://www.gonintendo.com/contents/13581-sakurai-s-latest-game-dev-video-features-8-hit-stop-techniques), [his column](https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/).
+- Nothing useful turned up on stick figure animators' own advice. The videos have to cover that.
 
 ## Open problems
 
@@ -24,6 +64,12 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-23: the animation study is handed over
+
+- **Asked:** study eight videos on impact frames and stick figure animation and write down what they teach. Then, because the cloud session can't open YouTube: get everything ready for a new chat.
+- **Done:** only the handover, in [The next job](#the-next-job-the-animation-guide). No change to the game.
+- **Not done:** none of the videos were watched, and the guide isn't written.
 
 ### 2026-12-23: a cloud session gets ready
 
