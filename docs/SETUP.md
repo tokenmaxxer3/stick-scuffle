@@ -71,6 +71,25 @@ About 15 minutes. Run the commands in PowerShell.
 
 7. Tell the owner in a few words what works and what doesn't.
 
+## In a Claude cloud session
+
+Claude can also work without the owner's PC, in a session at claude.ai/code or in the Claude app. It gets a fresh Linux computer with the repo already on it. Skip parts 1 and 2 and do this:
+
+1. `npm ci`, `npm test`, `npm run build`.
+2. Start `npm run dev` in the background. `npm run play` finds the Chrome that is already there.
+3. Leave the git identity as it is. The session signs its commits with it.
+
+What is different there:
+
+| Thing | In the cloud |
+|---|---|
+| Graphics card | None, so Chrome draws slowly. Pictures are right, but **frames per second mean nothing**, and key presses can arrive some frames late; see [WORKFLOW.md](WORKFLOW.md#traps) |
+| `npm run balance -w client -- 400` | About 95 s instead of 30 |
+| The live page and the server | Blocked, unless the session's environment allows `tokenmaxxer3.github.io` and `stick-scuffle-server.onrender.com`. Without them, `--live` and `/health` don't work |
+| `gh` | Only `gh api`. Deploys: `gh api 'repos/tokenmaxxer3/stick-scuffle/actions/runs?per_page=3'`. The repository's variables can't be read |
+| Branch | The session gets a branch of its own, `claude/...`, and may push only there unless the owner allows more. Look for unreleased work in these branches too |
+| Files | The computer is deleted afterwards. What isn't pushed is gone |
+
 ## What doesn't move by itself
 
 | Thing | What to do |

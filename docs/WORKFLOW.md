@@ -147,6 +147,7 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 - `ROSTER` and `CHARACTER_IDS`, `STAGES` and `STAGE_IDS` must be in the same order.
 - After a change to `shared`, restart the local server.
 - A canvas that isn't attached to the page may have no real size. Times measured on it mean nothing.
+- On a computer without a graphics card (a cloud session), many game frames pass between two pictures, so a script's key presses arrive late and the same keys can do different damage. That is not a desync. To compare numbers, use low detail, or run `step` in Node as the tests do.
 - Heavy scripts running next to `npm test` can make the audio test time out.
 - `gh run list` shows a deploy only a few seconds after the push.
 - Windows writes other line endings; git's warnings about CRLF are harmless.

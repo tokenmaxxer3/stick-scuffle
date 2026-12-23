@@ -8,7 +8,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 - **Live:** the game as of commit `da70f6b` (2026-12-23), page and server.
 - **Waiting for "Put it live":** nothing. There is no `next` branch.
-- **Next step:** none agreed. The owner is moving to a new PC. Start with [SETUP.md](SETUP.md).
+- **Next step:** none agreed. The owner has started a Claude cloud session, which is set up and waits for the first request. For a new PC, start with [SETUP.md](SETUP.md).
 - **Not reacted to yet:** the last live update (hit moments before the cutscenes, Shinji's new finish, less blood).
 
 ## Open problems
@@ -24,6 +24,13 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-23: a cloud session gets ready
+
+- **Asked:** study the project, read the instructions, get set up.
+- **Done:** read all guides and the main code. No change to the game. New in the instructions: how to work in a cloud session ([SETUP.md](SETUP.md#in-a-claude-cloud-session)).
+- **Checked:** all 300 tests, the build, the soak test (no desync), the balance (only the two known pairings are out of range, 67 to 33), KJ's ultimate and Jun against Twine online, on the local page.
+- **Not checked:** the live page and the server, which this session's network blocks. Speed, because there is no graphics card.
 
 ### 2026-12-23: instructions for a new PC
 
