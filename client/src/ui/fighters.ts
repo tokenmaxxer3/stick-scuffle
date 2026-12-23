@@ -14,8 +14,8 @@ const cap = (k: string, name = (x: string) => KEYS[x] ?? x) => (/^[a-z]{2}/.test
 /** Moves are written with the keys everybody starts with; `raw` leaves what is written alone, otherwise the player's own keys are shown. */
 export const keycaps = (keys: string[], raw = false) => h('span', { class: 'keycaps', 'aria-label': keys.join(', then ') }, ...keys.map((k) => cap(k, raw ? (x) => x : undefined)));
 
-/** `back` leaves. `hear` gets what happens on the little stage. */
-export function fightersScreen(first: number, color: number, back: () => void, hear?: (e: SimEvent[]) => void) {
+/** `back` leaves. `hear` gets what happens on the little stage. `ez` starts on the combos of EZ Mode. */
+export function fightersScreen(first: number, color: number, back: () => void, hear?: (e: SimEvent[]) => void, ez = false) {
   let char = first, since = 0, now = 0, picked: Entry;
   const art = h('canvas', {}), screen = h('canvas', { width: 640, height: 300 }), theater = new Theater(screen, 520, hear);
   const who = h('div', { class: 'fx-who' }), about = h('div', { class: 'fx-about', 'aria-live': 'polite' }), list = h('div', { class: 'fx-list' });
@@ -41,6 +41,14 @@ export function fightersScreen(first: number, color: number, back: () => void, h
         e.into.length ? h('div', {}, h('dt', {}, 'Goes into'), h('dd', {}, h('span', { class: 'keycaps' }, ...e.into.map((k) => cap(k))))) : null),
     );
   };
+  /** The two sets of combos share one place: one heading for each, and the one you are on is lit. */
+  const sets = (now: boolean) => h('h3', { class: 'fx-sets' }, ...[['Combos', false], ['EZ Mode combos', true]].map(([name, v]) => h('button', { class: 'nav', 'aria-pressed': String(v === now), onclick: () => {
+    ez = v as boolean;
+    list.classList.toggle('ez', ez);
+    const b = list.querySelector<HTMLElement>(`.fx-group.${ez ? 'ez' : 'plain-combos'} .fx-sets [aria-pressed=true]`);
+    b?.focus({ preventScroll: true });
+  } }, name as string)));
+  list.classList.toggle('ez', ez);
   const meet = (i: number) => {
     char = i; since = now;
     const ch = ROSTER[i], groups = moveGroups(ch), bar = (label: string, n: number) => h('div', { class: 'stat' }, h('span', {}, label), h('span', { class: 'pips', 'aria-label': `${n} of 5` }, ...[1, 2, 3, 4, 5].map((k) => h('i', { class: k <= n ? 'on' : '', style: `--n:${k}` }))));
@@ -50,7 +58,7 @@ export function fightersScreen(first: number, color: number, back: () => void, h
       lettering(ch.name, 'fx-name'), h('p', { class: 'fx-title' }, ch.title), h('p', {}, ch.playstyle),
       ch.mark ? h('p', {}, h('b', {}, ch.mark.name), ` ${markNote(ch)}`) : '',
       h('div', { class: 'stats' }, bar('Speed', ch.bars.speed), bar('Power', ch.bars.power), bar('Weight', ch.bars.weight), bar('Range', ch.bars.range)));
-    list.replaceChildren(...groups.map((g) => h('section', { class: `fx-group ${g.entries[0].act.ez ? 'combos ez' : g.title.toLowerCase()}` }, h('h3', {}, g.title), h('div', {}, ...g.entries.map((e) => {
+    list.replaceChildren(...groups.map((g) => h('section', { class: `fx-group ${g.entries[0].act.ez === undefined ? g.title.toLowerCase() : `combos ${g.entries[0].act.ez ? 'ez' : 'plain-combos'}`}` }, g.entries[0].act.ez === undefined ? h('h3', {}, g.title) : sets(g.entries[0].act.ez), h('div', {}, ...g.entries.map((e) => {
       const b = h('button', { class: 'nav fx-move', 'data-id': e.id, 'aria-label': `${e.name}: ${e.keys.join(', then ')}`, onclick: () => show(e), onfocus: () => show(e), onpointerenter: () => show(e) });
       if (e.act.ez !== undefined) b.append(h('b', {}, e.name), keycaps(e.keys));
       else { const pic = moveIcon({ char: i, color }, e.icon, 112), cv = h('canvas', { width: 112, height: 112 }); cv.getContext('2d')!.drawImage(pic, 0, 0, 112, 112); b.append(cv, keycaps(e.id === 'string' ? ['J'] : e.keys)); }

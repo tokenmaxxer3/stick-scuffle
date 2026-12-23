@@ -1,4 +1,4 @@
-import { COLORS, DEFAULT_SETTINGS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
+import { DEFAULT_SETTINGS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
 import { createGame, step, type MatchConfig } from './sim/sim';
 import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO, COUNTDOWN_FRAMES, INTRO_FRAMES, READY_FRAMES } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
@@ -13,7 +13,7 @@ import { filming, prepareMenus, ultOf } from './render/ultimates';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { Brawl, VIEW } from './render/brawl';
-import { UI, type Screen, h, btn, slider, stepper } from './ui/dom';
+import { UI, type Screen, h, btn, slider } from './ui/dom';
 import { titleScreen } from './ui/title';
 import { Select } from './ui/select';
 import { Cpu } from './game/cpu';
@@ -27,9 +27,13 @@ import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
 import { Connection, type Status } from './net/socket';
 import { combatRules, lobbyModel, type LobbyState } from './ui/lobby';
-import { performer } from './ui/pictures';
+import { board, lamps, plate } from './ui/board';
+import { animate, performer } from './ui/pictures';
+import { NEON } from './render/neon';
 import { resultsScreen } from './ui/results';
 import { GROUPS, Sound, type Group } from './audio/sound';
+
+const { red, teal, amber, cream, violet } = NEON;
 
 const STEP = 1000 / 60;
 
@@ -507,16 +511,21 @@ export class App {
       this.connect({ t: 'join', code: c, name: s.name || 'Player' });
     };
     codeIn.addEventListener('keydown', (e) => { if (e.code === 'Enter') join(); });
+    const make = plate({ label: 'Create room', run: () => this.connect({ t: 'create', name: s.name || 'Player' }) }, 0, red), enter = plate({ label: 'Join room', run: join, color: teal }, 1, red);
+    const el = board({
+      picture: 'online', title: 'Play online', color: red, wide: 560,
+      rows: [
+        h('label', { class: 'field' }, 'Your name', name),
+        h('div', { class: 'board-pair' }, h('p', {}, 'Start a room and send your friends its code.'), make.el),
+        h('div', { class: 'board-pair' }, h('label', { class: 'field' }, 'Or type the code a friend sent you', codeIn), enter.el),
+        msg,
+      ],
+      actions: [{ label: 'Back', run: () => this.mainMenu(), color: cream }],
+    });
+    let start = -1;
+    animate(el, (t) => { if (start < 0) start = t; make.draw(t, start); enter.draw(t, start); });
     this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'panel', style: `--accent:${COLORS[0]}` },
-          h('h1', {}, 'Play online'),
-          h('label', { class: 'field' }, 'Your name', name),
-          h('div', { class: 'actions' }, btn('Create room', () => this.connect({ t: 'create', name: s.name || 'Player' }), { class: 'primary' })),
-          h('label', { class: 'field' }, 'Or join a friend with their room code', codeIn),
-          h('div', { class: 'actions' }, btn('Join room', join), btn('Back', () => this.mainMenu())),
-          msg,
-        )),
+      el,
       back: () => this.mainMenu(),
     });
   }
@@ -528,14 +537,14 @@ export class App {
   }
 
   private showConnecting(title: string, detail = '') {
+    const el = board({
+      picture: 'wait', title, word: title.split(' server')[0].replace('…', ''), color: amber,
+      rows: [performer(this.waiting, 2, 'performer wide'), h('p', {}, detail || 'Getting a line to the server.')],
+      actions: [{ label: 'Cancel', run: () => this.leaveOnline(true), color: red }],
+    });
+    el.dataset.view = 'connecting';
     this.ui.show({
-      el: h('div', { class: 'screen dim', 'data-view': 'connecting' },
-        h('div', { class: 'panel', style: `--accent:${COLORS[2]}` },
-          h('h1', {}, title),
-          detail ? h('p', {}, detail) : null,
-          performer(this.waiting, 2, 'performer wide'),
-          h('div', { class: 'actions' }, btn('Cancel', () => this.leaveOnline(true))),
-        )),
+      el,
       back: () => this.leaveOnline(true),
     });
   }
@@ -679,7 +688,7 @@ export class App {
     this.nameKeys();
     const char = Math.max(0, ROSTER.findIndex((c) => c.id === charId)), color = this.match?.state.fighters.find((f) => f.char === char)?.color ?? 0;
     const leave = () => { this.theater = null; back(); };
-    const { el, theater } = fightersScreen(char, color, leave, (e) => { if (!this.match) this.hear(e, 0.5); });
+    const { el, theater } = fightersScreen(char, color, leave, (e) => { if (!this.match) this.hear(e, 0.5); }, this.match?.state.ez);
     this.theater = theater;
     this.ui.show({ el, back: leave });
   }
@@ -826,6 +835,7 @@ export class App {
     const explain = () => {
       const ez = this.match!.state.ez;
       ezBtn.textContent = `EZ Mode: ${ez ? 'on' : 'off'}`;
+      ezBtn.className = ez ? 'on' : '';
       tips.replaceChildren(
         h('p', { class: 'hint' }, ez ? 'Every hit goes into every move. Land one, then press 1, 2, 3 and 4 in any order.' : 'After a hit, the moves that light up in the corner can follow. Everybody has routes of their own; a gold frame costs guts.'),
         h('dl', { class: 'keys' }, ...([
@@ -921,28 +931,25 @@ export class App {
       const isWaiting = waiting?.action === a && waiting.kind === kind;
       const label = isWaiting ? (kind === 'keys' ? 'Press a key…' : 'Press a button…')
         : (kind === 'keys' ? b.keys[a].map(keyLabel) : b.pad[a].map(padLabel)).join(' / ') || (kind === 'pad' && a.startsWith('aim') ? 'Right stick' : 'Not set');
-      return h('td', {}, btn(label, () => bind(a, kind), { class: `bind${isWaiting ? ' waiting' : ''}` }));
+      return btn(label, () => bind(a, kind), { class: `bind${isWaiting ? ' waiting' : ''}${label.length > 13 ? ' long' : ''}` });
     };
     const back = () => { this.capture = null; this.mainMenu(); };
+    const half = Math.ceil(ACTIONS.length / 2), list = (some: readonly Action[]) => h('div', { class: 'binds' }, h('b', {}), h('b', {}, 'Keyboard'), h('b', {}, 'Gamepad'), ...some.flatMap((a) => [h('span', {}, ...ACTION_LABELS[a].split(/ \((?=[^(]*\)$)/).map((part, k) => (k ? h('small', {}, part.slice(0, -1)) : part))), cell(a, 'keys'), cell(a, 'pad')]));
     this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'panel', style: `--accent:${COLORS[3]}` },
-          h('h1', {}, 'Controls'),
-          h('p', {}, 'Click a binding, then press the new key or button. Esc cancels.'),
-          h('table', { class: 'moves' },
-            h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
-            h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),
+      el: board({
+        picture: 'controls', title: 'Controls', color: cream, wide: 1010,
+        rows: [
+          h('p', {}, 'Pick a key, then press the new one. Esc cancels.'),
+          h('div', { class: 'binds-all' }, list(ACTIONS.slice(0, half)), list(ACTIONS.slice(half))),
           h('p', {}, 'The left stick always moves and the right stick always aims the gun. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. Hitting the glowing orb, or grabbing it, turns 5 into your ultimate. F1 shows hitboxes and frame data.'),
-          h('div', { class: 'actions' },
-            btn('Back', back),
-            btn('Reset to defaults', () => {
-              this.input.bindings = structuredClone(DEFAULT_BINDINGS);
-              saveBindings(this.input.bindings);
-              this.capture = null;
-              rerender();
-            }),
-          ),
-        )),
+        ],
+        actions: [{ label: 'Back', run: back }, { label: 'Reset to defaults', color: red, run: () => {
+          this.input.bindings = structuredClone(DEFAULT_BINDINGS);
+          saveBindings(this.input.bindings);
+          this.capture = null;
+          rerender();
+        } }],
+      }),
       back,
     });
   }
@@ -952,17 +959,15 @@ export class App {
     const name = h('input', { value: s.name, maxlength: 16, placeholder: 'Your name', autocomplete: 'off' }) as HTMLInputElement;
     name.addEventListener('input', () => { s.name = cleanName(name.value); saveSettings(s); });
     this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'panel', style: `--accent:${COLORS[4]}` },
-          h('h1', {}, 'Settings'),
+      el: board({
+        picture: 'settings', title: 'Settings', color: teal,
+        rows: [
           h('label', { class: 'field' }, 'Name shown to other players', name),
-          stepper('Input delay (online)', [0, 1, 2, 3, 4], s.inputDelay, (v) => `${v} frame${v === 1 ? '' : 's'}`, (v) => { s.inputDelay = v; saveSettings(s); }),
-          h('div', { class: 'actions' }, btn('Sound volumes', () => this.soundScreen(() => this.settingsScreen()))),
-          stepper('Detail', [false, true], s.lowDetail, (v) => (v ? 'Low' : 'High'), (v) => { s.lowDetail = v; saveSettings(s); this.applyDetail(); }),
-          h('p', {}, 'Low detail draws a still background, fewer particles and a less sharp picture. Use it if the game stutters.'),
-          h('p', {}, 'More input delay means fewer corrections online but slower-feeling controls. 2 frames suits most connections.'),
-          h('div', { class: 'actions' }, btn('Back', () => this.mainMenu())),
-        )),
+          lamps('Detail', [false, true], s.lowDetail, (v) => (v ? 'Low' : 'High'), (v) => { s.lowDetail = v; saveSettings(s); this.applyDetail(); }, 'Low draws a still background, fewer particles and a less sharp picture. Use it if the game stutters.'),
+          lamps('Input delay online', [0, 1, 2, 3, 4], s.inputDelay, String, (v) => { s.inputDelay = v; saveSettings(s); }, 'In frames. More means fewer corrections online, but controls that feel slower. 2 suits most connections.'),
+        ],
+        actions: [{ label: 'Back', run: () => this.mainMenu() }, { label: 'Sound', color: violet, run: () => this.soundScreen(() => this.settingsScreen()) }],
+      }),
       back: () => this.mainMenu(),
     });
   }
@@ -972,16 +977,15 @@ export class App {
     const row = (label: string, value: number, max: number, set: (v: number) => void, sample: Group) =>
       slider(label, value, max, (v) => { set(v); this.sound.setVolumes(s.volume, s.mix); }, () => { saveSettings(s); this.sound.sample(sample); });
     this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'panel', style: `--accent:${COLORS[4]}` },
-          h('h1', {}, 'Sound'),
-          row('Master volume', s.volume, 1, (v) => { s.volume = v; }, 'hits'),
+      el: board({
+        picture: 'sound', title: 'Sound', color: violet, wide: 600,
+        rows: [
+          row('Everything', s.volume, 1, (v) => { s.volume = v; }, 'hits'),
           h('p', {}, 'Each kind of sound on top of that. 100% is normal, 200% is a boost.'),
           ...(Object.keys(GROUPS) as Group[]).map((g) => row(GROUPS[g].label, s.mix[g], 2, (v) => { s.mix[g] = v; }, g)),
-          h('div', { class: 'actions' },
-            btn('Reset', () => { for (const g of Object.keys(GROUPS) as Group[]) s.mix[g] = 1; saveSettings(s); this.sound.setVolumes(s.volume, s.mix); this.soundScreen(back); }),
-            btn('Back', back)),
-        )),
+        ],
+        actions: [{ label: 'Back', run: back }, { label: 'Reset', color: red, run: () => { for (const g of Object.keys(GROUPS) as Group[]) s.mix[g] = 1; saveSettings(s); this.sound.setVolumes(s.volume, s.mix); this.soundScreen(back); } }],
+      }),
       back,
     });
   }

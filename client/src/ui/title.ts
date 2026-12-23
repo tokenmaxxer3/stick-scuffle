@@ -6,14 +6,14 @@ import { h } from './dom';
 import { logoCanvas } from './logo';
 import { animate, fit } from './pictures';
 
-type Path = [color: string, path: (c: Ctx) => void, width?: number];
-interface Art { w: number; h: number; color: string; text: string; x: number; y: number; s: number; dx: number; each: number; frames: Path[][] }
+export type Path = [color: string, path: (c: Ctx) => void, width?: number];
+export interface Art { w: number; h: number; color: string; text: string; x: number; y: number; s: number; dx: number; each: number; frames: Path[][]; bare?: boolean }
 export interface Choice { id: keyof typeof ARTS; label: string; hint: string; run: () => void }
 
-const PAD = 26; // room for the light around a sign
+export const PAD = 26; // room for the light around a sign
 const { red, teal, amber, cream, violet } = NEON;
 const P = POSES;
-const star = (x: number, y: number, r: number) => (c: Ctx) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; c.moveTo(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } };
+export const star = (x: number, y: number, r: number) => (c: Ctx) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; c.moveTo(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } };
 const figure = (color: string, p: readonly number[], x: number, y: number, s: number, way = 1, w = 3.4): Path => [color, (c) => man(c, p, x, y, s, way), w];
 
 /** A robot with a square head: somebody has to be the computer. */
@@ -35,7 +35,7 @@ const gear = (color: string, x: number, y: number, r: number, turn: number): Pat
   c.moveTo(x + r * 0.32, y); c.arc(x, y, r * 0.32, 0, TAU);
 }, 2.2];
 
-const ARTS = {
+export const ARTS = {
   online: { w: 460, h: 128, color: red, text: 'PLAY ONLINE', x: 26, y: 50, s: 1.9, dx: 25.4, each: 13, frames: [
     [figure(red, P.guard, 336, 112, 1.28), figure(teal, P.guard, 418, 112, 1.28, -1)],
     [figure(red, P.jab, 336, 112, 1.28), figure(teal, P.hurt, 418, 112, 1.28, -1), [amber, star(388, 46, 15), 2.4]],
@@ -62,11 +62,11 @@ const ARTS = {
 } satisfies Record<string, Art>;
 
 /** One sign: its box with the power off, the lettering, each picture of its figures, and the tube around the edge. */
-function paint(a: Art, seed: number) {
+export function paint(a: Art, seed: number) {
   const all = (draw: (c: Ctx) => void) => sign(a.w + PAD * 2, a.h + PAD * 2, (c) => { c.translate(PAD, PAD); draw(c); });
   const letters = (c: Ctx) => word(c, a.text, a.x, a.y, a.s, a.dx, 0), wide = Math.max(1.8, a.s * 2.1);
   return {
-    off: all((c) => { box(c, 0, 0, a.w, a.h, seed); for (const f of a.frames.slice(1)) for (const [color, path, w = 3.4] of f) glass(c, color, () => path(c), w, 0.1); glass(c, a.color, () => letters(c), wide, 0.5); }),
+    off: all((c) => { if (!a.bare) box(c, 0, 0, a.w, a.h, seed); for (const f of a.frames.slice(1)) for (const [color, path, w = 3.4] of f) glass(c, color, () => path(c), w, 0.1); glass(c, a.color, () => letters(c), wide, 0.5); }),
     text: all((c) => tube(c, a.color, () => letters(c), wide)),
     frames: a.frames.map((f) => all((c) => { for (const [color, path, w = 3.4] of f) tube(c, color, () => path(c), w); })),
     edge: all((c) => {
@@ -79,11 +79,12 @@ function paint(a: Art, seed: number) {
 }
 const painted = new Map<string, ReturnType<typeof paint>>();
 
-function neonSign(item: Choice, n: number) {
-  const a: Art = ARTS[item.id], cv = h('canvas', { 'aria-hidden': 'true' });
-  let art = painted.get(item.id);
-  if (!art) painted.set(item.id, (art = paint(a, n * 13 + 5)));
-  const el = h('button', { class: 'nav neon', style: `grid-area:${item.id};--n:${n};--w:${a.w};--h:${a.h};--pad:${PAD};--accent:${a.color}`, 'aria-label': item.label, onclick: () => item.run(), onpointerenter: () => el.focus({ preventScroll: true }) }, cv);
+/** A sign to press. `key` names its painting, so that two of them never share one by accident. */
+export function neonSign(a: Art, key: string, label: string, run: () => void, n: number, area = '') {
+  const cv = h('canvas', { 'aria-hidden': 'true' });
+  let art = painted.get(key);
+  if (!art) painted.set(key, (art = paint(a, n * 13 + 5)));
+  const el = h('button', { class: 'nav neon', style: `${area && `grid-area:${area};`}--n:${n};--w:${a.w};--h:${a.h};--pad:${PAD};--accent:${a.color}`, 'aria-label': label, onclick: () => run(), onpointerenter: () => el.focus({ preventScroll: true }) }, cv);
   let lit = -1, before = '';
   const draw = (t: number, start: number) => {
     const on = document.activeElement === el, born = calm ? 99 : t - start - 10 - n * 5;
@@ -106,10 +107,10 @@ function neonSign(item: Choice, n: number) {
 }
 
 /** Pipes, clamps and cables: what holds the signs up. In units of the menu's own height of 720. */
-function scaffold(c: Ctx, H: number) {
-  const g = c.createLinearGradient(0, 0, 660, 0);
+export function scaffold(c: Ctx, H: number, R = 512) {
+  const W = R + 148, g = c.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, 'rgba(3,8,11,0.9)'); g.addColorStop(0.7, 'rgba(3,8,11,0.58)'); g.addColorStop(1, 'rgba(3,8,11,0)');
-  c.fillStyle = g; c.fillRect(0, 0, 660, H);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
   const pipe = (x1: number, y1: number, x2: number, y2: number, w: number, rim = true) => {
     c.lineCap = 'butt';
     for (const [color, k, off] of [['#04090b', 1.35, 0], ['#18262a', 1, 0], ...(rim ? [['#4c6964', 0.24, -0.3], ['#0b1417', 0.3, 0.32]] : [])] as [string, number, number][]) {
@@ -119,10 +120,11 @@ function scaffold(c: Ctx, H: number) {
     }
   };
   const clamp = (x: number, y: number) => { c.fillStyle = '#05090b'; c.fillRect(x - 11, y - 9, 22, 18); c.fillStyle = '#31474a'; c.fillRect(x - 9, y - 7, 18, 14); c.fillStyle = '#86a59d'; c.fillRect(x - 9, y - 7, 18, 1.6); c.fillStyle = '#0a1214'; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); };
-  pipe(18, H, 512, 250, 7, false); pipe(18, 250, 512, H, 7, false);
-  for (const y of [40, 146, 268, 424, 548, 640]) pipe(0, y, 536, y, 8);
-  for (const x of [18, 512]) pipe(x, 0, x, H, 13);
-  for (const y of [40, 146, 268, 424, 548, 640]) for (const x of [18, 512]) clamp(x, y);
+  pipe(18, H, R, 250, 7, false); pipe(18, 250, R, H, 7, false);
+  for (const y of [40, 146, 268, 424, 548, 640]) pipe(0, y, R + 24, y, 8);
+  for (const x of [18, R]) pipe(x, 0, x, H, 13);
+  for (const y of [40, 146, 268, 424, 548, 640]) for (const x of [18, R]) clamp(x, y);
+  c.save(); c.translate(R - 512, 0);
   // Cables: from the junction box to every row, tied up by somebody in a hurry.
   const cable = (pts: number[], w = 3) => { for (const [color, k] of [['#030708', 1], ['#24383a', 0.34]] as const) { c.strokeStyle = color; c.lineWidth = w * k; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 6) c.bezierCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5]); c.stroke(); } };
   cable([528, 0, 540, 80, 530, 150, 526, 214]); cable([540, 0, 556, 70, 548, 160, 534, 214], 4);
@@ -130,7 +132,8 @@ function scaffold(c: Ctx, H: number) {
   cable([538, 254, 580, 420, 552, 600, 560, H]);
   c.fillStyle = '#05090b'; c.fillRect(510, 208, 40, 50); c.fillStyle = '#263a3c'; c.fillRect(512, 210, 36, 46); c.fillStyle = '#7f9c95'; c.fillRect(512, 210, 36, 1.8);
   c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(530, 219); c.lineTo(541, 239); c.lineTo(519, 239); c.fill(); c.fillStyle = '#10181a'; c.beginPath(); c.moveTo(531, 224); c.lineTo(526, 232); c.lineTo(530, 232); c.lineTo(528, 237); c.lineTo(534, 230); c.lineTo(530, 230); c.fill();
-  for (let i = 0; i < 26; i++) { const x = hash(i) < 0.5 ? 12 + 12 * hash(i + 9) : 506 + 12 * hash(i + 9), y = hash(i + 40) * H; c.fillStyle = `rgba(150,78,38,${0.2 + 0.3 * hash(i + 70)})`; c.fillRect(x, y, 1.5 + 2 * hash(i + 5), 6 + 26 * hash(i + 80)); }
+  c.restore();
+  for (let i = 0; i < 26; i++) { const x = hash(i) < 0.5 ? 12 + 12 * hash(i + 9) : R - 6 + 12 * hash(i + 9), y = hash(i + 40) * H; c.fillStyle = `rgba(150,78,38,${0.2 + 0.3 * hash(i + 70)})`; c.fillRect(x, y, 1.5 + 2 * hash(i + 5), 6 + 26 * hash(i + 80)); }
 }
 
 /** How many went down on the roof while you were looking, counted in light. */
@@ -152,7 +155,7 @@ function tally(dead: () => number) {
 
 export function titleScreen(items: Choice[], dead: () => number): HTMLElement {
   const frame = h('canvas', { class: 'title-frame', 'aria-hidden': 'true' }), hint = h('p', { class: 'title-hint', 'aria-live': 'polite' });
-  const signs = items.map((it, i) => neonSign(it, i));
+  const signs = items.map((it, i) => neonSign(ARTS[it.id], it.id, it.label, it.run, i, it.id));
   const score = tally(dead);
   const el = h('div', { class: 'title', 'data-view': 'menu' }, frame, logoCanvas(), h('nav', { class: 'signs', 'aria-label': 'Main menu' }, ...signs.map((s) => s.el)), hint, score.cv);
   let size = '', start = -1, told = -1;

@@ -113,7 +113,7 @@ export class UI {
 
   /** Stripes in the new screen's color race across. */
   private wipe(to: HTMLElement) {
-    const color = getComputedStyle(to.querySelector('.panel') ?? to).getPropertyValue('--accent');
+    const color = getComputedStyle(to).getPropertyValue('--accent');
     const el = h('div', { class: 'wipe', 'aria-hidden': 'true', style: color && `--accent:${color}` }, h('i'), h('i'), h('i'));
     this.root.append(el);
     setTimeout(() => el.remove(), 600);

@@ -91,8 +91,8 @@ export function drawHud(ctx: Ctx, r: Renderer, s: GameState, info: HudInfo, fx: 
   if (info.plain && s.phase === PHASE.PLAY) drawWayOut(ctx, r, s, s.fighters[info.me], info.plain[3]);
   if (s.ez) {
     const w = letterWidth(ctx, 'EZ Mode', 17 * u) + 26 * u, x = 12 * u - (1 - arrival(s, 18)) * 200 * u, y = r.H - 92 * u;
-    slab(ctx, x, y, w, 25 * u); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 6 * u; ctx.stroke(); ctx.fillStyle = '#3ee07a'; ctx.fill();
-    placard(ctx, 'EZ Mode', x + 14 * u, y - 6 * u, 17 * u, { fill: INK, depth: 0 });
+    slab(ctx, x, y, w, 25 * u); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 6 * u; ctx.stroke(); ctx.fillStyle = '#1fae5b'; ctx.fill();
+    placard(ctx, 'EZ Mode', x + 14 * u, y - 6 * u, 17 * u, { fill: '#ffffff', depth: 0 });
   }
   if (s.stocks > 0 && n > 1 && s.phase === PHASE.PLAY) drawScore(ctx, r, s, CHEER_FRAMES - fx.cheer, st);
   if (s.timer) drawTimer(ctx, r, s);
