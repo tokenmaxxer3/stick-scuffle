@@ -38,6 +38,9 @@ export const intoOf = (ch: Character, key: string): string[] => {
   return [...new Set([...(ch.links[kind] ?? '1234')].map((k) => PRESS[k]).filter(Boolean))].sort((a, b) => a.length - b.length || (a === 'J' ? -1 : b === 'J' ? 1 : a.localeCompare(b)));
 };
 
+/** What the player has put the keys J, W, S and 1 to 5 on. */
+export const KEYS: Record<string, string> = {};
+
 /** Everything a fighter can press, in groups. */
 export function moveGroups(ch: Character): { title: string; entries: Entry[] }[] {
   const entry = (key: string, keys: string[], act: Act, more: Partial<Entry> = {}): Entry => {

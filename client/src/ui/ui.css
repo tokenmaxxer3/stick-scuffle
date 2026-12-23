@@ -116,6 +116,26 @@ input { font: inherit; }
 .keycaps .how { font-style: normal; font-weight: 600; color: inherit; opacity: 0.85; }
 
 /* ---------- fighters ---------- */
+.pz {
+  position: absolute; inset: 0; --u: min(1vw / 12.8, 1vh / 7.2); font-size: calc(var(--u) * 16);
+  display: grid; grid-template: 1fr auto / calc(var(--u) * 520) calc(var(--u) * 380); gap: calc(var(--u) * 18) calc(var(--u) * 34); padding: calc(var(--u) * 54) calc(var(--u) * 80) calc(var(--u) * 48); align-content: center; justify-content: center;
+  background: linear-gradient(100deg, rgba(8, 4, 15, 0.9) 40%, rgba(8, 4, 15, 0.62));
+}
+body:has(.pz) .side-panel { visibility: hidden; }
+.pz-art { position: relative; grid-row: 1 / 3; }
+.pz-art .slant { outline-width: calc(var(--u) * 5); transform: skewX(-7deg); }
+.pz-art .slant > canvas { transform: skewX(7deg); left: -9%; width: 118%; }
+.pz-art .fx-name { position: absolute; left: calc(var(--u) * -14); bottom: calc(var(--u) * 14); }
+.pz-menu { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 9); }
+.pz-menu h1 { margin: 0 0 calc(var(--u) * 8); font-size: calc(var(--u) * 46); line-height: 1; }
+.pz-menu .nav { width: 100%; text-align: left; font-size: calc(var(--u) * 21); }
+.pz-menu .nav:nth-child(n) { transform: translateX(calc(var(--u) * -3 * var(--k, 0))) skewX(-7deg); }
+.pz-menu .nav:hover, .pz-menu .nav:focus-visible { outline: none; background: var(--accent); border-color: var(--accent); color: var(--ink-solid); transform: translateX(calc(var(--u) * 10)) skewX(-7deg); }
+.pz-combos h2 { margin: 0 0 calc(var(--u) * 7); font-size: calc(var(--u) * 15); font-weight: 600; color: var(--muted); }
+.pz-combos > div { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: calc(var(--u) * 5) 0; border-top: 1px solid var(--line); }
+.pz-combos .keycaps { flex-wrap: nowrap; font-size: calc(var(--u) * 12.5); }
+.pz-combos b { white-space: nowrap; }
+
 .fx {
   --u: calc(min(100vw / 1280, 100vh / 720)); position: absolute; inset: 0; overflow: hidden; font-size: calc(var(--u) * 15); display: grid; justify-content: center; align-content: center; gap: calc(var(--u) * 16) calc(var(--u) * 30);
   grid-template: 'strip back' calc(var(--u) * 66) 'card stage' calc(var(--u) * 318) 'card list' calc(var(--u) * 268) / calc(var(--u) * 432) calc(var(--u) * 760);

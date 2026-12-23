@@ -18,6 +18,8 @@ import { titleScreen } from './ui/title';
 import { Select } from './ui/select';
 import { Cpu } from './game/cpu';
 import { fightersScreen, keycaps } from './ui/fighters';
+import { KEYS } from './ui/movelist';
+import { pauseScreen } from './ui/pause';
 import type { Theater } from './ui/theater';
 import { loadSettings, saveSettings, cleanName } from './settings';
 import { RollbackSession } from './net/rollback';
@@ -425,29 +427,26 @@ export class App {
   pause() {
     if (!this.match || this.ui.open) return;
     this.paused = true;
+    this.nameKeys();
     const ch = ROSTER[this.match.state.fighters[this.match.localSlot].char];
     const resume = () => { this.paused = false; this.ui.hide(); };
     const again = () => { this.ui.hide(); this.pause(); };
     this.ui.show({
-      el: h('div', { class: 'screen dim' },
-        h('div', { class: 'menu' },
-          btn('Resume', resume, { accent: COLORS[1] }),
-          btn('Move list', () => this.moveList(ch.id, again), { accent: COLORS[2] }),
-          btn('Sound', () => this.soundScreen(again), { accent: COLORS[4] }),
-          this.training ? btn('Change characters', () => { this.endMatch(); this.trainingSetup(); }, { accent: COLORS[3] }) : null,
-          btn(`Detail: ${this.settings.lowDetail ? 'low' : 'high'}`, () => {
-            this.settings.lowDetail = !this.settings.lowDetail;
-            saveSettings(this.settings);
-            this.applyDetail();
-            const i = this.ui.focusIndex();
-            this.ui.hide();
-            this.pause();
-            this.ui.focusAt(i);
-          }, { accent: COLORS[4] }),
-          this.online
-            ? btn('Leave match', () => this.leaveOnline(), { accent: COLORS[0] })
-            : btn('Quit to menu', () => { this.endMatch(); this.mainMenu(); }, { accent: COLORS[0] }),
-        )),
+      el: pauseScreen(this.match.state.fighters[this.match.localSlot], [
+        ['Resume', resume],
+        ['Move list', () => this.moveList(ch.id, again)],
+        ['Sound', () => this.soundScreen(again)],
+        ...(this.training ? [['Change fighters', () => { this.endMatch(); this.trainingSetup(); }] as [string, () => void]] : []),
+        [`Detail: ${this.settings.lowDetail ? 'low' : 'high'}`, () => {
+          this.settings.lowDetail = !this.settings.lowDetail;
+          saveSettings(this.settings);
+          this.applyDetail();
+          const i = this.ui.focusIndex();
+          again();
+          this.ui.focusAt(i);
+        }],
+        this.online ? ['Leave match', () => this.leaveOnline()] : ['Quit to menu', () => { this.endMatch(); this.mainMenu(); }],
+      ]),
       back: resume,
     });
   }
@@ -663,7 +662,13 @@ export class App {
   }
 
   /** Who they are and everything they can do, shown on a stage of its own. */
+  /** The move list shows the keys the player really has to press. */
+  private nameKeys() {
+    for (const [k, a] of Object.entries({ J: 'attack', W: 'up', S: 'down', 1: 'm1', 2: 'm2', 3: 'm3', 4: 'm4', 5: 'm5' } as Record<string, Action>)) KEYS[k] = keyLabel(this.input.bindings.keys[a][0] ?? k);
+  }
+
   moveList(charId: string, back: () => void) {
+    this.nameKeys();
     const char = Math.max(0, ROSTER.findIndex((c) => c.id === charId)), color = this.match?.state.fighters.find((f) => f.char === char)?.color ?? 0;
     const leave = () => { this.theater = null; back(); };
     const { el, theater } = fightersScreen(char, color, leave, (e) => { if (!this.match) this.hear(e, 0.5); });
@@ -820,7 +825,7 @@ export class App {
         [[`${key('up')}+${key('attack')}`], 'launch them'], [[`${key('down')}+${key('attack')}`], 'low hit, or a dive in the air'], [[key('left'), key('left'), key('attack')], 'attack out of a dash'],
         [[key('m4')], 'finisher; hold it to land later'], [[key('block')], 'tapped just before a hit: parry'], [[key('dodge')], 'slips a finisher when the ring turns green'], [[key('dodge')], 'after two hits: break out, for guts'],
         [['R'], 'reset positions'], [['F1'], 'show hitboxes'], [['Esc'], 'every move and combo'],
-      ] as [string[], string][]).flatMap(([k, what]) => [h('dt', {}, keycaps(k)), h('dd', {}, what)])),
+      ] as [string[], string][]).flatMap(([k, what]) => [h('dt', {}, keycaps(k, true)), h('dd', {}, what)])),
     );
     side.replaceChildren(t.panel);
     this.training = t;

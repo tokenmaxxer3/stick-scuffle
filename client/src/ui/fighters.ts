@@ -6,12 +6,13 @@ import { land, swift } from '../render/lettering';
 import { calm } from '../render/paint';
 import { colorsOf, drawTile } from '../render/portrait';
 import { h, lettering } from './dom';
-import { markNote, moveGroups, type Entry } from './movelist';
+import { KEYS, markNote, moveGroups, type Entry } from './movelist';
 import { animate, fit, sizeOf } from './pictures';
 import { Theater } from './theater';
 
-const cap = (k: string) => (/^[a-z]{2}/.test(k) ? h('i', { class: 'how' }, k) : k.includes('+') ? h('span', { class: 'chord' }, ...k.split('+').flatMap((x, i) => (i ? ['+', h('kbd', {}, x)] : [h('kbd', {}, x)]))) : h('kbd', {}, k));
-export const keycaps = (keys: string[]) => h('span', { class: 'keycaps', 'aria-label': keys.join(', then ') }, ...keys.map(cap));
+const cap = (k: string, name = (x: string) => KEYS[x] ?? x) => (/^[a-z]{2}/.test(k) ? h('i', { class: 'how' }, k) : k.includes('+') ? h('span', { class: 'chord' }, ...k.split('+').flatMap((x, i) => (i ? ['+', h('kbd', {}, name(x))] : [h('kbd', {}, name(x))]))) : h('kbd', {}, name(k)));
+/** Moves are written with the keys everybody starts with; `raw` leaves what is written alone, otherwise the player's own keys are shown. */
+export const keycaps = (keys: string[], raw = false) => h('span', { class: 'keycaps', 'aria-label': keys.join(', then ') }, ...keys.map((k) => cap(k, raw ? (x) => x : undefined)));
 
 /** `back` leaves. `hear` gets what happens on the little stage. */
 export function fightersScreen(first: number, color: number, back: () => void, hear?: (e: SimEvent[]) => void) {
@@ -37,7 +38,7 @@ export function fightersScreen(first: number, color: number, back: () => void, h
       h('h2', {}, lettering(e.name)),
       h('p', {}, e.notes),
       h('dl', {}, ...[['Damage', e.damage], ['Cooldown', e.cooldown]].flatMap(([k, v]) => (v ? [h('div', {}, h('dt', {}, k), h('dd', {}, v))] : [])),
-        e.into.length ? h('div', {}, h('dt', {}, 'Goes into'), h('dd', {}, h('span', { class: 'keycaps' }, ...e.into.map(cap)))) : null),
+        e.into.length ? h('div', {}, h('dt', {}, 'Goes into'), h('dd', {}, h('span', { class: 'keycaps' }, ...e.into.map((k) => cap(k))))) : null),
     );
   };
   const meet = (i: number) => {
