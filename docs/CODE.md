@@ -19,7 +19,7 @@
 One repo, three npm workspaces: `client` (the game), `server` (passes messages between players) and `shared` (what both must agree on). The only packages are Vite, TypeScript, Vitest, tsx and ws. There is no engine and no physics library; don't add one.
 
 ```
-keys ──> input.ts ──> one number per frame ──┐ A quick tap waits until the fight has looked at it once.
+keys ──> input.ts ──> one number per frame ──┐
                                              ├─> step(state, inputs, events)   60 times a second, deterministic
 other players' numbers <── server <──────────┘            │
                                                           ├─> state  ──> renderer.ts, hud.ts, ultimates.ts ... (draw)
@@ -55,7 +55,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `main.ts` | Creates the `App`. In development it is `window.app` |
 | `app.ts` | The loop, every screen's logic, starting and ending matches |
 | `settings.ts` | Name, input delay, volumes, low detail; kept in the browser's `localStorage` |
-| `input/input.ts` | Keyboard and gamepad to input bits; rebinding |
+| `input/input.ts` | Keyboard and gamepad to input bits; rebinding. A quick tap waits until the fight has looked at it once |
 | `style.css`, `ui/ui.css` | Page and menu styles |
 
 ### `client/src/sim` (deterministic, no browser code)
