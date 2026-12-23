@@ -29,6 +29,8 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 
 - **Asked:** instructions on GitHub with everything a new Claude needs, all skills and plugins, a link to the page, and to keep writing them after every prompt.
 - **Done:** `CLAUDE.md` and the guides in `docs/`. The invisible Chrome that Claude used for checking is now `npm run play`, with the scripts `online` and `ultimate`. Pushes that only change instructions no longer redeploy the page or restart the server.
+- **Checked:** a fresh copy installs, passes all tests and builds by following `docs/SETUP.md`; every link works; KJ against Volt online on the live page stayed in sync. The game itself did not change.
+- **Not checked:** part 1 of `docs/SETUP.md` on a really new PC.
 - **Decided:** finished work that waits for "Put it live" goes to a branch `next` on GitHub, so it can't be lost with a PC.
 
 ### 2026-12-23: live (`da70f6b`)
