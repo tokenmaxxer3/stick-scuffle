@@ -9,7 +9,7 @@ import { Renderer } from './render/renderer';
 import { beats, LEAVE } from './render/intro';
 import { Effects } from './render/effects';
 import { LIGHTNING_EVERY } from './render/downpour';
-import { ultOf } from './render/ultimates';
+import { prepareMenus, ultOf } from './render/ultimates';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { Brawl, VIEW } from './render/brawl';
@@ -141,6 +141,7 @@ export class App {
     this.conn.onMessage = (m) => this.onServer(m);
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.showBrawl();
+    prepareMenus();
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.sound.rain(false); });
     this.renderer.onStep = (char, x, y) => { if (this.match) this.sound.step(char, this.pan(x, y)); };
     this.keepAliveInBackground();

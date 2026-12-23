@@ -71,4 +71,4 @@ export function backdrop(c: Ctx, id: string, w: number, h: number, t: number): b
   return true;
 }
 /** Has it painted ahead of time. */
-export const prepareBackdrop = (id: string) => { PLACES[id]?.(); };
+export const prepareBackdrop = (id: string) => PLACES[id]?.();

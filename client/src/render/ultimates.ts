@@ -13,6 +13,7 @@ import { crescent, cut, rays, wave } from './cinema';
 import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WASTES, WHITE } from './sets';
 import { EMBER, glyph, INK, puff, RAGGED, RING } from './jun';
 import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED, type Pt } from './kj';
+import { prepareBackdrop } from './backdrops';
 import { kindling } from './fire';
 import { SPRITES } from './moves';
 import { head, paintFor } from './portrait';
@@ -71,6 +72,12 @@ export function ultOf(s: GameState): Ult | null {
 /** Paints what the fighters in this match will need ahead of time, one piece at a time. */
 export function prepare(s: GameState, more: Record<string, (() => unknown)[]>) {
   const todo = [...new Set(s.fighters.map((f) => ROSTER[f.char].id))].flatMap((id) => [WORLDS[id].still, ...WORLDS[id].parts, ...SCENES[id].parts, ...RUSH, ...SPRITES[id], ...(more[id] ?? [])]);
+  paintAhead(todo);
+}
+/** The same for the menus: everybody's own place, while the player is still looking at the title. */
+export const prepareMenus = () => paintAhead(ROSTER.flatMap(({ id }) => [() => prepareBackdrop(id), WORLDS[id].still]), 1200);
+
+function paintAhead(todo: (() => unknown)[], wait = 300) {
   const [, warm] = canvas(1, 1);
   const next = () => {
     const until = performance.now() + 7; // no more than half a frame at a time
@@ -80,7 +87,7 @@ export function prepare(s: GameState, more: Record<string, (() => unknown)[]>) {
     }
     if (todo.length) setTimeout(next, 24);
   };
-  setTimeout(next, 300);
+  setTimeout(next, wait);
 }
 
 // ---------- the other world ----------

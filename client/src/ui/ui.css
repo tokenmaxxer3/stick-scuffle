@@ -357,6 +357,7 @@ button.seat-face:hover .seat-open, button.seat-face:focus-visible .seat-open { c
 .champ { position: relative; flex: 1; }
 .champ .slant { outline-width: calc(var(--u) * 6); border-width: calc(var(--u) * 5); }
 .rs-title { grid-area: title; position: relative; z-index: 1; margin: 0; align-self: end; line-height: 1.05; font-size: min(calc(var(--u) * 104), calc(var(--u) * 1700 / var(--len))); }
+.rs { isolation: isolate; } .rs > .cs-back { z-index: -1; }
 .rs-who { grid-area: who; align-self: start; margin: 0; padding-top: calc(var(--u) * 8); font-size: calc(var(--u) * 22); font-weight: 600; color: #fff; }
 .places { grid-area: places; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 14); }
 .place { display: flex; gap: calc(var(--u) * 22); height: calc(var(--u) * 92); align-items: center; }
