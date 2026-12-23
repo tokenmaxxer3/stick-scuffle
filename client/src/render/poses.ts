@@ -62,11 +62,17 @@ export const TUCK: Pose = [38, 46, 104, 58, 108, 92, 126, 104, 132];
 export const SWAY: Pose = [-46, -34, 60, 26, 84, 8, 22, 34, 46];
 export const GUARD: Pose = [-10, 58, 104, 74, 100, -30, 32, 30, 48];
 export const DIZZY: Pose = [28, -14, 14, 22, 18, -18, 46, 28, 58];
-/** Taking a hit: two ways to fold, picked by turns. */
-export const FLINCH: Pose[] = [
-  [-34, -70, 40, 96, 40, 4, 20, 40, 36],
-  [40, 24, 60, 52, 60, -34, 34, 16, 44],
-];
+/** Taking a hit: the body gives way around the place where it lands, and whatever wasn't hit stays behind for a moment. */
+export type Bend = 'head' | 'belly' | 'lift' | 'down' | 'behind';
+export const FLINCH: Record<Bend, Pose> = {
+  head: [-42, 34, 34, 74, 20, -30, 30, 26, 6], // the head snaps back, the arms are still where it was
+  belly: [48, 74, 16, 96, 4, 26, 6, 48, 10], // folded around the fist: hips back, arms and feet toward whoever threw it
+  lift: [-20, -34, 12, 18, 16, -20, 26, 8, 40], // pulled long by the chin
+  down: [52, 142, 14, 168, 8, -14, 92, 64, 118], // driven into the ground
+  behind: [-36, -104, 14, -78, 18, -34, 30, -10, 24], // hit in the back: the hips go first
+};
+/** How far the hips are knocked out of place by it, in pixels away from the blow. */
+export const KNOCKED: Record<Bend, number> = { head: 3, belly: 13, lift: 2, down: 0, behind: 8 };
 /** Launched backward: hips first, arms and legs trailing toward whoever threw the punch. */
 export const FLUNG_BACK: Pose = [32, 84, 14, 104, 8, 58, 22, 82, 14];
 /** Launched the way they face: chest first, limbs trailing behind. */

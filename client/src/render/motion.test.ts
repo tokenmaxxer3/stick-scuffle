@@ -3,6 +3,7 @@ import { ROSTER } from '../sim/characters';
 import { IN_BLOCK, IN_DODGE, IN_JUMP, IN_LEFT, IN_RIGHT, IN_MOVES, IN_ATTACK, IN_UP, PHASE, ST } from '../sim/constants';
 import { createGame, step } from '../sim/sim';
 import { Motion } from './motion';
+import { solvePose } from './figure';
 import { animOf } from './poses';
 
 describe('move animations', () => {
@@ -54,5 +55,47 @@ describe('move animations', () => {
       });
     }
     expect(flips).toBeGreaterThan(20);
+  });
+
+  /** Hits somebody who is standing there, and where that leaves them: x away from whoever did it, y up. */
+  const struck = (lvx: number, lvy: number, facing = -1, hits = 1) => {
+    const s = createGame({ stage: 0, stocks: 0, timer: false, weapons: false, seed: 3, players: [0, 1].map((char) => ({ char, color: char })) });
+    s.phase = PHASE.PLAY;
+    const f = s.fighters[1], m = new Motion();
+    m.update(f, s, 1);
+    for (let i = 0; i < hits; i++) {
+      Object.assign(f, { state: ST.HITSTUN, facing, grounded: true, hitstop: 5, hitstun: 30, lvx, lvy, lastHitBy: 0, lastHitFrame: 10 + i });
+      m.update(f, s, 2 + i);
+    }
+    const body = ROSTER[1].body, at = (pose: number[]) => solvePose(pose, body, true).map(([x, y]) => [(x + m.push) * facing, y]);
+    return { f, s, m, at, now: at(m.pose), stood: at(new Motion().pose) };
+  };
+  const [HEAD, HIP, HAND, FOOT] = [0, 2, 6, 10];
+
+  it('bend away from a blow, and never the same way twice in a row', () => {
+    const first = struck(5, -2).now, second = struck(5, -2, -1, 2).now;
+    expect(first[HEAD][0]).toBeGreaterThan(first[HIP][0] + 8); // the head snaps back
+    expect(second[HIP][0]).toBeGreaterThan(second[FOOT][0] + 8); // the hips go, the feet and hands stay
+    expect(second[HIP][0]).toBeGreaterThan(second[HAND][0] + 8);
+  });
+
+  it('fold around a hard one, get longer from an uppercut and shorter from a hammer', () => {
+    const hard = struck(16, -8).now, up = struck(1, -12).now, down = struck(1, 9).now;
+    expect(hard[HIP][0]).toBeGreaterThan(Math.max(hard[HAND][0], hard[FOOT][0]) + 8);
+    expect(up[HEAD][1]).toBeGreaterThan(hard[HEAD][1] + 8);
+    expect(down[HEAD][1]).toBeLessThan(up[HEAD][1] - 15);
+  });
+
+  it('go hips first when it comes from behind', () => {
+    const { now } = struck(8, -2, 1);
+    expect(now[HIP][0]).toBeGreaterThan(Math.max(now[HEAD][0], now[HAND][0], now[FOOT][0]));
+  });
+
+  it('straighten up again before the stun is over', () => {
+    const { f, s, m } = struck(5, -2), worst = [...m.pose];
+    Object.assign(f, { hitstop: 0, lvx: 0, lvy: 0 });
+    const off = (left: number) => { f.hitstun = left; m.update(f, s, 9); return Math.abs(m.pose[0] - worst[0]); };
+    expect(off(29)).toBeLessThan(3);
+    expect(off(2)).toBeGreaterThan(20);
   });
 });

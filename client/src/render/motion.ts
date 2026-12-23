@@ -6,8 +6,8 @@ import { heldBy } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
 import { DASH } from './powers';
 import {
-  animOf, CHEER, CROUCH, DIVE, DIZZY, FALL, FLINCH, FLUNG_BACK, FLUNG_FRONT, GUARD, HELD, JUMP, KNEEL, ON_BACK, ON_FACE, RUN, STANCE, SWAY, TUCK, TUMBLE,
-  type Anim, type Pose,
+  animOf, CHEER, CROUCH, DIVE, DIZZY, FALL, FLINCH, FLUNG_BACK, FLUNG_FRONT, GUARD, HELD, JUMP, KNEEL, KNOCKED, ON_BACK, ON_FACE, RUN, STANCE, SWAY, TUCK, TUMBLE,
+  type Anim, type Bend, type Pose,
 } from './poses';
 
 export const lerpPose = (a: Pose, b: Pose, t: number): Pose => a.map((v, i) => v + (b[i] - v) * t);
@@ -17,6 +17,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const near = (deg: number) => deg - 360 * Math.round(deg / 360);
 
 const FLUNG_SPEED = 8; // px/frame: launches slower than this only make the fighter flinch
+const HARD = 14; // px/frame: a launch this fast folds the body, wherever it lands
 const FLIP = 17; // degrees per frame of a double jump's somersault
 const GET_UP = 14; // frames to get back on their feet after lying on the floor
 
@@ -43,6 +44,12 @@ export class Motion {
   mood: Mood = 'calm';
   /** The joint that is striking right now, or -1. */
   strike = -1;
+  /** Just hit: the worst pose is there at once. */
+  snap = false;
+  /** Pixels the hips are knocked out of place, positive = toward where they look. */
+  push = 0;
+  /** Frames the move they are in has stood still in hit pauses. Whatever flashes at the blow goes on during them. */
+  paused = 0;
   /** Launched hard and not back in control yet. */
   flung = false;
   private spin = 0; // degrees per frame
@@ -50,6 +57,10 @@ export class Motion {
   private lastFrame = 0;
   private launch = 0; // speed when launched
   private hits = 0;
+  private hitAt = -1; // the frame of the last one
+  private bend: Bend = 'head';
+  private stun = 1; // how long this hit lasts
+  private moved = 0; // the last frame of the move they are in
   private run = 0;
   private jumps = 0;
   private wallJumped = false;
@@ -61,9 +72,13 @@ export class Motion {
     const fwd = (f.vx + f.lvx) * f.facing;
     const up = -(f.vy + f.lvy);
     const speed = Math.hypot(fwd, up);
-    this.limp = 0;
+    this.limp = this.push = 0;
+    this.snap = false;
     this.turn = 0;
     this.strike = -1;
+    if (f.state !== ST.ATTACK || f.moveFrame < this.moved) this.paused = 0;
+    else if (f.hitstop > 0 && f.moveFrame === this.moved) this.paused++;
+    this.moved = f.state === ST.ATTACK ? f.moveFrame : 0;
     this.mood = 'calm';
     if (f.state === ST.RUN) this.run += Math.abs(f.vx);
     if (this.getUp > 0) this.getUp--;
@@ -77,7 +92,7 @@ export class Motion {
     }
 
     if (f.state === ST.HITSTUN) {
-      this.takeHit(f, fwd, up, speed, time);
+      this.takeHit(f, s, fwd, up, speed, time);
       return;
     }
     this.launch = 0;
@@ -147,14 +162,35 @@ export class Motion {
     this.wallJumped = f.wallJumpUsed;
   }
 
+  /** Which way the body gives, from where the blow is taking it and how high it landed. */
+  private bendOf(f: Fighter, s: GameState): Bend {
+    const fwd = f.lvx * f.facing, up = -f.lvy, by = s.fighters[f.lastHitBy], mv = by?.state === ST.ATTACK ? ROSTER[by.char].moveList[by.move] : undefined;
+    if (up < -4) return 'down';
+    if (up > 2 * Math.abs(fwd)) return 'lift';
+    if (fwd > 0.5) return 'behind';
+    if (Math.hypot(fwd, up) > HARD) return 'belly';
+    const box = mv?.hitboxes.find((h) => by.moveFrame <= (h.end ?? mv.startup + mv.active)) ?? mv?.hitboxes[0];
+    const high = box ? (f.y - by.y + box.y) / ROSTER[f.char].stats.height : 0.6;
+    return high > 0.78 ? 'head' : high < 0.45 ? 'belly' : this.hits % 2 ? 'head' : 'belly'; // the chest gives either way: never the same twice in a row
+  }
+
+  /** The hips give way too, by `k` of the whole distance. */
+  private knocked(k: number) { this.push = KNOCKED[this.bend] * (this.bend === 'behind' ? 1 : -1) * k; }
+
   /** Flinch, fly off hips first, turn over as the launch fades, and end up flat on the floor. */
-  private takeHit(f: Fighter, fwd: number, up: number, speed: number, time: number) {
+  private takeHit(f: Fighter, s: GameState, fwd: number, up: number, speed: number, time: number) {
     this.mood = 'hurt';
     if (f.hitstop > 0) {
-      if (this.launch >= 0) this.hits++; // once per hit
+      if (this.hitAt !== f.lastHitFrame || this.launch >= 0) { // once per hit
+        this.hits++;
+        this.hitAt = f.lastHitFrame;
+        this.bend = this.bendOf(f, s);
+        this.stun = Math.max(1, f.hitstun);
+      }
       this.launch = -1;
-      this.pose = FLINCH[this.hits % FLINCH.length];
-      this.limp = 0.15;
+      this.pose = FLINCH[this.bend];
+      this.snap = true;
+      this.knocked(1);
       return;
     }
     if (this.launch <= 0) {
@@ -166,7 +202,11 @@ export class Motion {
       if (this.flung) {
         this.pose = this.spin < 0 ? ON_BACK : ON_FACE;
         this.getUp = GET_UP;
-      } else this.pose = FLINCH[this.hits % FLINCH.length];
+      } else { // sinks in, and straightens up again in the last third
+        const left = clamp(f.hitstun / this.stun, 0, 1), k = left > 1 / 3 ? 0.7 + 0.45 * left : 0.85 * (3 * left) ** 0.7;
+        this.pose = lerpPose(STANCE[ROSTER[f.char].id], FLINCH[this.bend], Math.min(1, k));
+        this.knocked(Math.min(1, k));
+      }
       this.rot = near(this.rot) * 0.4;
       this.limp = 0.2;
       return;
@@ -183,7 +223,7 @@ export class Motion {
       this.rot += this.spin;
       this.limp = 0.35;
     } else {
-      this.pose = FLINCH[this.hits % FLINCH.length];
+      this.pose = FLINCH[this.bend];
       this.rot = mix(this.rot, near(this.rot) + clamp(this.spin * 3, -40, 40), 0.1);
       this.limp = 0.5;
     }

@@ -22,6 +22,7 @@ export interface Shape {
   turn: number; // around the vertical axis
   limp: number;
   strike: number; // joint leaving a trail, or -1
+  snap?: boolean; // gets into the pose at once
 }
 
 /** Joint positions in local space (x toward facing, y up), resting on y = 0 if grounded. */
@@ -109,8 +110,8 @@ export class Figure {
     this.lastX = x;
     this.lastY = y;
     const striking = s.strike >= 0;
-    const k = striking ? 0.85 : 0.55 - limp * 0.47; // strikes land on time, the rest swings loosely
-    const keep = striking ? 0.3 : 0.7;
+    const k = striking || s.snap ? 0.85 : 0.55 - limp * 0.47; // strikes land on time, the rest swings loosely
+    const keep = striking || s.snap ? 0.3 : 0.7;
     for (let i = 0; i < this.pts.length; i++) {
       const p = this.pts[i];
       p.x += dx; p.y += dy; p.px += dx; p.py += dy;
