@@ -268,7 +268,7 @@ export class Sound {
           const [name, rate = 1]: [SoundName, number?] = own && (power <= 0.5 || /Big|Heavy|Cut|slice/.test(own[0])) ? own : voice === 'kj' ? [power > 0.5 ? 'kjHeavy' : 'kj'] : [power > 0.5 ? `${voice}Heavy` : `${voice}${(['A', 'C', 'B', 'D'] as const)[n % 4]}`];
           go(name, voice === 'zip' ? gain * 0.8 : gain, voice === 'comet' && power <= 0.5 ? 2 ** (SCALE[Math.min(n, SCALE.length - 1)] / 12) : rate); // Zip's hits come in bunches
         }
-        if (e.counter) go('punish', 0.4);
+        if (e.counter) go('punish', (e.dmg ?? 0) >= 6 ? 0.4 : 0.18);
         if (power > 0.35 && e.weapon !== BULLET) go('splat', 0.25 * power);
         break;
       }

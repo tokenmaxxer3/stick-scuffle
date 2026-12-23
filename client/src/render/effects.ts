@@ -463,7 +463,7 @@ export class Effects {
         if (e.weapon === 1) this.sliced(e, dmg, kb);
         if (e.weapon === 2) this.crushed(e, s, dmg, r);
         if (e.counter) { // caught in the middle of something
-          this.word('Counter!', e.x, e.y - 58, '#ff4d5e', id);
+          if (dmg >= 6) this.word('Counter!', e.x, e.y - 58, '#ff4d5e', id); // a jab that lands first is nothing to shout about
           for (const k of [1, 1.7]) this.add({ x: e.x, y: e.y, life: 12 * k, max: 12 * k, kind: 'ring', color: k > 1 ? '#ff4d5e' : '#ffffff', size: 70 * k, eff: id });
           this.spray(10, id, e.x, e.y, 0, 7, 13, (i) => ({ life: 16, max: 16, color: i % 2 ? '#ff4d5e' : '#ffffff', size: 4 }));
           r.shake = Math.min(26, r.shake + 6);
