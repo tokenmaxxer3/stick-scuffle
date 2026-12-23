@@ -1,0 +1,154 @@
+# Testing, looking, and going live
+
+- [Which checks for which change](#which-checks-for-which-change)
+- [Looking at the game](#looking-at-the-game)
+- [Balance](#balance)
+- [Speed](#speed)
+- [Sound](#sound)
+- [Studying a video](#studying-a-video)
+- [Branches](#branches)
+- [Putting it live](#putting-it-live)
+- [When something is wrong](#when-something-is-wrong)
+- [Traps](#traps)
+
+## Which checks for which change
+
+| You changed | Run |
+|---|---|
+| Anything | `npm test`, `npm run build` |
+| `client/src/sim`, a fighter's data | also `npm run balance -w client -- 400` and `npm run soak` |
+| `client/src/net`, `shared`, `server` | also `npm run soak` and `npm run play -- online` |
+| Something you can see | Look at it: `npm run play -- ultimate <Fighter>`, a script of your own, or the built-in browser |
+| Something drawn in every frame | Measure it at 1600 × 900 and 2560 × 1440, normal and low detail |
+
+What the tests cover: the same inputs give the same match, with and without rollbacks, for every fighter; every listed combo at different speeds and online; no endless combos; blocking, grabs, teleports, dashes, marks, weapons, the orb and ultimates; an animation for every move; every sound; the lengths of cutscenes and scores; the server's rooms and message checks.
+
+A new rule of the game gets a test. So does a bug, before you fix it.
+
+## Looking at the game
+
+### In an invisible Chrome
+
+This works whether or not the Claude window is visible, and it uses the real graphics card.
+
+```powershell
+npm run play -- ultimate Shinji
+npm run play -- ultimate KJ 24 --size=2560,1440
+npm run play -- online Jun Twine
+npm run play -- online --live
+```
+
+`--live` plays the public page; otherwise `npm run dev` or both previews must be running. Pictures go to `shots/` (not in git). Look at them with the Read tool.
+
+Write your own script for anything else, in `scripts/play/` if it is worth keeping, or anywhere on the disk by giving its path. It runs in the page as the body of an async function, with these helpers: `args`, `wait(ms)`, `await shot('name')`, `await button('text on it')`, `key('KeyD', true)`, `await press('KeyJ', 60)`. What it returns is printed. On the local page you also have `window.app`:
+
+```js
+// Volt's 3 in Training, at three moments.
+app.startTraining(3, 0, 3); // Volt, against Ace, on Downpour
+await wait(5200);           // versus screen and countdown
+key('Digit3', true); await wait(60); key('Digit3', false);
+for (const n of [1, 2, 3]) { await wait(120); await shot(`volt3-${n}`); }
+return app.match.state.fighters.map((f) => Math.round(f.percent));
+```
+
+### In the app's built-in browser
+
+Good for menus and for trying things by hand. Its page **stands still while the Claude window is covered or minimized** (about one frame per second). That looks like a broken game, but isn't. Use the invisible Chrome then, or step by hand: `app.advance(performance.now()); app.draw()`.
+
+### What to look at
+
+- Several moments of a move, not just one: start, hit, end.
+- Facing left as well as right. In the air. Next to the edge.
+- Every map if it touches the camera or background, and low detail.
+- Two different fighters in different colors, so you notice colors that are fixed by mistake.
+
+## Balance
+
+`npm run balance -w client -- 400` lets hard CPUs fight, 400 times per pairing, and prints a table of win rates. It fails if a pairing is worse than 65 to 35.
+
+- **It fails today**, with Brick against Shinji and Twine against Shinji at 67 to 33. That is known. Compare the table before and after your change; nothing should get worse.
+- 100 fights are only good for a first look. 300 were once 5 points off. For a decision, use 400, and 1600 for a pairing close to the limit.
+- It plays without weapons and ultimates, and CPUs don't play like people. Treat it as a rough check.
+- To balance, change stats and frame data in the fighter's file. Small steps: one value, 5 to 10 percent.
+
+## Speed
+
+`npm run play -- ultimate <Fighter>` prints frames per second and every frame that came later than 40 ms. Two things to know:
+
+- Taking a picture costs up to 100 ms itself. The moments of the pictures are in their names; ignore late frames there.
+- The very first time an effect is drawn, the graphics driver compiles something. That is a short hitch once, not a bug.
+
+`--slow` lists the functions that were running in long frames. On the owner's PC, expect around 175 frames per second at 1600 × 900.
+
+## Sound
+
+You can't hear, so compute. The recipes in `audio/synth.ts` run in Node; compare a sound's peak, its loudest 50 ms and its length with one that is known to be right. The tests catch silence, clipping and clicks. Say in your report that the owner has to listen.
+
+## Studying a video
+
+1. Open the video in the app's built-in browser, turn the sound off and decline optional cookies.
+2. With JavaScript in the page, step through the part you need (`video.currentTime = t`, then wait for `seeked`), and draw each picture into a canvas laid over the page, 20 or so in a grid. Steps of 0.1 to 0.2 seconds show how a move works.
+3. Take a screenshot of the grid, and write down what happens when: poses, camera, colors, and how many frames each thing lasts.
+4. Build your own version from the notes. Don't download the video, and don't trace it.
+
+## Branches
+
+- `main` is what is live. **Every push of code to `main` goes live.**
+- `next` holds finished work that waits for "Put it live". Push it after every prompt. Nothing deploys from it. It only exists while something is waiting.
+
+```powershell
+git switch -c next          # the first time; later: git switch next
+git push -u origin next
+```
+
+Commit messages say in one line what changed for the game, for example "Give every ultimate its own synthesized score". Small commits, each one working. Claude's commits end with a `Co-Authored-By:` line.
+
+## Putting it live
+
+Only after the owner has said "Put it live".
+
+1. Everything is committed, the tests and the build pass, and the log is up to date.
+2. Bring it to `main`:
+
+   ```powershell
+   git switch main
+   git pull
+   git merge --ff-only next
+   git push
+   git push origin --delete next
+   git branch -d next
+   ```
+
+3. Wait for the page, about a minute and a half: `gh run watch` (or `gh run list -L 1`).
+4. The server restarts too, which ends matches being played. It answers at https://stick-scuffle-server.onrender.com/health. If you changed `shared` or `server`, ask it for something only the new version does; answering is not enough.
+5. Check that the page is the new one: its `assets/index-*.js` contains a text that is new.
+6. Play it: `npm run play -- online --live`, and what you changed, for example `npm run play -- ultimate Shinji --live`. Look at the pictures.
+7. Write the date and the commit into `docs/HISTORY.md`, and tell the owner. Mention that a page opened up to 10 minutes before needs a reload.
+
+Changes to `*.md` and `docs/` alone skip both deploys (`paths-ignore` in `pages.yml`, `buildFilter` in `render.yaml`).
+
+## When something is wrong
+
+| You see | Reason and answer |
+|---|---|
+| A blank page after a deploy | The browser kept the old page for up to 10 minutes, and it asks for files that are gone. Reload |
+| "Waking up server…" for up to a minute | The free server sleeps when nobody plays. Normal |
+| DESYNC | Something in `client/src/sim` isn't deterministic, or two versions are playing each other. Reload both first. Then run `npm run soak` and look for what your change reads: time, chance, trigonometry, the order of a set, anything outside the state |
+| The live server refuses a script | It only accepts the game's own page. Test with `npm run play -- online --live` |
+| Render says "success" but the old server still answers | Happened once, for 8 minutes. An empty commit started it again: `git commit --allow-empty -m "Redeploy the server"` |
+| Online play fails for everybody | Is `VITE_SERVER_URL` set in the repository's variables, and the page's address in `ALLOWED_ORIGINS` in `render.yaml`? |
+
+For any bug: reproduce it, find the cause, write a test that fails, fix it, and see the test pass. Don't guess.
+
+## Traps
+
+- In Training, the fighters start 560 apart, and not every ultimate reaches that far. Walk closer first.
+- The position of the ultimate in a fighter's `moveList` differs. Use `moveIndex.ult`.
+- `ROSTER` and `CHARACTER_IDS`, `STAGES` and `STAGE_IDS` must be in the same order.
+- After a change to `shared`, restart the local server.
+- A canvas that isn't attached to the page may have no real size. Times measured on it mean nothing.
+- Heavy scripts running next to `npm test` can make the audio test time out.
+- `gh run list` shows a deploy only a few seconds after the push.
+- Windows writes other line endings; git's warnings about CRLF are harmless.
+- Don't open a visible test browser on the owner's screen. It has been closed by accident.
+- Stop only programs you started yourself.

@@ -1,0 +1,151 @@
+# Setting up a new PC
+
+The game itself doesn't run on anybody's PC. The page is on GitHub Pages and the server on Render, so both stay online while you move, and the old PC can be switched off. All the code and these instructions are in this repo.
+
+## Part 1: for the owner
+
+About 15 minutes. Run the commands in PowerShell.
+
+1. Install the tools:
+
+   ```powershell
+   winget install -e --id Git.Git
+   winget install -e --id OpenJS.NodeJS.LTS
+   winget install -e --id GitHub.cli
+   winget install -e --id Google.Chrome
+   winget install -e --id Anthropic.Claude
+   ```
+
+2. Close PowerShell and open it again, so that it finds the new programs.
+
+3. Sign in to GitHub. Choose GitHub.com, HTTPS, yes, and "Login with a web browser":
+
+   ```powershell
+   gh auth login
+   ```
+
+4. Get the game. This puts it into `Documents\stick-scuffle`:
+
+   ```powershell
+   gh repo clone tokenmaxxer3/stick-scuffle "$HOME\Documents\stick-scuffle"
+   ```
+
+5. Open the Claude app, sign in with the same account as before, and open the folder `Documents\stick-scuffle` in the Code tab.
+
+6. Send this as the first message:
+
+   > Read CLAUDE.md and docs/HISTORY.md, then finish part 2 of docs/SETUP.md.
+
+## Part 2: for Claude
+
+1. Set the git identity for this repo only, the same one as in the earlier commits:
+
+   ```powershell
+   git config user.name "$(git log -1 --format=%an main)"
+   git config user.email "$(git log -1 --format=%ae main)"
+   ```
+
+2. Install the packages and check that everything works:
+
+   ```powershell
+   npm install
+   npm test
+   npm run build
+   ```
+
+   All tests pass and the build ends without errors.
+
+3. Look for unreleased work: `git branch -r`. If there is an `origin/next`, run `git switch next` and read its `docs/HISTORY.md`.
+
+4. Start both previews from `.claude/launch.json` with the app's own preview tool (`client` on port 5173, `server` on port 8080). Without that tool, use `npm run dev`. Open http://localhost:5173/: fighters are brawling behind the main menu.
+
+5. Check the invisible browser and the graphics card:
+
+   ```powershell
+   npm run play -- ultimate KJ
+   ```
+
+   It prints the frames per second and puts pictures into `shots/`. Look at a few. If it doesn't find Chrome, set the environment variable `CHROME` to the path of the program.
+
+6. Check that you may push: `gh auth status`, and `gh variable list` shows `VITE_SERVER_URL`.
+
+7. Tell the owner in a few words what works and what doesn't.
+
+## What doesn't move by itself
+
+| Thing | What to do |
+|---|---|
+| Earlier chats with Claude, and Claude's private notes | They stay on the old PC. What matters from both is in these guides |
+| The game's settings (name, volumes, changed keys) | They are stored in the browser. Set them again |
+| Sign-ins to GitHub and Render | Sign in again. Only the owner does that |
+| Passwords and keys | There are none in the project. The server needs no secrets |
+
+## Accounts
+
+| Service | Used for | Notes |
+|---|---|---|
+| GitHub, `tokenmaxxer3` | Code, and hosting the page | The page's address of the server is the repository variable `VITE_SERVER_URL` (Settings > Secrets and variables > Actions > Variables) |
+| Render | Hosting the server | Service `stick-scuffle-server`, made from `render.yaml`, free plan, Frankfurt. It deploys by itself; you rarely need the dashboard at https://dashboard.render.com |
+
+## Claude's settings
+
+- **Model:** Claude Opus 5.6 (`claude-opus-5-6`) made most of the game, Opus 5.5 the first part.
+- **App:** the Claude desktop app, Code tab. Its built-in browser and its previews are the main way to look at the game.
+- **Permissions:** auto mode.
+- **Agents:** none. Everything was done in one session, one thing after another.
+
+## Plugins
+
+Eighteen plugins are switched on for the owner's Claude account. **They come back by themselves** after signing in to the Claude app with the same account. Check with `ListPlugins`, or under Customize in the app.
+
+### Useful here
+
+| Plugin | What for |
+|---|---|
+| superpowers | Ways of working: `systematic-debugging` for every bug, `verification-before-completion` before saying that something is done, `brainstorming`, `test-driven-development` |
+| frontend-design | Before designing a menu or a screen, so it doesn't look generic |
+| render | `render-blueprints` for `render.yaml`, `render-debug` when a deploy fails. Its live tools need a sign-in that was never done; the skills work without it |
+| playwright | A second browser. It opens a visible window, which got closed in the middle of a test. Prefer `npm run play` |
+| typescript-lsp | Jump to definitions. Needs `npm i -g typescript-language-server typescript` |
+| writing-skills | `google-dev-docs` and `plain-language` for these guides and the README |
+| code-review, commit-commands | A review of a change; commit helpers |
+| gamegene | Advice on game design. Needs a sign-in that was never done |
+
+### Switched on, but not needed for this game
+
+backend-design, design, feature-dev, github (its connection fails with a header error; `gh` does everything), token-saver, coding-agent-skills (also shown as `agentic-sdlc`), caveman, lua-lsp and roblox-dev.
+
+### Installed on the old PC itself
+
+These two don't come back by themselves. Both are optional.
+
+| Tool | What it does | Install |
+|---|---|---|
+| rtk | Shortens the output of commands to save tokens | `winget install -e --id rtk-ai.rtk`, then `rtk init --global` |
+| ponytail | "Lazy developer" mode: the smallest change that works. **The owner switched it off for this project** | In a terminal with Claude Code: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` |
+
+Traps with rtk: it cuts long output, so a list may look complete when it isn't (`rtk bypass <command>` shows everything), and it rewrites commands, which can make auto mode refuse a call. Send that one call again by itself.
+
+## Skills that were really used
+
+| Skill | When |
+|---|---|
+| `anthropic-skills:built-in-browser` | Before the first use of the app's browser |
+| `frontend-design:frontend-design` | For the menus, the HUD and the character select |
+| `superpowers:systematic-debugging` | For the stutter: measure first, then fix |
+| `writing-skills:google-dev-docs` | For these guides |
+
+There are no skills made for this project; these guides take their place.
+
+## Tools Claude used most
+
+| Tool | For |
+|---|---|
+| Bash (Git Bash) | Nearly everything: reading, searching, editing with short scripts, tests, git |
+| Built-in browser (`mcp__Claude_Browser__*`) | Looking at the running game, clicking through menus, studying videos |
+| `preview_start` | Starting `client` and `server` |
+| Read, Write, Edit, Grep, Glob | Files, and looking at saved pictures |
+| `gh` | Watching deploys (`gh run list`, `gh run watch`) |
+| Python 3 (optional) | Short editing scripts: `winget install -e --id Python.Python.3.14` |
+
+Versions on the old PC: Windows 11, Node 26.15, npm 11.21, Git 2.56, gh 2.108, Chrome 159. The deploys use Node 24. Anything from Node 20 should do for the game; `npm run play` needs Node 22 or newer.

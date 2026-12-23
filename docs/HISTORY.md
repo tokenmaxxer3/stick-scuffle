@@ -1,0 +1,115 @@
+# Where things stand, and how we got here
+
+Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/tokenmaxxer3/stick-scuffle
+
+**Update this file after every prompt:** the first two sections, and a new entry at the top of the log.
+
+## Where things stand
+
+- **Live:** the game as of commit `da70f6b` (2026-12-23), page and server.
+- **Waiting for "Put it live":** nothing. There is no `next` branch.
+- **Next step:** none agreed. The owner is moving to a new PC. Start with [SETUP.md](SETUP.md).
+- **Not reacted to yet:** the last live update (hit moments before the cutscenes, Shinji's new finish, less blood).
+
+## Open problems
+
+| What | Details |
+|---|---|
+| Two pairings just past the balance limit | At 400 fights each, Brick beats Shinji 67 to 33, and Shinji beats Twine 67 to 33. The limit is 65. The owner knows; nobody has asked for a change |
+| Never tested | Firefox, a real gamepad, two different PCs or networks, and all sound by ear |
+| A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
+| Players on different versions can desync | Nothing checks the version when joining a room |
+| First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles |
+
+## Log
+
+Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-23: instructions for a new PC
+
+- **Asked:** instructions on GitHub with everything a new Claude needs, all skills and plugins, a link to the page, and to keep writing them after every prompt.
+- **Done:** `CLAUDE.md` and the guides in `docs/`. The invisible Chrome that Claude used for checking is now `npm run play`, with the scripts `online` and `ultimate`. Pushes that only change instructions no longer redeploy the page or restart the server.
+- **Decided:** finished work that waits for "Put it live" goes to a branch `next` on GitHub, so it can't be lost with a PC.
+
+### 2026-12-23: live (`da70f6b`)
+
+- **Checked on the live page:** Shinji against Ace online, in sync to the results; Shinji's whole ultimate; KJ's hit moment. The other seven ultimates were only checked before the update.
+
+### 2026-12-23: models, Shinji without the sun, hit moments (`f67d8d5`, `da70f6b`)
+
+- **Asked:** a little less blood, and models between the cartoonish and the brutal ones; the owner saw pictures first and gave a green light. Then: remove Shinji's sun and "GOOD MORNING.", with a cooler finish but no made-up powers. And show each ultimate connect on the stage before its cutscene, in a way of its own for each fighter.
+- **Done:** all three. Shinji's ultimate is now "Too Late": he turns his back, and every punch lands once more. His 4 is "One Good Punch". New file `render/catches.ts`.
+
+### 2026-12-23: the stutter (`a971ada`)
+
+- **Asked:** "Fix the stutter."
+- **Cause:** sounds were computed on the main thread the first time they were needed, up to a sixth of a second each.
+- **Done:** a worker makes them all when the page opens.
+
+### 2026-12-23: Shinji and the brutal look (`5f67c97` to `ef65f5b`, live)
+
+- **Asked:** a ninth fighter after the yellow one in *Combat gods*, very fast, with impact frames everywhere, and an ultimate close to 5:05 to 5:20 of the remake. From then on less cartoonish: more brutal fights, more blood. (Softened later the same day, see above.)
+- **Done:** Shinji, whose hits land a second time; bodies with muscles for everyone; more blood in fights and cutscenes.
+
+### 2026-12-22: Jun (`3422ed7` to `4e8abc0`, live)
+
+- **Asked:** an eighth fighter after the red one in *Combat Gods II*, with a dash grab ultimate like KJ's.
+- **Done:** dagger, open hands, clones, "No More Games". Fighters, speed lines and blood are drawn about twice as fast.
+
+### 2026-12-22: invisible fighters (`5c1fca4`, live)
+
+- Fighters lost their body when the first thing they were drawn doing was a dash. Fixed, with a test.
+
+### 2026-12-22: rework of all fighters but KJ (`e64d822` to `b6fec56`, live)
+
+- **Asked:** bring the other six up to KJ's quality, with crazy visuals and new mechanics, but the same themes. Impact frames in cutscenes.
+- **Done:** marks that the 4 sets off, new drawings for all moves, a cutscene and a score for every ultimate. Ultimates now have to catch someone.
+
+### 2026-12-22: menus, HUD, versus intro, knockouts (`220ddd2`, `2d3ab22`, live)
+
+- **Asked:** more personality in all of them, bigger knockouts, and an intro before every fight.
+
+### 2026-12-22: KJ (`e8689dc` to `1bb432e`, live)
+
+- **Asked:** a seventh fighter from a clip of *KJ's Final Ride*, with a dash grab that starts a cutscene, using the clip's voice and music.
+- **Done:** KJ and the 21 Series, redrawn in code. Credits in the README; he and the sound are excluded from the license.
+
+### 2026-12-22: two maps, two fighters (`1a7bd6f` to `bc19897`, live)
+
+- **Asked:** two maps with themes of their own at Downpour's quality, and two unique, flashy fighters.
+- **Done:** Undertow, Singularity, Comet, Twine.
+
+### 2026-12-22: the brawl behind the menu (`1f64df0`, live)
+
+- **Asked:** a main menu where four or five stick figures fight without end while the bodies pile up.
+
+### 2026-12-22: ultimates, rain, low detail, volumes (`e59e318` to `cfd5fe3`, live)
+
+- **Asked:** thunder and rain, a faster Downpour with a low detail mode, ultimates from an orb that flies around, the rain and wind much quieter, and a volume for each kind of sound.
+
+### 2026-12-22: Downpour (`07a34b4`, live)
+
+- **Asked:** a new map, because the kingdom was too bright and simple. The old maps stay. It became the default.
+- Brick's armor went from 8 to 6 for balance (`bc5a180`).
+
+### 2026-12-22: powers, blood, dashes (`2a83f72` to `858e09d`, live)
+
+- **Asked:** moves that aren't all punches: powers, teleports; blood splatters; dashes.
+
+### 2026-12-22: sounds, backgrounds, animations, flying bodies (`6bfea43` to `ca04eec`, live)
+
+- **Asked:** new sounds that don't all sound alike, a quieter knockout, a more expressive background, real animations, and bodies that flip when they fly.
+- Also fixed: ghost connections, skipped results, a stuck combo counter.
+
+### 2026-12-22: the gun (`38e6442`, live)
+
+- **Asked:** a gun aimed with the arrow keys and fired with J, with 6 bullets, that drops like the other weapons.
+
+### 2026-12-21: new controls (`4876ce8` to `8818e24`, live)
+
+- **Asked:** five moves on five keys, free combos, like Anime Battle Arena. Then: 1 to 4 strictly moves, the basic attack on J, uptilt on W + J, blocking on F with little posture, a grab in every moveset, an ability for every weapon, and slightly more stun and bigger hitboxes.
+
+### 2026-12-21: the first version (`372a2f4` to `cc80646`, live)
+
+- **Asked:** the game in [SPEC.md](SPEC.md).
+- **Done:** simulation, rollback netcode, server, four fighters, three maps, CPU, training, weapons, tests, deployment.

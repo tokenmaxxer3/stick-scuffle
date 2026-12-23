@@ -4,6 +4,8 @@ A stick-figure platform fighter for 2–4 players, each on their own computer, i
 
 **Play: https://tokenmaxxer3.github.io/stick-scuffle/**
 
+Working on the code? Start with [CLAUDE.md](CLAUDE.md). It leads to guides for [setting up a PC](docs/SETUP.md), [the code](docs/CODE.md), [testing and going live](docs/WORKFLOW.md), [the style of the game](docs/DESIGN.md) and [what has been done so far](docs/HISTORY.md).
+
 The art is drawn in code and the sounds are synthesized in code. Everything is original except KJ, who comes from an animation, and Jun and Shinji, who are modeled on some (see [Credits](#credits)).
 
 The fights are bloody, and so are the cutscenes.
@@ -364,6 +366,7 @@ This starts the client at http://localhost:5173/ and the game server on port 808
 | `npm test` | Runs the tests (determinism, rollback, combos, blocking, grabs, weapons, animations, connection, server) |
 | `npm run balance` | Plays 100 CPU matches per pairing; fails if one is worse than 65/35. Use `npm run balance -w client -- 300` for more matches |
 | `npm run soak` | Plays 5 minutes per character over a fake 100 ms connection and checks for desyncs |
+| `npm run play -- online` | Plays a two-player match in an invisible Chrome and checks for desyncs. `npm run play -- ultimate KJ` plays an ultimate and saves pictures |
 
 To see rollback at work, open http://localhost:5173/?fakeLag=120&jitter=30 and press F1. It runs two clients side by side with 120 ms of lag each way.
 
@@ -377,7 +380,7 @@ To see rollback at work, open http://localhost:5173/?fakeLag=120&jitter=30 and p
 
 ## Deployment
 
-The client deploys to GitHub Pages on every push to `main` (`.github/workflows/pages.yml`). The server is a [Render](https://render.com) web service described by `render.yaml`.
+The client deploys to GitHub Pages on every push to `main` (`.github/workflows/pages.yml`), except for changes to the instructions alone. The server is a [Render](https://render.com) web service described by `render.yaml`.
 
 To set up your own copy:
 
