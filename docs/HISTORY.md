@@ -26,6 +26,12 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
+### 2026-12-23: this PC may push
+
+- **Asked:** nothing new; the owner signed in to GitHub with `git push`.
+- **Done:** the animation guide is on GitHub (`fe7adc0`). Pushing works from this PC without the GitHub CLI, which is not installed here. No change to the game.
+- **Checked:** the PC and GitHub are at the same commit, and the push of the guide started no deploy.
+
 ### 2026-12-23: the animation guide
 
 - **Asked:** set up this PC, watch all eight videos frame by frame in the built-in browser, and write `docs/ANIMATION.md`.

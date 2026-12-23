@@ -69,7 +69,7 @@ If the folder is empty and `git status` says "not a git repository", step 2 of p
 
    It prints the frames per second and puts pictures into `shots/`. Look at a few. If it doesn't find Chrome, set the environment variable `CHROME` to the path of the program.
 
-6. Check that you may push: `git push --dry-run`. If it says "could not read Username", nobody has signed in on this PC yet. Ask the owner to run `git push` once in PowerShell, in the project's folder: Git for Windows opens a window to sign in to GitHub with the browser, and remembers it. With the GitHub CLI, `gh variable list` also shows `VITE_SERVER_URL`.
+6. Check that you may push: `git push --dry-run`. If it says "could not read Username", nobody has signed in on this PC yet. Ask the owner to run `git push` once in PowerShell, in the project's folder: Git for Windows opens the browser to sign in to GitHub, and remembers it. After that, Claude can push too (tried on 2026-12-23). With the GitHub CLI, `gh variable list` also shows `VITE_SERVER_URL`.
 
 7. Tell the owner in a few words what works and what doesn't.
 
