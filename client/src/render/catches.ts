@@ -3,7 +3,7 @@
 import { ROSTER } from '../sim/characters';
 import { platformX, STAGES } from '../sim/stages';
 import type { Body, GameState } from '../sim/types';
-import { clamp, crescent, cut, ease, lerp, net, out, rays, wave, wire, type Ink, type Who } from './cinema';
+import { clamp, crescent, cut, ease, lerp, net, out, rays, steady, wave, wire, type Ink, type Who } from './cinema';
 import { opening } from './cutscene';
 import { glow } from './downpour';
 import { solvePose } from './figure';
@@ -27,7 +27,7 @@ export interface View { at: (x: number, up: number) => Pt; px: number; next: HTM
 interface Catch {
   me: (gap: number, floor: number) => Beat[];
   foe: (gap: number, lift: number) => Beat[];
-  inks: [from: number, ...Ink[]][]; // impact frames, two frames each
+  inks: [from: number, ...Ink[]][]; // impact frames, three frames each, or two if there are more than three
   cam?: (m: Moment) => [x: number, up: number, zoom: number];
   draw: (c: Ctx, m: Moment, time: number, front: boolean) => void;
   from: number; // when the stage starts to go
@@ -106,7 +106,7 @@ export const CATCHES: Record<string, Catch> = {
       const k0 = Math.min(w / 800, h / 390), [hx, hy] = joints(m.me, m.who, 1)[0], [x0, y0] = v.at(hx, -hy), r0 = ROSTER[m.who.char].body.headR * v.px, r1 = 197 * k0;
       const q = clamp(k * 1.15), r = r0 * (r1 / r0) ** (q * q), to = (Math.log(r / r0) / Math.log(r1 / r0)) ** 0.6, [x, y] = [lerp(x0, (w - 800 * k0) / 2 + 417 * k0, to), lerp(y0, (h - 390 * k0) / 2 + 176 * k0, to)];
       c.fillStyle = '#ffffff'; c.globalAlpha = clamp(k * 2.6); c.fillRect(0, 0, w, h);
-      if (k < 0.92) { c.globalAlpha = clamp(k * 5) * clamp((0.92 - k) * 5); rays(c, x, y, k < 0.4 ? '#050308' : ELEMENT.kj[1], calm ? 0 : Math.floor(k * 9), Math.hypot(w, h) * (0.6 + k * 0.7)); }
+      if (k < 0.92) { c.globalAlpha = clamp(k * 5) * clamp((0.92 - k) * 5); rays(c, x, y, k < 0.4 ? '#050308' : ELEMENT.kj[1], calm ? 0 : Math.floor(k * 4), Math.hypot(w, h) * (0.6 + k * 0.7)); }
       c.globalAlpha = clamp(k * 6);
       c.save(); c.beginPath(); c.arc(x, y, r * (q >= 1 ? 40 : 1.02), 0, TAU); c.clip();
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
@@ -121,7 +121,7 @@ export const CATCHES: Record<string, Catch> = {
   ace: {
     me: () => [[1, 0, 0, REACH], [4, 0, 0, [-32, 66, 30, 90, 16, -50, 20, 44, 50]], [7, 10, 0, [44, 58, 30, 84, 10, -66, 14, 62, 66]], [14, 10, 0, [40, 56, 34, 84, 10, -66, 14, 62, 66]], [25, 4, 0, [-10, -66, 50, 160, 6, -34, 24, 40, 40]], [48, 4, 0, [-14, -70, 46, 162, 6, -34, 24, 40, 40]]],
     foe: (gap, lift) => [[1, gap, lift, HELD], [4, 48, 2, [6, -40, 40, 60, 50, -20, 30, 30, 44]], [7, 58, 3, [-44, -84, 30, 74, 40, -8, 30, 36, 50]], [14, 63, 5, [-40, -80, 30, 74, 40, -8, 30, 36, 50]], [25, 27, 34, HANG], [48, 27, 38, HANG]],
-    inks: [[7, both('#fff3b0', '#1c0308', '#ff4a1c', '#ffa21f'), both('#1c0308', '#fff3b0', '#ffa21f', '#ff4a1c'), both('#ffffff', '#1c0308', '#c81e0a', '#fff3b0')]],
+    inks: [[7, both('#fff3b0', '#1c0308', '#ff4a1c', '#ffa21f'), both('#1c0308', '#ff8a1e', '#fff3b0', '#c81e0a'), both('#ffffff', '#1c0308', '#c81e0a', '#fff3b0')]],
     from: 30,
     draw: (c, m, time, front) => {
       const { fr, foe, me, who } = m, hit = after(fr, 7, 20), up = after(fr, 18, 10);
@@ -142,7 +142,7 @@ export const CATCHES: Record<string, Catch> = {
     },
     // It takes the whole stage. Then there is nothing left to burn, and only one spark comes back down.
     enter: (c, w, h, k, _, v) => {
-      const s = w / 800, H = h / s, rise = out(k / 0.44), t = calm ? 1 : k * 1.1, top = H * (1.05 - 1.35 * rise), die = clamp((k - 0.46) / 0.4), low = H * (1.3 - 1.75 * die ** 1.3);
+      const s = w / 800, H = h / s, rise = out(k / 0.44), t = calm ? 1 : 1 + k * 0.5, top = H * (1.05 - 1.35 * rise), die = clamp((k - 0.46) / 0.4), low = H * (1.3 - 1.75 * die ** 1.3);
       if (die < 1) {
         c.save(); c.scale(s, s);
         c.fillStyle = '#ffd873'; c.fillRect(0, top + 196, 800, H * 2.6);
@@ -151,8 +151,9 @@ export const CATCHES: Record<string, Catch> = {
           c.save(); c.translate(0, 2 * y - 1); c.scale(1, -1); pyre(c, y, tall, t, 1, i * 3); c.restore();
           pyre(c, y, tall, t, 1, i * 3);
         }
+        const near = c.createLinearGradient(0, top + 40, 0, top + 320); near.addColorStop(0, 'rgba(255,150,40,0)'); near.addColorStop(1, 'rgba(255,150,40,0.45)'); c.fillStyle = near; c.fillRect(0, top + 40, 800, H * 2.6); // so close that you see the glow more than the flames
         if (die > 0) for (const [i, up] of [46, 20, 0].entries()) { // and burns out the same way it came
-          const n = calm ? 0 : Math.floor(t * 12);
+          const n = calm ? 0 : Math.floor(k * 5);
           for (let x = -((n * 83 + i * 60) % 400) - 40; x < 800; x += 400) c.drawImage(ASHES[(n + i) % 4][i](), x, low - 300 - up, 401, 300);
           c.fillStyle = ['#ff5a1c', '#5a0d04', '#000000'][i]; c.fillRect(0, low - up - 1, 800, H * 2);
         }
@@ -255,11 +256,11 @@ export const CATCHES: Record<string, Catch> = {
   volt: {
     me: () => [[1, 0, 0, [40, -96, 20, 92, 0, -66, 6, 58, 62]], [9, 0, 0, [36, -92, 24, 96, 0, -62, 6, 56, 60]], [16, 0, 0, [-14, -44, 40, 172, 4, -18, 10, 22, 20]], [26, 0, 0, [-16, -46, 40, 176, 4, -18, 10, 22, 20]], [29, 2, 0, [24, -70, 40, 62, 0, -40, 14, 42, 48]], [52, 2, 0, [22, -68, 40, 60, 2, -38, 14, 40, 46]]],
     foe: (gap, lift) => { const g = Math.max(gap, 84); return [[1, gap, lift, HELD], [4, g, 10, [-22, -110, 10, 120, 10, -30, 10, 40, 10]], [9, g, 14, [-14, -96, 20, 104, 20, -24, 20, 30, 24]], [16, g, 58, [-24, -116, 10, 126, 10, -30, 10, 40, 10]], [27, g, 64, [-20, -108, 14, 118, 14, -26, 14, 36, 14]], [30, g, 40, [-40, -130, 10, 140, 10, -40, 20, 50, 20]], [52, g, 44, THROWN]]; },
-    inks: [[1, both('#ffffff', '#04092a', '#2f7bff', '#6df0ff')], [28, both('#04092a', '#ffffff', '#6df0ff', '#2f7bff'), both('#ffffff', '#04092a', '#2f7bff', '#ffffff'), both('#04092a', '#d9fbff', '#ffffff', '#04092a')]],
+    inks: [[1, both('#ffffff', '#04092a', '#2f7bff', '#6df0ff')], [28, both('#ffffff', '#04092a', '#2f7bff', '#ffffff'), both('#04092a', '#ffffff', '#6df0ff', '#2f7bff'), both('#04092a', '#d9fbff', '#ffffff', '#04092a')]],
     cam: ({ foe }) => [foe.x / 2, 70, Math.min(2.5, 1280 / (foe.x + 290))],
     from: 34,
     draw: (c, { fr, foe, me, who }, time, front) => {
-      const n = calm ? 1 : time >> 1, x = foe.x, y = -foe.y - MID, hand = joints(me, who, 1)[6], hit = after(fr, 28, 24);
+      const n = calm ? 1 : Math.floor(time / 5), x = foe.x, y = -foe.y - MID, hand = joints(me, who, 1)[6], hit = after(fr, 28, 24);
       if (!front) { glow(c, CYAN, x, y, 170 + 240 * out(hit), 1); veil(c, '#04092a', 0.35 * after(fr, 10, 8) * (1 - hit)); return; }
       if (fr < 28) {
         for (let i = 0; i < 3; i++) fork(c, hand[0], hand[1], x + (hash(n + i) - 0.5) * 20, y + (hash(n + i + 4) - 0.5) * 44, 8 - i * 2, n * 3 + i);
@@ -274,7 +275,7 @@ export const CATCHES: Record<string, Catch> = {
     },
     // Back up along the bolt, faster than the eye, to where it came from.
     enter: (c, w, h, k, m, v) => {
-      const S = snapshot(c, w, h), q = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2, far = h * 5, down = q * far, [x] = v.at(m.foe.x, 0), n = calm ? 1 : Math.floor(k * 14), fast = Math.sin(k * Math.PI);
+      const S = snapshot(c, w, h), q = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2, far = h * 5, down = q * far, [x] = v.at(m.foe.x, 0), n = calm ? 1 : Math.floor(k * 4), fast = Math.sin(k * Math.PI);
       c.fillStyle = '#050a22'; c.fillRect(0, 0, w, h);
       const tall = h * 1.5;
       for (let y = down - h * 0.4; y > -far; y -= tall) if (y > -tall && y < h * 2) for (const s of [0, 1, 2]) c.drawImage(STORM(), 0, 0, 640, 240, (s % 2) * w * 0.5 - w * 0.1, y - tall * (s > 1 ? 0.5 : 1) + h * 0.4, w * (s > 1 ? 1.2 : 0.7), tall * 1.15);
@@ -286,7 +287,7 @@ export const CATCHES: Record<string, Catch> = {
       const py = (h - 390 * Math.min(w / 800, h / 390)) / 2;
       if (down > far - h) c.drawImage(v.next, 0, py, w, h - py * 2, 0, down - far + py, w, h - py * 2);
       c.fillStyle = '#d9fbff'; // everything it passes
-      for (let i = 0; i < 46; i++) { const l = h * (0.2 + hash(i)) * fast; c.globalAlpha = (0.1 + 0.4 * hash(i + 3)) * fast; c.fillRect(w * hash(i + 5), ((down * (1.2 + hash(i + 9)) + hash(i + 7) * h * 3) % (h + l)) - l, 1 + (w / 500) * hash(i + 8) ** 2 * 3, l); }
+      for (let i = 0; i < 46; i++) { const l = h * (0.2 + hash(i)) * fast; c.globalAlpha = (0.05 + 0.2 * hash(i + 3)) * fast; c.fillRect(w * hash(i + 5), ((down * (1.2 + hash(i + 9)) + hash(i + 7) * h * 3) % (h + l)) - l, 1 + (w / 500) * hash(i + 8) ** 2 * 3, l); }
       c.globalAlpha = 1;
       for (let i = 0; i < 2; i++) fork(c, lerp(x, w / 2, q) + (hash(n + i) - 0.5) * w * 0.05, -h * 0.1, lerp(x, w / 2, q) + (hash(n + i + 5) - 0.5) * w * 0.05, h * 1.1, (w / 34) * (1 - k ** 4) * (i ? 0.4 : 1), n + i * 3);
       glow(c, CYAN, lerp(x, w / 2, q), h / 2, h * 0.8, 0.5 * (1 - k));
@@ -339,8 +340,8 @@ export const CATCHES: Record<string, Catch> = {
         c.strokeStyle = ELEMENT.comet[1]; c.lineWidth = (h / 160) * (r / far + 0.3); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
       } else twinkle(c, x, y, h * 0.34 * clamp((0.86 - k) * 5), k * 3, '#ffffff');
       const q = clamp((k - 0.62) / 0.38), white = clamp((k - 0.5) / 0.12);
-      if (white > 0 && q <= 0) { c.globalAlpha = white ** 2; c.fillStyle = '#fff4fb'; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
-      if (q > 0) { const s = 1 + 1.3 * (1 - q) ** 2.2; c.save(); c.translate(w / 2, h * 0.46); c.scale(s, s); c.translate(-w / 2, -h * 0.46); c.drawImage(v.next, 0, 0); c.restore(); c.globalAlpha = (1 - q) ** 2.4; c.fillStyle = '#fff4fb'; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
+      if (white > 0 && q <= 0) { c.globalAlpha = white ** 2; c.fillStyle = '#1b0a3e'; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
+      if (q > 0) { const s = 1 + 1.3 * (1 - q) ** 2.2; c.save(); c.translate(w / 2, h * 0.46); c.scale(s, s); c.translate(-w / 2, -h * 0.46); c.drawImage(v.next, 0, 0); c.restore(); c.globalAlpha = (1 - q) ** 2.4; c.fillStyle = '#1b0a3e'; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
     },
   },
 
@@ -445,11 +446,11 @@ export const CATCHES: Record<string, Catch> = {
   shinji: {
     me: (gap) => { const x = Math.min(56, gap); return [[1, 0, 0, DRIVE], [9, 4, 0, DRIVE], [10, x + 62, 0, [36, 98, 0, -84, 70, -76, 4, 62, 66], 0, 180], [12, x + 60, 0, [36, 98, 0, -84, 70, -76, 4, 62, 66], 0, 180], [13, x - 14, 92, [-14, -96, 20, 60, 40, -30, 100, 20, 0]], [15, x - 14, 90, [-14, -96, 20, 60, 40, -30, 100, 20, 0]], [16, x - 58, 0, [-10, -70, 40, 160, 4, -30, 14, 44, 40]], [18, x - 56, 0, [-10, -70, 40, 160, 4, -30, 14, 44, 40]], [19, x + 48, 0, [44, -110, 20, 96, 0, -82, 2, 66, 68], 0, 180], [21, x + 48, 0, [44, -110, 20, 96, 0, -82, 2, 66, 68], 0, 180], [22, x - 74, 0, [4, -26, 20, 12, 28, -20, 16, 22, 24], 0, 180], [52, x - 76, 0, [2, -20, 18, 10, 26, -16, 14, 18, 20], 0, 180]]; },
     foe: (gap, lift) => { const x = Math.min(56, gap); return [[1, gap, lift, HELD], [3, x, 4, BENT], [26, x + 2, 6, BENT], [28, x + 6, 10, [-34, -70, 40, 96, 40, 4, 20, 40, 36]], [30, x, 13, [40, 24, 60, 52, 60, -34, 34, 16, 44]], [32, x + 5, 16, THROWN], [34, x - 1, 19, BENT], [36, x + 4, 22, [-40, -84, 30, 74, 40, -8, 30, 36, 50]], [52, x + 6, 32, THROWN]]; },
-    inks: [[2, both('#ffffff', '#04070d', '#ffbf1f', '#ffffff'), both('#04070d', '#ffffff', '#4fe3ff', '#04070d')], [27, both('#04070d', '#ffbf1f', '#ffffff', '#04070d'), both('#ffffff', '#04070d', '#04070d', '#4fe3ff'), both('#04070d', '#ffffff', '#ffbf1f', '#04070d'), both('#4fe3ff', '#04070d', '#04070d', '#ffffff'), both('#04070d', '#e4fcff', '#ffffff', '#ffbf1f')]],
+    inks: [[2, both('#ffffff', '#04070d', '#ffbf1f', '#ffffff'), both('#ffffff', '#04070d', '#1b8fb8', '#4fe3ff')], [27, both('#ffffff', '#04070d', '#04070d', '#4fe3ff'), both('#4fe3ff', '#04070d', '#04070d', '#ffffff'), both('#04070d', '#ffbf1f', '#ffffff', '#04070d'), both('#04070d', '#ffffff', '#ffbf1f', '#04070d')]],
     cam: ({ foe }) => [foe.x - 14, 62, 2.45],
     from: 38,
     draw: (c, { fr, foe, who, u }, time, front) => {
-      const b = ROSTER[who.char].body, x = foe.x, y = -foe.y - MID, seed = calm ? 1 : time >> 1, gone = after(fr, 24, 5), late = fr >= 27;
+      const b = ROSTER[who.char].body, x = foe.x, y = -foe.y - MID, seed = calm ? 1 : Math.floor(time / 5), gone = after(fr, 24, 5), late = fr >= 27;
       const spots: [number, number, number, number][] = [[10, x + 60, 0, -1], [13, x - 14, 92, 1], [16, x - 57, 0, 1], [19, x + 48, 0, -1], [22, x - 74, 0, -1]];
       if (!front) {
         veil(c, '#03262f', 0.7 * after(fr, 3, 6) * (1 - 0.4 * gone));
@@ -465,7 +466,7 @@ export const CATCHES: Record<string, Catch> = {
       if (late) for (let i = 0; i < 7; i++) { // and now they feel it
         const q = after(fr, 27 + i * 1.6, 9), a = i * 2.4 + u.ox, px = x + Math.cos(a) * 17, py = y + Math.sin(a) * 26;
         if (q <= 0 || q >= 1) continue;
-        rays(c, px, py, i % 2 ? '#ffffff' : FIST, i, 120 * out(q * 2)); c.globalAlpha = 1 - q;
+        if (i % 3 === 0) rays(c, px, py, i % 2 ? '#ffffff' : FIST, i, 120 * out(q * 2)); c.globalAlpha = 1 - q;
         wave(c, px, py, 74 * out(q), 7 * (1 - q), i % 3 ? '#ffffff' : BOLT); surge(c, px, py, px + Math.cos(a) * 130, py + Math.sin(a) * 130, seed + i, 11); c.globalAlpha = 1;
         if (i % 2) gush(c, px, py, a, 80, q, i);
       }
@@ -478,12 +479,12 @@ export const CATCHES: Record<string, Catch> = {
       for (const s of [-1, 1]) {
         c.save(); c.translate(0, s * gap);
         c.beginPath(); for (const p of edge) c.lineTo(...p); c.lineTo(w, y0 + s * h * 2); c.lineTo(0, y0 + s * h * 2); c.closePath(); c.save(); c.clip(); c.drawImage(S, -w * 0.04 + s * gap * 0.12, -h * 0.04, w * 1.08, h * 1.08);
-        if (!calm && Math.floor(k * 7) % 2) { c.globalCompositeOperation = 'difference'; c.fillStyle = '#ffffff'; c.fillRect(0, -h * 2, w, h * 5); } c.restore(); // as if it were looked at the wrong way round
+        if (!calm && k > 0.28 && k < 0.62) { c.globalCompositeOperation = 'color'; c.fillStyle = BOLT; c.fillRect(0, -h * 2, w, h * 5); } c.restore(); // all of it in the color of the bolt, and not a bit brighter
         c.lineJoin = 'miter';
         for (const [col, lw] of [['rgba(20,120,190,0.6)', 0.02], [BOLT, 0.011], ['#ffffff', 0.005]] as const) { c.strokeStyle = col; c.lineWidth = lw * w * clamp(1.4 - k); c.beginPath(); for (const p of edge) c.lineTo(...p); c.stroke(); }
         c.restore();
       }
-      const n = calm ? 1 : Math.floor(k * 16);
+      const n = calm ? 1 : Math.floor(k * 5);
       if (k < 0.3) surge(c, -10, y0 + tilt, w + 10, y0 - tilt, n, h * 0.06 * (1 - k / 0.3) + 4);
       for (let i = 0; i < 4; i++) { const x = w * hash(n + i), s = i % 2 ? 1 : -1; surge(c, x, y0 + s * gap, x + (hash(n + i + 3) - 0.5) * w * 0.2, y0 + s * (gap + h * 0.24 * hash(n + i + 6)), n + i, h * 0.014); }
     },
@@ -508,7 +509,7 @@ export function catchOf(s: GameState, u = ultOf(s)): Moment | null {
 /** The impact frame to show instead of the stage, and which one it is. */
 export function inkOf({ fr, u }: Moment): [Ink, number] | null {
   if (calm) return null; // not for those who asked for less motion
-  for (const [from, ...inks] of CATCHES[u.id].inks) { const i = (fr - from) >> 1; if (i >= 0 && i < inks.length) return [inks[i], fr + i]; }
+  for (const [from, ...inks] of CATCHES[u.id].inks) { const i = Math.floor((fr - from) / (inks.length > 3 ? 2 : 3)); if (i >= 0 && i < inks.length) return [steady(inks)[i], from + i * 7]; }
   return null;
 }
 export const hitsNow = ({ fr, u }: Moment) => CATCHES[u.id].inks.some(([from]) => from === fr);

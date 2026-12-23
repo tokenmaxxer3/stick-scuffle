@@ -42,7 +42,7 @@ const wind = (c: Ctx, t: number, n = 26, a = 0.16) => { for (let i = 0; i < n; i
 /** Where he was, in white. */
 const prints = (c: Ctx, who: Who, x: number, y: number, s: number, pose: Pose, way: number, dx: number, dy = 0, n = 3, color = '#ffffff', a = 0.5, rot = 0) => { for (let i = n; i > 0; i--) { c.save(); c.translate(x + dx * i, y + dy * i); c.rotate(rot); c.scale(s, s); silhouette(c, ROSTER[who.char].body, pose, 0, 30, way, color, a * (1 - i / (n + 1))); c.restore(); } };
 /** The way he sees it: red, and everyone in it is ink. */
-const inkWorld = (c: Ctx, t: number) => { c.save(); c.translate(400, 195); c.rotate(-0.1 + 0.2 * hash(held(t, 10))); c.drawImage(WASH(), -520, -310, 1040, 620); c.restore(); };
+const inkWorld = (c: Ctx, t: number) => { c.save(); c.translate(400, 195); c.rotate(-0.1 + 0.2 * hash(held(t, 7))); c.drawImage(WASH(), -520, -310, 1040, 620); c.restore(); };
 
 // ---------- what they are made of ----------
 
@@ -118,7 +118,7 @@ const elbow: Shot = (c, t, foe, me, from) => {
   if (press) jolt(c, t, clamp(1 - hit / 0.5), 18);
   fill(c, ramp(c, 0, 0, 0, H, '#0b0514', '#2b1622', '#6a4230')); glow(c, EMBER, 440, 380, 420, 0.4);
   c.fillStyle = ramp(c, 0, 316, 0, H, '#5a3828', '#1c0e0e'); c.fillRect(-60, 322, W + 120, 120);
-  streaks(c, 26, held(t, 15), [0, -40, W, 260], 190, 7, 'rgba(255,226,190,0.4)', 0.95);
+  streaks(c, 26, held(t, 7), [0, -40, W, 260], 190, 7, 'rgba(255,226,190,0.4)', 0.95);
   if (press) wire(c, net(440, 344, [40, 120, 230, 360], 11, 8, 0.24), [[INK, 7], ['#d79a64', 1.8]]);
   elbowArt(c, foe, me, k, press);
   if (press) { crescent(c, 420, 150, 130, -2.7, -0.4, 34, 1, clamp(hit / 0.3), WHITES); dust(c, 440, 350, 330, clamp(hit / 0.5), 9, SANDS, 22); spray(c, 420, 150, -1.2, 1.4, 260, 22, 5, clamp(hit / 0.4), '#c3142a', 8); }
@@ -145,8 +145,8 @@ const skulls: Shot = (c, t, _f, _m, from) => {
 const blown: Shot = (c, t, foe, _m, from) => {
   const u = t - from, x = lerp(60, 760, u / 0.44);
   jolt(c, t, 0.7, 13);
-  look(c, 400, 210, 1.3, 0.04); show(c, DESERT); streaks(c, 60, held(t, 15), [0, 150, W, 200], 320, 6, 'rgba(255,226,190,0.55)');
-  dust(c, x - 170, GROUND + 4, 200, 0.35, held(t, 15), SANDS, 24);
+  look(c, 400, 210, 1.3, 0.04); show(c, DESERT); streaks(c, 60, held(t, 7), [0, 150, W, 200], 320, 6, 'rgba(255,226,190,0.55)');
+  dust(c, x - 170, GROUND + 4, 200, 0.35, held(t, 7), SANDS, 24);
   prints(c, foe, x, 262, 2.5, LIMP, -1, -34, 1, 7, paintOf(foe).color, 0.6, 1.3); actor(c, foe, x, 262, 2.5, LIMP, -1, 1.3);
   if (u < 0.07) fill(c, '#ffffff');
 };
@@ -202,7 +202,7 @@ const wide: Shot = (c, t, foe, me, from) => {
   for (let i = 0; i < 14; i++) { const q = (u * 1.4 + hash(i)) % 1; c.globalAlpha = 1 - q; c.fillStyle = i % 3 ? '#b98960' : AMBER; c.fillRect(236 + (hash(i + 3) - 0.5) * 270, GROUND - 120 * q, 3, 3); }
   c.globalAlpha = 1;
   actor(c, me, 236, on(s) + 6, s, STANCE.jun, 1);
-  if (go > 0) { dust(c, x + 80, GROUND + 4, 130, 0.4, held(t, 15), SANDS, 16); prints(c, foe, x, on(s), s, RUN[held(t, 10) % 2], -1, 20, 0, 3, paintOf(foe).color, 0.5); }
+  if (go > 0) { dust(c, x + 80, GROUND + 4, 130, 0.4, held(t, 7), SANDS, 16); prints(c, foe, x, on(s), s, RUN[held(t, 10) % 2], -1, 20, 0, 3, paintOf(foe).color, 0.5); }
   actor(c, foe, x, on(s) + 34 * (1 - out(rise)), s, go > 0 ? RUN[held(t, 10) % 2] : lerpPose([70, 70, 10, 90, 10, -30, 110, 70, 130], HELD, ease(rise)), -1, 0.5 * (1 - ease(rise)));
 };
 
@@ -217,7 +217,7 @@ const trading: Shot = (c, t, foe, me, from) => {
   jolt(c, t, clamp(1 - q * 1.6) * (last ? 1 : 0.55), last ? 20 : 11);
   look(c, lerp(400, hx, 0.4), lerp(200, hy, 0.4), 1.1 + 0.05 * (i % 3) + 0.05 * q, roll);
   show(c, DESERT); c.fillStyle = 'rgba(8,2,10,0.42)'; c.fillRect(-100, -100, W + 200, H + 200);
-  streaks(c, 18, held(t, 15), [0, 40, W, 300], 240, 5, 'rgba(255,226,190,0.32)');
+  streaks(c, 18, held(t, 7), [0, 40, W, 300], 240, 5, 'rgba(255,226,190,0.32)');
   const fx = 498 - 10 * k + (last ? 34 * k : 0), mx = 314 + (i % 2 ? 12 : 0) * k;
   prints(c, me, mx, 222, s, b0, 1, -7, 0, 2, '#ffffff', 0.7); prints(c, foe, fx, 222, s, a0, -1, 12, 0, 1, paintOf(foe).color, 0.8);
   actor(c, foe, fx, 222 - (last ? 24 * k : 0), s, lerpPose(a0, a, k), -1, last ? 0.2 * k : 0);
@@ -229,7 +229,7 @@ const swipe: Shot = (c, t, foe, me, from) => {
   const u = t - from, k = out(u / 0.12), gone = clamp((u - 0.12) / 0.2);
   fill(c, u < 0.067 ? INK : ramp(c, 0, 0, W, H, '#1a0610', '#6b1a1a', '#1a0610'));
   jolt(c, t, 1 - u * 2.4, 18);
-  rays(c, 430, 190, u < 0.067 ? '#ffffff' : 'rgba(255,190,120,0.5)', held(t, 15), 760);
+  rays(c, 430, 190, u < 0.067 ? '#ffffff' : 'rgba(255,190,120,0.5)', held(t, 7), 760);
   limb(c, paintOf(foe), [470, 300, 60], [520, 390, 150], [600, 520, 170]);
   closeUp(c, foe, 452 + 20 * k, 184, 118, 'hurt', 0.24 * k, true);
   const a = lerp(-0.9, 0.8, k); limb(c, skinOf(me), [40, 420, 100], [170, 330, 88], [lerp(230, 330, k), lerp(60, 330, k), 60]); open(c, skinOf(me), lerp(270, 380, k), lerp(20, 356, k), 58, a + 0.6, 0.6);
@@ -307,7 +307,7 @@ const fray: Shot = (c, t, foe, _m, from) => {
   const u = t - from, k = out(u / 0.42), x = lerp(300, 560, k), p = paintOf(foe), b = ROSTER[foe.char].body, s = 3.9, pts = solvePose(LIMP, b, false), [ca, sa] = [Math.cos(0.9), Math.sin(0.9)];
   fill(c, u < 0.067 ? '#ffffff' : ramp(c, 0, 0, W, 0, '#f6ead6', '#ffffff', '#f3dcc0'));
   jolt(c, t, 1 - k, 14);
-  rays(c, 250, 200, 'rgba(142,16,32,0.75)', held(t, 15), 800);
+  rays(c, 250, 200, 'rgba(142,16,32,0.75)', held(t, 7), 800);
   for (const [j, [px, py]] of pts.entries()) {
     const [lx, ly] = [-px * s, (30 - py) * s], [X, Y] = [x + lx * ca - ly * sa, 196 + lx * sa + ly * ca];
     for (let n = 0; n < 12; n++) { const l = (90 + 380 * hash(j * 9 + n)) * k, w = 1.5 + 6 * hash(j + n * 5), d = (hash(j * 3 + n) - 0.5) * 100; c.fillStyle = n % 4 === 3 ? p.color : INK; c.beginPath(); c.moveTo(X, Y - w); c.quadraticCurveTo(X - l * 0.4, Y + d * 0.1, X - l, Y + d); c.quadraticCurveTo(X - l * 0.4, Y + d * 0.1 + w, X, Y + w); c.fill(); }
@@ -325,7 +325,7 @@ const belly: Shot = (c, t, foe, me, from) => {
   const u = t - from, drop = clamp(u / 0.14), hit = u - 0.14, k = clamp(hit / 0.36), s = 4, at = palmsOf(me, 306, 226, s), [fx, fy] = caught(foe, at, s);
   const cast = (ink: Ink | null) => { actor(c, me, 306, 226, s, hit < 0 ? [10, 30, 100, 40, 100, -60, 10, 48, 56] : FANG, 1, 0, ink?.me); actor(c, foe, fx + 16 * k, lerp(20, fy, drop ** 2) - 10 * k, s, hit < 0 ? LIMP : FOLDED, -1, hit < 0 ? 0.6 * (1 - drop) : 0.1, ink?.foe); };
   const back = () => { show(c, DESERT); c.fillStyle = 'rgba(8,2,10,0.35)'; c.fillRect(-60, -60, W + 120, H + 120); };
-  if (hit < 0) { back(); streaks(c, 30, held(t, 15), [300, -60, 420, 300], 200, 6, 'rgba(255,255,255,0.5)', Math.PI / 2); cast(null); return; }
+  if (hit < 0) { back(); streaks(c, 30, held(t, 7), [300, -60, 420, 300], 200, 6, 'rgba(255,255,255,0.5)', Math.PI / 2); cast(null); return; }
   strobe(c, hit, at, [PALM_INK, NIGHT_INK], (ink) => {
     if (!ink) for (const [dx, col] of [[-15, 'rgb(255,30,50)'], [15, 'rgb(40,200,255)']] as const) prints(c, foe, fx + 16 * k, fy - 10 * k, s, FOLDED, -1, dx * (1 - k), 0, 1, col, 1.2, 0.1); // the picture comes apart
     cast(ink);
@@ -361,7 +361,7 @@ const kata: Shot = (c, t, _f, me, from) => {
 };
 /** Two hands, or a mouth. */
 const jaws: Shot = (c, t, _f, me, from) => {
-  const u = t - from, k = ease(u / 0.3), n = held(t, 15), gap = lerp(150, 66, k);
+  const u = t - from, k = ease(u / 0.3), n = held(t, 7), gap = lerp(150, 66, k);
   fill(c, '#0a0307'); jolt(c, t, 0.4 + 0.4 * k, 9);
   glow(c, EMBER, 520, 195, 520 * k, 0.9); rays(c, 520, 195, 'rgba(255,181,46,0.5)', n, 700);
   wolf(c, 250 + 40 * k, 200, 2.9, '#8a1220', lerp(0.8, 0.45, k), 5, '#ffd25a');
@@ -381,7 +381,7 @@ const land: Shot = (c, t, foe, me, from) => {
     if (!ink) prints(c, me, 302, 226, s, FANG, 1, -18, 0, 4, '#ffffff', 0.6);
     actor(c, me, 302, 226, s, FANG, 1, 0, ink?.me);
     if (!ink) { glow(c, EMBER, ...at, 300, 1); glow(c, LIGHT, ...at, 100, 1); spark(c, ...at, 1 - k * 0.6, '255,190,70', 22); for (const m of [1, 1.6, 2.3]) wave(c, at[0] + 60 * k * m, at[1], 180 * k * m, 13 * (1 - k) + 1, m === 1.6 ? AMBER : '#ffffff', 1.4); }
-  }, () => { fill(c, ramp(c, 0, 0, W, 0, '#7a0c14', '#e2561a', '#ffc648')); streaks(c, 50, held(t, 15), [0, 0, W, H], 280, 9, 'rgba(110,8,16,0.55)'); streaks(c, 24, held(t, 15) + 9, [0, 0, W, H], 240, 6, 'rgba(255,240,200,0.8)'); }, 6);
+  }, () => { fill(c, ramp(c, 0, 0, W, 0, '#7a0c14', '#e2561a', '#ffc648')); streaks(c, 50, held(t, 7), [0, 0, W, H], 280, 9, 'rgba(110,8,16,0.55)'); streaks(c, 24, held(t, 7) + 9, [0, 0, W, H], 240, 6, 'rgba(255,240,200,0.8)'); }, 6);
 };
 /** From the front: what is behind the skin, and two hands that do not belong there. */
 const cage: Shot = (c, t, _f, _m, from) => {
@@ -424,7 +424,8 @@ const hush: Shot = (c, t, foe, me, from) => {
   const q = clamp((u - 0.72) / 0.4); if (q > 0) { cut(c, hx, hy, 0, 1.4 + 4 * q ** 6, 1, ['#ffffff'], 500 * q); glow(c, LIGHT, hx, hy, 30 + 200 * q ** 5, 1); }
 };
 const flashes: Shot = (c, t, foe, me, from) => {
-  const n = held(t - from, 15), [hx, hy] = palmsOf(me, 304, 224, 4.1), [fx, fy] = caught(foe, [hx, hy], 4.1), cast = (flat: string) => { actor(c, foe, fx, fy, 4.1, FOLDED, -1, 0.06, flat); actor(c, me, 304, 224, 4.1, FANG, 1, 0, flat); };
+  const n = [1, 2, 0, 3, 4][held(t - from, 15)] ?? 5, [hx, hy] = palmsOf(me, 304, 224, 4.1), // it is dark, and then it is light
+    [fx, fy] = caught(foe, [hx, hy], 4.1), cast = (flat: string) => { actor(c, foe, fx, fy, 4.1, FOLDED, -1, 0.06, flat); actor(c, me, 304, 224, 4.1, FANG, 1, 0, flat); };
   if (n === 0) { fill(c, ramp(c, 0, 0, W, 0, '#9fd8ff', '#ffffff', '#c6ecff')); cast('#0a1a3c'); cut(c, hx, hy, -0.06, 5, 1, ['#0a1a3c'], 1000); return; }
   if (n <= 2) { fill(c, n === 1 ? INK : '#5a0710'); glow(c, EMBER, hx, hy, 700, 1); flare(c, hx, hy, n === 1 ? 92 : 140, 1400, '255,181,46'); cast(INK); return; }
   if (n <= 4) { // the light finds every crack in them
@@ -443,13 +444,13 @@ const FOUR: [string, () => HTMLCanvasElement, number, number][] = [
   ['拳', brushed('#7a0c5c', ['#b3148a', '#dc3aae', '#5a0844', '#961074'], false, 47), -0.04, 10], ['击', brushed('#b34a06', ['#e8720e', '#ffa02a', '#8c3604', '#d05c08'], false, 58), 0.03, 14],
 ];
 const written = (c: Ctx, i: number, u: number, t: number) => {
-  const [id, wash, roll, w] = FOUR[i], q = out(u / 0.1), n = held(t, 15);
+  const [id, wash, roll, w] = FOUR[i], struck = u < 0.034 && i % 3 === 0, q = out(u / 0.1), n = held(t, 7);
   c.save(); c.translate(400, 195); c.scale(i % 2 ? -1.32 : 1.32, 1.12); c.drawImage(wash(), -400, -250, 800, 500); c.restore();
   jolt(c, t, clamp(1 - u / 0.22), 24);
-  if (u < 0.1) rays(c, 400, 195, 'rgba(255,255,255,0.8)', n, 760);
+  if (u < 0.1) rays(c, 400, 195, i % 3 ? INK : 'rgba(255,255,255,0.8)', n, 760);
   c.save(); c.translate(400, 195); c.rotate(roll); c.scale(2.1 - 1.1 * q, 2.1 - 1.1 * q);
   c.save(); c.globalAlpha = 0.35; glyph(c, id, 12, 14, 372, '#000000', 1, w); c.restore();
-  glyph(c, id, 0, 0, 372, u < 0.034 ? '#ffffff' : INK, 1, w);
+  glyph(c, id, 0, 0, 372, struck ? '#ffffff' : INK, 1, w);
   c.restore();
   for (let i2 = 0; i2 < 26; i2++) { const a = hash(i * 40 + i2) * TAU, d = (150 + 230 * hash(i * 40 + i2 + 9)) * out(u / 0.16), r = 2 + 9 * hash(i * 40 + i2 + 20) ** 3; c.fillStyle = INK; c.beginPath(); c.ellipse(400 + Math.cos(a) * d * 1.3, 195 + Math.sin(a) * d * 0.7, r * 1.4, r, a, 0, TAU); c.fill(); }
 };

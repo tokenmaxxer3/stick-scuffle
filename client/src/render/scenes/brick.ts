@@ -1,5 +1,5 @@
 // Colossus: he lets go of what holds things down, then he puts all of it back at once. Something under the canyon wakes up.
-import { actor, bleed, BENT, BLOOD_INK, blot, clamp, dust, ease, FLOAT, fill, H, held, jolt, lerp, LIMP, net, out, paintOf, RAISED, ramp, rays, sky, SLAM, SMASHED, spark, still, streaks, strobe, wave, wire, W, type Ink, type Scene, type Shot } from '../cinema';
+import { actor, bleed, BENT, BLOOD_INK, blot, clamp, dust, ease, FLOAT, fill, H, held, jolt, lerp, LIMP, net, out, paintOf, RAISED, ramp, rays, sky, SLAM, SMASHED, spark, steady, still, streaks, strobe, wave, wire, W, type Ink, type Scene, type Shot } from '../cinema';
 import { canvas, field, glow, texture } from '../downpour';
 import { fist, type Pt } from '../kj';
 import { darken, hash, once, poly, TAU, type Ctx } from '../paint';
@@ -85,7 +85,7 @@ const grip: Shot = (c, t, _, me) => {
   const p = paintOf(me);
   limb(c, p, [x - 30, H + 90, 120], [x - 8, y + 110, 96], [x, y + 44, 90]);
   if (shut) hand(c, p, x, y + 6, 74, -Math.PI / 2); else open(c, p, x, y + 16, 66, -Math.PI / 2, 0.2 + k * 1.1);
-  if (shut) { rays(c, x, y, PALE, held(t, 15), 620); spark(c, x, y, 1 - clamp((t - 0.68) / 0.25), '180,110,255', 24); }
+  if (shut) { rays(c, x, y, PALE, held(t, 7), 620); spark(c, x, y, 1 - clamp((t - 0.68) / 0.25), '180,110,255', 24); }
 };
 const weightless: Shot = (c, t, foe, me, from) => {
   const u = t - from, k = u / 0.85;
@@ -106,20 +106,21 @@ const drop: Shot = (c, t, foe, me, from) => {
     actor(c, foe, 500, 304, 3, SMASHED, -1, -0.5, ink?.foe);
     actor(c, me, 286, 218, 3.9, SLAM, 1, 0.02, ink?.me);
     if (!ink) { rubble(c, 20, 6, (i) => { const a = -Math.PI * hash(i), d = 380 * out(k) * (0.3 + hash(i + 8)); return [500 + Math.cos(a) * d, 310 + Math.sin(a) * d * 0.8 + k * k * 120, 7 + hash(i + 2) ** 2 * 34, k * 5 + i]; }); dust(c, 500, 340, 360, k, 4, ['#8a5a3c', '#5e3c4a', '#c98f5c'], 22); spark(c, 500, 300, 1 - k * 1.6, '180,110,255', 26); }
-  }, () => { sky(c, CANYON, 1.2); fill(c, 'rgba(60,20,120,0.35)'); streaks(c, 46, held(t, 15), [0, 0, W, 300], 220, 7, 'rgba(243,226,255,0.5)', Math.PI / 2); }, 4);
+  }, () => { sky(c, CANYON, 1.2); fill(c, 'rgba(60,20,120,0.35)'); streaks(c, 46, held(t, 7), [0, 0, W, 300], 220, 7, 'rgba(243,226,255,0.5)', Math.PI / 2); }, 4);
 };
 const LAYER = 0.27;
 /** Through one floor of rock after another. */
 const layers: Shot = (c, t, foe, _, from) => {
   const u = t - from, n = Math.floor(u / LAYER), v = u - n * LAYER, y = 214 + 14 * Math.sin(t * 30);
-  if (v < 0.034 && n) { const ink = [HEAVY, CHALK, BLOOD_INK, CLAY][n % 4]; fill(c, ink.bg); blot(c, 400, 250, 190, 90, 240, n * 5, ink.blot); rays(c, 400, 230, ink.rays!, n); actor(c, foe, 400, y, 3.4, BENT, -1, 1.5 + n, ink.foe); return; }
+  if (v < 0.034 && n) { const ink = [HEAVY, BLOOD_INK][n % 2]; fill(c, ink.bg); blot(c, 400, 250, 190, 90, 240, n * 5, ink.blot); rays(c, 400, 230, ink.rays!, n); actor(c, foe, 400, y, 3.4, BENT, -1, 1.5 + n, ink.foe); return; }
   jolt(c, t, 1 - v / LAYER, 18);
   const s = (u * 2300) % 1024;
   for (const o of [0, 1024]) c.drawImage(STRATA(), -20, o - s, W + 40, 1024);
+  fill(c, 'rgba(10,4,20,0.45)'); // light and dark rock rushing by at full contrast would flicker
   c.fillStyle = ramp(c, 230, 0, 570, 0, 'rgba(8,3,16,0)', 'rgba(8,3,16,0.92)', 'rgba(8,3,16,0.92)', 'rgba(8,3,16,0)'); c.fillRect(230, -20, 340, H + 40); // the hole behind them
   glow(c, VIOLET, 400, y, 230, 1);
   c.fillStyle = 'rgba(180,107,255,0.65)'; poly(c, [352, y], [448, y], [420, -30], [380, -30]);
-  streaks(c, 44, held(t, 20), [180, 0, 440, H], 240, 7, 'rgba(243,226,255,0.65)', Math.PI / 2);
+  streaks(c, 44, held(t, 7), [180, 0, 440, H], 240, 7, 'rgba(243,226,255,0.65)', Math.PI / 2);
   actor(c, foe, 400, y, 3.4, BENT, -1, 1.5 + Math.sin(t * 14) * 0.15);
   boom(c, CRUSH, 400, y + 70, 200, v / LAYER, n);
   rubble(c, 24, n * 7, (i) => { const side = hash(i + n) - 0.5, d = out(v / LAYER); return [400 + side * (260 + 620 * d), y + 70 + (hash(i + 3) - 0.7) * 320 * d, 10 + hash(i + 5) ** 2 * 46, d * 6 * side + i]; });
@@ -155,7 +156,7 @@ const clap: Shot = (c, t, foe, _, from) => {
   if (near < 1) {
     fill(c, ramp(c, 0, 0, 0, H, '#0a0416', '#2b1550', '#5a2c5a'));
     bank(c, DUST, -100, 210, 520, 200, 0.8);
-    streaks(c, 40, held(t, 15), [0, 40, W, 320], 260, 8, 'rgba(243,226,255,0.4)');
+    streaks(c, 40, held(t, 7), [0, 40, W, 320], 260, 8, 'rgba(243,226,255,0.4)');
     glow(c, VIOLET, 400, 200, 260, 1);
     actor(c, foe, 400, 200, 2.2, FLOAT, 1, Math.sin(t * 8) * 0.2);
     palms();
@@ -175,7 +176,7 @@ const eclipse: Shot = (c, t, foe, _, from) => {
   fill(c, ramp(c, 0, 0, 0, H, '#04020c', '#120a2c', '#2c1746'));
   for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${0.2 + hash(i) * 0.6})`; c.fillRect(hash(i + 2) * W, hash(i + 6) * H, 1.4, 1.4); }
   glow(c, WHITE, 400, 150, 260, 0.35); c.drawImage(MOON(), 290, 40, 220, 220);
-  if (k > 0.5) rays(c, 400, 170, 'rgba(180,107,255,0.6)', held(t, 15), 640);
+  if (k > 0.5) rays(c, 400, 170, 'rgba(180,107,255,0.6)', held(t, 7), 640);
   jolt(c, t, k * 0.9, 12);
   actor(c, foe, 400, 312 + k * 10, 1.5 + k * 0.8, LIMP, -1, 1.3, '#07030f');
   c.save(); c.translate(400, 150 + 44 * k); c.rotate((1 - k) * -0.14);
@@ -184,7 +185,7 @@ const eclipse: Shot = (c, t, foe, _, from) => {
   rubble(c, 16, 1, (i) => { const a = i * 2.1, d = (120 + 500 * k * k) * (0.6 + hash(i)); return [400 + Math.cos(a) * d, 180 + Math.sin(a) * d * 0.7, (6 + hash(i + 4) * 20) * (0.5 + k), u * 3 + i]; });
 };
 const crush: Shot = (c, t, foe, _, from) => {
-  const n = held(t - from, 15), ink = [HEAVY, EMPTY_FIST, CLAY, BLOOD_INK, CHALK, HEAVY][Math.min(5, n)];
+  const n = held(t - from, 15), ink = steady([HEAVY, EMPTY_FIST, CLAY, BLOOD_INK, CHALK, HEAVY])[Math.min(5, n)];
   fill(c, ink.bg);
   rays(c, 400, 220, ink.rays ?? PIT, n, 720 - n * 20);
   blot(c, 400, 210, 210 + n * 16, 150 + n * 12, 200, n * 11, ink.blot);

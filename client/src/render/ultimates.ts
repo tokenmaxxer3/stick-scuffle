@@ -294,7 +294,7 @@ WORLDS.shinji = {
       c.fillRect(x, y + Math.sin(time * 0.05 + i) * 6, l, 1 + hash(i + 2) ** 3 * 4);
     }
     if (fr < 29) { c.fillStyle = 'rgba(4,3,4,0.45)'; c.fillRect(-hw, 0, hw * 2, 720); return; }
-    const up = out((fr - 29) / 16), seed = time >> 1; // he gets up, and the whole sky feels it
+    const up = out((fr - 29) / 16), seed = Math.floor(time / 5); // he gets up, and the whole sky feels it
     if (fr <= 52) {
       c.fillStyle = 'rgba(3,40,54,0.55)'; c.globalAlpha = up; c.fillRect(-hw, 0, hw * 2, 720); c.globalAlpha = 1;
       glow(c, SPARK, 0, 600, 1000 * up, 0.8); glow(c, HEAT, 0, 640, 420 * up, 0.9);
@@ -396,7 +396,7 @@ const dusk: Set = (c, u, time, front, gone) => {
 };
 
 const surge: Set = (c, u, time, front, gone) => {
-  const [k, on] = windup(u), n = Math.floor(time / 2);
+  const [k, on] = windup(u), n = Math.floor(time / 5);
   if (u.mv.grab) {
     if (!front) { glow(c, CYAN, 0, -44, 70 + 170 * k, 0.9); return; }
     if (on < 0) { for (let i = 0; i < 5; i++) { const a = hash(n + i) * TAU, d = 30 + 90 * k * hash(n + i + 5); fork(c, 0, -44, Math.cos(a) * d, -44 + Math.sin(a) * d, 5 * k, n + i); } return; }
@@ -474,7 +474,7 @@ const flex: Set = (c, u, time, front) => {
       c.fillRect(-far, top, far + 6, foot - top);
       for (let i = 0; i < 12; i++) { const l = 60 + hash(i + 3) * 240; c.fillStyle = i % 2 ? '#ffffff' : ELEMENT.kj[1]; poly(c, [-far * 0.3, top + i * 6.6], [-far * 0.3 - l, top + i * 6.6 + 2], [-far * 0.3, top + i * 6.6 + 4]); }
     } else for (let i = 0; i < 18; i++) { // his back frays into red threads
-      const y = top + 6 + i * 4, l = 12 + hash(i + Math.floor(time / 2) * 5) * 54;
+      const y = top + 6 + i * 4, l = 12 + hash(i + Math.floor(time / 5) * 5) * 54;
       c.fillStyle = i % 4 ? ELEMENT.kj[0] : '#12060a';
       poly(c, [2, y - 2], [-l, y], [2, y + 2]);
     }
@@ -486,7 +486,7 @@ const flex: Set = (c, u, time, front) => {
   const x = 52, y = -42, k = out(age / 7), gone = clamp((age - 14) / 30);
   c.globalAlpha = 1 - gone;
   if (!front) {
-    const w = 210 * (1 - gone * 0.8), seed = Math.floor(time / 2);
+    const w = 210 * (1 - gone * 0.8), seed = Math.floor(time / 5);
     glow(c, ROSE, x + 100, y, 620 * k, 1);
     for (const [col, m] of [[ELEMENT.kj[0], 1], ['#12060a', 0.76], [ELEMENT.kj[1], 0.56], ['#ffffff', 0.42]] as const) { // it goes on to the edge of the world
       c.fillStyle = col;
@@ -528,12 +528,12 @@ const pack: Set = (c, u, time, front) => {
     if (gone >= 1) return;
     c.globalAlpha = 1 - gone;
     if (!front) {
-      for (const [i, y] of [-66, -50, -34, -18].entries()) { c.fillStyle = [red, INK, INK, red][i]; poly(c, [10, y - 9], [-far * (0.7 + 0.3 * hash(i + Math.floor(time / 2))), y], [10, y + 9]); }
+      for (const [i, y] of [-66, -50, -34, -18].entries()) { c.fillStyle = [red, INK, INK, red][i]; poly(c, [10, y - 9], [-far * (0.7 + 0.3 * hash(i + Math.floor(time / 5))), y], [10, y + 9]); }
       for (let i = 6; i > 0; i--) lurker(c, b, DASH, -i * Math.min(52, far / 7) - 8, i % 2 ? -5 * i : 2, 1, 1 - gone);
       for (const y of [-52, -47]) { c.fillStyle = y < -50 ? gold : '#ffffff'; poly(c, [30, y - 1.6], [-far, y + 2], [30, y + 1.6]); } // their eyes
     } else {
       for (let i = 0; i < 3; i++) crescent(c, 18, -40, 62 - i * 14, -1.5 + i * 0.1, 1.4 - i * 0.1, 15 - i * 3, 1, gone, [red, gold, '#ffffff']);
-      for (let i = 0; i < 12; i++) { const y = -84 + i * 8, l = 30 + hash(i + Math.floor(time / 2) * 5) * 90; c.fillStyle = i % 3 ? '#ffffff' : gold; poly(c, [-6, y - 1.4], [-l, y], [-6, y + 1.4]); }
+      for (let i = 0; i < 12; i++) { const y = -84 + i * 8, l = 30 + hash(i + Math.floor(time / 5) * 5) * 90; c.fillStyle = i % 3 ? '#ffffff' : gold; poly(c, [-6, y - 1.4], [-l, y], [-6, y + 1.4]); }
     }
     c.globalAlpha = 1;
     return;
@@ -558,7 +558,7 @@ const pack: Set = (c, u, time, front) => {
 // ---------- enough ----------
 
 const enough: Set = (c, u, time, front) => {
-  const { fr, age, mv, f } = u, b = ROSTER[f.char].body, seed = time >> 1;
+  const { fr, age, mv, f } = u, b = ROSTER[f.char].body, seed = Math.floor(time / 5);
   if (mv.grab) {
     if (fr <= 52) { // on his knees, over his own blood; and then he gets up
       const lit = clamp((fr - 29) / 5), k = out((fr - 29) / 14), low = clamp(1 - fr / 60);
@@ -566,7 +566,7 @@ const enough: Set = (c, u, time, front) => {
         c.save(); c.globalAlpha = 0.95; c.drawImage(POOL[1](), 0, 0, 160, 46, -58, -5, 128, 22); c.restore();
         if (!lit) return;
         glow(c, HEAT, 0, -44, 60 + 220 * k, 1);
-        rays(c, 0, -44, fr < 34 ? VOID : BLAZE, fr >> 1, 190 + 160 * k);
+        rays(c, 0, -44, fr < 34 ? VOID : BLAZE, fr >> 2, 190 + 160 * k);
         for (const s of [-1, 1]) for (let i = 0; i < 4; i++) lightning(c, s * 10, -4, s * (60 + 70 * hash(seed + i)), -2 - 44 * hash(seed + i * 3) * (i % 2), seed + i, 7);
         for (let i = 0; i < 16; i++) { const q = (time * 0.035 + hash(i)) % 1; cut(c, (hash(i + 4) - 0.5) * 190, -210 * q, -Math.PI / 2, 2.2 * (1 - q), 1, [i % 3 ? BLAZE : '#ffffff'], 26); } // the ground lets go of its dust
         return;
@@ -639,7 +639,7 @@ export function drawCutIn(c: Ctx, W: number, H: number, u: Ult, color: string, d
   c.save();
   if (fr <= ULT_FREEZE) {
     const far = Math.hypot(W, H);
-    c.drawImage(RUSH[Math.floor(fr / 3) % 3](), at[0] - far, at[1] - far, far * 2, far * 2);
+    c.drawImage(RUSH[Math.floor(fr / 8) % 3](), at[0] - far, at[1] - far, far * 2, far * 2);
     const inn = out((fr - 5) / 8), gone = clamp((fr - 41) / 8) ** 2;
     const tall = 118 * k * inn * (1 - gone);
     if (tall > 1) {

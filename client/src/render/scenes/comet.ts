@@ -1,5 +1,5 @@
 // Morning Star: off the planet with one kick, around the constellations, and home again with everybody's light.
-import { actor, BENT, blot, clamp, closeUp, crescent, ease, fill, FLOAT, H, HEEL, held, jolt, KICK, lerp, LIMP, mix, out, paintOf, PUNCH, RAISED, ramp, rays, sky, SMASHED, spark, spray, still, streaks, strobe, UPPER, wave, W, type Ink, type Scene, type Shot } from '../cinema';
+import { actor, BENT, blot, clamp, closeUp, crescent, ease, fill, FLOAT, H, HEEL, held, jolt, KICK, lerp, LIMP, mix, out, paintOf, PUNCH, RAISED, ramp, rays, sky, SMASHED, spark, spray, steady, still, streaks, strobe, UPPER, wave, W, type Ink, type Scene, type Shot } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
 import { hash, TAU, type Ctx } from '../paint';
@@ -33,7 +33,7 @@ const punt: Shot = (c, t, foe, me, from) => {
     actor(c, foe, 490 + 90 * k, 218 - 190 * k * k, 3.9, LIMP, -1, 0.5 + k, ink?.foe);
     actor(c, me, 322, 252, 3.9, [-52, -84, 40, 20, 60, -8, 4, 136, 4], 1, 0.02, ink?.me);
     if (!ink) { for (let i = 0; i < 16; i++) { const a = -0.9 + (hash(i) - 0.5) * 2, d = 360 * out(k) * (0.3 + hash(i + 4)); twinkle(c, 446 + Math.cos(a) * d, 206 + Math.sin(a) * d, 26 * (1 - k), t * 5 + i, i % 2 ? SUNNY : '#ffffff'); } spark(c, 446, 208, 1 - k, '255,120,190', 24); }
-  }, () => { fill(c, ramp(c, 0, 0, 0, H, '#1b0a3e', '#7a2a7c', '#ff8f7a')); streaks(c, 50, held(t, 15), [0, 0, W, H], 260, 7, 'rgba(255,230,245,0.55)', -0.8); }, 5);
+  }, () => { fill(c, ramp(c, 0, 0, 0, H, '#1b0a3e', '#7a2a7c', '#ff8f7a')); streaks(c, 50, held(t, 7), [0, 0, W, H], 260, 7, 'rgba(255,230,245,0.55)', -0.8); }, 5);
 };
 /** The world falls away under them. */
 const liftoff: Shot = (c, t, foe, me, from) => {
@@ -64,7 +64,7 @@ const constellation: Shot = (c, t, foe, me, from) => {
     return;
   }
   const [a, b] = [POINTS[n], POINTS[Math.min(7, n + 1)]], k = clamp(v / HOP), way = b[0] > a[0] ? 1 : -1;
-  if (v < 0.034) { const ink = [NOVA, DAY, HONEY][n % 3]; fill(c, ink.bg); blot(c, ...a, 110, 88, 200, n * 5, ink.blot); rays(c, ...a, ink.rays!, n, 760); actor(c, me, a[0] - way * 44, a[1] + 16, 2.5, POSES[n], way, 0, ink.me); actor(c, foe, a[0] + way * 36, a[1] + 4, 2.5, BENT, -way, 0.3 * way, ink.foe); return; }
+  if (v < 0.034) { const ink = [NOVA, { ...NOVA, blot: SUNNY, rays: '#ffffff', me: DARK, foe: DARK }][n % 2]; fill(c, ink.bg); blot(c, ...a, 110, 88, 200, n * 5, ink.blot); rays(c, ...a, ink.rays!, n, 760); actor(c, me, a[0] - way * 44, a[1] + 16, 2.5, POSES[n], way, 0, ink.me); actor(c, foe, a[0] + way * 36, a[1] + 4, 2.5, BENT, -way, 0.3 * way, ink.foe); return; }
   sky2(c, t);
   jolt(c, t, 1 - k, 13);
   figure(c, n + k, t);
@@ -107,15 +107,15 @@ const heavy: Shot = (c, t, foe, me, from) => {
 const toss: Shot = (c, t, _, me, from) => {
   const u = t - from, go = clamp((u - 0.22) / 0.42), r = 70 + 620 * go ** 2.8;
   fill(c, ramp(c, 0, 0, 0, H, '#1b0a3e', '#8a2a86', '#ff9a7a'));
-  rays(c, 400, 150, 'rgba(10,3,32,0.7)', held(t, 15), 720);
+  rays(c, 400, 150, 'rgba(10,3,32,0.7)', held(t, 7), 720);
   jolt(c, t, 0.3 + go, 12);
   const p = paintOf(me), [x, y] = [400, lerp(120, 190, go)];
   if (go < 0.72) { closeUp(c, me, 400, 330, 110 - 20 * go, 'angry', 0.02, false); for (const s of [-1, 1]) open(c, p, 400 + s * (178 + 60 * go), 214 + 60 * go, 50, -Math.PI / 2 - s * 0.35, 0.1, s); }
   star(c, x, y, r, t * 2);
-  if (go > 0) streaks(c, 40, held(t, 20), [0, 0, W, H], 200, 9, 'rgba(255,255,255,0.6)', Math.PI / 2);
+  if (go > 0) streaks(c, 40, held(t, 7), [0, 0, W, H], 200, 9, 'rgba(255,255,255,0.6)', Math.PI / 2);
 };
 const arrival: Shot = (c, t, foe, _, from) => {
-  const n = held(t - from, 15), ink = [NOVA, DAY, HONEY, { ...NOVA, blot: '#ffffff', foe: DARK }, DAY][Math.min(4, n)];
+  const n = held(t - from, 15), ink = steady([NOVA, DAY, HONEY, { ...NOVA, blot: '#ffffff', foe: DARK }, DAY])[Math.min(4, n)];
   fill(c, ink.bg);
   c.save(); c.translate(400, 196); c.rotate(n * 0.3); c.fillStyle = ink.blot; c.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, r = i % 2 ? 90 : 330 - (i % 4 ? 110 : 0) + n * 24; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.restore();
   rays(c, 400, 196, ink.rays!, n, 700);
@@ -141,7 +141,7 @@ const dawn: Shot = (c, t, foe, _, from) => {
     for (const [m, w] of [[1, 12], [1.5, 7], [0.6, 6]] as const) wave(c, x, y, 380 * out(k) * m, w * (1 - k) + 1, m > 1 ? SUNNY : '#ffffff', 0.34, -0.2);
     spark(c, x, y, Math.min(1, hit * 12) * (1.15 - k * 0.8), '255,236,190', 34); twinkle(c, x, y, 190 * out(k * 2) * (1 - k * 0.55), 0.78, '#ffffff');
     for (let i = 0; i < 20; i++) { const a = hash(i) * TAU, d = 520 * out(k) * (0.3 + hash(i + 3)); twinkle(c, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + 90 * k * k, 16 * (1 - k * 0.6), t * 3 + i, i % 2 ? SUNNY : '#ffffff'); }
-    if (hit < 0.067) { fill(c, hit < 0.034 ? '#ffffff' : DARK); rays(c, x, y, hit < 0.034 ? DARK : '#ffffff', 1, 820); }
+    if (hit < 0.067) { fill(c, hit < 0.034 ? DARK : '#ffffff'); rays(c, x, y, hit < 0.034 ? '#ffffff' : DARK, 1, 820); }
   }
   c.drawImage(HILL(), 0, 0, W, H);
   if (hit > 0) { c.fillStyle = `rgba(255,150,190,${0.3 * lit * (1 - k * 0.5)})`; c.fillRect(0, 280, W, 120); }

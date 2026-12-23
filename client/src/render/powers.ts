@@ -311,8 +311,8 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
     case 'volt':
       shine(ctx, x, y, 20, ELEMENT.volt[1], 0.7);
       for (let i = 0; i < 3; i++) {
-        const a = hash(Math.floor(time / 2) + i * 9) * TAU;
-        bolt(ctx, x, y, x + Math.cos(a) * 24, y + Math.sin(a) * 24, 4, Math.floor(time / 2) * 7 + i);
+        const a = hash(Math.floor(time / 5) + i * 9) * TAU;
+        bolt(ctx, x, y, x + Math.cos(a) * 24, y + Math.sin(a) * 24, 4, Math.floor(time / 5) * 7 + i);
       }
       break;
     case 'comet':
@@ -329,10 +329,10 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
       break;
     case 'kj': // the limb smears, like ink dragged across the page
       shine(ctx, x, y, 26, ELEMENT.kj[1], 0.85);
-      smear(ctx, x, y, away, 46, 15, Math.floor(time / 2));
+      smear(ctx, x, y, away, 46, 15, Math.floor(time / 5));
       break;
     case 'shinji': { // the light in his fist, and what crawls around it
-      const s = Math.floor(time / 2);
+      const s = Math.floor(time / 5);
       glow(ctx, HEAT, x, y, 40, 1);
       ctx.save();
       ctx.translate(x, y); ctx.rotate(away);
@@ -343,7 +343,7 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
     }
     case 'jun': { // white hot, with the air torn open behind it
       shine(ctx, x, y, 21, ELEMENT.jun[1], 0.85);
-      const s = Math.floor(time / 2);
+      const s = Math.floor(time / 5);
       ctx.save();
       ctx.translate(x, y); ctx.rotate(away);
       for (let i = 0; i < 5; i++) { const off = (i - 2) * 4.6, l = 24 + 30 * hash(s + i); ctx.fillStyle = i % 2 ? ELEMENT.jun[1] : '#ffffff'; ctx.beginPath(); ctx.moveTo(0, off - 1.5); ctx.lineTo(l, off * 0.7); ctx.lineTo(0, off + 1.5); ctx.fill(); }

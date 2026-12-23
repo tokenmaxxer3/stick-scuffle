@@ -1,5 +1,5 @@
 // Curtain Call: tonight's leading part has not been told how it ends.
-import { actor, BENT, bleed, blot, clamp, closeUp, CROSS, cut, ease, fill, H, held, jolt, lerp, LIMP, out, ramp, rays, SMASHED, spark, still, streaks, strobe, W, type Ink, type Scene, type Shot, type Who } from '../cinema';
+import { actor, BENT, bleed, blot, clamp, closeUp, CROSS, cut, ease, fill, H, held, jolt, lerp, LIMP, out, ramp, rays, SMASHED, spark, steady, still, streaks, strobe, W, type Ink, type Scene, type Shot, type Who } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
 import { hash, poly, TAU, type Ctx } from '../paint';
@@ -47,7 +47,7 @@ const lights: Shot = (c, t, foe) => {
   const on = t > 0.34, k = clamp((t - 0.34) / 0.12), look: Pose = [2, -14, 24, 20, 30, -10, 6, 12, 8];
   fill(c, '#000000');
   if (on) {
-    c.globalAlpha = hash(held(t, 30)) > 0.4 || k >= 1 ? 1 : 0.3;
+    c.globalAlpha = hash(held(t, 7)) > 0.4 || k >= 1 ? 1 : 0.3;
     c.drawImage(BOARDS(), 0, 0, W, H); fill(c, 'rgba(4,1,8,0.55)');
     lamp(c, 400, 400, 330, 150);
     c.globalAlpha = 1;
@@ -108,7 +108,7 @@ const STEP = 0.26;
 /** On the beat. What happens to them happens on the wall behind, much bigger. */
 const dance: Shot = (c, t, foe, me, from) => {
   const u = t - from, n = Math.min(STEPS.length - 1, Math.floor(u / STEP)), v = u - n * STEP, k = clamp(v / STEP), [pose, way, rot, rgb] = STEPS[n], x = 400 + (n % 2 ? 90 : -90) * (1 - 0.16 * k), y = 238 - 26 * Math.sin(k * Math.PI);
-  if (v < 0.034) { const ink = [STAGE, PLAY, ENCORE][n % 3]; fill(c, ink.bg); blot(c, x, 200, 150, 110, 220, n * 3, ink.blot); rays(c, x, 200, ink.rays!, n, 700); actor(c, foe, x, y, 3, pose, way, rot, ink.foe); return; }
+  if (v < 0.034) { const ink = [STAGE, { ...STAGE, rays: '#c3142a', blot: '#ffffff', foe: BLACK }][n % 2]; fill(c, ink.bg); blot(c, x, 200, 150, 110, 220, n * 3, ink.blot); rays(c, x, 200, ink.rays!, n, 700); actor(c, foe, x, y, 3, pose, way, rot, ink.foe); return; }
   c.drawImage(BOARDS(), 0, 0, W, H);
   fill(c, `rgba(${rgb},0.34)`);
   // The shadows: a huge hand in it, or a blade.
@@ -134,7 +134,7 @@ const tighten: Shot = (c, t, foe, _, from) => {
     else for (const d of [0, 14, -14]) strung(c, on, ends.map(([a, b]) => [a, b + d * 3] as Pt), 1, t, 2);
     actor(c, foe, 400, 226, s, CROSS, 1, ink ? 0 : Math.sin(t * 70) * 0.012, ink?.foe);
     if (!ink) for (const p of on) { spark(c, ...p, 1 - k, '80,255,160', 12); }
-  }, () => { fill(c, ramp(c, 0, 0, 0, H, '#12040f', VELVET, '#12040f')); glow(c, GREEN, 400, 190, 420, 0.8); streaks(c, 40, held(t, 15), [0, 0, W, H], 220, 5, 'rgba(94,255,160,0.4)'); }, 3);
+  }, () => { fill(c, ramp(c, 0, 0, 0, H, '#12040f', VELVET, '#12040f')); glow(c, GREEN, 400, 190, 420, 0.8); streaks(c, 40, held(t, 7), [0, 0, W, H], 220, 5, 'rgba(94,255,160,0.4)'); }, 3);
 };
 /** The game children play with a loop of string. */
 const CRADLE: [Pt, Pt][] = [[[-1, -0.8], [1, 0.7]], [[-1, 0.8], [1, -0.7]], [[-1, -0.35], [1, 0.95]], [[-1, 0.35], [1, -0.95]], [[-1, -1], [1, -0.2]], [[-1, 1], [1, 0.2]], [[-1, 0], [1, 0]]];
@@ -160,7 +160,7 @@ const snip: Shot = (c, t, foe, _, from) => {
     for (const s of [-1, 1]) { c.save(); c.translate(400, 195); c.scale(1, s); c.translate(0, -lerp(230, 0, k)); c.fillStyle = BLACK; poly(c, [-460, -300], [460, -300], [460, 10], [-460, -46]); c.fillStyle = ramp(c, 0, -220, 0, 0, '#4a5068', '#dfe6f4', '#ffffff'); poly(c, [-460, -300], [460, -300], [460, 0], [-460, -56]); c.restore(); }
     return;
   }
-  const ink = [{ ...PLAY, blot: '#c3142a', foe: BLACK }, STAGE, ENCORE, { ...PLAY, blot: MOSS, foe: BLACK }, STAGE][(n - 3) % 5];
+  const ink = steady([STAGE, { ...PLAY, blot: '#c3142a', foe: BLACK }, ENCORE, { ...PLAY, blot: MOSS, foe: BLACK }, STAGE])[(n - 3) % 5];
   fill(c, ink.bg);
   cut(c, 400, 190, -0.12, 26, 1, [ink.blot]);
   rays(c, 400, 190, ink.rays!, n, 720);

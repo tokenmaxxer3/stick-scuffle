@@ -360,7 +360,7 @@ export const TONGUES = [0, 1, 2, 3].map((n) => once(() => {
 /** One of them, burning toward `ang`; it flickers from one shape to the next. */
 export function lick(c: Ctx, x: number, y: number, r: number, ang: number, time: number, stretch = 3) {
   if (r < 0.5) return;
-  const n = Math.floor(time / 3), len = r * stretch * (0.9 + 0.2 * hash(n));
+  const n = Math.floor(time / 5), len = r * stretch * (0.9 + 0.2 * hash(n));
   c.save();
   c.translate(x, y); c.rotate(ang + Math.PI / 2); c.scale(n & 1 ? 1 : -1, 1);
   c.drawImage(TONGUES[(n + Math.floor(x)) & 3](), -r * 1.25, -len, r * 2.5, len + r);
@@ -376,7 +376,7 @@ export const CLOUDLET = once(() => {
 });
 /** A wall of fire standing on `y`, `h` high; `t` in seconds. */
 export function pyre(c: Ctx, y: number, h: number, t: number, a = 1, shift = 0, from = -40, to = 840) {
-  const n = Math.floor(t * 12), w = h * 1.333;
+  const n = Math.floor(t * 7), w = h * 1.333;
   c.save();
   c.globalAlpha *= a;
   c.beginPath(); c.rect(from, y - h * 2, to - from, h * 3); c.clip();

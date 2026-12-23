@@ -252,7 +252,7 @@ function lookDown(c: Ctx, t: number) {
   flesh(c, blob([[402, 262], [470, 240], [548, 262], [574, 330], [612, 430], [280, 430], [340, 340]]), 'paper', RED, 0.8);
   c.fillStyle = 'rgba(96,18,10,0.75)'; c.fill(blob([[404, 264], [398, 330], [402, 420], [286, 430], [342, 340]]));
   ball(c, x, y, 167);
-  const say1 = [0.1, 0.2, 0.13, 0.24][held(t, 10) % 4];
+  const say1 = [0.1, 0.2, 0.13, 0.24][held(t, 7) % 4];
   face(c, x, y, 167, { ...LOOK, yaw: -5, pitch: -24, roll: 14, brow: [0.12, -0.12, 0.05], eye: [-0.06, 0.32], wink: 0.05, look: [0.06, 0.1], under: 0.7, frown: 1, mouth: [-0.12, 0.62, 0.62, say1, -0.02], teeth: 0.7 }, LINE, held(t, 9), 1.15);
   limb(c, [[500, 292, 70], [512, 284, 74], [528, 292, 66]], 'plain', RED, 0.5);
   const grip = [0.2, 0.9, 1.5, 0.6][held(t, 9) % 4]; // the hand opens and closes
@@ -270,7 +270,7 @@ function shout(c: Ctx, t: number) {
   if (t < 2.62) { // through his teeth, eyes squeezed shut
     shoulders(c, 0.8);
     ball(c, 418, 109, 167);
-    face(c, 418, 109, 167, { ...LOOK, pitch: -6, roll: 4, brow: [0.1, -0.24, 0], eye: [-0.02, 0.09], under: 0.8, frown: 1, mouth: [-0.12, 0.5, 0.62, 0.3, -0.12], teeth: 0.5 }, LINE, held(t, 10), 1.2);
+    face(c, 418, 109, 167, { ...LOOK, pitch: -6, roll: 4, brow: [0.1, -0.24, 0], eye: [-0.02, 0.09], under: 0.8, frown: 1, mouth: [-0.12, 0.5, 0.62, 0.3, -0.12], teeth: 0.5 }, LINE, held(t, 7), 1.2);
     limb(c, [[452, 282, 40], [474, 276, 46], [500, 284, 40]], 'plain', RED, 0.5);
     return;
   }
@@ -289,18 +289,18 @@ function shout(c: Ctx, t: number) {
   }
   if (t < 2.92) { // arms out, and quite calm
     ball(c, 429, 113, 165);
-    face(c, 429, 113, 165, { ...LOOK, brow: [0.13, -0.16, 0.06], eye: [0, 0.25], look: [0, 0.03], under: 1, frown: 0.9, mouth: [0.02, 0.62, 0.66, 0.1, 0.02], teeth: 1 }, LINE, held(t, 10), 1.15);
+    face(c, 429, 113, 165, { ...LOOK, brow: [0.13, -0.16, 0.06], eye: [0, 0.25], look: [0, 0.03], under: 1, frown: 0.9, mouth: [0.02, 0.62, 0.66, 0.1, 0.02], teeth: 1 }, LINE, held(t, 7), 1.15);
         limb(c, [[60, 430, 90], [130, 340, 84], [210, 300, 80], [330, 286, 78], [438, 284, 80], [560, 278, 82], [700, 278, 84], [840, 300, 90]], 'paper', RED, 0.8);
     limb(c, [[438, 262, 78], [440, 330, 94], [440, 430, 98]], 'plain');
     return;
   }
-  const loud = t < 3.02, k = clamp((t - 2.92) / 0.05), q = held(t, 15) % 2;
+  const loud = t < 3.02, k = clamp((t - 2.92) / 0.05), q = held(t, 7) % 2;
   if (t < 3.16) {
     const y = 98 + (loud ? 0 : q * 1.5);
     ball(c, 421, y, 191);
     face(c, 421, y, 191, loud
       ? { ...LOOK, pitch: -12, brow: [0.1, -0.12, 0.02], eye: [-0.03, 0.26], look: [0.05, 0.02], under: 1, frown: 1, mouth: [0.02, 0.62, 0.86 * k, 0.46 * k, 0.05], teeth: 0.1 }
-      : { ...LOOK, pitch: -14, brow: [-0.08, -0.3, 0], eye: [-0.12, 0.4], look: [0.05, 0.1], under: 0.8, frown: 1, mouth: [0.04, 0.7, 0.78, 0.4, 0.07], teeth: 1 }, LINE, held(t, 15), 1.25);
+      : { ...LOOK, pitch: -14, brow: [-0.08, -0.3, 0], eye: [-0.12, 0.4], look: [0.05, 0.1], under: 0.8, frown: 1, mouth: [0.04, 0.7, 0.78, 0.4, 0.07], teeth: 1 }, LINE, held(t, 7), 1.25);
     flesh(c, blob([[322, 268], [350, 262], [372, 268], [398, 256], [430, 256], [458, 262], [490, 280], [530, 306], [600, 318], [660, 306], [716, 280], [742, 300], [738, 330], [690, 352], [620, 384], [560, 430], [330, 430], [250, 384], [120, 388], [60, 362], [46, 310], [110, 306], [200, 330], [250, 330]]), 'paper', RED, 0.8);
     claw(c, 722, 296, 21, -0.75, 0.15, 'soft'); claw(c, 56, 330, 26, -1.9, 0.2, 'soft');
     return;
@@ -411,7 +411,7 @@ function distance(c: Ctx, t: number) {
 
 /** Crosses of light, new ones every other frame. */
 function crosses(c: Ctx, t: number, seed: number, n = 2) {
-  const q = held(t, 15);
+  const q = held(t, 7);
   for (let i = 0; i < n; i++) flare(c, 60 + hash(seed + q * 7 + i * 3) * 680, 20 + hash(seed + q * 5 + i * 11) * 340, 9 + hash(seed + q + i) * 22, 560, '255,70,110');
 }
 const ember = (c: Ctx, way = 1) => fill(c, way > 0 ? ramp(c, 200, 0, W, 60, '#030000', '#2a0506', '#560d0f') : ramp(c, 0, 0, 600, 60, '#560d0f', '#2a0506', '#030000'));
@@ -432,7 +432,7 @@ function flash1(c: Ctx, t: number) {
 
 /** Faster than anything: one arm over his face, his back coming apart, light pouring off him. */
 function hyper(c: Ctx, t: number) {
-  const q = held(t, 15), go = (t - 5.98) * 40;
+  const q = held(t, 7), go = (t - 5.98) * 40;
   sky(c, PINK_SPACE, 1.08, -20 - go * 0.5);
   const bob = Math.sin(t * 38) * 1.6, x = 470, foot = 306 + bob, top = 88 + bob;
   streaks(c, 30, q, [0, 0, W, 88], 90, 0.9, 'rgba(255,255,255,0.35)');
@@ -475,7 +475,7 @@ function road(c: Ctx, t: number, seed: number) {
 function legs(c: Ctx, t: number) {
   road(c, t, 3);
   if (t > 8.22) { // too fast: they smear sideways
-    const q = held(t, 15);
+    const q = held(t, 7);
     for (const [grow, color] of [[1.22, 'rgba(120,226,216,0.75)'], [1, RED]] as const) {
       c.fillStyle = color;
       c.beginPath();
@@ -497,7 +497,7 @@ function legs(c: Ctx, t: number) {
 
 /** He spins; the last thing to be seen is the fist. */
 function spin(c: Ctx, t: number) {
-  const q = held(t, 15);
+  const q = held(t, 7);
   if (t > 8.92) return t < 8.98 ? show(c, SWIRL) : show(c, BURST);
   ember(c, q % 3 ? 1 : -1);
   if (t < 8.72) {
@@ -594,7 +594,7 @@ function square(c: Ctx, t: number) {
 
 /** The punch leaves. */
 function thrown(c: Ctx, t: number) {
-  const q = held(t, 15), k = clamp((t - 11.463) / 0.34);
+  const q = held(t, 7), k = clamp((t - 11.463) / 0.34);
   sky(c, DEEP, 1.05, -10 - k * 14);
   limb(c, [[24, 178, 40], [70, 196, 58], [150, 226, 62]], 'space', ramp(c, 10, 180, 150, 220, '#6e150b', '#a81f10'), 0.5);
   limb(c, [[150, 214, 62], [146, 300, 60], [142, 430, 62]], 'space');
@@ -617,7 +617,7 @@ function thrown(c: Ctx, t: number) {
 }
 /** Nothing but speed. */
 function smear(c: Ctx, t: number) {
-  const q = held(t, 15), k = clamp((t - 11.83) / 0.12);
+  const q = held(t, 7), k = clamp((t - 11.83) / 0.12);
   fill(c, RED);
   streaks(c, 60, q * 7, [-100, 0, 1000, H], 420, 11, '#080202'); streaks(c, 40, q * 11 + 5, [-100, 0, 1000, H], 360, 7, '#d8361f'); streaks(c, 14, q * 3 + 2, [-100, 0, 1000, H], 500, 1.6, '#ffb09a');
   if (k < 1) { c.save(); c.beginPath(); c.rect(0, 0, W, 56 * (1 - k)); c.rect(0, H - 34 * (1 - k), W, 40); c.clip(); sky(c, DEEP, 1.4, -60); c.restore(); }
@@ -630,7 +630,7 @@ const sparks = (c: Ctx, x: number, y0: number, y1: number, seed: number, wide: n
 /** Fist against fist. */
 function meet(c: Ctx, t: number) {
   if (t > 12.35 && t < 12.42) return fill(c, '#ffffff');
-  const q = held(t, 15), k = clamp((t - 12.42) / 0.2), push = Math.sin(t * 90) * 1.6;
+  const q = held(t, 7), k = clamp((t - 12.42) / 0.2), push = Math.sin(t * 90) * 1.6;
   c.drawImage(FISTS(), -4 + push, 0, W + 8, H);
   sparks(c, 562, -10, 400, q * 3, 90 + 40 * k);
   glow(c, COLD, 562, 200, 170 + 40 * hash(q), 0.7);
@@ -711,7 +711,7 @@ function tunnel(c: Ctx, t: number, x: number, y: number, hot: number) {
 }
 /** The blow itself, in color: `k` 0 to 1 is how far it has gone in, `beam` how wide the light behind it has grown. */
 function impact(c: Ctx, foe: Foe, k: number, t: number, shake: number, beam = 0) {
-  const q = held(t, 15), color = COLORS[foe.color % COLORS.length], [jx, jy] = [(hash(q * 3) - 0.5) * shake, (hash(q * 3 + 1) - 0.5) * shake];
+  const q = held(t, 7), color = COLORS[foe.color % COLORS.length], [jx, jy] = [(hash(q * 3) - 0.5) * shake, (hash(q * 3 + 1) - 0.5) * shake];
   c.save();
   c.translate(400 + jx, 195 + jy); c.scale(1.04 + k * 0.16, 1.04 + k * 0.16); c.translate(-400, -195);
   show(c, BLOW[q % 3]);
@@ -719,7 +719,7 @@ function impact(c: Ctx, foe: Foe, k: number, t: number, shake: number, beam = 0)
   actor(c, foe, ...at, BENT, -1, 0.06);
   if (beam) { // everything goes through them at once
     const wide = 26 + beam * 250;
-    for (const [s, w] of [['rgba(255,60,100,0.55)', 1.35], ['rgba(255,150,170,0.8)', 1.12], ['#ffffff', 1]] as const) { c.fillStyle = s; torn(c, [[470, 195 - wide * w * 0.25], [830, 195 - wide * w], [830, 195 + wide * w], [470, 195 + wide * w * 0.25]], 26, held(t, 15) + w * 9, undefined, 8); }
+    for (const [s, w] of [['rgba(255,60,100,0.55)', 1.35], ['rgba(255,150,170,0.8)', 1.12], ['#ffffff', 1]] as const) { c.fillStyle = s; torn(c, [[470, 195 - wide * w * 0.25], [830, 195 - wide * w], [830, 195 + wide * w], [470, 195 + wide * w * 0.25]], 26, held(t, 7) + w * 9, undefined, 8); }
     actor(c, foe, ...at, BENT, -1, 0.06, '#3a0509');
   }
   c.drawImage(LAST_FIST(), k * 34, 0, W, H);
@@ -747,7 +747,7 @@ function ending(c: Ctx, t: number, foe: Foe) {
     return;
   }
   if (e < 1.62) { // the wind-up
-    const k = clamp((e - 0.9) / 0.72), q = held(t, 15), shake = 2 + k * k * 12, z = 1 + k * k * 0.32;
+    const k = clamp((e - 0.9) / 0.72), q = held(t, 7), shake = 2 + k * k * 12, z = 1 + k * k * 0.32;
     c.save();
     c.translate(400 + (hash(q) - 0.5) * shake, 195 + (hash(q + 5) - 0.5) * shake); c.scale(z, z); c.translate(-400, -195);
     c.save(); c.translate(-60, -30); c.scale(1.15, 1.15); tunnel(c, t, 560, 180, k); c.restore();

@@ -1,5 +1,5 @@
 // Midnight: nobody sees him do it. They only see that it is done.
-import { actor, bleed, blot, clamp, closeUp, cut, ease, fill, H, held, jolt, KICK, lerp, out, PUNCH, ramp, rays, show, sky, spark, spray, still, streaks, strobe, W, type Ink, type Scene, type Shot } from '../cinema';
+import { actor, bleed, blot, clamp, closeUp, cut, ease, fill, H, held, jolt, KICK, lerp, out, PUNCH, ramp, rays, show, sky, spark, spray, steady, still, streaks, strobe, W, type Ink, type Scene, type Shot } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
 import { hash, poly, TAU, type Ctx } from '../paint';
@@ -55,7 +55,7 @@ const glint: Shot = (c, t, _, me, from) => {
   c.save();
   c.beginPath(); c.rect(0, 195 - slit, W, slit * 2); c.clip();
   fill(c, ramp(c, 0, 0, W, 0, '#050716', '#1a1f52', '#050716'));
-  streaks(c, 40, held(t, 20), [0, 90, W, 210], 240, 4, 'rgba(53,214,180,0.35)');
+  streaks(c, 40, held(t, 7), [0, 90, W, 210], 240, 4, 'rgba(53,214,180,0.35)');
   closeUp(c, me, 430 - 30 * u + go * 260, 206, 236, 'angry', 0.03);
   c.restore();
   for (const [x, y] of [[524, 196], [404, 198]]) if (u > 0.3) { const px = x + go * 330, w = 8 + 10 * go; for (const [col, m] of [[DUSK, 2.2], [TEAL, 1.3], ['#ffffff', 0.6]] as const) { c.fillStyle = col; poly(c, [px + 20, y], [px, y - w * m], [px - 90 - 900 * go, y - 1], [px, y + w * m]); } spark(c, px, y, 0.9, '53,214,180', 8); }
@@ -81,7 +81,8 @@ const CUTS = Array.from({ length: 19 }, (_, i) => 0.18 + 1.5 * (1 - (1 - i / 19)
 const POSES: Pose[] = [HELD, [-24, -80, 40, 60, 60, -30, 40, 40, 30], [30, 60, 40, 110, 20, -40, 30, 20, 50], [-40, -120, 20, 130, 30, -50, 40, 30, 20], [14, -50, 80, 30, 110, 10, 60, 60, 80]];
 const theVoid: Shot = (c, t, foe, me, from) => {
   const u = t - from, n = CUTS.filter((q) => q <= u).length, v = n ? u - CUTS[n - 1] : 1, a = hash(n * 7) * Math.PI, x = 400 + (hash(n + 3) - 0.5) * 60, y = 190 + (hash(n + 5) - 0.5) * 70, flash = n > 0 && v < 0.034;
-  if (flash && n % 3 === 0) { fill(c, '#ffffff'); actor(c, foe, 400, 206, 3.1, POSES[n % 5], n % 2 ? 1 : -1, (hash(n) - 0.5) * 0.7, INKY); cut(c, x, y, a, 9, 1, [INKY]); return; }
+  // Two white pictures, the rest stays dark: this many in a row would only blind.
+  if (flash && (n === 3 || n === 17)) { fill(c, '#ffffff'); actor(c, foe, 400, 206, 3.1, POSES[n % 5], n % 2 ? 1 : -1, (hash(n) - 0.5) * 0.7, INKY); cut(c, x, y, a, 9, 1, [INKY]); return; }
   empty(c, t);
   jolt(c, t, clamp(1 - v / 0.12), 9);
   if (flash) rays(c, x, y, TEAL, n, 640);
@@ -111,7 +112,7 @@ const circle: Shot = (c, t, foe, me, from) => {
   c.restore();
 };
 const closing: Shot = (c, t, foe, me, from) => {
-  const n = held(t - from, 15), ink = [SHADE, MIST, SHADE, WOUND, { ...MIST, bg: '#ffffff' }, SHADE][Math.min(5, n)];
+  const n = held(t - from, 15), ink = steady([SHADE, MIST, SHADE, WOUND, { ...MIST, bg: '#ffffff' }, SHADE])[Math.min(5, n)];
   fill(c, ink.bg);
   if (n !== 4) blot(c, 400, 196, 150 + n * 14, 104 + n * 8, 230, n * 9, ink.blot);
   rays(c, 400, 196, ink.rays!, n, 700);

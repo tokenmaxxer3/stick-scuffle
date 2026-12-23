@@ -1,5 +1,5 @@
 // Storm Dragon: one spark, a blow that shows what they are made of, and then the thing that lives in the clouds.
-import { actor, bones, clamp, closeUp, ease, fill, H, held, jolt, lerp, LIMP, net, out, paintOf, PUNCH, ramp, rays, sky, SMASHED, spark, spray, still, streaks, strobe, wave, wire, W, type Ink, type Scene, type Shot } from '../cinema';
+import { actor, bones, clamp, closeUp, ease, fill, H, held, jolt, lerp, LIMP, net, out, paintOf, PUNCH, ramp, rays, sky, SMASHED, spark, spray, steady, still, streaks, strobe, wave, wire, W, type Ink, type Scene, type Shot } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
 import { hash, poly, TAU, type Ctx } from '../paint';
@@ -12,7 +12,7 @@ const [BLUE, ICE] = ELEMENT.volt;
 const VOID = '#02040f';
 const SHOCK: Ink = { bg: VOID, blot: ICE, rays: '#ffffff', me: '#ffffff', foe: '#ffffff' }, BLANK: Ink = { bg: '#ffffff', blot: BLUE, rays: VOID, me: VOID, foe: VOID }, COLD: Ink = { bg: BLUE, blot: '#ffffff', rays: VOID, me: VOID, foe: VOID };
 
-const flicker = (t: number, odds = 0.5) => hash(held(t, 15) * 3.1) < odds;
+const flicker = (t: number, odds = 0.5) => hash(held(t, 7) * 3.1) < odds;
 /** The body of it: rings along `path` (0 its neck, 1 its tail), nearer ones over farther ones. */
 function serpent(c: Ctx, path: (q: number) => [x: number, y: number, r: number], n: number, dark = false) {
   for (let i = n - 1; i >= 0; i--) {
@@ -29,10 +29,10 @@ const storm = (c: Ctx, t: number, a = 0.95) => { for (const [i, y] of [-60, 60, 
 
 const above: Shot = (c, t) => {
   fill(c, ramp(c, 0, 0, 0, H, '#02030c', '#0a1440', '#15307c'));
-  const lit = [0.2, 0.52, 0.86].some((q) => t > q && t < q + 0.14);
+  const lit = [0.22, 0.72].some((q) => t > q && t < q + 0.17);
   if (lit) { fill(c, ramp(c, 0, 0, 0, H, '#2a4fb8', '#9fdcff', '#e8fbff')); glow(c, WHITE, 420, 170, 460, 0.9); }
   serpent(c, (q) => [W + 120 - q * 1050 + t * 60, 190 + Math.sin(q * 8 - t * 2.2) * 96, 46 * Math.min(1, (1 - q) * 3)], 58, true);
-  if (lit) { c.save(); c.globalAlpha = 1; for (let i = 0; i < 3; i++) fork(c, 120 + i * 260, -20, 170 + i * 240, 420, 7, held(t, 20) + i * 3); c.restore(); }
+  if (lit) { c.save(); c.globalAlpha = 1; for (let i = 0; i < 3; i++) fork(c, 120 + i * 260, -20, 170 + i * 240, 420, 7, held(t, 7) + i * 3); c.restore(); }
   storm(c, t, lit ? 0.55 : 0.94);
   if (lit) jolt(c, t, 0.6, 8);
 };
@@ -43,7 +43,7 @@ const sparkle: Shot = (c, t, _, me, from) => {
   closeUp(c, me, 214, 168, 150, 'angry', 0.02);
   limb(c, p, [860, 360, 96], [690, 300, 84], [600, 246, 78]);
   open(c, p, 566, 226, 58, Math.PI + 0.45, 0.3 + 0.5 * k, -1);
-  const n = held(t, 20), [x, y] = [452, 196];
+  const n = held(t, 7), [x, y] = [452, 196];
   glow(c, CYAN, x, y, 60 + 260 * k, 1); glow(c, WHITE, x, y, 20 + 50 * k, 1);
   for (let i = 0; i < 4 + k * 5; i++) { const a = hash(n + i) * TAU, d = (40 + 190 * k) * (0.5 + hash(n + i + 9)); fork(c, x, y, x + Math.cos(a) * d, y + Math.sin(a) * d, 2 + 5 * k * hash(n + i + 3), n * 5 + i); }
   if (u > 0.4) spark(c, x, y, 1, '109,240,255', 10 + 14 * (u - 0.4));
@@ -65,14 +65,14 @@ const palm: Shot = (c, t, foe, me, from) => {
   strobe(c, u, [446, 190], [SHOCK, BLANK, COLD], (ink) => {
     actor(c, foe, 520 + k * 20, 226 - 14 * k, 4, HELD, -1, 0.1 + k * 0.1, ink?.foe);
     actor(c, me, 306, 238, 4, PUNCH, 1, 0, ink?.me);
-    const n = held(t, 20);
+    const n = held(t, 7);
     for (let i = 0; i < 8; i++) { const a = hash(n + i) * TAU, d = 200 + 260 * hash(n + i + 5); fork(c, 446, 190, 446 + Math.cos(a) * d, 190 + Math.sin(a) * d, 9 * (1 - k * 0.6), n + i); }
     if (!ink) { spray(c, 446, 190, 0, 2.6, 420, 40, 3, k, '#ffffff', 5); spark(c, 446, 190, 1 - k, '109,240,255', 24); }
-  }, () => { sky(c, TEMPEST, 1.2); streaks(c, 46, held(t, 15), [0, 0, W, H], 260, 7, 'rgba(190,240,255,0.5)'); }, 2);
+  }, () => { sky(c, TEMPEST, 1.2); streaks(c, 46, held(t, 7), [0, 0, W, H], 260, 7, 'rgba(190,240,255,0.5)'); }, 2);
 };
-/** Every other picture the light goes right through them. */
+/** The light goes right through them, twice. */
 const through: Shot = (c, t, foe, _, from) => {
-  const u = t - from, n = held(t, 15), lit = n % 2 === 0, pose: Pose = [HELD, SMASHED, [10, -120, 30, 130, 20, -46, 30, 50, 20], LIMP][n % 4], rot = (hash(n) - 0.5) * 0.24;
+  const u = t - from, n = held(u, 15), lit = n > 5, pose: Pose = [HELD, SMASHED, [10, -120, 30, 130, 20, -46, 30, 50, 20], LIMP][n % 4], rot = (hash(n) - 0.5) * 0.24;
   fill(c, lit ? '#dff8ff' : VOID);
   rays(c, 400, 196, lit ? BLUE : ICE, n, 740);
   jolt(c, t, 0.7, 14);
@@ -86,9 +86,9 @@ const through: Shot = (c, t, foe, _, from) => {
 const ribs: Shot = (c, t, _f, _m, from) => {
   const u = t - from, hit = u - 0.16, k = clamp(hit / 0.4);
   fill(c, ramp(c, 0, 0, W, 0, '#020617', '#07205c', '#020617'));
-  if (hit > 0 && hit < 0.067) fill(c, hit < 0.034 ? '#ffffff' : '#000000');
+  if (hit > 0 && hit < 0.067) fill(c, '#000000');
   if (hit > 0) jolt(c, t, 1 - k, 20);
-  const ink = hit > 0 && hit < 0.067 ? (hit < 0.034 ? '#02040f' : '#ffffff') : '';
+  const ink = hit > 0 && hit < 0.067 ? (hit < 0.034 ? ICE : '#ffffff') : '';
   glow(c, CYAN, 470, 190, 420, ink ? 0 : 0.7);
   c.lineCap = 'round';
   const x = 540 + 34 * out(k);
@@ -103,7 +103,7 @@ const ribs: Shot = (c, t, _f, _m, from) => {
     }
   }
   const fx = lerp(-60, 356, clamp(u / 0.16) ** 2) + 18 * k; // a hand of nothing but light
-  for (let i = 0; i < 5; i++) fork(c, fx - 380, 190 + (i - 2) * 44, fx + (hash(held(t, 20) + i) - 0.3) * 60, 190 + (i - 2) * 26, 15, held(t, 20) + i * 3);
+  for (let i = 0; i < 5; i++) fork(c, fx - 380, 190 + (i - 2) * 44, fx + (hash(held(t, 7) + i) - 0.3) * 60, 190 + (i - 2) * 26, 15, held(t, 7) + i * 3);
   c.fillStyle = ink || '#ffffff'; c.beginPath(); c.ellipse(fx, 190, 62, 74, 0, 0, TAU); c.rect(fx - 520, 148, 520, 84); c.fill();
   if (!ink) glow(c, WHITE, fx, 190, 160, 1);
   if (hit > 0) { wire(c, net(380, 190, [30, 90, 170, 270], 9, 5), [[ink || 'rgba(2,6,23,0.8)', 7], ['#ffffff', 2.6]]); spray(c, 380, 190, 0.1, 1.3, 460, 34, 8, k, ink || '#d9fbff', 12); if (!ink) spark(c, 380, 190, 1 - k, '109,240,255', 26); }
@@ -120,7 +120,7 @@ const roar: Shot = (c, t, foe, _, from) => {
   serpent(c, (q) => [x - 60 - q * 520, y + 6 - Math.sin(q * 4.6) * 190 - q * 90, (80 + 22 * Math.sin(q * 3)) * Math.min(1, (1.05 - q) * 3)], 26);
   skull(c, x, y, s, 0.08 + 0.03 * Math.sin(t * 40) * (loud ? 1 : 0));
   if (loud) {
-    const n = held(t, 20);
+    const n = held(t, 7);
     for (let i = 0; i < 4; i++) { const q = ((u - 0.5) * 2.4 + i / 4) % 1; c.globalAlpha = 1 - q; wave(c, x + 230 + q * 420, y + 40 + q * 50, 60 + 210 * q, 9 * (1 - q) + 1, i % 2 ? ICE : '#ffffff', 1.25, 0.1); }
     c.globalAlpha = 1;
     for (let i = 0; i < 5; i++) fork(c, x + 220, y + 40, W + 60, 60 + i * 80 + 40 * hash(n + i), 10, n + i * 2);
@@ -136,7 +136,7 @@ const coils: Shot = (c, t, foe, _, from) => {
   glow(c, CYAN, 400, 200, 420, 1);
   const path = (q: number): [number, number, number] => [400 + Math.cos(turn - q * 15) * 250 * tight, 372 - (1 - q) * 330 + Math.sin(turn - q * 15) * 56 * tight, 40], far = (q: number) => Math.sin(turn - q * 15) < 0;
   serpent(c, (q) => (far(q) ? path(q) : [0, 0, 0]), 96);
-  for (let i = 0; i < 6; i++) fork(c, 400 + (hash(held(t, 15) + i) - 0.5) * 460, 60 + i * 50, 400, 210, 6, held(t, 15) * 2 + i);
+  for (let i = 0; i < 6; i++) fork(c, 400 + (hash(held(t, 7) + i) - 0.5) * 460, 60 + i * 50, 400, 210, 6, held(t, 7) * 2 + i);
   actor(c, foe, 400, 218, 2.4, HELD, -1, Math.sin(t * 30) * 0.05);
   serpent(c, (q) => (far(q) ? [0, 0, 0] : path(q)), 96);
   const [hx, hy] = path(0); skull(c, hx, hy - 10, 0.78, Math.cos(turn) * 0.4, Math.sin(turn) > 0);
@@ -146,7 +146,7 @@ const maw: Shot = (c, t, foe, _, from) => {
   const u = t - from, shut = clamp((u - 0.12) / 0.34) ** 2.6, gap = lerp(250, -26, shut);
   fill(c, ramp(c, 0, 0, 0, H, '#02030c', '#1a46b0', '#02030c'));
   glow(c, WHITE, 400, 195, 240, 1); glow(c, CYAN, 400, 195, 420, 1);
-  rays(c, 400, 195, '#ffffff', held(t, 15), 560);
+  rays(c, 400, 195, '#ffffff', held(t, 7), 560);
   actor(c, foe, 400, 210, 1.5, SMASHED, -1, 0.3, VOID);
   jolt(c, t, shut, 16);
   for (const s of [-1, 1]) {
@@ -159,7 +159,7 @@ const maw: Shot = (c, t, foe, _, from) => {
   if (u > 0.47) fill(c, '#000000');
 };
 const inside: Shot = (c, t, foe, _, from) => {
-  const n = held(t - from, 15), ink = [SHOCK, BLANK, COLD, { ...SHOCK, blot: '#ffffff', rays: ICE, foe: VOID }, BLANK, SHOCK][Math.min(5, n)];
+  const n = held(t - from, 15), ink = steady([SHOCK, BLANK, COLD, { ...SHOCK, blot: '#ffffff', rays: ICE, foe: VOID }, BLANK, SHOCK])[Math.min(5, n)];
   fill(c, ink.bg);
   c.fillStyle = ink.blot;
   for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU, r = 150 + 90 * (i % 2) + 60 * hash(n * 3 + i); poly(c, [400 + Math.cos(a - 0.1) * 40, 196 + Math.sin(a - 0.1) * 40], [400 + Math.cos(a) * r * 1.7, 196 + Math.sin(a) * r], [400 + Math.cos(a + 0.1) * 40, 196 + Math.sin(a + 0.1) * 40]); }
@@ -173,7 +173,7 @@ const SEA = still((c) => { // from above: the storm is only a floor
   for (let i = 0; i < 7; i++) bank(c, STORM, -hash(i) * 400, 196 + i * 22, 420 - i * -40, 70 + i * 26, 0.9);
 });
 const heavens: Shot = (c, t, _f, _m, from) => {
-  const u = t - from, hit = u - 0.24, k = clamp(hit / 0.95), x = 400, y = 286, n = held(t, 20);
+  const u = t - from, hit = u - 0.24, k = clamp(hit / 0.95), x = 400, y = 286, n = held(t, 7);
   if (hit > 0) jolt(c, t, clamp(1 - k * 1.3), 16);
   c.drawImage(SEA(), 0, 0, W, H);
   // It goes up, turns, and comes back down as lightning.
@@ -186,7 +186,7 @@ const heavens: Shot = (c, t, _f, _m, from) => {
   boom(c, DISCHARGE, x, y - 10, 250, 0.05 + k * 0.6);
   for (let i = 0; i < 4; i++) fork(c, x + (hash(n + i) - 0.5) * 130, -140, x + (hash(n + i + 7) - 0.5) * 24, y, (i ? 10 : 46) * (1 - k * 0.45), n * 3 + i * 2);
   for (const [w, col] of [[40, 'rgba(47,123,255,0.5)'], [20, ICE], [9, '#ffffff']] as const) { c.fillStyle = col; const q = w * (1 - k * 0.5); poly(c, [x - q, -20], [x + q, -20], [x + q * 0.7, y], [x - q * 0.7, y]); }
-  if (hit < 0.067) { fill(c, hit < 0.034 ? '#ffffff' : VOID); rays(c, x, y, hit < 0.034 ? VOID : '#ffffff', n, 700); poly(c, [x - 20, -20], [x + 20, -20], [x + 12, y], [x - 12, y]); }
+  if (hit < 0.067) { fill(c, VOID); rays(c, x, y, hit < 0.034 ? ICE : '#ffffff', n, 700); poly(c, [x - 20, -20], [x + 20, -20], [x + 12, y], [x - 12, y]); }
 };
 
 /** Torn down the middle by the same bolt, and gone in a stutter. */
