@@ -80,12 +80,13 @@ const constellation: Shot = (c, t, foe, me, from) => {
   const u = t - from, n = Math.floor(u / HOP), v = u - n * HOP;
   if (n >= 7) { // finished: it shines, all of it
     const k = clamp((u - 7 * HOP) / 0.42);
-    if (k < 0.08) { fill(c, '#ffffff'); c.strokeStyle = DARK; c.lineWidth = 7; c.beginPath(); for (const [a, b] of LINKS) { c.moveTo(...POINTS[a]); c.lineTo(...POINTS[b]); } c.stroke(); return; }
-    sky2(c, t); jolt(c, t, 1 - k, 10); glow(c, PINK, 400, 190, 520, 0.8); figure(c, 9, t, 1.8 - 0.6 * k); twinkle(c, 400, 190, 420 * Math.sin(k * Math.PI), 0.2 + k, '#ffffff'); if (k > 0.8) fill(c, `rgba(255,255,255,${(k - 0.8) * 5})`);
+    if (k < 0.12) { fill(c, DARK); c.strokeStyle = '#ffffff'; c.lineWidth = 8; c.lineJoin = 'round'; c.beginPath(); for (const [a, b] of LINKS) { c.moveTo(...POINTS[a]); c.lineTo(...POINTS[b]); } c.stroke(); return; }
+    sky2(c, t); jolt(c, t, 1 - k, 10); glow(c, PINK, 400, 190, 520, 0.8); figure(c, 9, t, 1.8 - 0.6 * k); twinkle(c, 400, 190, 420 * Math.sin(k * Math.PI), 0.2 + k, '#ffffff'); 
     return;
   }
   const [a, b] = [POINTS[n], POINTS[Math.min(7, n + 1)]], k = clamp(v / HOP), way = b[0] > a[0] ? 1 : -1;
-  if (v < 0.034) { const ink = [NOVA, { ...NOVA, blot: SUNNY, rays: '#ffffff', me: DARK, foe: DARK }][n % 2]; fill(c, ink.bg); blot(c, ...a, 110, 88, 200, n * 5, ink.blot); rays(c, ...a, ink.rays!, n, 760); actor(c, me, a[0] - way * 44, a[1] + 16, 2.5, POSES[n], way, 0, ink.me); actor(c, foe, a[0] + way * 36, a[1] + 4, 2.5, BENT, -way, 0.3 * way, ink.foe); return; }
+  if (v < 0.034 && n % 3 === 0) { // not at every star: that would only flicker
+    const ink = [NOVA, { ...NOVA, blot: SUNNY, rays: '#ffffff', me: DARK, foe: DARK }][n % 2]; fill(c, ink.bg); blot(c, ...a, 110, 88, 200, n * 5, ink.blot); rays(c, ...a, ink.rays!, n, 760); actor(c, me, a[0] - way * 44, a[1] + 16, 2.5, POSES[n], way, 0, ink.me); actor(c, foe, a[0] + way * 36, a[1] + 4, 2.5, BENT, -way, 0.3 * way, ink.foe); return; }
   sky2(c, t);
   jolt(c, t, 1 - k, 13);
   figure(c, n + k, t);
