@@ -8,6 +8,7 @@ const kind = (key: string) => (/^(a\d|shot)$/.test(key) ? 'J' : ({ up: 'W', low:
 /** Index a character's moves so the state can refer to them by number. */
 export function defineCharacter(def: CharacterDef): Character {
   const moves = { ...def.moves, ...WEAPON_MOVES };
+  for (const key of ['rush', 'low']) moves[key] = { ...moves[key], stops: true };
   const moveKeys = Object.keys(moves);
   return {
     ...def,

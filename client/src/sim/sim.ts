@@ -7,7 +7,7 @@ import {
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, TAP_FRAMES, DASH_FRAMES, DASH_DECAY, DASH_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
   CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO, ORB, ULT_FREEZE, LATE_GAP,
-  LOW, BURST, BURST_AFTER, DELAY, GUTS_MAX, GUTS_SLIP, GUTS_START, PARRY_AGAIN, PARRY_FRAMES, SLIP_SPEED, SLIP_WINDOW, TECH_FRAMES, WINDUP,
+  LOW, BURST, BURST_AFTER, STOP_SHORT, DELAY, GUTS_MAX, GUTS_SLIP, GUTS_START, PARRY_AGAIN, PARRY_FRAMES, SLIP_SPEED, SLIP_WINDOW, TECH_FRAMES, WINDUP,
 } from './constants';
 import { burstOut, earn, landLate, resolveCombat, touches, updateProjectiles, spawnProjectile } from './combat';
 import { STAGES, platformX, platformOffset } from './stages';
@@ -868,6 +868,18 @@ function overlapsSolid(s: GameState, x: number, y: number, w: number, h: number)
 
 // ---------- physics & collision ----------
 
+/** How far somebody really gets: a dash attack ends its run in front of the first opponent in the way instead of behind them. */
+function stopShort(s: GameState, f: Fighter, dx: number): number {
+  const mv = f.state === ST.ATTACK ? moveOf(f) : null, dir = Math.sign(dx);
+  if (!mv?.stops || f.moveFrame > mv.startup + 1 || dir !== f.facing) return dx;
+  for (const v of s.fighters) {
+    if (v === f || v.invuln > 0 || v.state === ST.DEAD || v.state === ST.OUT || v.state === ST.RESPAWN) continue;
+    const gap = (v.x - f.x) * dir;
+    if (gap > 0 && Math.abs(v.y - f.y) < ROSTER[v.char].stats.height) dx = dir * Math.min(Math.abs(dx), Math.max(0, gap - STOP_SHORT));
+  }
+  return dx;
+}
+
 function physics(s: GameState, f: Fighter, emit: Emit) {
   const st = ROSTER[f.char].stats;
   const plats = STAGES[s.stage].platforms;
@@ -912,7 +924,7 @@ function physics(s: GameState, f: Fighter, emit: Emit) {
   const prevY = f.y;
 
   // Horizontal pass against solid blocks.
-  f.x += f.vx + f.lvx;
+  f.x += stopShort(s, f, f.vx + f.lvx);
   f.wallDir = 0;
   for (const p of plats) {
     if (p.soft) continue;

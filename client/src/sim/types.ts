@@ -213,6 +213,8 @@ export interface MoveDef {
   armor?: number; // during startup: hits below this damage cause no hitstun
   counter?: { from: number; to: number; strike: string };
   lunge?: { frame: number; vx: number; vy: number; add?: boolean }[];
+  /** Until it strikes, it carries nobody past the opponent it is meant for. */
+  stops?: boolean;
   projectile?: { frame: number; speed: number; r: number; dmg: number; base: number; growth: number; angle: number; life: number; max: number;
     volley?: [number, number][]; // [frame, direction in degrees from ahead] of each shot, instead of one at `frame`
     web?: boolean; // slows down, then hangs in the air until someone touches it

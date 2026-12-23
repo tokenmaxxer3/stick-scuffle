@@ -186,6 +186,14 @@ describe('plain attacks', () => {
       expect([c.id, land(c.id === 'zip' ? 90 : 14, 110, at(1, IN_DOWN | IN_ATTACK)).has('dive')]).toEqual([c.id, true]);
     });
   });
+  it('a dash attack does not run through somebody who stands close', () => {
+    ROSTER.forEach((c, i) => {
+      for (const gap of [60, 90, 120, 150]) {
+        const { v } = play(duel(i, 0, gap), (t) => (t === 2 || t === 5 ? IN_RIGHT : t === 6 ? IN_ATTACK : 0), undefined, 50);
+        expect([c.id, gap, v.percent > 0]).toEqual([c.id, gap, true]);
+      }
+    });
+  });
   it('catch somebody in the middle of a move harder', () => {
     const hit = (press: Press) => play(duel(), at(12, IN_MOVES[0]), press, 40).hits.find((h) => h.slot === 0)!;
     const plain = hit(() => 0), caught = hit(at(4, IN_MOVES[3]));
