@@ -2,7 +2,7 @@
 // Each recipe imitates what makes the real thing: blasts, struck objects, sparks, splinters, moving air.
 
 export const RATE = 44100;
-type Wave = Float32Array<ArrayBuffer>;
+export type Wave = Float32Array<ArrayBuffer>;
 /** Something that changes over time (seconds). Layers are called once per sample, in order. */
 type Curve = (t: number) => number;
 
@@ -1224,6 +1224,18 @@ export function rainLoop(seconds = 7): Wave {
   for (let i = 0; i < fadeIn; i++) out[i] = w[i] * Math.sqrt(i / fadeIn) + w[n + i] * Math.sqrt(1 - i / fadeIn);
   const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   return out.map((v) => v / peak);
+}
+
+export const TAKES = 3; // recordings of each sound, so repeats aren't identical
+const FIRST: SoundName[] = ['click', 'panel', 'versus', 'open', 'ready', 'fight']; // heard in the menu, or right after it
+
+/** Every sound there is, named `ko0`, `ko1`...: the menu, the rain for each ear, one take of all the others, then the spare takes. */
+export function* everySound(): Generator<[id: string, wave: Wave]> {
+  for (const name of FIRST) yield [`${name}0`, RECIPES[name]()];
+  for (const ear of [0, 1]) yield [`rain${ear}`, rainLoop()];
+  for (let take = 0; take < TAKES; take++) {
+    for (const name of Object.keys(RECIPES) as SoundName[]) if (take || !FIRST.includes(name)) yield [name + take, RECIPES[name]()];
+  }
 }
 
 /** Mains hum gone wrong: a harsh square-ish wave that stutters. */

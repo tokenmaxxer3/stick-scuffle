@@ -4,9 +4,8 @@ import { ROSTER } from '../sim/characters';
 import { BULLET, CLONE, LATE, WEB } from '../sim/constants';
 import kj21 from './kj21.mp3';
 import { SCORES } from './scores';
-import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
+import { everySound, RATE, TAKES, type SoundName, type Wave } from './synth';
 
-const TAKES = 3; // recordings of each sound, so repeats aren't identical
 const RAIN = 0.022;
 
 /** What each power sounds like, how loud, and how fast it plays. Everything else is a swing. */
@@ -82,7 +81,7 @@ const GROUP_OF: Partial<Record<SimEvent['kind'], Group>> = {
 export class Sound {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
-  private takes = new Map<string, AudioBuffer>();
+  private takes = new Map<string, AudioBuffer>(); // what maker.ts has finished so far
   private volume = 0.7;
   private mix: Mix | null = null;
   private groups = {} as Record<Group, GainNode>;
@@ -91,6 +90,28 @@ export class Sound {
   private raining = false;
   private clip: AudioBuffer | null = null; // the first part of KJ's cutscene
   private scenes: { from: number; srcs: AudioBufferSourceNode[]; out: GainNode } | null = null;
+
+  /** Making all the sounds takes seconds, so another thread does it, from the moment the page opens. */
+  constructor() {
+    const maker = new Worker(new URL('./maker.ts', import.meta.url), { type: 'module' });
+    maker.onmessage = (e: MessageEvent<[string, Wave]>) => this.keep(...e.data);
+    maker.onerror = () => { // then here after all, one at a time
+      const all = everySound();
+      const next = () => {
+        const s = all.next();
+        if (s.done) return;
+        this.keep(...s.value);
+        setTimeout(next, 10);
+      };
+      next();
+    };
+  }
+
+  private keep(id: string, wave: Wave) {
+    const buf = new AudioBuffer({ length: wave.length, sampleRate: RATE });
+    buf.copyToChannel(wave, 0);
+    this.takes.set(id, buf);
+  }
 
   /** Browsers only allow audio after a user gesture; call this from one. */
   unlock() {
@@ -109,15 +130,6 @@ export class Sound {
       limit.attack.value = 0.002;
       limit.release.value = 0.12;
       this.out.connect(limit).connect(this.ctx.destination);
-      // Prepare the sounds one at a time, so the menu doesn't stutter.
-      const todo = (Object.keys(RECIPES) as SoundName[]).flatMap((name) => Array.from({ length: TAKES }, (_, i) => [name, i] as const));
-      const next = () => {
-        const t = todo.pop();
-        if (!t) return;
-        this.take(...t);
-        setTimeout(next, 10);
-      };
-      next();
       fetch(kj21).then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).then((b) => { this.clip = b; }).catch((e) => console.warn('no sound for the cutscene', e));
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -143,22 +155,17 @@ export class Sound {
     this.sampling = this.start(group, name, gain);
   }
 
-  private take(name: SoundName, i: number): AudioBuffer {
-    let buf = this.takes.get(name + i);
-    if (!buf) {
-      const wave = RECIPES[name]();
-      buf = this.ctx!.createBuffer(1, wave.length, RATE);
-      buf.copyToChannel(wave, 0);
-      this.takes.set(name + i, buf);
-    }
-    return buf;
+  /** Nothing if it isn't made yet: better a silent moment than a frozen one. */
+  private take(name: SoundName, i: number) {
+    return this.takes.get(name + i) ?? this.takes.get(`${name}0`);
   }
 
   private start(group: Group, name: SoundName, gain: number, pan = 0, rate = 1, delay = 0) {
     const c = this.ctx;
-    if (!c || c.state !== 'running') return;
+    const buffer = this.take(name, Math.floor(Math.random() * TAKES));
+    if (!c || c.state !== 'running' || !buffer) return;
     const src = c.createBufferSource();
-    src.buffer = this.take(name, Math.floor(Math.random() * TAKES));
+    src.buffer = buffer;
     src.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
     const g = c.createGain();
     g.gain.value = gain;
@@ -200,11 +207,12 @@ export class Sound {
   /** Rain fades in and out with the stage it falls on. */
   rain(on: boolean) {
     const c = this.ctx;
-    if (!c || on === this.raining) return;
+    const ears = [0, 1].map((ear) => this.takes.get(`rain${ear}`)); // a different one in each, so it surrounds you
+    if (!c || on === this.raining || !ears[0] || !ears[1]) return;
     this.raining = on;
     if (!this.rainGain) {
-      const buf = c.createBuffer(2, 7 * RATE, RATE);
-      for (const side of [0, 1]) buf.copyToChannel(rainLoop(7), side); // a different one in each ear, so it surrounds you
+      const buf = c.createBuffer(2, ears[0].length, RATE);
+      ears.forEach((rain, side) => buf.copyToChannel(rain!.getChannelData(0), side));
       const src = c.createBufferSource();
       src.buffer = buf;
       src.loop = true;
