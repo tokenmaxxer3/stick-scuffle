@@ -1,6 +1,10 @@
 import type { Character, CharacterDef, Hitbox, MoveDef } from '../types';
 import { WEAPON_MOVES } from './weapons';
 
+/** What a move counts as in a combo, by its key (see `Character.groups`). */
+const group = (key: string) => (key.startsWith('ult') ? 6 : /^w\d/.test(key) ? 5 : key === 'counterStrike' ? 3 : /^m\d/.test(key) ? Number(key[1]) : 0);
+const kind = (key: string) => (/^(a\d|shot)$/.test(key) ? 'J' : ({ up: 'W', low: 'S', dive: 'X', rush: 'D', air: 'D' })[key] ?? String(group(key)));
+
 /** Index a character's moves so the state can refer to them by number. */
 export function defineCharacter(def: CharacterDef): Character {
   const moves = { ...def.moves, ...WEAPON_MOVES };
@@ -11,6 +15,8 @@ export function defineCharacter(def: CharacterDef): Character {
     moveKeys,
     moveList: moveKeys.map((k) => moves[k]),
     moveIndex: Object.fromEntries(moveKeys.map((k, i) => [k, i])),
+    groups: moveKeys.map(group),
+    kinds: moveKeys.map(kind),
   };
 }
 

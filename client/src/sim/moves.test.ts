@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { PHASE, ST, IN_LEFT, IN_RIGHT, IN_JUMP, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, LATE, POSTURE } from './constants';
+import { PHASE, ST, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, LATE, POSTURE } from './constants';
 import { ROSTER } from './characters';
 import { STAGES } from './stages';
 import type { SimEvent } from './types';
@@ -189,7 +189,7 @@ describe('dash', () => {
   });
 
   it('turns into a jump or an attack at once, at running speed at most', () => {
-    for (const [input, state] of [[IN_JUMP, ST.JUMPSQUAT], [IN_ATTACK, ST.ATTACK], [IN_BLOCK, ST.BLOCK]]) {
+    for (const [input, state] of [[IN_JUMP, ST.JUMPSQUAT], [IN_MOVES[2], ST.ATTACK], [IN_BLOCK, ST.BLOCK]]) {
       const { a } = run(0, [...tap, [IN_RIGHT, 3], [input, 2]]);
       expect(a.state).toBe(state);
       expect(Math.abs(a.vx)).toBeLessThanOrEqual(ROSTER[0].stats.runSpeed);
@@ -217,16 +217,16 @@ describe('Comet and Twine', () => {
     expect(nova(80, 60, IN_BLOCK).broke).toBe(true);
   });
 
-  it("Comet's jab links after the hammer, though he is above them", () => {
+  it('Comet stamps on them again and again after the hammer', () => {
     const { s, a, v } = duel(comet, 40);
     const hits: string[] = [];
     for (let t = 0; t < 90; t++) {
       const ev: SimEvent[] = [];
       const hammered = ROSTER[comet].moveKeys[a.move] === 'm2t' && a.moveFrame >= 24;
-      step(s, [t < 3 ? IN_MOVES[1] : hammered && t % 2 ? IN_ATTACK : 0, 0], ev);
+      step(s, [t < 3 ? IN_MOVES[1] : (hammered || hits.includes('dive')) && t % 2 ? IN_DOWN | IN_ATTACK : 0, 0], ev);
       hits.push(...ev.filter((e) => e.kind === 'hit').map((e) => e.move!));
     }
-    expect(hits.slice(0, 4)).toEqual(['m2t', 'm2t', 'a1', 'a2']);
+    expect(hits.slice(0, 5)).toEqual(['m2t', 'm2t', 'dive', 'dive', 'dive']);
     expect(v.comboCount).toBe(hits.length); // one combo from start to finish
   });
 

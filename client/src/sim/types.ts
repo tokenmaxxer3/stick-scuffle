@@ -25,9 +25,15 @@ export interface Fighter {
   target: number; // slot last hit, who a combo carries on against
   chase: number; // slot being chased during this move's startup, -1 if none
   charge: number; // frames the current move has been held back to charge it
-  cds: number[]; // frames until each slot is ready: moves 1-5, basic, uptilt
+  doom: number; // slot the finisher being wound up is meant for, at the end of a combo; -1 if none
+  delay: number; // frames that finisher has been held back
+  cds: number[]; // frames until each slot is ready: moves 1-5, basic, uptilt, low
   grab: number; // slot being held by the current throw, -1 if none
   posture: number; // what blocking can still take
+  parry: number; // frames left in which a block parries
+  parryCd: number;
+  guts: number; // 0..GUTS_MAX: a way out of a combo, or one more number in your own
+  slipLock: boolean; // tried to slip this finisher too early
   percent: number;
   stocks: number;
   jumpsLeft: number;
@@ -57,6 +63,7 @@ export interface Fighter {
   comboCount: number; // hits taken in the current combo
   comboDmg: number;
   comboBy: number;
+  comboMult: number; // what the hit it began with makes of the rest
   comboMoves: number[]; // attacker * 64 + move index, per hit of the current combo
   lastHitBy: number;
   lastHitFrame: number;
@@ -136,7 +143,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop' | 'puff';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop' | 'puff' | 'clash' | 'parry' | 'burst' | 'windup' | 'slip' | 'tech' | 'guts';
   frame: number;
   slot: number;
   x: number;
@@ -151,6 +158,7 @@ export interface SimEvent {
   dy?: number;
   victim?: number;
   heavy?: boolean;
+  counter?: boolean; // caught them in the middle of a move
   weapon?: number; // what hit, swung or was picked up: numbered like Fighter.weapon, or a Projectile's kind, or LATE
 }
 
@@ -217,6 +225,9 @@ export interface MoveDef {
   /** Vanishes on these frames. Reappears `behind` whoever he holds, chases or has within `dist` ahead (straight ahead if nobody), otherwise up, or diagonally with a direction held; `zig` alternates between the two sides on the way. */
   teleport?: { at: number[]; dist: number; behind?: boolean; zig?: boolean };
   next?: string; // string: attacking again continues here
+  duck?: number; // how much of their height is left to hit while it runs
+  bounce?: number; // the attacker is thrown up this fast when it lands
+  repeat?: number; // how often it fits into a combo, instead of once
   grab?: string; // catches instead of hitting (also through a block) and goes on with this throw
   /** A throw: [frame, forward, up] keys for where the victim is held. Its hitboxes hurt only the victim, each on its `start` frame; the last one lets go. */
   hold?: [number, number, number][];
@@ -282,9 +293,13 @@ export interface CharacterDef {
   bars: { speed: number; power: number; weight: number; range: number };
   stats: Stats;
   body: Body;
-  /** m1..m4 are the moves, a1.. the basic string, up the uptilt, ult the ultimate; other keys are throws and counter strikes. */
+  /** m1..m4 are the moves, a1.. the basic string, `up` W + attack, `low` S + attack, `dive` the same in the air, `rush` an attack out of a dash, `air` one in the air, ult the ultimate; other keys are throws and counter strikes. */
   moves: Record<string, MoveDef>;
   mark?: Mark;
+  /** How many of 1-3 fit into one combo. Every one after that costs guts. */
+  flow: number;
+  /** What a landed move can go straight on into: J the string, W and S those plus attack, X the dive, D the attack out of a dash or in the air, 1-4. This is what makes everybody's combos their own. */
+  links: Record<string, string>;
   hooks: Hooks;
   cpu: CpuProfile;
   /** Verified combos (see combos.test.ts), measured from up close on Ace. */
@@ -294,7 +309,7 @@ export interface CharacterDef {
 
 export interface ComboDef {
   name: string;
-  keys: string; // what to press: J, W+J or a number
+  keys: string; // what to press: J, W+J, S+J, D D (a dash) or a number
   /** Victim % range where it works. */
   from: number;
   to: number;
@@ -306,4 +321,8 @@ export interface Character extends CharacterDef {
   moveKeys: string[];
   moveList: MoveDef[];
   moveIndex: Record<string, number>;
+  /** What each move counts as in a combo: 0 a plain attack, 1-4 a number, 5 a weapon's ability, 6 an ultimate. */
+  groups: number[];
+  /** The letter each move goes by in `links`. */
+  kinds: string[];
 }

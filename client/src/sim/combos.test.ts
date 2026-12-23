@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { PHASE, ST, IN_MOVES, IN_UP, IN_ATTACK } from './constants';
+import { PHASE, ST, IN_MOVES, IN_UP, IN_DOWN, IN_ATTACK } from './constants';
 import { ROSTER } from './characters';
 import { RollbackSession, type NetMsg } from '../net/rollback';
 import type { GameState } from './types';
@@ -10,14 +10,14 @@ function setup(char: number, pct: number): GameState {
   const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
   s.phase = PHASE.PLAY;
   const [a, v] = s.fighters;
-  a.x = -100; v.x = -70; a.facing = 1; v.facing = -1; v.percent = pct;
+  a.x = -100; v.x = -70; a.facing = 1; v.facing = -1; v.percent = pct; a.guts = 0; // what is listed costs nothing
   return s;
 }
 
 const FRAMES = 420;
 
-/** 'J J W+J 1' as inputs. */
-const parse = (keys: string) => keys.split(' ').map((k) => (k === 'J' ? IN_ATTACK : k === 'W+J' ? IN_UP | IN_ATTACK : IN_MOVES[Number(k) - 1]));
+/** 'J J W+J S+J 1' as inputs. */
+const parse = (keys: string) => keys.split(' ').map((k) => (k === 'J' ? IN_ATTACK : k === 'W+J' ? IN_UP | IN_ATTACK : k === 'S+J' ? IN_DOWN | IN_ATTACK : IN_MOVES[Number(k) - 1]));
 
 /** Plays a combo the way a person does: each press goes in `late` frames after the last move hit. */
 function player(keys: number[], late: number) {
@@ -75,10 +75,15 @@ describe('combos', () => {
         for (const p of percents) for (const late of [0, 4, 8]) expect(longest(i, p, player(keys, late)), `${p}%, ${late} late`).toBeGreaterThanOrEqual(c.hits);
       });
 
-      it(`${ch.name}: ${c.name} works when mashed at a steady 4 to 10 presses a second`, () => {
-        for (const p of percents) for (const gap of [6, 10, 14]) {
-          const mash = (s: GameState) => (s.frame % gap < 3 ? keys[Math.floor(s.frame / gap)] ?? 0 : 0);
-          expect(longest(i, p, mash), `${p}%, every ${gap} frames`).toBeGreaterThanOrEqual(c.hits);
+      it(`${ch.name}: ${c.name} works typed ahead, as soon as there is room`, () => {
+        for (const p of percents) {
+          let i = 0, down = false;
+          const type = (s: GameState) => {
+            const f = s.fighters[0], slot = IN_MOVES.indexOf(keys[i]);
+            down = !down && i < keys.length && f.queue.length < 2 && (slot < 0 || f.cds[slot] <= 10); // Zip's 2 is ready again once it hit
+            return down ? keys[i++] : 0;
+          };
+          expect(longest(ROSTER.indexOf(ch), p, type), `${p}%`).toBeGreaterThanOrEqual(c.hits);
         }
       });
 
@@ -96,16 +101,21 @@ describe('combos', () => {
         step(s, [m, 0], null);
         if (f.move >= 0) seen.add(ch.moveKeys[f.move]);
       }
-      expect([...seen]).toEqual(['a1']);
+      expect([...seen]).toEqual(['air']);
     });
 
-    it(`${ch.name} has two combos`, () => expect(ch.combos.length).toBe(2));
+    it(`${ch.name} has three combos that nobody else has`, () => {
+      expect(ch.combos.length).toBe(3);
+      // Shinji's and KJ's first ones look the same on paper; what comes out does not.
+      const others = ROSTER.filter((o) => o !== ch).flatMap((o) => o.combos.map((c) => c.keys));
+      expect(ch.combos.filter((c) => !others.includes(c.keys)).length).toBeGreaterThanOrEqual(2);
+    });
 
     it(`${ch.name} has no endless combo`, () => {
       // Mash random buttons for 20 s, with a sword in hand: whatever comes out, the victim gets to act again before 80%.
       let seed = 7;
       const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
-      const all = [...IN_MOVES, IN_ATTACK, IN_ATTACK | IN_UP];
+      const all = [...IN_MOVES, IN_ATTACK, IN_ATTACK | IN_UP, IN_ATTACK | IN_DOWN];
       for (let run = 0, worst = 0; run < 60; run++) {
         const g = setup(i, 0);
         g.fighters[0].weapon = 1;

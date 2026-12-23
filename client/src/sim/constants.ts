@@ -12,9 +12,10 @@ export const IN_ATTACK = 4096;
 export const IN_BLOCK = 8192;
 /** Aiming the gun: left, right, up, down. They do nothing else. */
 export const IN_AIM = [16384, 32768, 65536, 131072];
-/** Queue and cooldown slots after moves 1-5 (0-4): the basic string and the uptilt. */
+/** Queue and cooldown slots after moves 1-5 (0-4): the basic attack (string, dash and air attack), the uptilt, and down + attack (low, or a dive in the air). */
 export const BASIC = 5;
 export const UPTILT = 6;
+export const LOW = 7;
 
 export const ST = {
   IDLE: 0,
@@ -32,8 +33,9 @@ export const ST = {
   BREAK: 12, // posture broken: helpless for a moment
   GRABBED: 13,
   DASH: 14,
+  BURST: 15, // breaking out of a combo
 } as const;
-export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstun', 'dodge', 'land', 'dead', 'respawn', 'out', 'block', 'broken', 'grabbed', 'dash'];
+export const STATE_NAMES = ['idle', 'run', 'jumpsquat', 'air', 'attack', 'hitstun', 'dodge', 'land', 'dead', 'respawn', 'out', 'block', 'broken', 'grabbed', 'dash', 'burst'];
 
 export const PHASE = { COUNTDOWN: 0, PLAY: 1, OVER: 2 } as const;
 
@@ -45,7 +47,7 @@ export const TIMER_FRAMES = 3 * 60 * FPS;
 
 export const BUFFER_FRAMES = 6;
 export const MOVE_BUFFER_FRAMES = 10; // longer, so combos don't need exact timing
-export const MOVE_QUEUE = 8; // presses remembered in order while a combo lands, so mashing works too
+export const MOVE_QUEUE = 3; // presses remembered in order while a combo lands: enough to stay ahead, too few to type a whole combo blindly
 export const STRING_FRAMES = 24; // attacking this long after a hit of the string ended still continues it
 export const CHASE_RANGE = 170; // a target farther away than this has to be reached on foot
 export const CHASE_SPEED = 30; // px/frame cap while a combo pulls the attacker to the target
@@ -63,6 +65,34 @@ export const POSTURE_DRAIN = 0.07; // per frame of holding block
 export const POSTURE_REGEN = 0.04;
 export const BLOCK_DROP = 5; // frames to lower the guard
 export const BREAK_FRAMES = 75;
+
+// Blocking at the last moment: nothing gets through, the attacker staggers, and what was shot flies back.
+export const PARRY_FRAMES = 7; // how long a fresh block parries
+export const PARRY_AGAIN = 40; // so that tapping block over and over does not work
+export const STAGGER_FRAMES = 30;
+
+// Guts: earned by hitting and by being hit. One buys a way out of a combo, or one more number in your own.
+export const GUTS_MAX = 2;
+export const GUTS_START = 1;
+export const GUTS_TAKEN = 1 / 42; // per % taken
+export const GUTS_DEALT = 1 / 95; // per % dealt
+export const GUTS_PARRY = 0.35;
+export const GUTS_SLIP = 0.25;
+export const BURST_AFTER = 2; // hits before anybody can break out
+export const BURST = { at: 5, frames: 36, invuln: 15, r: 96, dmg: 3, base: 66, angle: 38 };
+/** The finisher at the end of a combo is seen coming: this many frames before it lands, and up to `DELAY` more while 4 is held. */
+export const WINDUP = 24;
+export const DELAY = 16;
+/** Dodging this close to the blow slips it. Any earlier and there is no second try. */
+export const SLIP_WINDOW = 9;
+export const SLIP_SPEED = 9;
+export const TECH_FRAMES = 9; // to shake off a grab
+/** A combo that began with a quick attack is worth less than one that began with something they could have seen; catching them in the middle of a move is worth more. */
+export const LIGHT_START = 0.82;
+export const COUNTER_MULT = 1.25;
+export const CLASH = { slack: 2, hitstop: 11, push: 8, lag: 7 }; // `slack`: this many frames too late still counts as at the same time
+/** How far the launched can bend their flight by holding a direction. */
+export const STEER = 0.15;
 
 export const DODGE_INVULN_FROM = 3;
 export const DODGE_INVULN_TO = 14; // 12 invincible frames
@@ -138,4 +168,6 @@ export const STRUNG = 150;
 export const MARKS = { max: 3, life: 300, burnEvery: 30 };
 /** What a hit is made of when it is a mark with a `fuse` going off, and the frames between one and the next. */
 export const LATE = 7;
+/** Weapon number of somebody breaking out of a combo. */
+export const BREAKOUT = 8;
 export const LATE_GAP = 8;

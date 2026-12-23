@@ -33,6 +33,17 @@ export default defineCharacter({
       hitboxes: [{ x: 25, y: 46, r: 21, dmg: 5, base: 50, growth: 17, angle: 83 }] },
     up: { name: 'Jawbreaker', desc: 'An uppercut that shows everyone their skull. Takes both of you into the air.', startup: 4, active: 4, recovery: 15, cd: 90,
       hitboxes: [{ x: 20, y: 52, r: 23, dmg: 4, base: 50, growth: 8, angle: 86, pull: true }] },
+    low: { name: 'Hamstring', desc: 'Goes down on one hand and draws the dagger across their legs.', startup: 5, active: 4, recovery: 15, cd: 36, duck: 0.38,
+      lunge: [{ frame: 2, vx: 6, vy: 0 }],
+      hitboxes: [{ x: 29, y: 11, r: 19, dmg: 4.6, base: 47, growth: 8, angle: 76 }] },
+    rush: { name: 'Fang', desc: 'Out of a dash: straight past them, and the cut opens behind him.', startup: 4, active: 6, recovery: 14, cd: 30,
+      gravity: 0.2, noDrift: true, lunge: [{ frame: 3, vx: 21, vy: 0 }, { frame: 9, vx: 4, vy: 0 }],
+      hitboxes: [{ x: 10, y: 36, r: 24, dmg: 5.4, base: 47, growth: 14, angle: 68 }] },
+    air: { name: 'Crescent', desc: 'The dagger, in half a circle over his head.', startup: 4, active: 5, recovery: 12,
+      hitboxes: [{ x: 18, y: 42, r: 29, dmg: 5, base: 46, growth: 12, angle: 64 }] },
+    dive: { name: 'Nail', desc: 'Point first, both hands on the grip.', startup: 7, active: 21, recovery: 16, cd: 50,
+      noDrift: true, lunge: [{ frame: 1, vx: 0, vy: -3 }, { frame: 7, vx: 5, vy: 16 }],
+      hitboxes: [{ x: 12, y: 8, r: 20, dmg: 6.8, base: 52, growth: 14, angle: 280 }] },
     m1: { name: 'Follow the Knife', desc: 'Throws his dagger and is there to catch it, twice, cutting around him each time. Goes up; hold a direction to go diagonally. Gets him back to the stage.', startup: 5, active: 12, recovery: 17, heavy: true, cd: 140,
       recoveryMove: true, gravity: 0.12, noDrift: true, teleport: { at: [8, 13], dist: 90 },
       hitboxes: [
@@ -52,7 +63,7 @@ export default defineCharacter({
       hitboxes: [] },
     m4: { name: 'One Inch', desc: 'Finisher. His fist is already touching them. It moves one inch.', startup: 13, active: 3, recovery: 27, heavy: true, cd: 350,
       gravity: 0.12, noDrift: true, lunge: [{ frame: 1, vx: 5, vy: 0 }, { frame: 8, vx: 0, vy: 0 }],
-      hitboxes: [{ x: 32, y: 40, r: 27, dmg: 17, base: 38, growth: 168, angle: 32 }] },
+      hitboxes: [{ x: 32, y: 40, r: 27, dmg: 17, base: 38, growth: 160, angle: 32 }] },
     ult: { name: 'No More Games', desc: 'Ultimate. Runs low with the whole pack around him and grabs the first person in his way. If he misses, that was it. If he catches someone, they do not get up again, whatever their %.', startup: 52, active: 17, recovery: 30, heavy: true,
       ult: true, invulnFrom: 1, invulnTo: 72, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 28, vy: 0 }, { frame: 69, vx: 7, vy: 0 }],
@@ -60,6 +71,8 @@ export default defineCharacter({
     // As final as KJ's: see ultimates.test.ts.
     ult2: cutscene('No More Games', 'Both hands, and everything he has.', 50, SCENE, { dmg: 100, base: 460, growth: 0, angle: 20 }),
   },
+  flow: 2,
+  links: { J: 'JWS123', W: 'JX3', S: 'W13', X: 'J2', D: 'JS1', 1: 'X24', 2: '34', 3: 'JWS124' },
   mark: { name: 'Pressure Points', desc: 'Every move but the finisher presses a point that goes numb. One Inch wakes them all up.', dmg: 1.8, kb: 0.05 },
   hooks: {},
   cpu: {
@@ -73,7 +86,8 @@ export default defineCharacter({
   },
   combos: [
     { name: 'Surrounded', keys: 'J J J J 3 4', from: 0, to: 100, hits: 12 },
-    { name: 'Every bone', keys: 'J J W+J J J J J 1 3 2 4', from: 0, to: 100, hits: 21 },
+    { name: 'Every bone', keys: '1 S+J J J J J 2 4', from: 0, to: 100, hits: 14 },
+    { name: 'The whole pack', keys: 'S+J W+J J J J J 3 2 4', from: 0, to: 100, hits: 19 },
   ],
   sound: 'jun',
 });
