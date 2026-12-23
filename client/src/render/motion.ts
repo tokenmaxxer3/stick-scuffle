@@ -1,13 +1,13 @@
 // Turns what a fighter is doing into a pose and a body angle, frame by frame: move animations, flips and tumbling.
 // Visual only: it reads the simulation and never changes it.
-import { ST, PHASE, GUN } from '../sim/constants';
+import { ST, PHASE, GUN, BURST } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import { heldBy } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
 import { DASH } from './powers';
 import { AIR, BRAKE, cheerAt, GUARD, idleAt, LAND, RUN, START } from './life';
 import {
-  animOf, DIVE, DIZZY, FLINCH, FLUNG_BACK, FLUNG_FRONT, HELD, KNEEL, KNOCKED, ON_BACK, ON_FACE, STANCE, SWAY, TUCK, TUMBLE,
+  animOf, DIVE, DIZZY, FLINCH, FLUNG_BACK, FLUNG_FRONT, HELD, KNEEL, KNOCKED, ON_BACK, ON_FACE, ROAR, STANCE, SWAY, TUCK, TUMBLE,
   type Anim, type Bend, type Pose,
 } from './poses';
 
@@ -166,6 +166,10 @@ export class Motion {
         break;
       case ST.DASH:
         this.pose = lerpPose(this.pose, DASH, 0.6);
+        break;
+      case ST.BURST:
+        this.pose = f.stateFrame < BURST.at ? TUCK : lerpPose(ROAR, rest, clamp((f.stateFrame - 20) / 14, 0, 1));
+        this.mood = 'angry';
         break;
       case ST.BLOCK:
         this.pose = f.timer > 0 ? lerpPose(GUARD[ch.id], SWAY, 0.35) : GUARD[ch.id];

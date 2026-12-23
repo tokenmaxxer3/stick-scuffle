@@ -1,6 +1,6 @@
 import { COLORS, DEFAULT_SETTINGS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
 import { createGame, step, type MatchConfig } from './sim/sim';
-import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO, COUNTDOWN_FRAMES, INTRO_FRAMES, READY_FRAMES } from './sim/constants';
+import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO, COUNTDOWN_FRAMES, INTRO_FRAMES, READY_FRAMES, GUTS_MAX } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
@@ -17,7 +17,7 @@ import { UI, type Screen, h, btn, slider, stepper } from './ui/dom';
 import { titleScreen } from './ui/title';
 import { Select } from './ui/select';
 import { Cpu } from './game/cpu';
-import { fightersScreen } from './ui/fighters';
+import { fightersScreen, keycaps } from './ui/fighters';
 import type { Theater } from './ui/theater';
 import { loadSettings, saveSettings, cleanName } from './settings';
 import { RollbackSession } from './net/rollback';
@@ -75,7 +75,7 @@ class OfflineController implements Controller {
   net() { return null; }
 }
 
-type DummyMode = 'stand' | 'jump' | 'block';
+type DummyMode = 'stand' | 'jump' | 'block' | 'fight back';
 /** char -1 = random */
 const DEFAULT_STAGE = STAGE_IDS.indexOf(DEFAULT_SETTINGS.stage);
 
@@ -294,8 +294,9 @@ export class App {
     if (!m && this.ui.current?.el.matches('.cs, .fx')) return;
     const s = m ? m.state : this.brawl.state;
     const keys = MOVE_ACTIONS.map((a) => keyLabel(this.input.bindings.keys[a][0] ?? ''));
+    const plain = (['attack', 'up', 'down', 'dodge'] as const).map((a) => keyLabel(this.input.bindings.keys[a][0] ?? '')) as [string, string, string, string];
     const skip = m?.pausable ? keyLabel(this.input.bindings.keys.attack[0] ?? 'Enter') : undefined;
-    const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys, skip });
+    const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys, skip, plain });
     this.renderer.draw(s, {
       fx: this.fx,
       behind: m ? undefined : this.brawl.draw,
@@ -767,9 +768,10 @@ export class App {
   }
 
   startTraining(me: number, dummy: number, stage: number) {
+    const sparring = new Cpu(1, 1, 11);
     const sources: InputSource[] = [
       () => this.input.read(),
-      (s) => (this.training?.mode === 'block' ? IN_BLOCK : this.training?.mode === 'jump' && s.frame % 70 === 0 ? IN_JUMP : 0),
+      (s) => (this.training?.mode === 'block' ? IN_BLOCK : this.training?.mode === 'fight back' ? sparring.input(s) : this.training?.mode === 'jump' && s.frame % 70 === 0 ? IN_JUMP : 0),
     ];
     const lm = new LocalMatch({ stage, stocks: 0, timer: false, weapons: false, seed: 7, players: [{ char: me, color: 0 }, { char: dummy, color: 1 }] }, sources);
     lm.state.phase = PHASE.PLAY;
@@ -778,6 +780,7 @@ export class App {
   }
 
   private openTraining() {
+    const key = (a: Action) => keyLabel(this.input.bindings.keys[a][0] ?? '');
     const side = document.getElementById('side')!;
     const pct = h('span', { class: 'big' }, '0');
     const t = { dummy: 1, mode: 'stand' as DummyMode, percent: 0, lastState: -1, panel: h('div', {}), weaponBtn: h('button', {}), ultBtn: h('button', {}) };
@@ -789,7 +792,7 @@ export class App {
     };
     const modeBtn = h('button', {}, 'Dummy: stand');
     modeBtn.addEventListener('click', () => {
-      t.mode = ({ stand: 'jump', jump: 'block', block: 'stand' } as const)[t.mode];
+      t.mode = ({ stand: 'jump', jump: 'block', block: 'fight back', 'fight back': 'stand' } as const)[t.mode];
       modeBtn.textContent = `Dummy: ${t.mode}`;
       modeBtn.blur();
     });
@@ -812,7 +815,12 @@ export class App {
       h('div', { class: 'row' }, tiny('Reset %', () => setPct(0)), tiny('Reset positions', () => this.trainingReset())),
       h('div', { class: 'row' }, modeBtn, weaponBtn),
       h('div', { class: 'row' }, ultBtn),
-      h('p', { class: 'hint' }, 'Hit with J J J, then try 1, 2, 3 and 4. W + J takes you both into the air. With the gun, hold the arrow keys to aim and press J to fire. With the ultimate ready, press 5. F1 shows hitboxes and frame data. R resets positions and reloads. Esc pauses and opens the move list.'),
+      h('p', { class: 'hint' }, 'After a hit, the moves that light up in the corner can follow. Everybody has routes of their own; a gold frame costs guts.'),
+      h('dl', { class: 'keys' }, ...([
+        [[`${key('up')}+${key('attack')}`], 'launch them'], [[`${key('down')}+${key('attack')}`], 'low hit, or a dive in the air'], [[key('left'), key('left'), key('attack')], 'attack out of a dash'],
+        [[key('m4')], 'finisher; hold it to land later'], [[key('block')], 'tapped just before a hit: parry'], [[key('dodge')], 'slips a finisher when the ring turns green'], [[key('dodge')], 'after two hits: break out, for guts'],
+        [['R'], 'reset positions'], [['F1'], 'show hitboxes'], [['Esc'], 'every move and combo'],
+      ] as [string[], string][]).flatMap(([k, what]) => [h('dt', {}, keycaps(k)), h('dd', {}, what)])),
     );
     side.replaceChildren(t.panel);
     this.training = t;
@@ -842,6 +850,7 @@ export class App {
     // After a KO the dummy comes back at the chosen %.
     if (d.state === ST.RESPAWN && t.lastState !== ST.RESPAWN) d.percent = t.percent;
     t.lastState = d.state;
+    if (s.fighters.every((f) => f.state !== ST.HITSTUN && f.state !== ST.ATTACK)) s.fighters[0].guts = GUTS_MAX; // nobody has to earn it here
     const weapon = `Weapon: ${['none', 'sword', 'hammer', 'gun'][s.fighters[0].weapon]}`;
     if (t.weaponBtn.textContent !== weapon) t.weaponBtn.textContent = weapon; // it can be thrown or lost
     const ult = `Ultimate: ${s.fighters[0].ult ? 'ready, press 5' : 'not ready'}`;
@@ -886,11 +895,11 @@ export class App {
       el: h('div', { class: 'screen dim' },
         h('div', { class: 'panel', style: `--accent:${COLORS[3]}` },
           h('h1', {}, 'Controls'),
-          h('p', {}, 'Every fighter has a basic attack and four moves; holding a weapon adds a fifth. Catch the glowing orb by hitting it or pressing Grab, and 5 becomes your ultimate. When one hits, press another to combo. Click a binding, then press the new key or button. Esc cancels.'),
+          h('p', {}, 'Click a binding, then press the new key or button. Esc cancels.'),
           h('table', { class: 'moves' },
             h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Keyboard'), h('th', {}, 'Gamepad'))),
             h('tbody', {}, ...ACTIONS.map((a) => h('tr', {}, h('td', { class: 'input' }, ACTION_LABELS[a]), cell(a, 'keys'), cell(a, 'pad'))))),
-          h('p', {}, 'The left stick always moves and the right stick always aims the gun. Moves have a cooldown, shown in the lower left corner. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. F1 toggles the debug overlay.'),
+          h('p', {}, 'The left stick always moves and the right stick always aims the gun. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. Hitting the glowing orb, or grabbing it, turns 5 into your ultimate. F1 shows hitboxes and frame data.'),
           h('div', { class: 'actions' },
             btn('Back', back),
             btn('Reset to defaults', () => {

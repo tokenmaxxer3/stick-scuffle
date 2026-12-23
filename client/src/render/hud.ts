@@ -1,7 +1,8 @@
 // The fight screen's display: a plate for every fighter, your moves, combos, the score, the clock and the big words.
 import { COLORS } from '@stick/shared';
-import { ST, PHASE, FPS, GUN, AMMO, READY_FRAMES } from '../sim/constants';
+import { ST, PHASE, FPS, GUN, AMMO, BASIC, BURST_AFTER, GUTS_MAX, LOW, READY_FRAMES, SLIP_WINDOW, UPTILT } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
+import { doomedBy, linkOf, untilBlow } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
 import type { Effects } from './effects';
 import { drawFace, Figure } from './figure';
@@ -21,6 +22,8 @@ export interface HudInfo {
   /** The fighter whose moves are shown, and the keys bound to them. */
   me: number;
   keys: string[];
+  /** The keys for attack, up, down and dodge. */
+  plain?: [string, string, string, string];
   /** The key that skips the versus screen, if it can be skipped. */
   skip?: string;
 }
@@ -84,7 +87,8 @@ export function drawHud(ctx: Ctx, r: Renderer, s: GameState, info: HudInfo, fx: 
   const n = s.fighters.length;
   const w = Math.min(262 * u, (r.W - 60 * u) / Math.max(n, 1));
   s.fighters.forEach((f, i) => drawPlate(ctx, r, s, f, st.plates[i], r.W / 2 + (i - n / 2) * w - 6 * u, w - 20 * u, arrival(s, 4 * i), info, fx, i));
-  drawMoves(ctx, r, s, s.fighters[info.me], st.plates[info.me], info.keys);
+  drawMoves(ctx, r, s, s.fighters[info.me], st.plates[info.me], info.keys, info.plain);
+  if (info.plain && s.phase === PHASE.PLAY) drawWayOut(ctx, r, s, s.fighters[info.me], info.plain[3]);
   if (s.stocks > 0 && n > 1 && s.phase === PHASE.PLAY) drawScore(ctx, r, s, CHEER_FRAMES - fx.cheer, st);
   if (s.timer) drawTimer(ctx, r, s);
   if (s.phase === PHASE.COUNTDOWN) drawCountdown(ctx, r, s.phaseTimer);
@@ -122,7 +126,7 @@ function watch(st: HudState, f: Fighter, i: number, r: Renderer, steps: number) 
 
 function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x: number, w: number, here: number, info: HudInfo, fx: Effects, i: number) {
   const u = r.scale, now = r.time, color = colorOf(f), out = f.state === ST.OUT, dead = gone(f);
-  const [h, strip] = [58 * u, 22 * u], base = r.H - 34 * u + (1 - here) * 170 * u;
+  const [h, strip] = [58 * u, 22 * u], base = r.H - 40 * u + (1 - here) * 170 * u;
   const hit = Math.max(0, 1 - (now - p.hitAt) / 14), ko = now - p.koAt, sh = fx.hudShake[i] * u;
   ctx.save();
   if (out) ctx.globalAlpha = 0.6;
@@ -182,6 +186,15 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
     c.fillStyle = dead ? '#8d8aa6' : color; c.fill();
     placard(c, info.names[i] ?? `P${i + 1}`, m + 14 * u, m + strip - 6 * u, 15.5 * u, { fill: dead ? '#a5a2c0' : '#ffffff', depth: 0, max: w * 0.4 });
   }), x - 9 * u - m, base + 16 * u - strip - m);
+  if (!dead) { // guts: full halves can be spent
+    placard(ctx, 'Guts', x - 13 * u, base + 29.5 * u, 11 * u, { fill: f.guts >= 1 ? '#ffd23f' : '#a5a2c0', depth: 0 });
+    for (let k = 0; k < GUTS_MAX; k++) {
+      const part = Math.max(0, Math.min(1, f.guts - k)), gw = (w - 40 * u) / GUTS_MAX, gx = x + 17 * u + k * gw;
+      slab(ctx, gx, base + 29 * u, gw - 5 * u, 8 * u); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 4 * u; ctx.stroke(); ctx.fillStyle = '#33294a'; ctx.fill();
+      if (part > 0) { slab(ctx, gx, base + 29 * u, (gw - 5 * u) * part, 8 * u); ctx.fillStyle = part < 1 ? '#a87f2a' : '#ffd23f'; ctx.fill(); }
+      if (part === 1) { slab(ctx, gx + 2 * u, base + 23.5 * u, gw - 10 * u, 2 * u); ctx.fillStyle = '#fff3b8'; ctx.fill(); }
+    }
+  }
   const [sx, sy, gap] = [x + w * 0.52, base + 5 * u, 17 * u];
   if (s.stocks > 0) {
     for (let k = 0; k < s.stocks; k++) {
@@ -270,16 +283,18 @@ export const moveIcon = (f: { char: number; color: number }, move: string, size:
 });
 
 /** The local player's moves in the lower left corner, plus the weapon's while holding one, or the ultimate; a cooling-down one fills up from below. */
-function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, p: Plate | undefined, keys: string[]) {
+function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, p: Plate | undefined, keys: string[], plain?: string[]) {
   if (!f || !p || f.state === ST.OUT) return;
+  const prey = f.state === ST.ATTACK && f.moveHit && f.target >= 0 ? s.fighters[f.target] : null; // something just hit: what can follow lights up
   const u = r.scale, now = r.time, ch = ROSTER[f.char], [size, gap] = [50 * u, 6 * u];
   const shown = f.weapon || f.ult ? keys : keys.slice(0, 4);
   shown.forEach((key, i) => {
     const ult = i === 4 && f.ult, id = i < 4 ? `m${i + 1}` : ult ? 'ult' : `w${f.weapon}`, mv = ch.moves[id];
-    const y = r.H - 132 * u - (shown.length - 1 - i) * (size + gap), left = f.cds[i], using = f.state === ST.ATTACK && ch.moveKeys[f.move]?.startsWith(id);
+    const y = r.H - 132 * u - (shown.length - 1 - i) * (size + gap), left = f.cds[i], using = f.state === ST.ATTACK && ch.moveKeys[f.move]?.startsWith(id), link = prey && !using ? linkOf(f, prey, i) : -1, open = link > 0 && !left;
     const ready = Math.max(0, 1 - (now - p.readyAt[i]) / 16), here = arrival(s, 4 * i);
     ctx.save();
-    ctx.translate(14 * u + (shown.length - 1 - i) * 3 * u - (1 - here) * 240 * u + (using ? 9 * u : 0), y);
+    ctx.translate(14 * u + (shown.length - 1 - i) * 3 * u - (1 - here) * 240 * u + (using ? 9 * u : open ? 6 * u : 0), y);
+    if (!link) ctx.globalAlpha = 0.4;
     // Name
     const label = letterWidth(ctx, mv.name, 14 * u);
     ctx.fillStyle = left ? 'rgba(11,7,20,0.62)' : 'rgba(11,7,20,0.86)';
@@ -292,11 +307,12 @@ function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, 
       ctx.restore();
     }
     // Picture
-    const img = moveIcon(f, id, size), k = 1 + 0.28 * ready * ready + (using ? 0.08 : 0), full = left ? 1 - left / (mv.cd ?? 60) : 1;
+    const img = moveIcon(f, id, size), k = 1 + 0.28 * ready * ready + (using ? 0.08 : open ? 0.1 + 0.04 * Math.sin(now * 0.5) : 0), full = left ? 1 - left / (mv.cd ?? 60) : 1;
     ctx.save();
     ctx.translate(size / 2, -size / 2);
     ctx.scale(k, k);
-    if (left) { ctx.globalAlpha = 0.4; ctx.drawImage(img, -size / 2, -size / 2, size, size); ctx.globalAlpha = 0.85; }
+    if (open) { ctx.strokeStyle = link === 2 ? '#ffd23f' : '#ffffff'; ctx.lineWidth = 9 * u; ctx.lineJoin = 'round'; slab(ctx, -size * 0.46, size * 0.46, size * 0.74, size * 0.92); ctx.stroke(); }
+    if (left) { ctx.globalAlpha = 0.4; ctx.drawImage(img, -size / 2, -size / 2, size, size); ctx.globalAlpha = link ? 0.85 : 0.4; }
     const cut = img.height * (1 - full);
     if (cut < img.height - 1) ctx.drawImage(img, 0, cut, img.width, img.height - cut, -size / 2, -size / 2 + size * (1 - full), size, size * full);
     if (ready > 0) { ctx.globalAlpha = ready; ctx.fillStyle = '#ffffff'; slab(ctx, -size * 0.46, size * 0.46, size * 0.74, size * 0.92); ctx.fill(); }
@@ -310,6 +326,32 @@ function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, 
     ctx.fillText(key, 5 * u, -size + 9 * u, 17 * u);
     ctx.restore();
   });
+  if (!prey || !plain) return;
+  // The same for the plain attacks, in a row on top.
+  const y = r.H - 132 * u - shown.length * (size + gap) - 12 * u;
+  [[BASIC, plain[0]], [UPTILT, `${plain[1]}+${plain[0]}`], [LOW, `${plain[2]}+${plain[0]}`]].reduce((x, [slot, key]) => {
+    const on = linkOf(f, prey, slot as number) > 0, w = (13 + 9 * (key as string).length) * u;
+    keycap(ctx, key as string, x, y, w, 21 * u, on ? '#ffffff' : '#4a4066', on ? INK : '#b5b0cc');
+    return x + w + 9 * u;
+  }, 26 * u + shown.length * 3 * u);
+}
+
+/** A key as it looks on the plates, its lower left corner at (x, y). */
+function keycap(ctx: Ctx, key: string, x: number, y: number, w: number, h: number, fill: string, ink: string) {
+  slab(ctx, x, y, w, h); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = h * 0.24; ctx.stroke(); ctx.fillStyle = fill; ctx.fill();
+  ctx.font = `700 ${h * 0.76}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink;
+  ctx.fillText(key, x + (w + h * LEAN) / 2, y - h * 0.22);
+}
+
+/** You are being beaten up, and there is a way out: the key for it, under your feet. */
+function drawWayOut(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, key: string) {
+  if (!f || f.state !== ST.HITSTUN) return;
+  const a = doomedBy(s, f), now = !!a && !f.slipLock && untilBlow(a) <= SLIP_WINDOW, out = !a && f.guts >= 1 && f.comboCount >= BURST_AFTER;
+  if (!now && !out) return;
+  const u = r.scale, [x, y] = r.toScreen(f.x, f.y), h = (now ? 34 : 24) * u, w = Math.max(h, h * (0.5 + 0.55 * key.length)), text = now ? 'Now!' : 'Break out', size = (now ? 25 : 18) * u;
+  const all = w + 10 * u + text.length * size * 0.56, left = Math.max(12 * u, Math.min(r.W - all - 12 * u, x - all / 2)), base = Math.min(r.H - 116 * u, y + 46 * u);
+  keycap(ctx, key, left, base, w, h, now ? '#c8ff7a' : '#ffd23f', INK);
+  placard(ctx, text, left + w + 11 * u, base - h * 0.2, size, { fill: ['#ffffff', now ? '#c8ff7a' : '#ffd23f'] });
 }
 const widths = new Map<string, number>();
 function letterWidth(c: Ctx, s: string, size: number) {
