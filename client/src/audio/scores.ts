@@ -1,4 +1,5 @@
-// The music and noises under each ultimate's cutscene, timed to its shots in render/scenes. Notes are recordings from synth.ts played at another pitch.
+// The music and noises under each ultimate's cutscene, timed to its shots in render/scenes, and of the catch before it. Notes are recordings from synth.ts played at another pitch.
+import { ROSTER } from '../sim/characters';
 import { SCENE } from '../sim/characters/kj';
 import type { SoundName } from './synth';
 
@@ -139,10 +140,10 @@ export const SCORES: Record<string, Cue[]> = {
     [16.78, 'slice', 0.44, 3], ...chord(16.78, 'strings', 0.07, [-5, 2, 10], 0.4),
   ]),
 
-  // E minor at twice the speed of anybody's heart, until the last chord finds its third and it is morning.
+  // E minor at twice the speed of anybody's heart. Then nothing, for as long as it takes him to turn around; then all of it.
   shinji: softer(0.57, [
     // enough
-    [0, 'heart', 0.5], ...hit(0.1, 0.4, 'sunup'), ...chord(0.1, 'horn', 0.26, [4, 11], 0.5), ...chord(0.1, 'strings', 0.09, [4, 7, 11], 0.52), [0.12, 'riser', 0.3, 4, 0.5], ...run(0.14, 0.06, 'taiko', 0.22, [0, 0, 2, 4, 4, 7, 9, 11]),
+    [0, 'heart', 0.5], ...hit(0.1, 0.4, 'aftermath'), ...chord(0.1, 'horn', 0.26, [4, 11], 0.5), ...chord(0.1, 'strings', 0.09, [4, 7, 11], 0.52), [0.12, 'riser', 0.3, 4, 0.5], ...run(0.14, 0.06, 'taiko', 0.22, [0, 0, 2, 4, 4, 7, 9, 11]),
     // a line of light, and a fist behind it: seven times
     ...([[0.72, 0], [1.3, 2], [1.44, 5], [1.88, 3], [2.42, 7], [3.52, -2], [5.74, 0], [8.62, 5]] as const).flatMap(([at, n]): Cue[] => [[at, 'bolt', 0.44, n], [at, 'streak', 0.2, 5 + n, 0.25]]),
     ...hit(0.8, 0.6, 'shinjiHeavy', 'splat'), [0.8, 'horn', 0.32, 4, 0.5], [0.8, 'bass', 0.5, 4],
@@ -154,7 +155,7 @@ export const SCORES: Record<string, Cue[]> = {
     ...Array.from({ length: 8 }, (_, i): Cue[] => { const at = 3.67 + i * 0.1675; return [[at, 'dodge', 0.3, i % 3], [at + 0.02, 'bolt', 0.16, [7, 4, 9, 2, 11, 7, 12, 9][i], 0.16], [at + 0.09, i ? 'late' : 'click', 0.28, i % 4], [at, 'stab', 0.17, [16, 19, 18, 23, 21, 26, 23, 28][i]]]; }).flat(),
     ...run(3.67, 0.08375, 'taiko', 0.18, [0, 7, 4, 7, 0, 7, 4, 7, 0, 7, 4, 7, 0, 4, 7, 9]), ...run(3.67, 0.1675, 'bass', 0.26, [4, 4, 2, 4, 7, 9, 2, 3]),
     // the only one that lands
-    [5.01, 'shinji', 0.46, -5], [5.01, 'gong', 0.3, 4], [5.02, 'counter', 0.2, 11], [5.23, 'dark', 0.36, 7, 0.14], ...hit(5.23, 0.36), [5.36, 'sunup', 0.4, -3, 0.5], [5.36, 'charge', 0.24, 4, 0.4], [5.34, 'riser', 0.3, 9, 0.4], [5.74, 'slice', 0.4, -2], [5.75, 'splat', 0.36],
+    [5.01, 'shinji', 0.46, -5], [5.01, 'gong', 0.3, 4], [5.02, 'counter', 0.2, 11], [5.23, 'dark', 0.36, 7, 0.14], ...hit(5.23, 0.36), [5.36, 'aftermath', 0.4, -3, 0.5], [5.36, 'charge', 0.24, 4, 0.4], [5.34, 'riser', 0.3, 9, 0.4], [5.74, 'slice', 0.4, -2], [5.75, 'splat', 0.36],
     // a blow, a light, a word
     ...Array.from({ length: 9 }, (_, i): Cue[] => {
       const from = (k: number) => 5.88 + 2.44 * (1 - (1 - k / 9) ** 1.35), at = from(i), third = (from(i + 1) - at) / 3;
@@ -165,7 +166,7 @@ export const SCORES: Record<string, Cue[]> = {
     [8.74, 'strings', 0.14, 28, 0.3], [8.78, 'heart', 0.4],
     [8.95, 'enough', 0.24, -2, 0.5], ...chord(8.95, 'horn', 0.3, [4, 5, 11], 0.5), ...chord(8.95, 'strings', 0.1, [16, 17, 23], 0.5), [8.95, 'riser', 0.4, 7, 0.46], [8.95, 'charge', 0.3, 7, 0.5], ...run(8.95, 0.045, 'taiko', 0.22, [0, 0, 2, 2, 4, 4, 5, 5, 7, 7]),
     [9.4, 'streak', 0.44, -7, 0.4], [9.4, 'fireball', 0.36, -4, 0.4], [9.52, 'beam', 0.2, -5, 0.24], ...hit(9.72, 0.5), ...hit(9.76, 0.5), ...hit(9.8, 0.68, 'slam', 'splat', 'shinjiHeavy'), ...chord(9.8, 'horn', 0.34, [4, -8], 0.4), [9.86, 'break', 0.3, -5],
-    [10.22, 'daybreak', 0.5, 0, 1.1], ...hit(10.22, 0.6, 'sunburst'), [10.26, 'bass', 0.5, -8],
+    [10.22, 'onePunch', 0.5, 0, 1.1], ...hit(10.22, 0.6, 'sunburst'), [10.26, 'bass', 0.5, -8],
     // from above
     [10.5, 'streak', 0.3, -3, 0.24], [10.62, 'bolt', 0.46, -3], [10.72, 'dark', 0.4, 9, 0.12], ...hit(10.8, 0.64, 'shinjiHeavy', 'splat'), [10.8, 'horn', 0.3, 2, 0.3], [11, 'ripple', 0.44, -5],
     // they have understood
@@ -177,7 +178,27 @@ export const SCORES: Record<string, Cue[]> = {
     ...hit(13.65, 0.6, 'sunburst'), ...chord(13.65, 'horn', 0.3, [4, 11], 0.6),
     [13.86, 'puff', 0.4, -7], [14, 'puff', 0.26, -3], ...chord(13.9, 'strings', 0.06, [4, 11, 16], 1.2),
     [14.35, 'streak', 0.34, -6, 0.7], [14.61, 'quake', 0.3, 3, 0.4], [14.61, 'taiko', 0.54, -5], [14.61, 'splat', 0.36], [14.91, 'quake', 0.3, 5, 0.3], [14.91, 'taiko', 0.54, -3], [14.91, 'splat', 0.34, 2],
-    // morning
-    [15.15, 'sunup', 0.4], ...chord(15.15, 'horn', 0.34, [4, 11, 20], 0.84), ...chord(15.15, 'strings', 0.12, [16, 20, 23, 28], 0.84), [15.15, 'taiko', 0.6, -8], [15.15, 'bass', 0.5, -8], ...run(15.2, 0.09, 'bell', 0.1, [4, 11, 16, 20, 23, 28]), [15.72, 'riser', 0.3, 12, 0.26],
+    // into a wall
+    [15.15, 'streak', 0.3, 0, 0.1], ...hit(15.22, 0.7, 'slam', 'splat'), [15.22, 'quake', 0.34], ...chord(15.22, 'horn', 0.34, [4, -8], 0.36), [15.24, 'break', 0.4, -4], [15.42, 'break', 0.2, -9],
+    // he has already turned around
+    [15.72, 'heart', 0.44], ...chord(15.66, 'strings', 0.05, [16, 23], 0.72), [15.82, 'step', 0.2, -3], [16.02, 'step', 0.2, -5], [16.1, 'heart', 0.5], [16.27, 'lightson', 0.4, 5], [16.27, 'counter', 0.22, 4], [16.28, 'charge', 0.26, 9, 0.12],
+    // twelve of them, and nobody is there
+    ...Array.from({ length: 12 }, (_, i): Cue[] => { const at = 16.4 + 0.84 * (1 - (1 - i / 12) ** 1.3); return [[at, 'late', 0.44, i % 5], [at, 'crack', 0.4], [at, i % 2 ? 'taiko' : 'shinjiHeavy', 0.4, i >> 1], [at, 'stab', 0.24, [4, 7, 4, 9, 7, 11, 9, 14, 11, 16, 19, 23][i]], [at, 'splat', 0.18, i]]; }).flat(), ...run(16.4, 0.105, 'bass', 0.3, [4, 4, 7, 4, 9, 7, 11, 14]),
+    // and down it comes
+    ...hit(17.32, 0.76, 'aftermath', 'slam'), ...chord(17.32, 'horn', 0.34, [4, 11, 16], 0.74), ...chord(17.32, 'strings', 0.11, [16, 19, 23, 28], 0.74), [17.32, 'bass', 0.56, -8], [17.36, 'quake', 0.4, -3], [17.5, 'break', 0.34, -7], [17.62, 'bolt', 0.3, -5], [17.72, 'break', 0.3, -10], [17.86, 'riser', 0.2, 12, 0.2],
   ]),
 };
+
+/** The catch before it, timed to render/catches.ts: the same, but it counts frames and ends where the music begins. */
+const CATCHES: Record<string, Cue[]> = {
+  kj: [...hit(3, 0.6, 'kjHeavy', 'splat'), [3, 'bass', 0.5, -5], [4, 'break', 0.3, -4], ...run(27, 5, 'click', 0.1, [-14, -12]), [33, 'riser', 0.3, 9, 0.27]],
+  ace: [[1, 'grab', 0.4], [2, 'aceSwing', 0.3, -3], ...hit(7, 0.58, 'aceHeavy', 'splat'), [9, 'puff', 0.3], [18, 'blaze', 0.3, 0, 0.5], [30, 'fireball', 0.44, -3, 0.34], [30, 'riser', 0.24, 5, 0.2], [40, 'puff', 0.34, -7]],
+  brick: [[1, 'gravity', 0.36, 5, 0.3], [1, 'heart', 0.4], [10, 'riser', 0.28, 5, 0.17], ...hit(21, 0.66, 'slam', 'quake'), [21, 'bass', 0.5, -7], [23, 'break', 0.3, -5], [35, 'gravity', 0.4, -3, 0.32], [50, 'taiko', 0.44, 5], [50, 'counter', 0.14, 3]],
+  zip: [[3, 'zipSwing', 0.3], [4, 'slice', 0.44], ...run(9, 2, 'slice', 0.07, [7, 9, 12, 14, 16, 19, 21, 24, 26], 3), [26, 'click', 0.34, -5], ...hit(29, 0.6, 'cuts', 'splat'), [29, 'koto', 0.3, -3], [42, 'heart', 0.44], [48, 'counter', 0.14, 5], [50, 'heart', 0.5]],
+  volt: [[1, 'lash', 0.44], [1, 'crack', 0.4], [2, 'charge', 0.3, 0, 0.42], [6, 'zap', 0.26, -4], [14, 'spark', 0.3, 5], [20, 'spark', 0.3, 9], ...hit(28, 0.64, 'skybolt'), [28, 'thunder', 0.34, 3], [35, 'streak', 0.36, 7, 0.28], [36, 'riser', 0.24, 7, 0.24]],
+  comet: [[1, 'streak', 0.3, 5, 0.1], ...hit(3, 0.58, 'cometHeavy'), ...run(5, 3, 'bell', 0.16, [4, 7, 11, 16]), [16, 'gather', 0.3, 7, 0.14], ...hit(25, 0.5, 'launch'), [34, 'riser', 0.3, 9, 0.18], [34, 'streak', 0.26, 0, 0.3], [45, 'newstar', 0.2, 5, 0.3]],
+  twine: [[1, 'cable', 0.36, 5, 0.2], ...hit(1, 0.4), [1, 'stuck', 0.3], ...[10, 16, 22, 29].flatMap((fr, i): Cue[] => [[fr, 'tug', 0.3, i * 2], [fr + 1, 'bell', 0.2, [9, 12, 16, 15][i]], [fr + 1, 'koto', 0.24, [-3, 0, 4, 3][i]]]), [35, 'bell', 0.2, 9], [36, 'click', 0.4, 3], [38, 'junSwing', 0.3, -7], [45, 'land', 0.4, -5], [48, 'lightson', 0.24, -7]],
+  jun: [[1, 'grab', 0.4], ...run(4, 2, 'step', 0.3, [0, 3, -2, 5, 1, 7]), ...run(4, 2, 'koto', 0.2, [-5, 2, 3, 7, 9, 10]), [4, 'pack', 0.16, -3, 0.3], [23, 'junSwing', 0.2], ...hit(25, 0.68, 'junHeavy', 'gong'), [25, 'bass', 0.5, -5], [26, 'ripple', 0.4, -5], ...run(36, 2.2, 'junSwing', 0.26, [-5, -3, 0, 2, 4])],
+  shinji: [[1, 'bolt', 0.3, 0, 0.1], ...hit(2, 0.58, 'shinjiHeavy', 'splat'), ...run(10, 3, 'bolt', 0.34, [0, 4, 7, 9, 12], 7), ...run(10, 3, 'dodge', 0.24, [0, 1, 2, 3, 4]), [24, 'counter', 0.12, 11], ...hit(27, 0.62, 'splat'), ...run(27, 1.7, 'late', 0.34, [0, 2, 1, 4, 3, 5, 7]), ...run(28.7, 1.7, 'taiko', 0.3, [2, 4, 0, 5, 3]), [38, 'bolt', 0.46, -4], [39, 'riser', 0.26, 9, 0.2], [49, 'lightson', 0.3, 5]],
+};
+for (const { id, moves } of ROSTER) SCORES[id].unshift(...CATCHES[id].map(([fr, sound, gain, semis, len]): Cue => [(fr - 1 - moves.ult2.lead!) / 60, sound, gain * (id === 'kj' ? 0.45 : 1), semis, len && len > 2 ? len / 60 : len]));

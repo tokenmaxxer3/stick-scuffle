@@ -58,7 +58,7 @@ export default defineCharacter({
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 28, vy: 0 }, { frame: 69, vx: 7, vy: 0 }],
       hitboxes: [reach(22, 38, 27)] },
     // As final as KJ's: see ultimates.test.ts.
-    ult2: cutscene('No More Games', 'Both hands, and everything he has.', SCENE, { dmg: 100, base: 460, growth: 0, angle: 20 }),
+    ult2: cutscene('No More Games', 'Both hands, and everything he has.', 50, SCENE, { dmg: 100, base: 460, growth: 0, angle: 20 }),
   },
   mark: { name: 'Pressure Points', desc: 'Every move but the finisher presses a point that goes numb. One Inch wakes them all up.', dmg: 1.8, kb: 0.05 },
   hooks: {},

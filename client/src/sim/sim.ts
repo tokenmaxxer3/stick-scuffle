@@ -491,6 +491,7 @@ function holdVictims(s: GameState) {
     const v = heldBy(s, f);
     if (!v) continue;
     const keys = moveOf(f)!.hold!;
+    if (f.moveFrame < keys[0][0]) continue; // still where they were caught
     let i = 0;
     while (i < keys.length - 1 && keys[i + 1][0] <= f.moveFrame) i++;
     const [at, x, y] = keys[i];

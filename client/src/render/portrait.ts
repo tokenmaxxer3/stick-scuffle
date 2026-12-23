@@ -10,7 +10,7 @@ import { AMBER as GOLDEN, eyes, EMBER, glyph, LIT, RING, SHADE as DEEP, SKIN, WA
 import { ball, blob, face, ink, letters, LOOK, RED, SPEED, tube, type Pt } from './kj';
 import { canvas, darken, hash, poly, rgbOf, TAU, type Ctx } from './paint';
 import { bolt, ELEMENT, flame, GRAVITY, rock, thread, twinkle } from './powers';
-import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, SPARK, SUN, surge } from './shinji';
+import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, HEAT, SPARK, surge } from './shinji';
 
 /** Portraits are painted on a square this big, looking right, with the head around (344, 310). */
 export const ART = 640;
@@ -216,9 +216,9 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
     if (!front) { arm(c, k, [138, 440], [70, 600], [120, 700], 134, -1); trunk(c, k, 1.06); return; }
     arm(c, k, [520, 450], [600, 610], [500, 548], 150);
     surge(c, 560, 604, 470, 520, 5);
-    glow(c, SUN, 452, 500, 260, 0.95);
+    glow(c, HEAT, 452, 500, 260, 0.95);
     c.save(); c.translate(452, 500); c.scale(-1, 1); knuckles(c, { color: '#ffc62e', shade: '#a65a08', light: '#fff7d6', rim: '#ffffff' }, 0, 0, 104, -0.32); c.restore();
-    glow(c, SUN, 440, 480, 130, 0.6);
+    glow(c, HEAT, 440, 480, 130, 0.6);
     surge(c, 380, 420, 540, 590, 9); surge(c, 380, 560, 520, 420, 14);
   },
 };

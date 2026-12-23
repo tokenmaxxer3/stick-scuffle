@@ -29,10 +29,13 @@ describe('sounds', () => {
     }
   });
 
-  it('every ultimate has a score that ends with its cutscene', () => {
+  it('every ultimate has a score that starts with the catch and ends with its cutscene', () => {
     for (const c of ROSTER) {
-      const end = c.moves.ult2.cutscene! / 60, late = SCORES[c.id].filter(([at, sound]) => at >= end || (sound !== 'clip' && !RECIPES[sound]));
+      const { cutscene, lead } = c.moves.ult2, end = (cutscene! - lead!) / 60, late = SCORES[c.id].filter(([at, sound]) => at >= end || (sound !== 'clip' && !RECIPES[sound]));
       expect(late, c.id).toEqual([]);
+      const times = SCORES[c.id].map(([at]) => at);
+      expect(Math.min(...times), c.id).toBeGreaterThanOrEqual(-lead! / 60);
+      expect(times.filter((at) => at < 0).length, c.id).toBeGreaterThan(5);
     }
   });
 

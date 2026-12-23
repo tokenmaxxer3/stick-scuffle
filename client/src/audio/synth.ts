@@ -665,7 +665,7 @@ export const RECIPES = {
     add(w, 0, thump(glide(118, 30, 0.12), fade(1, 0.34)));
     add(w, 0, air('band', glide(3600, 520, 0.3), 1.4, swell(2.4, 1.2, 0.08)));
   }),
-  // ---------- Shinji's lightning and his sun ----------
+  // ---------- Shinji's lightning and his fist ----------
 
   // One step: he leaves with a crack, and arrives before it is over.
   bolt: () => build(0.42, (w) => {
@@ -689,8 +689,8 @@ export const RECIPES = {
     for (let k = 0; k < 5; k++) { const at = 0.02 + k * 0.05; add(w, at, air('band', glide(7600 - 500 * k, 2400, 0.03), 4, swell(2.4, 0.075, 0.3)), 0.09); add(w, at, struck([[4200 + 380 * k, 0.12, 0.05]]), 0.2); }
     add(w, 0.3, air('low', 380, 0.8, swell(1.2, 0.3, 0.2)));
   }),
-  // His fist lights up, and then the morning is out of his hand.
-  daybreak: () => build(2, (w) => {
+  // His fist lights up, and then it is all out of his hand.
+  onePunch: () => build(2, (w) => {
     for (const at of [0, 0.007, 0.02]) add(w, at, air('high', 1200, 0.7, fade(3, 0.01)));
     add(w, 0, air('low', glide(11000, 260, 0.13), 0.8, fade(3.6, 0.3)));
     add(w, 0, struck([[58, 1.1, 0.34], [87, 0.8, 0.22], [174, 0.4, 0.1]]));
@@ -710,8 +710,8 @@ export const RECIPES = {
     add(w, 0, air('band', glide(6400, 420, 0.24), 1.6, swell(2.6, 1.1, 0.06)));
     echo(w, [[0.13, 0.24], [0.29, 0.14]]);
   }),
-  // The last sunrise: a punch, the ground it was thrown on, and light that takes a long time to go.
-  sunup: () => build(3.6, (w) => {
+  // The last of it: a punch, the ground it was thrown on, and light that takes a long time to go.
+  aftermath: () => build(3.6, (w) => {
     for (const at of [0, 0.008, 0.02, 0.043, 0.07]) add(w, at, air('high', 1100, 0.7, fade(3, 0.012)));
     add(w, 0, air('low', glide(12000, 190, 0.2), 0.8, fade(3.8, 0.5)));
     add(w, 0, sparks(fade(8000, 0.2), fade(1.6, 0.2)));

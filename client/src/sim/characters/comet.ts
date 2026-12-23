@@ -50,7 +50,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 88, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 14, vy: -16 }, { frame: 61, vx: 22, vy: 17 }, { frame: 78, vx: 5, vy: 4 }],
       hitboxes: [reach(18, 40, 46)] },
-    ult2: cutscene('Morning Star', 'A light for everyone to see.', 504, { base: 36, growth: 104, angle: 48 }),
+    ult2: cutscene('Morning Star', 'A light for everyone to see.', 52, 504, { base: 36, growth: 104, angle: 48 }),
   },
   mark: { name: 'Stars', desc: 'Every move but the finisher leaves a star circling them. Supernova sets them off, and each one shortens his cooldowns by a second.', dmg: 1, kb: 0.03, refresh: 60 },
   hooks: {},

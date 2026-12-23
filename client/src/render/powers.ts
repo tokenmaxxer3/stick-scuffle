@@ -6,7 +6,7 @@ import { solvePose } from './figure';
 import { outline } from './flesh';
 import { glow } from './downpour';
 import { eyes, INK } from './jun';
-import { FIRE as BLAZE, PALE, SUN, surge } from './shinji';
+import { FIRE as BLAZE, HEAT, PALE, surge } from './shinji';
 import type { Pose } from './poses';
 
 type Ctx = CanvasRenderingContext2D;
@@ -331,9 +331,9 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
       shine(ctx, x, y, 26, ELEMENT.kj[1], 0.85);
       smear(ctx, x, y, away, 46, 15, Math.floor(time / 2));
       break;
-    case 'shinji': { // the sun in his fist, and what crawls around it
+    case 'shinji': { // the light in his fist, and what crawls around it
       const s = Math.floor(time / 2);
-      glow(ctx, SUN, x, y, 40, 1);
+      glow(ctx, HEAT, x, y, 40, 1);
       ctx.save();
       ctx.translate(x, y); ctx.rotate(away);
       for (const [color, w, l] of [['#a84a00', 13, 58], [BLAZE, 9.5, 46], [PALE, 5.5, 30]] as const) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, w, Math.PI / 2, -Math.PI / 2); ctx.lineTo(l * (0.8 + 0.4 * hash(s + w)), (hash(s + l) - 0.5) * 8); ctx.closePath(); ctx.fill(); }

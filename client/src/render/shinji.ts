@@ -1,14 +1,14 @@
 // Shinji: how he looks from near and far, and the light he fights with.
 // His moves (moves.ts, effects.ts), his portrait and the cutscene of his ultimate (scenes/shinji.ts) are built from these.
-import { clamp, field, glow, halo, texture } from './downpour';
+import { glow, halo } from './downpour';
 import type { Mood } from './motion';
-import { hash, once, poly, TAU, type Ctx } from './paint';
+import { hash, poly, type Ctx } from './paint';
 
 /** He is always this gold; his player's color runs around him as a rim. */
 export const GOLD_SKIN = '#cf8a12', GOLD_SHADE = '#4d2c04', GOLD_LIT = '#ffc94a';
 /** The light in his fist, and the lightning he moves with. */
 export const FIRE = '#ffbf1f', PALE = '#fff3bf', CYAN = '#4fe3ff', ICE = '#e4fcff', NIGHT = '#04070d';
-export const SPARK = halo('70,215,255'), SUN = halo('255,176,40');
+export const SPARK = halo('70,215,255'), HEAT = halo('255,176,40');
 
 /** Two cold slits in a blank face. For a head of radius `r` around (0, 0), looking `way`. */
 export function stare(c: Ctx, r: number, way: number, mood: Mood = 'calm', wake = 1) {
@@ -43,24 +43,3 @@ export function surge(c: Ctx, x0: number, y0: number, x1: number, y1: number, se
     c.fill();
   });
 }
-
-/** Heat: how a fire looks at this temperature, 0 to 1. */
-const HEATS = [[14, 3, 2], [92, 14, 4], [206, 60, 4], [255, 142, 16], [255, 208, 74], [255, 246, 214]];
-const heat = (t: number): [number, number, number] => { const k = clamp(t) * (HEATS.length - 1.001), i = Math.floor(k), [a, b] = [HEATS[i], HEATS[i + 1]], q = k - i; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q]; };
-/** The sun he brings with him: a boiling surface, black where it has cooled, and fire standing off its edge. */
-export const SUNRISE = once(() => {
-  const S = 480, R = 168, boil = field(256, 256, 12, 1, true), slow = field(256, 256, 4, 1), fire = field(512, 128, 28, 0.5);
-  const at = (f: Float32Array, w: number, h: number, x: number, y: number) => f[((Math.floor(y) % h) + h) % h * w + ((Math.floor(x) % w) + w) % w];
-  return texture(S, S, (px, py) => {
-    const x = (px - S / 2) / R, y = (py - S / 2) / R, d = Math.hypot(x, y);
-    if (d > 1.43) return [0, 0, 0, 0];
-    const a = (Math.atan2(y, x) / TAU + 0.5) * 512, tongue = at(fire, 512, 128, a + d * 26, d * 70);
-    if (d < 1) {
-      const bulge = 1 / (0.35 + 0.65 * Math.sqrt(1 - d * d)), u = 128 + x * 70 * bulge, v = 128 + y * 70 * bulge; // it is round
-      const cells = at(boil, 256, 256, u, v), spots = at(slow, 256, 256, u + 90, v);
-      return [...heat(1.02 - d ** 2.4 * 0.42 - clamp((0.36 - cells) * 3.4) * 0.34 - clamp((0.44 - spots) * 5) * 0.4 + (cells - 0.4) * 0.5), 255];
-    }
-    const reach = (d - 1) / 0.42, k = clamp((tongue - 0.3 - reach * 0.42) * 4.5);
-    return [...heat(0.74 - reach * 0.5 + (tongue - 0.5) * 0.5), 255 * k];
-  });
-});

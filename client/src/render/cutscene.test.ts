@@ -2,6 +2,9 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { RATE, RECIPES } from '../audio/synth';
 import { ROSTER } from '../sim/characters';
 import { SCENE } from '../sim/characters/kj';
+import { IN_MOVES, PHASE, ST } from '../sim/constants';
+import { createGame, step } from '../sim/sim';
+import { catchOf, closeUpOf, drawCatch, drawEnter } from './catches';
 import { drawCutscene, drawLeave, LEAVE, lengthOf, SCENES } from './cutscene';
 import type { Ctx } from './paint';
 import { END } from './scenes/kj';
@@ -42,6 +45,25 @@ it.each(ROSTER.map((c, i) => [c.id, i] as const))('the cutscene of %s can be dra
     expect(calls, `frame ${fr}`).toBeGreaterThan(before + 3);
   }
   for (let age = -1; age <= LEAVE; age++) drawLeave(ctx, 1600, 900, age, me, { char: 0, color: 1 });
+});
+
+it.each(ROSTER.flatMap((c, char) => ([['on the ground', 1, 0, 0], ['facing left', -1, 0, 0], ['in the air, past the edge', 1, 150, 700]] as const).map(([where, way, up, dx]) => [c.id, where, char, way, up, dx] as const)))('the hit of %s is shown %s before the stage goes, right after the catch', (id, _, char, way, up, dx) => {
+  const s = createGame({ stage: 1, stocks: 3, timer: false, weapons: false, seed: 5, players: [{ char, color: 0 }, { char: 0, color: 1 }] }), [a, v] = s.fighters, { lead } = ROSTER[char].moves.ult2, { ctx } = fake();
+  s.phase = PHASE.PLAY;
+  Object.assign(a, { x: dx - 30 * way, y: -up, facing: way, ult: true });
+  for (const f of [a, v]) if (up) Object.assign(f, { grounded: false, ground: -1, state: ST.AIR });
+  let seen = 0;
+  for (let t = 0; t < 90 + lead! && seen <= lead!; t++) {
+    if (v.state !== ST.GRABBED) Object.assign(v, { x: dx + 30 * way, y: a.y, vy: 0 });
+    step(s, [t ? 0 : IN_MOVES[4], 0], null);
+    const m = catchOf(s);
+    if (!m) continue;
+    expect(m.fr).toBe(++seen);
+    expect([...closeUpOf(m), m.me.x, m.me.y, m.foe.x, m.foe.y].every(Number.isFinite), `${id} ${m.fr}`).toBe(true);
+    for (const front of [false, true]) drawCatch(ctx, m, t, front);
+    drawEnter(ctx, 1600, 900, m, (x, y) => [800 + x, 450 - y], 2, m.fr % 2 > 0);
+  }
+  expect(seen).toBe(lead);
 });
 
 it('no shot starts after its cutscene is over', () => {

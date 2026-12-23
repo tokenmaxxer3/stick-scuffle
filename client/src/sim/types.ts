@@ -224,6 +224,7 @@ export interface MoveDef {
   /** An ultimate: time stops for everyone else while it winds up. Nothing blocks, counters or interrupts it, and combos don't weaken it. */
   ult?: boolean;
   cutscene?: number; // an ultimate's throw: the whole match stands still for this many frames
+  lead?: number; // this many of them pass on the stage, where you see them get caught (render/catches.ts), before the cutscene itself
   recoveryMove?: boolean; // usable once per time in the air
   gravity?: number; // gravity multiplier while the move runs
   noDrift?: boolean;

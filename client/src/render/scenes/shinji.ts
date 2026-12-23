@@ -1,7 +1,7 @@
-// Last Sunrise: he has had enough. A line of light, a fist, a skull with a hole in it, and then it is morning.
+// Too Late: he has had enough. A line of light, a fist, a skull with a hole in it. Then he turns around, and everything he threw lands once more.
 import { ROSTER } from '../../sim/characters';
 import { arm, knuckles, mass, trunk, type Face } from '../bust';
-import { actor, BENT, bleed, blot, clamp, crescent, cut, ease, fill, H, held, jolt, KICK, lerp, LIGHT, LIMP, mix, NIGHT_INK, out, paintOf, PUNCH, ramp, rays, RED, SMASHED, spark, spray, still, streaks, strobe, UPPER, W, wave, type Ink, type Scene, type Shot, type Who } from '../cinema';
+import { actor, BENT, bleed, blot, clamp, crescent, cut, ease, fill, H, held, jolt, KICK, K, lerp, LIGHT, LIMP, mix, net, NIGHT_INK, out, paintOf, PUNCH, ramp, rays, RED, SMASHED, spark, spray, still, streaks, strobe, UPPER, W, wave, wire, type Ink, type Scene, type Shot, type Who } from '../cinema';
 import { field, glow, halo, texture } from '../downpour';
 import { solvePose } from '../figure';
 import { cloud, gush } from '../gore';
@@ -12,8 +12,8 @@ import { calm, canvas, hash, once, poly, TAU, type Ctx } from '../paint';
 import { colorsOf, head, shadowOf, type Paint } from '../portrait';
 import { ANIMS, STANCE, type Pose } from '../poses';
 import { silhouette } from '../powers';
-import { ASH, skyline, WASTES } from '../sets';
-import { CYAN, FIRE, ICE, NIGHT, PALE, SPARK, SUN, SUNRISE, surge } from '../shinji';
+import { boulder, WASTES } from '../sets';
+import { CYAN, FIRE, HEAT, ICE, NIGHT, PALE, SPARK, stare as gaze, surge } from '../shinji';
 
 const G = 292; // where feet are, in the wide shots
 const on = (s: number) => G - 30 * s;
@@ -285,7 +285,7 @@ const charged: Shot = (c, t, foe, me, from) => {
   const u = t - from, s = 2.9, y = on(s), k = ease((u - 0.08) / 0.16), n = held(t, 15), ready: Pose = [44, -120, 30, 60, 90, -66, 30, 74, 88], pose = lerpPose(STANCE.shinji, ready, k), x = lerp(510, 540, k), low = u < 0.3 ? 0 : 1;
   look(c, 450, 205, 1.3 + 0.1 * u, 0.02 + 0.03 * k); back(c, 'night'); c.fillStyle = `rgba(4,2,8,${0.25 + 0.3 * k})`; c.fillRect(-200, -200, 1300, 900);
   shade(c, 400, 50); actor(c, foe, 392 - 10 * k, y, s, [6, 40, 70, 60, 70, -34, 16, 38, 40], 1);
-  glow(c, SUN, x, y - 10, 170 * clamp(1.4 - u * 2.4), 1); if (u < 0.3) for (const m of [1, 1.6]) wave(c, x, y - 10, 40 + 300 * u * m, 7 * (1 - u / 0.3) + 0.5, '#ffd98a');
+  glow(c, HEAT, x, y - 10, 170 * clamp(1.4 - u * 2.4), 1); if (u < 0.3) for (const m of [1, 1.6]) wave(c, x, y - 10, 40 + 300 * u * m, 7 * (1 - u / 0.3) + 0.5, '#ffd98a');
   for (const [dx, a] of [[-16, 0.8], [18, 0.5], [30, 0.3]]) { c.save(); c.globalAlpha = a; actor(c, me, x + dx, y + 2, s, pose, -1, 0, CYAN); c.restore(); } // more than one of him already
   actor(c, me, x, y, s, pose, -1, 0, u < 0.07 ? PALE : undefined);
   for (let i = 0; i < 5 + 5 * low; i++) { const a = hash(n + i) * TAU; surge(c, x + Math.cos(a) * 26, y + Math.sin(a) * 50, x + Math.cos(a + 0.5) * 84, y + Math.sin(a + 0.5) * 96, n + i * 3, 8); }
@@ -367,10 +367,10 @@ const roar: Shot = (c, t, _f, me, from) => {
   const u = t - from, k = ease(u / 0.45), n = held(t, 15), s = lerp(1.18, 1.62, k), x = lerp(470, 520, k), y = lerp(150, 158, k), [fx, fy] = [lerp(96, 60, k), lerp(214, 176, k)], p = paintOf(me);
   fill(c, ramp(c, 0, 0, W, H, '#0a0d16', '#1c2130', '#0a0d16')); jolt(c, t, 0.75, 13);
   streaks(c, 26, n, [0, 0, W, H], 260, 6, 'rgba(170,200,230,0.28)', -0.12); rays(c, x, y, 'rgba(210,230,255,0.75)', n, 830);
-  glow(c, SUN, fx, fy, 250 + 90 * k, 1);
+  glow(c, HEAT, fx, fy, 250 + 90 * k, 1);
   // The arm behind him first: that is the one.
   arm(c, p, [x - 92 * s, y + 168 * s], [lerp(270, 250, k), lerp(300, 292, k)], [fx + 44, fy + 14], 122 * s * 0.92, -1);
-  glow(c, SUN, fx + 60, fy + 20, 170, 0.9);
+  glow(c, HEAT, fx + 60, fy + 20, 170, 0.9);
   fist(c, fx, fy, 62 + 14 * k, Math.PI + 0.16, -1);
   for (let i = 0; i < 9; i++) { const a = hash(n + i) * TAU, d = 80 + 100 * hash(n + i * 3); surge(c, fx + Math.cos(a) * 30, fy + Math.sin(a) * 30, fx + Math.cos(a + 0.4) * d, fy + Math.sin(a + 0.4) * d, n + i, 9); }
   glow(c, LIGHT, fx, fy, 70, 0.9);
@@ -383,15 +383,15 @@ const passes: Shot = (c, t, _f, me, from) => {
   const u = t - from, k = u / 0.12, n = held(t, 30);
   fill(c, ramp(c, 0, 0, W, 0, '#ffde59', '#5a3b10', '#141826')); streaks(c, 40, n, [0, 0, W, H], 300, 9, 'rgba(255,240,190,0.55)');
   screaming(c, me, 650, 150, 1.2, 0.03);
-  glow(c, SUN, lerp(120, 430, k), 200, 640, 1); fist(c, lerp(60, 380, k), 200, lerp(170, 270, k), 0.02); glow(c, LIGHT, lerp(60, 400, k), 180, 300, 0.7);
+  glow(c, HEAT, lerp(120, 430, k), 200, 640, 1); fist(c, lerp(60, 380, k), 200, lerp(170, 270, k), 0.02); glow(c, LIGHT, lerp(60, 400, k), 180, 300, 0.7);
   streaks(c, 18, n + 5, [0, 40, W, 310], 320, 10, 'rgba(255,255,255,0.75)');
 };
 const flies: Shot = (c, t, _f, me, from) => {
   const u = t - from, k = u / 0.2, n = held(t, 30), x = lerp(300, 470, k), y = 196;
   fill(c, ramp(c, 0, 0, 0, H, '#0b0d14', '#1d2230', '#0b0d14')); jolt(c, t, 0.6, 10); streaks(c, 60, n, [-100, 0, W + 200, H], 340, 7, 'rgba(190,210,235,0.3)');
   for (const [a, w] of [[0.5, 0.16], [-0.5, 0.16], [0.16, 0.1], [-0.2, 0.12]]) { c.fillStyle = 'rgba(255,214,110,0.16)'; poly(c, [x + 70, y], [x - 900, y + Math.sin(a - w) * 900], [x - 900, y + Math.sin(a + w) * 900]); } // the light cannot keep up
-  glow(c, SUN, x + 20, y, 420, 1);
-  arm(c, { ...paintOf(me), light: '#ffe27a' }, [x - 640, y + 90], [x - 380, y + 40], [x - 78, y + 4], 230, 1); glow(c, SUN, x - 60, y, 210, 1);
+  glow(c, HEAT, x + 20, y, 420, 1);
+  arm(c, { ...paintOf(me), light: '#ffe27a' }, [x - 640, y + 90], [x - 380, y + 40], [x - 78, y + 4], 230, 1); glow(c, HEAT, x - 60, y, 210, 1);
   fist(c, x, y, 116, 0.02); glow(c, LIGHT, x + 60, y - 20, 150, 0.8);
   for (let i = 0; i < 4; i++) wave(c, x + 130 - i * 60, y, 60 + i * 34, 7 - i * 1.3, i % 2 ? 'rgba(255,214,120,0.8)' : '#ffffff', 1.5); // the air in front of it
   for (let i = 0; i < 5; i++) surge(c, x - 80 - 200 * hash(n + i), y + (hash(n + i * 3) - 0.5) * 170, x - 420 - 200 * hash(n + i), y + (hash(n + i * 5) - 0.5) * 260, n + i, 13);
@@ -404,7 +404,7 @@ function buried(c: Ctx, foe: Who, me: Who, deep: number, hx: number, hy: number,
   c.scale(1 - 0.13 * deep, 1 + 0.07 * deep); c.rotate(roll); c.drawImage(wreckHead(foe), -230, -240, 460, 460);
   c.restore();
   c.save(); c.translate(fx, fy); c.scale(r / 100, r / 100); c.drawImage(swung(me), -580, -80, 620, 420); c.restore();
-  glow(c, SUN, fx - r * 0.3, fy, r * 1.7, 0.85); fist(c, fx, fy, r * 0.74, -0.08); glow(c, LIGHT, fx + r * 0.4, fy - r * 0.2, r * 0.9, 0.7);
+  glow(c, HEAT, fx - r * 0.3, fy, r * 1.7, 0.85); fist(c, fx, fy, r * 0.74, -0.08); glow(c, LIGHT, fx + r * 0.4, fy - r * 0.2, r * 0.9, 0.7);
   return [fx + r * 0.6, fy] as Pt;
 }
 const smear: Shot = (c, t, foe, me, from) => {
@@ -423,7 +423,7 @@ const bury: Shot = (c, t, foe, me, from) => {
 const fold: Shot = (c, t, foe, me, from) => {
   const u = t - from, s = 2.7, y = on(s), at = joint(me, THROWN, 6, 350, y, s, 1), [fx, fy] = onto(foe, SMASHED, 0, 1, [at[0] + 10, at[1] + 6], s, -1, 0.5);
   look(c, 420, 210, 1.2 - u, 0.02); back(c, 'dark'); shade(c, 400, 110); jolt(c, t, 0.4, 8);
-  actor(c, foe, fx, fy, s, SMASHED, -1, 0.5); actor(c, me, 350, y, s, THROWN, 1); glow(c, SUN, ...at, 130, 1); glow(c, LIGHT, ...at, 44, 1); bleed(c, at[0] + 20, at[1], -0.3, 0.1 + u * 2, 61, 1);
+  actor(c, foe, fx, fy, s, SMASHED, -1, 0.5); actor(c, me, 350, y, s, THROWN, 1); glow(c, HEAT, ...at, 130, 1); glow(c, LIGHT, ...at, 44, 1); bleed(c, at[0] + 20, at[1], -0.3, 0.1 + u * 2, 61, 1);
 };
 const boom: Shot = (c, t, foe, me, from) => {
   const u = t - from, k = u / 0.28, s = 2.7, y = on(s), n = held(t, 30), at = joint(me, THROWN, 6, 350, y, s, 1);
@@ -432,7 +432,7 @@ const boom: Shot = (c, t, foe, me, from) => {
   cut(c, at[0], at[1], 0, 60 * (1 - k), 1, ['#ff8a1e', PALE, '#ffffff'], 1100);
   for (let i = 0; i < 3; i++) wave(c, at[0] + 150 * k * (i + 1) * 0.7, at[1], (40 + 190 * out(k)) * (0.6 + i * 0.3), 12 * (1 - k) + 1, i === 1 ? '#ffd9a0' : '#ffffff', 1.5);
   actor(c, foe, 520 + 900 * u, at[1] - 10, s, LIMP, -1, 1.4); streaks(c, 26, n, [360, 120, 500, 180], 300, 8, 'rgba(255,214,170,0.6)');
-  actor(c, me, 350, y, s, THROWN, 1); glow(c, SUN, ...at, 150, 1);
+  actor(c, me, 350, y, s, THROWN, 1); glow(c, HEAT, ...at, 150, 1);
   for (let i = 0; i < 18; i++) smoke(c, 'dust', 320 + 620 * hash(i) * out(k) + 60 * hash(i + 3), G - 10 - 190 * hash(i + 6) * k, 50 + 90 * hash(i + 9) * (0.6 + k), 1.1 - k * 0.5, i);
 };
 
@@ -458,7 +458,7 @@ const above: Shot = (c, t, foe, me, from) => {
   if (k === 1) { const q = (u - 0.5) / 0.14; for (const m of [1, 1.5, 2.1]) wave(c, x + 70, y, 30 + 330 * out(q) * m, 11 * (1 - q) + 1, m === 1.5 ? '#ffffff' : '#ffc88a', 1); cut(c, x + 70, y + 20, 0, 22 * (1 - q), 1, ['#ff8a1e', '#ffffff']); }
   const fist = joint(me, over, 6, 0, 0, s, 1, 0.3), [hx, hy] = joint(foe, lying, 0, x, y, s, -1, 1.5);
   actor(c, foe, x, y, s, lying, -1, 1.5); wake(c, me, hx - fist[0] - 6, hy - fist[1], s, over, 1, -26, -8, 4, 0.3); actor(c, me, hx - fist[0] - 6, hy - fist[1], s, over, 1, 0.3);
-  glow(c, SUN, hx, hy, 150, 1); glow(c, LIGHT, hx, hy, 50, 1); bleed(c, hx, hy, 0.4, 0.1 + 0.5 * k, 71, 1.1); bleed(c, hx, hy, -0.7, 0.1 + 0.5 * k, 72, 0.9);
+  glow(c, HEAT, hx, hy, 150, 1); glow(c, LIGHT, hx, hy, 50, 1); bleed(c, hx, hy, 0.4, 0.1 + 0.5 * k, 71, 1.1); bleed(c, hx, hy, -0.7, 0.1 + 0.5 * k, 72, 0.9);
 };
 
 // ---------- through ----------
@@ -483,7 +483,7 @@ const face: Shot = (c, t, foe, me, from) => {
   const at = buried(c, foe, me, 1, hx, hy, r, -0.16 - 0.05 * k);
   for (const [i, a] of [-0.35, 0.05, 0.45].entries()) bleed(c, at[0] + r * 0.9, at[1] - r * 0.2, a, clamp(0.06 + u * 1.2), 80 + i, 1.25); // out of the other side
   for (let i = 0; i < 16; i++) { const a = -0.8 + 1.6 * hash(i), d = 80 + 560 * u * (0.4 + hash(i + 5)); c.save(); c.translate(at[0] + r * 0.8 + Math.cos(a) * d, at[1] + Math.sin(a) * d); c.rotate(i + u * 14 * (hash(i) - 0.5)); c.fillStyle = i % 3 ? '#d8cbb0' : '#8e0b19'; const q = 4 + 11 * hash(i + 8); poly(c, [-q, 0], [-q * 0.2, -q * 0.7], [q, -q * 0.2], [q * 0.3, q * 0.6]); c.restore(); } // pieces
-  fill(c, `rgba(2,0,4,${0.35 * k})`); glow(c, SUN, at[0] - 60, at[1], 170, 0.6);
+  fill(c, `rgba(2,0,4,${0.35 * k})`); glow(c, HEAT, at[0] - 60, at[1], 170, 0.6);
 };
 
 // ---------- what is under it ----------
@@ -566,16 +566,16 @@ const xray: Shot = (c, t, _f, _m, from) => {
 const GREEN = halo('80,255,150');
 const whiteout: Shot = (c, t, _f, _m, from) => { const u = t - from; fill(c, u < 0.067 ? '#ff7a2a' : '#ffffff'); if (u < 0.067) { rays(c, 440, 170, '#fff3bf', 1, 820); place(c, SKULL_W, true, 1); } };
 
-// ---------- morning ----------
+// ---------- the last of it ----------
 
 /** The dust comes down. His hand is still warm. */
 const cooling: Shot = (c, t, _f, me, from) => {
   const u = t - from, k = u / 0.55, s = 3.4, x = 350, y = 226, pose = lerpPose(THROWN, [40, -60, 60, 60, 30, -56, 20, 50, 58], ease(k * 1.1)), at = joint(me, pose, 6, x, y, s, 1), n = held(t, 15);
   jolt(c, t, 0.7 - k * 0.6, 12); look(c, 410, 205, 1.12 - 0.04 * k); c.drawImage(LOW(), -40, -20, W + 80, H + 40);
   for (let i = 0; i < 12; i++) smoke(c, i % 3 ? 'dust' : 'ash', 200 + 640 * hash(i) + 60 * k, 300 - 190 * hash(i + 6) * (0.4 + k * 0.6), 80 + 110 * hash(i + 9), 0.95 - k * 0.2, i);
-  shade(c, x, 90, 322, 0.5); glow(c, SUN, ...at, 260 * (1 - k * 0.6), 1);
+  shade(c, x, 90, 322, 0.5); glow(c, HEAT, ...at, 260 * (1 - k * 0.6), 1);
   actor(c, me, x, y, s, pose, 1); actorLit(c, me, x, y, s, pose, 1 - k);
-  glow(c, SUN, ...at, 90 * (1.2 - k), 1); glow(c, LIGHT, ...at, 34 * (1 - k), 1);
+  glow(c, HEAT, ...at, 90 * (1.2 - k), 1); glow(c, LIGHT, ...at, 34 * (1 - k), 1);
   for (let i = 0; i < 7; i++) { const q = (u * 1.6 + i / 7) % 1; smoke(c, 'ash', at[0] + Math.sin(q * 5 + i) * 10, at[1] - 90 * q, 10 + 26 * q, (1 - q) * 0.5, i); } // it steams
   for (let i = 0; i < 9; i++) smoke(c, 'dust', 60 + 760 * hash(i + 40) + 90 * k, 352 - 60 * hash(i + 46), 70 + 90 * hash(i + 49), 1, i);
   if (u < 0.3) for (let i = 0; i < 4; i++) surge(c, ...at, at[0] + (hash(n + i) - 0.5) * 160, at[1] + (hash(n + i * 3) - 0.5) * 130, n + i, 8 * (1 - u / 0.3));
@@ -597,49 +597,180 @@ const skim: Shot = (c, t, foe, _m, from) => {
   spray(c, x - 40, y, Math.PI - 0.12, 0.3, 480, 22, n >> 1, 0.5, RED, 8); actor(c, foe, x, y, s, LIMP, -1, 1.5 + 0.35 * clamp(1 - since / 0.2));
   if (since < 0.1) { cut(c, x, 326, 0, 14 * (1 - since * 9), 1, WHITES, 500); }
 };
-/** He does not even look. Behind them, for the first time in this place, the sun comes up. */
-const sunrise: Shot = (c, t, foe, me, from) => {
-  const u = t - from, k = u / 0.85, up = out(k * 1.05), n = held(t, 15), hor = 286, R = 96 + 40 * k, sy = hor + 60 - 128 * up, end = clamp((k - 0.8) / 0.2);
-  look(c, 400, 200, 1.02 + 0.05 * k);
-  c.fillStyle = ramp(c, 0, -20, 0, hor, mix('#07080f', '#3a1a1c', up), mix('#14131b', '#a2401a', up), mix('#4a3526', '#ffb444', up)); c.fillRect(-60, -40, W + 120, hor + 60);
-  glow(c, SUN, 400, sy, 520 * up, 1); c.save(); c.globalAlpha = 0.5 * up; rays(c, 400, sy, '#ffd36a', n >> 1, 760); c.restore();
-  c.save(); c.beginPath(); c.rect(-60, -60, W + 120, hor + 60); c.clip(); c.translate(400, sy); c.rotate(t * 0.12); c.drawImage(SUNRISE(), -R * 1.43, -R * 1.43, R * 2.86, R * 2.86); c.restore();
-  c.save(); c.globalAlpha = 0.8; for (const [y, w, h, v] of [[-50, 620, 170, 14], [40, 480, 120, 22], [130, 420, 90, 30]]) for (let x = -((t * v) % w) - 80; x < W + 80; x += w) c.drawImage(ASH(), x, y, w + 1, h); c.restore();
-  c.save(); c.beginPath(); c.rect(-60, hor - 90, W + 120, 92); c.clip(); c.drawImage(shadowOfRuins(), 0, 0, 1280, 200, -20, hor - 104, 840, 131); c.restore(); // the city, black against it
-  c.fillStyle = ramp(c, 0, hor, 0, H, mix('#5a3a22', '#e2852e', up), mix('#2c1a10', '#7c3a16', up), '#140906'); c.fillRect(-60, hor, W + 120, 180);
-  c.fillStyle = `rgba(255,240,190,${up})`; c.fillRect(-60, hor - 0.8, W + 120, 1.8); glow(c, SUN, 400, hor + 16, 300 * up, 0.8);
-  for (let i = 0; i < 60; i++) { const y = hor + 4 + 104 * hash(i) ** 1.4, l = (10 + 90 * hash(i + 3)) * (0.3 + (y - hor) / 90); c.fillStyle = i % 2 ? `rgba(255,220,150,${0.35 * up})` : 'rgba(30,8,2,0.35)'; c.fillRect(hash(i + 9) * (W + 100) - 50 - l, y, l * 2, 0.8 + (y - hor) / 60); }
-  // Somebody is still on their way there.
-  const q = clamp(k * 1.3), fx = lerp(560, 452, out(q)), fy = lerp(236, hor - 8, q), fs = lerp(0.9, 0.12, out(q)); if (q < 1) { c.strokeStyle = `rgba(90,10,8,${0.7 * (1 - q)})`; c.lineWidth = 3 * (1 - q); c.beginPath(); c.moveTo(640, 226); c.quadraticCurveTo(560, 236, fx, fy); c.stroke(); actor(c, foe, fx, fy, fs, LIMP, 1, t * 14, '#12040a'); } else if (k < 0.9) flare(c, 452, hor - 8, 9 * clamp(1 - (k - 0.77) * 8), 150, '255,240,190');
-  // His shadow reaches all the way to us.
-  const pose = lerpPose(THROWN, [2, -14, 12, 12, 20, -14, 10, 18, 16], ease(k * 1.5)), mx = 300, s = 3; c.fillStyle = `rgba(10,2,0,${0.75 * up})`; poly(c, [mx - 26, 330], [mx + 34, 330], [mx - 30, 470], [mx - 200, 470]);
-  for (const [dx, dy, color] of [[2.4, -1.6, '#ffdf8a'], [0, 0, '#0c0406']] as const) actor(c, me, mx + dx, 332 - 30 * s + dy, s, pose, 1, 0, color);
-  for (let i = 0; i < 26; i++) { const e = (hash(i) + t * (0.2 + 0.3 * hash(i + 2))) % 1; c.fillStyle = `rgba(255,214,120,${Math.sin(Math.PI * e)})`; c.fillRect(hash(i + 5) * W + 30 * e, H - 330 * e, 2.4, 2.4); }
-  if (end > 0) { glow(c, LIGHT, 400, sy, 900 * end, end); flare(c, 400, sy, 60 * end, 1400, '255,220,130'); }
-};
-const shadowOfRuins = once(() => { const [cv, c] = canvas(1280, 200); skyline(c, [[44, 190, '#4a1c10', 'rgba(255,196,96,0.5)', 74, 31], [17, 196, '#16070a', 'rgba(255,206,110,0.9)', 128, 140]]); return cv; });
+// ---------- too late ----------
 
-/** The picture burns away from where the sun is. */
-function burn(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElement, k: number) {
-  if (age < 0) return;
-  const r = Math.hypot(w, h) * 0.78 * out(k * 1.05) ** 1.3, [x, y] = [w / 2, h * 0.56];
-  // The edge of burning paper: slow bays, small bites, nothing pointed.
-  const hole = (d: number) => { for (let i = 0; i <= 240; i++) { const a = -(i / 240) * TAU, bay = 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7 + 4) + 0.028 * Math.sin(a * 17 + age * 0.12), bite = 0.035 * hash((i % 240) * 1.7) ** 2, q = Math.max(0, r * (1 + bay - bite) + d); ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); };
-  ctx.save(); ctx.globalAlpha = clamp((1 - k) * 3);
-  for (const [d, color] of [[0, '#fff6d0'], [h * 0.006, FIRE], [h * 0.02, '#c23c00'], [h * 0.045, '#3a0d04'], [h * 0.08, '#0c0302']] as const) { ctx.beginPath(); ctx.rect(0, 0, w, h); hole(d); ctx.fillStyle = color; ctx.fill(); }
-  ctx.beginPath(); ctx.rect(0, 0, w, h); hole(h * 0.13); ctx.clip(); ctx.drawImage(last, 0, 0);
-  ctx.restore();
-  if (k < 0.9) for (let i = 0; i < 40; i++) { const a = hash(i) * TAU, q = r * (1 + 0.16 * hash(i + 4)) - 40 * hash(i + 9) * k, e = 1 + 3 * hash(i + 12); ctx.fillStyle = i % 2 ? '#ffd36a' : '#ff7a1a'; ctx.globalAlpha = (1 - k) * hash(i * 5 + (age >> 1)); ctx.fillRect(x + Math.cos(a) * q, y + Math.sin(a) * q - 60 * k * hash(i + 3), e * (h / 390), e * (h / 390)); } // embers
-  ctx.globalAlpha = 1;
+/** What finally stops them: a tower that had been standing all this time. */
+const WALL = still((c) => {
+  c.drawImage(LOW(), 0, 0, W, H);
+  c.save(); c.beginPath(); for (const p of [[66, 400], [58, -10], [748, -10], [756, 62], [732, 98], [750, 150], [742, 400]] as Pt[]) c.lineTo(...p); c.clip();
+  fill(c, ramp(c, 58, 0, 756, 0, '#19161a', '#37302d', '#4f443a', '#2f2826', '#151214'));
+  c.globalAlpha = 0.5; c.drawImage(DUNES(), 0, 0, W, H); c.globalAlpha = 1;
+  for (let i = -1; i < 6; i++) {
+    const y = 20 + i * 72;
+    c.fillStyle = 'rgba(6,4,8,0.7)'; c.fillRect(0, y + 58, W, 5); c.fillStyle = 'rgba(255,222,180,0.16)'; c.fillRect(0, y + 63, W, 1.4);
+    for (let j = 0; j < 9; j++) {
+      const x = 80 + j * 76, n = i * 9 + j + 20, w = 40, h = 40 - 14 * +(hash(n) > 0.8);
+      c.fillStyle = '#060509'; poly(c, [x, y], [x + w, y + 3 * hash(n + 3)], [x + w, y + h], [x, y + h]);
+      c.fillStyle = 'rgba(255,214,164,0.22)'; c.fillRect(x - 3, y + h, w + 6, 2.2); c.fillRect(x + w, y, 1.4, h);
+      if (hash(n + 5) > 0.5) { c.fillStyle = 'rgba(120,170,190,0.28)'; poly(c, [x, y + h], [x + w * hash(n + 6), y + h], [x, y + h * hash(n + 7)]); } // what is left of the glass
+      c.fillStyle = `rgba(6,4,8,${0.1 + 0.2 * hash(n + 8)})`; c.fillRect(x + w * hash(n + 9), y + h, 5 + 9 * hash(n + 2), 30 + 90 * hash(n + 4)); // rain has run down it for years
+    }
+  }
+  c.fillStyle = 'rgba(255,190,110,0.5)'; for (let y = -10; y < 400; y += 9) c.fillRect(740 + 6 * hash(y + 11), y, 2, 6 * hash(y + 12));
+  c.restore();
+  const g = c.createRadialGradient(430, 190, 120, 430, 190, 480); g.addColorStop(0, 'rgba(6,4,8,0)'); g.addColorStop(1, 'rgba(6,4,8,0.72)'); fill(c, g);
+});
+const STRUCK: Pt = [430, 188], EMBED: Pose = [-6, -106, -10, 110, -12, -30, 28, 34, 34];
+/** Where they went in: `k` how far it has broken, `r` how wide. */
+function crater(c: Ctx, k: number, r: number) {
+  const [x, y] = STRUCK;
+  wire(c, net(x, y, [0.34, 0.62, 1, 1.5].map((q) => q * r * k), 15, 4, 0.82), [['rgba(5,3,7,0.95)', 7], ['rgba(255,226,186,0.4)', 1.6]]);
+  blot(c, x, y, r * 0.5 * k, r * 0.46 * k, r * 0.24, 6, '#070509');
+  for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU + 0.2 * hash(i), d = r * k * (0.46 + 0.2 * hash(i + 3)); boulder(c, i, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.86, r * (0.05 + 0.08 * hash(i + 6)), a); }
+}
+const rubble = (c: Ctx, k: number, seed: number, far = 420) => { const [x, y] = STRUCK; for (let i = 0; i < 20; i++) { const a = hash(seed + i) * TAU, d = far * out(k) * (0.35 + hash(seed + i + 4)), r = (4 + 17 * hash(seed + i + 8) ** 2) * (1 + k); if (k < 1) boulder(c, i, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + 200 * k * k, r, i + k * 6); } };
+const HOLE_INKS: Ink[] = [{ bg: NIGHT, blot: '#ffffff', rays: '#ffffff', me: NIGHT, foe: NIGHT }, { bg: '#ffffff', blot: FIRE, rays: NIGHT, me: NIGHT, foe: NIGHT }, { bg: NIGHT, blot: CYAN, rays: ICE, me: NIGHT, foe: NIGHT }];
+const crash: Shot = (c, t, foe, _m, from) => {
+  const u = t - from, v = u - 0.067, n = held(t, 30), [x, y] = STRUCK, s = 2.9, k = clamp(v / 0.4);
+  if (v < -1e-6) {
+    c.drawImage(WALL(), 0, 0, W, H); streaks(c, 60, n, [-100, 0, W + 200, H], 420, 5, 'rgba(255,226,186,0.4)');
+    for (let i = 4; i >= 0; i--) actor(c, foe, 250 - i * 70, y + i * 5, s, LIMP, -1, 1.5, i ? `rgba(125,10,28,${0.5 - i * 0.1})` : undefined);
+    return;
+  }
+  strobe(c, v, STRUCK, HOLE_INKS, (ink) => {
+    actor(c, foe, x, y, s, EMBED, -1, -0.05, ink?.foe);
+    if (ink) return;
+    rubble(c, k, 3);
+    for (const m of [1, 1.7]) if (k * m < 1) { c.globalAlpha = 1 - k * m; wave(c, x, y, 420 * out(k * m), 14 * (1 - k * m) + 1, '#ffe9c8', 0.9); c.globalAlpha = 1; }
+    for (let i = 0; i < 12; i++) { const a = hash(i) * TAU, d = 90 + 330 * out(k) * hash(i + 3); smoke(c, 'dust', x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, 60 + 120 * k * hash(i + 6), 1.1 - k, i); }
+  }, () => { look(c, x, y, 1.16 - 0.05 * k); c.drawImage(WALL(), 0, 0, W, H); crater(c, 0.8 + 0.2 * out(k), 190); bleed(c, x, y, 0.4, 0.3 + 0.3 * k, 21, 0.8); }, 5);
+};
+/** The tower from far away: `lean` it, or take it apart, piece by piece, by `gone`. */
+function tower(c: Ctx, x: number, y: number, h: number, gone = 0) {
+  const w = h * 0.56, [cols, rows] = [6, 8];
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const n = i * rows + j, k = clamp(gone * 1.5 - 0.12 * hash(n) - 0.1 * (rows - 1 - j) / rows), dx = (i - (cols - 1) / 2) / cols, q = out(k);
+    c.save();
+    c.translate(x + (dx + dx * 2.6 * q + (hash(n + 5) - 0.5) * 0.7 * q) * w, y - h * (1 - (j + 0.5) / rows) - h * 0.5 * q * hash(n + 9) + h * 0.9 * k * k);
+    c.rotate((hash(n + 2) - 0.5) * 5 * k);
+    c.drawImage(WALL(), (66 + i * 112) * K, j * 48 * K, 112 * K, 48 * K, -w / cols / 2 - 0.4, -h / rows / 2 - 0.4, w / cols + 0.8, h / rows + 0.8);
+    c.restore();
+  }
+}
+const MIST = halo('150,186,200');
+const FOOT = 322, FAR_OFF = [572, 332, 318] as const; // where he stands, and where it does
+const STILL: Pose = [3, -12, 14, 10, 22, -10, 8, 12, 12];
+/** He has already turned around. */
+const turned: Shot = (c, t, foe, me, from) => {
+  const u = t - from, k = u / 0.45, [x, y, h] = FAR_OFF, s = 3.2, pose = lerpPose(THROWN, STILL, ease(k * 1.4)), n = held(t, 15), mx = 232, my = FOOT - 30 * s;
+  look(c, 400, 196, 1.02 + 0.05 * k); c.drawImage(LOW(), -40, -20, W + 80, H + 40);
+  fill(c, 'rgba(3,22,32,0.5)'); glow(c, MIST, x, y - h * 0.5, 330, 0.85); // the dust it is still settling in
+  tower(c, x, y, h); c.fillStyle = 'rgba(255,206,140,0.6)'; c.fillRect(x + h * 0.275, y - h * 0.98, 1.6, h);
+  blot(c, x + 4, y - h * 0.52, 17, 15, 12, 6, '#060409'); wire(c, net(x + 4, y - h * 0.52, [12, 24, 40], 11, 4), [['rgba(5,3,7,0.9)', 2]]); actor(c, foe, x + 4, y - h * 0.52, 0.42, EMBED, -1, -0.05);
+  for (let i = 0; i < 12; i++) smoke(c, 'dust', x - 120 + 240 * hash(i) + 20 * k, y - 60 * hash(i + 4), 40 + 60 * hash(i + 8), 0.85, i);
+  fill(c, 'rgba(3,22,32,0.16)');
+  shade(c, mx, 84, FOOT + 3, 0.6); glow(c, SPARK, mx, my, 190, 0.45);
+  actor(c, me, mx, my, s, pose, -1); const at = joint(me, pose, 6, mx, my, s, -1);
+  glow(c, HEAT, ...at, 74 * (1.1 - 0.5 * k), 0.9);
+  for (let i = 0; i < 6; i++) { const q = (u * 1.5 + i / 6) % 1; smoke(c, 'ash', at[0] + Math.sin(q * 5 + i) * 8, at[1] - 80 * q, 8 + 20 * q, (1 - q) * 0.5, i); } // it steams
+  for (let i = 0; i < 4; i++) { const a = hash(n * 3 + i) * TAU; surge(c, mx + Math.cos(a) * 24, my + Math.sin(a) * 60, mx + Math.cos(a + 0.5) * 74, my + Math.sin(a + 0.5) * 100, n + i, 6); }
+  for (let i = 0; i < 40; i++) { const q = (hash(i) + t * (0.3 + 0.5 * hash(i + 3))) % 1; c.fillStyle = 'rgba(214,200,184,0.5)'; c.fillRect(hash(i + 7) * W + 30 * Math.sin(q * 6 + i), H * q, 2, 2); } // ash, in no hurry
+};
+/** Only his eyes. */
+const glance: Shot = (c, t, _f, me, from) => {
+  const u = t - from, k = u / 0.35, p = paintOf(me), n = held(t, 30), lit = clamp((u - 0.17) / 0.05), s = lerp(2.5, 2.75, ease(k));
+  fill(c, ramp(c, 0, 0, W, H, '#020509', '#06212c', '#020509')); jolt(c, t, lit * 0.5, 8);
+  if (lit) rays(c, 430, 196, 'rgba(79,227,255,0.35)', n, 800);
+  bust(c, me, 372, 214, s, 'calm', -0.03, { color: mix(p.shade, '#040308', 0.35), shade: '#030206', light: mix(p.color, '#040308', 0.35), rim: mix(p.color, CYAN, lit) }, 0.9 + 0.3 * lit);
+  glow(c, SPARK, 420, 200, 420 * lit, 0.5);
+  if (lit) { cut(c, 430, 192, -0.02, 22 * (1.25 - k), 1, [CYAN, '#ffffff'], 900); for (let i = 0; i < 6; i++) surge(c, 400 + (hash(n + i) - 0.5) * 300, 192, 400 + (hash(n + i + 5) - 0.5) * 760, 192 + (hash(n + i * 3) - 0.5) * 300, n + i, 10); }
+  c.fillStyle = '#000000'; c.fillRect(-60, -60, W + 120, 120 + 14 * (1 - k)); c.fillRect(-60, H - 60 - 14 * (1 - k), W + 120, 200);
+};
+/** Everything he threw, all this time, arrives: twelve of them, faster and faster, and nobody is there. */
+const BLOWS = Array.from({ length: 12 }, (_, i) => 0.84 * (1 - (1 - i / 12) ** 1.3)), blowOf = (i: number) => { const a = i * 2.4 + 0.7; return [STRUCK[0] + Math.cos(a) * (14 + 26 * hash(i)), STRUCK[1] - 10 + Math.sin(a) * 48, a] as const; };
+const HURTS: Pose[] = [[-44, -130, 30, 70, 70, -20, 50, 60, 20], [36, -70, 60, 100, 40, 30, 20, 64, 30], [-20, -150, 10, 140, -20, -50, 20, 20, 60], [14, -110, -30, 60, 96, -36, 40, 50, 8]];
+const LATE_INKS = [[NIGHT, '#ffffff', FIRE], ['#ffffff', NIGHT, CYAN], [FIRE, NIGHT, '#ffffff'], [NIGHT, CYAN, '#ffffff']];
+/** His fist again, made of nothing but light. */
+const GHOST = once(() => {
+  const img = FIST(), [cv, c] = canvas(img.width, img.height);
+  c.drawImage(img, 0, 0);
+  for (const [how, color] of [['color', '#25c4ff'], ['multiply', '#d9f6ff'], ['screen', '#0c5f8c']] as [GlobalCompositeOperation, string][]) { c.globalCompositeOperation = how; c.fillStyle = color; c.fillRect(0, 0, cv.width, cv.height); }
+  c.globalCompositeOperation = 'destination-in'; c.drawImage(img, 0, 0);
+  return cv;
+}), GHOST_C = once(() => shadowOf(FIST(), ICE));
+const ghost = (c: Ctx, x: number, y: number, r: number, ang: number, a: number) => { c.save(); c.globalAlpha = clamp(a); c.translate(x, y); c.rotate(ang); c.scale(r / 100, (r / 100) * (Math.cos(ang) < 0 ? -1 : 1)); c.drawImage(GHOST_C(), -219, -131, 354, 262); c.drawImage(GHOST(), -210, -125, 340, 250); c.restore(); };
+const late: Shot = (c, t, foe, _m, from) => {
+  const u = t - from, i = Math.max(0, BLOWS.filter((b) => u >= b - 1e-6).length - 1), since = u - BLOWS[i], n = held(t, 30), [x, y] = STRUCK, s = 2.9, [px, py, a] = blowOf(i), pose = HURTS[i % 4], tilt = (hash(i + 3) - 0.5) * 0.16, z = 1.14 + 0.024 * i, end = clamp((u - 0.82) / 0.1);
+  if (since < 0.034 && !calm) {
+    const [bg, mark, man] = LATE_INKS[i % 4];
+    fill(c, bg); c.save(); look(c, x, y, z * 1.1, tilt); rays(c, px, py, mark, i, 900); blot(c, px, py, 130, 112, 70, i, mark); actor(c, foe, x + Math.cos(a) * 12, y + Math.sin(a) * 9, s, pose, -1, tilt * 2, man); c.restore(); return;
+  }
+  jolt(c, t, 1 - since / 0.14, 20); look(c, x, y, z, tilt); c.drawImage(WALL(), 0, 0, W, H); crater(c, 1, 190 + 17 * i);
+  fill(c, 'rgba(3,24,36,0.42)'); glow(c, HEAT, px, py, 200 + 14 * i, 1);
+  bleed(c, x, y, a, clamp(0.15 + since * 3), 30 + i, 0.8);
+  actor(c, foe, x + Math.cos(a) * 12, y + Math.sin(a) * 9, s, pose, -1, tilt * 2);
+  for (let j = Math.max(0, i - 3); j < Math.min(12, i + 3); j++) { // hands, and no one they belong to
+    const q = u - BLOWS[j], [hx, hy, b] = blowOf(j), far = q < 0 ? -q * 3400 : Math.min(q, 0.05) * -240; if (q < -0.09 || q > 0.2) continue;
+    if (q < 0) cut(c, hx - Math.cos(b) * (far + 130), hy - Math.sin(b) * (far + 130), b, 12, 1, [CYAN, '#ffffff'], 190);
+    ghost(c, hx - Math.cos(b) * (46 + far), hy - Math.sin(b) * (46 + far), 58, b, q < 0 ? 0.9 : 1 - q / 0.2);
+    if (q >= 0) { c.globalAlpha = 1 - q / 0.2; wave(c, hx, hy, 30 + 200 * out(q / 0.2), 10 * (1 - q / 0.2) + 1, j % 2 ? '#ffffff' : FIRE); surge(c, hx, hy, hx + Math.cos(b) * 260, hy + Math.sin(b) * 220, n + j, 14); c.globalAlpha = 1; }
+  }
+  spark(c, px, py, clamp(1 - since / 0.08) * 0.7, '255,200,90', 20); rubble(c, clamp(since / 0.16), i * 9, 340);
+  if (end > 0) { glow(c, HEAT, x, y, 900 * end, end); glow(c, LIGHT, x, y, 760 * end ** 2, end); }
+};
+/** It comes down behind him. He has somewhere to be. */
+const WALKS: Pose[] = [[8, 22, 22, -26, 20, 26, 8, -24, 14], [6, -26, 20, 22, 22, -24, 14, 26, 8]];
+const leaving: Shot = (c, t, foe, me, from) => {
+  const u = t - from, k = clamp(u / 0.77), n = held(t, 15), [x, y, h] = FAR_OFF, up = out(k * 1.8), cy = y - h * 0.45, s = 3.2, mx = 262 - 46 * k, my = FOOT - 30 * s, pose = lerpPose(WALKS[0], WALKS[1], ease(0.5 - 0.5 * Math.cos(u * 8.2)));
+  jolt(c, t, 0.9 - k * 0.7, 12); look(c, 400, 196, 1.12 - 0.07 * k); c.drawImage(LOW(), -40, -20, W + 80, H + 40);
+  fill(c, `rgba(2,10,18,${0.62 - 0.2 * up})`);
+  glow(c, SPARK, x, cy, 700 * up, 1); glow(c, LIGHT, x, cy, 260 * up * (1.2 - 0.9 * k), 1 - k * 0.7);
+  if (u < 0.3) { c.save(); c.globalAlpha = 1 - u / 0.3; rays(c, x, cy, ICE, n, 900); c.restore(); }
+  for (let i = 0; i < 12; i++) { const a = -Math.PI * hash(i), d = 200 * up * (0.4 + 0.7 * hash(i + 3)); smoke(c, i % 3 ? 'dust' : 'soot', x + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9, 60 + 90 * up * hash(i + 6), 1, i); }
+  glow(c, SPARK, x, cy, 260 * (1.1 - 0.4 * k), 1 - 0.5 * k); glow(c, HEAT, x, cy, 200 * (1 - k), 1 - k);
+  tower(c, x, y, h, 0.08 + 0.92 * k);
+  for (let i = 0; i < 6; i++) if (hash(n + i) > 0.35) { const a = -Math.PI * (0.08 + 0.84 * hash(n * 3 + i)), d = 190 + 260 * hash(n + i + 5); surge(c, x + (hash(i) - 0.5) * 60, cy, x + Math.cos(a) * d, cy + Math.sin(a) * d, n * 5 + i, 16 * (1.1 - k * 0.6)); }
+  for (let i = 0; i < 18; i++) { const side = i % 2 ? 1 : -1; smoke(c, 'dust', x + side * (30 + 430 * up * hash(i + 2)), y - 12 - 46 * hash(i + 5) * up, 50 + 80 * hash(i + 8) * up, 1, i); }
+  c.save(); c.globalCompositeOperation = 'screen'; glow(c, SPARK, x, cy + 20, 620 * up, 0.75 - 0.35 * k); glow(c, LIGHT, x, cy + 20, 200 * up, 0.8 * (1 - k)); c.restore();
+  for (const m of [1, 1.6]) { const q = clamp(k * 1.5 * m); if (q < 1) { c.globalAlpha = 1 - q; wave(c, x, y, 640 * out(q), 14 * (1 - q) + 1, m > 1 ? CYAN : '#ffffff', 0.16); c.globalAlpha = 1; } }
+  if (k < 0.9) actor(c, foe, x + 30 + 230 * out(k), cy - 40 - 130 * Math.sin(k * 2.2), 0.62, LIMP, 1, t * 11, NIGHT); // there they go
+  c.fillStyle = 'rgba(4,2,6,0.7)'; poly(c, [mx - 24, FOOT], [mx + 30, FOOT], [mx - 60, 470], [mx - 190, 470]); // his shadow gets here first
+  for (const [dx, dy, color] of [[3.2, -1.4, ICE], [-2.2, 0, 'rgba(255,191,31,0.8)'], [0, 0, '#0a0608']] as const) actor(c, me, mx + dx, my + dy, s, pose, -1, 0, color);
+  const eye = joint(me, pose, 0, mx, my, s, -1), r = ROSTER[me.char].body.headR * s; c.save(); c.translate(...eye); gaze(c, r, -1, 'angry'); c.restore();
+  cut(c, eye[0] - r * 0.5, eye[1] - r * 0.05, 0, 3.4, 1, [CYAN, '#ffffff'], 70 + 30 * k); // the last you see of him
+  for (let i = 0; i < 30; i++) { const e = (hash(i) + t * (0.5 + 0.8 * hash(i + 2))) % 1, q = 1 + 5 * hash(i + 8) ** 3; c.fillStyle = i % 4 ? `rgba(200,244,255,${Math.sin(Math.PI * e)})` : '#1a1210'; c.fillRect(x + (hash(i + 5) - 0.6) * 1000 * e, cy + (hash(i + 6) - 0.4) * 560 * e, q, q); }
+};
+
+/** The picture gets what they got: hit after hit from nobody, straight through it, until there is none left. */
+const DENTS: [at: number, x: number, y: number, r: number][] = [[0, 0.64, 0.38, 0.17], [5, 0.27, 0.6, 0.16], [9, 0.8, 0.72, 0.19], [12, 0.44, 0.2, 0.18], [14, 0.12, 0.24, 0.17], [16, 0.52, 0.56, 2.2]];
+const paper = once(() => canvas(1, 1));
+function pummel(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElement) {
+  if (age < 0 || age > 34) return;
+  const [cv, c] = paper(), hits = DENTS.filter(([at]) => at <= age);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const star = (i: number, m: number, d = 0) => { const [at, x, y, size] = DENTS[i], r = h * size * out((age - at + 1) / (size > 1 ? 17 : 6)) * m + d; c.beginPath(); for (let j = 0; j < 30; j++) { const a = (j / 30) * TAU + i, q = r * (j % 2 ? 0.66 : 0.92 + 0.34 * hash(i * 30 + j)); c.lineTo(x * w + Math.cos(a) * q, y * h + Math.sin(a) * q); } c.fill(); };
+  c.globalCompositeOperation = 'copy'; c.drawImage(last, 0, 0); c.globalCompositeOperation = 'source-over';
+  const since = age - hits[hits.length - 1][0], u = h / 390;
+  for (const [m, d, color] of [[1.28, 9 * u, 'rgba(4,7,13,0.85)'], [1.12, 5 * u, CYAN], [1.05, 2 * u, '#ffffff']] as const) { c.fillStyle = color; hits.forEach((_, i) => star(i, m, d)); }
+  hits.forEach(([at, x, y], i) => { for (let j = 0; j < 5; j++) { const a = j * 1.26 + i, l = h * (0.2 + 0.24 * hash(i * 5 + j)); surge(c, x * w, y * h, x * w + Math.cos(a) * l, y * h + Math.sin(a) * l, i * 9 + j + ((age - at) >> 2), 9 * u); } });
+  c.globalCompositeOperation = 'destination-out'; hits.forEach((_, i) => star(i, 1)); c.globalCompositeOperation = 'source-over';
+  const push = Math.max(0, 1 - since / 4) * h * 0.022;
+  ctx.drawImage(cv, Math.cos(age * 2.4) * push, Math.sin(age * 2.4) * push);
+  DENTS.forEach(([at, x, y, size], i) => { // and the hand that made it, for as long as you can see one
+    const q = age - at, a = i * 2.4 + 0.7; if (q < -2 || q > 5) return;
+    const d = q < 0 ? h * 0.3 : 0; ghost(ctx, x * w - Math.cos(a) * d, y * h - Math.sin(a) * d, h * (size > 1 ? 0.3 : 0.12), a, q < 0 ? 0.6 : 1 - q / 6);
+    for (let j = 0; q >= 0 && j < 9; j++) { const b = hash(i * 9 + j) * TAU, e = h * (0.08 + 0.09 * q) * (0.6 + hash(j + 4)), r = h * 0.018 * (1 + hash(i + j)); ctx.fillStyle = j % 3 ? '#ffffff' : NIGHT; ctx.globalAlpha = 1 - q / 6; poly(ctx, [x * w + Math.cos(b) * e - r, y * h + Math.sin(b) * e], [x * w + Math.cos(b) * e + r * 0.4, y * h + Math.sin(b) * e - r], [x * w + Math.cos(b) * e + r, y * h + Math.sin(b) * e + r * 0.7]); }
+    ctx.globalAlpha = 1;
+  });
 }
 
 export const SHINJI: Scene = {
   shots: [
     [0.62, enough], [0.8, gone], [1.3, gut], [1.44, past], [1.6, again(410, on(2.4) + 34, 2.4, CRAWL, 0, 206, 0.01)], [1.88, kickBack], [2.0, again(390, 190, 2.6, REEL, 0.5, 212, -0.02)], [2.42, divekick], [2.55, again(440, on(2.5), 2.5, CHOKE, 0, 208, 0.015, 1)], [2.66, cross], [2.98, clash], [3.52, cartwheel],
     [3.67, again(260, on(2.4) + 34, 2.4, CRAWL, 0, 216, -0.01, 1)], [5.01, nobody], [5.23, landed], [5.33, negative], [5.74, charged], [5.88, pierce], [8.32, flurry], [8.62, lift], [8.74, again(420, 170, 2.8, LIMP, 1.4, 236, 0.02)], [8.95, hang],
-    [9.4, roar], [9.52, passes], [9.72, flies], [9.8, smear], [10.1, bury], [10.22, fold], [10.5, boom], [11.14, above], [11.5, dread], [12.05, face], [12.4, negatives], [13.65, xray], [13.8, whiteout], [14.35, cooling], [15.15, skim], [Infinity, sunrise],
+    [9.4, roar], [9.52, passes], [9.72, flies], [9.8, smear], [10.1, bury], [10.22, fold], [10.5, boom], [11.14, above], [11.5, dread], [12.05, face], [12.4, negatives], [13.65, xray], [13.8, whiteout], [14.35, cooling], [15.15, skim], [15.65, crash], [16.1, turned], [16.4, glance], [17.32, late], [Infinity, leaving],
   ],
-  lines: [[0.1, 0.95, 'MY TURN.'], [15.25, 16, 'GOOD MORNING.']],
-  parts: [...Object.values(PLAIN), FIST, LOW, SANDS, FILM, SKULL, ARM, SKULL_K, SKULL_W, SKULL_R, SKULL_C, ARM_K, ARM_W, SUNRISE, ASH, shadowOfRuins],
-  leave: burn,
+  lines: [[0.1, 0.95, 'MY TURN.'], [15.72, 16.36, 'TOO LATE.']],
+  parts: [...Object.values(PLAIN), FIST, LOW, SANDS, FILM, SKULL, ARM, SKULL_K, SKULL_W, SKULL_R, SKULL_C, ARM_K, ARM_W, WALL, GHOST, GHOST_C],
+  leave: pummel,
 };

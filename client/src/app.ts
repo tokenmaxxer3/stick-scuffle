@@ -184,7 +184,7 @@ export class App {
 
   private tick() {
     const m = this.match, u = m && !(this.paused && m.pausable) ? ultOf(m.state) : null;
-    this.sound.scene(u?.mv.cutscene && u.fr <= u.mv.cutscene ? (u.fr - 1) / 60 : null, u?.id);
+    this.sound.scene(u?.mv.cutscene && u.fr <= u.mv.cutscene ? (u.fr - 1 - u.mv.lead!) / 60 : null, u?.id); // below 0 while they are being caught
     if (!m) {
       const events = this.brawl.update(this.renderer, this.fx);
       if (this.ui.current === this.main) this.hear(events, 0.2); // quietly, and not while you set the volume or wait in a room

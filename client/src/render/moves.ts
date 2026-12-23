@@ -11,7 +11,7 @@ import { flare, FIST_SPRITE, SPEED } from './kj';
 import { solvePose } from './figure';
 import { ANIMS, HELD, type Pose } from './poses';
 import { bolt, clamp01, DASH, easeOut, ELEMENT, GRAVITY, hash, shine as glow, silhouette, smear, thread, twinkle, web } from './powers';
-import { CYAN as COLD, FIRE as BLAZE, ICE, NIGHT, PALE as DAWN, SPARK, SUN as SUNLIGHT, SUNRISE, surge } from './shinji';
+import { CYAN as COLD, FIRE as BLAZE, HEAT, ICE, NIGHT, PALE as WARMTH, SPARK, surge } from './shinji';
 import { beam, boom, boulder, CLOUDLET, CRUSH, CYAN, DISCHARGE, FIRE, FIREBALL, firebird, fork, glove, GOLD, GREEN, JETS, lick, PINK, STAR, STARBURST, SUN, TONGUES, VIOLET, WHITE } from './sets';
 
 type Ctx = CanvasRenderingContext2D;
@@ -833,40 +833,37 @@ const nothing: Draw = (c, p) => {
   }
   if (over < 0) for (let i = 1; i < 4; i++) silhouette(c, ROSTER[f.char].body, posed('m3', 1), i * 46, 0, -1, i % 2 ? COLD : ICE, 0.75 - i * 0.18, false);
 };
-/** Behind him, the sun comes up. */
+/** The air around him gives way first. */
 const FISTS_AT = solvePose(posed('m4', 0.9), ROSTER.find((r) => r.id === 'shinji')!.body, true)[6];
-const sunrise: Draw = (c, { f, on, wind, fade, mv, time }) => {
-  const full = f.charge / mv.charge!.max, k = on < 0 ? easeOut(wind * 1.1) : fade, r = (92 + 62 * full) * k;
+const pressure: Draw = (c, { f, on, wind, fade, mv, time }) => {
+  const full = f.charge / mv.charge!.max, k = on < 0 ? easeOut(wind * 1.1) : fade, r = (92 + 62 * full) * k, s = time >> 1;
   if (r < 4) return;
-  const y = on < 0 ? 24 - 82 * k - 20 * full : -78;
-  c.save();
-  if (f.grounded) { c.beginPath(); c.rect(-600, -700, 1200, 702); c.clip(); } // over the edge of the ground
-  halo(c, SUNLIGHT, -6, y, r * 2.7, 0.95 * k);
-  c.save(); c.globalAlpha *= 0.85 * k; rays(c, -6, y, '#ff9a14', time >> 2, r * 2.6); c.restore();
-  c.save(); c.translate(-6, y); c.rotate(time * 0.012); c.drawImage(SUNRISE(), -r * 1.43, -r * 1.43, r * 2.86, r * 2.86); c.restore();
-  c.restore();
+  halo(c, SPARK, -6, -44, r * 2.2, 0.9 * k); halo(c, HEAT, -6, -40, r * 1.3, 0.9 * k);
+  c.save(); c.globalAlpha *= k; rays(c, -6, -44, time & 4 ? COLD : BLAZE, time >> 2, r * 2.4); rays(c, -6, -44, NIGHT, (time >> 2) + 1, r * 1.9); c.restore();
+  if (!f.grounded) return;
+  for (let i = 0; i < 4 + full * 5; i++) { const x = (hash(s + i) - 0.5) * r * 2.6; surge(c, x, 2, x + (hash(s + i * 3) - 0.5) * 40, -(40 + 120 * hash(s + i * 5)) * k, s + i, 8 * k); } // straight up out of the ground
+  for (let i = 0; i < 12; i++) { const q = (time * (0.012 + 0.02 * hash(i)) + hash(i + 4)) % 1; boulder(c, i, (hash(i + 8) - 0.5) * r * 2.4, -q * r * 1.5, (2.5 + 5 * hash(i + 2)) * k * (1 - q), time * 0.06 + i); }
 };
-const daybreak: Draw = (c, { f, on, wind, fade, mv, time }) => {
+const onePunch: Draw = (c, { f, on, wind, fade, mv, time }) => {
   const full = f.charge / mv.charge!.max;
   if (on < 0) {
     const [x, y] = [FISTS_AT[0], -FISTS_AT[1]], k = wind * (0.75 + 0.55 * full), s = time >> 1;
-    halo(c, SUNLIGHT, x, y, 74 * k, 1); halo(c, SUNLIGHT, x, y, 34 * k, 1);
+    halo(c, HEAT, x, y, 74 * k, 1); halo(c, HEAT, x, y, 34 * k, 1);
     for (let i = 0; i < 4 + full * 4; i++) { const a = hash(s * 5 + i) * TAU, d = (26 + 34 * hash(s + i * 3)) * k; surge(c, x + Math.cos(a) * 7, y + Math.sin(a) * 7, x + Math.cos(a + 0.7) * d, y + Math.sin(a + 0.7) * d, s * 3 + i, 6 * k); }
     for (let i = 0; i < 9; i++) { const q = 1 - ((time * 0.06 + hash(i)) % 1), a = hash(i + 7) * TAU, d = 14 + q * 96; cut(c, x + Math.cos(a) * d, y + Math.sin(a) * d, a, 2.2 * k, 1, [i % 3 ? BLAZE : '#ffffff'], 8 + 16 * q); }
-    c.fillStyle = DAWN; c.beginPath(); c.arc(x, y, 8 * k, 0, TAU); c.fill();
+    c.fillStyle = WARMTH; c.beginPath(); c.arc(x, y, 8 * k, 0, TAU); c.fill();
     twinkle(c, x, y, (20 + 26 * full) * k * (0.9 + 0.2 * Math.sin(time)), time * 0.06, '#ffffff');
     return;
   }
   if (fade < 0.04) return;
   const s = 1.25 + 0.6 * full, x = 40, y = -43, k = easeOut((on + 1) / 6);
   if (on < 7) { rays(c, x + 14, y, on < 2 ? NIGHT : on < 4 ? BLAZE : '#ffffff', on, (190 + on * 26) * s); }
-  halo(c, SUNLIGHT, x + 40, y, 180 * fade * s, 1);
-  c.save(); // half a sun, thrown
-  const R = (96 + 52 * k) * s * fade;
-  c.translate(x + (30 + 60 * k) * s, y); c.scale(0.62, 1);
-  c.beginPath(); c.moveTo(-R * 0.1, -R * 1.5); c.lineTo(R * 1.5, -R * 1.5); c.lineTo(R * 1.5, R * 1.5); c.lineTo(-R * 0.1, R * 1.5); c.quadraticCurveTo(R * 0.95, 0, -R * 0.1, -R * 1.5); c.clip(); // only the front of it
-  c.rotate(time * 0.05); c.drawImage(SUNRISE(), -R * 1.43, -R * 1.43, R * 2.86, R * 2.86);
-  c.restore();
+  halo(c, HEAT, x + 40, y, 180 * fade * s, 1);
+  for (const [color, w, l] of [['#a84a00', 0.5, 300], [BLAZE, 0.4, 270], [WARMTH, 0.26, 226], ['#ffffff', 0.13, 180]] as const) { // all of it goes one way
+    c.fillStyle = color; c.beginPath(); c.moveTo(x - 8, y);
+    for (let i = 0; i <= 14; i++) { const a = w * (i / 7 - 1), d = l * s * fade * k * (i % 2 ? 0.78 + 0.34 * hash((on >> 1) * 5 + i) : 0.6) * (1 - 0.3 * Math.abs(i / 7 - 1)); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 1.5); }
+    c.fill();
+  }
   cut(c, x + 26, y, -Math.PI / 2, 15 * s * fade, 1, GLEAM, 150 * s); cut(c, x + 40, y, 0, 24 * s * fade, 1, GLEAM, 230 * s);
   for (let i = 0; i < 3; i++) { const q = clamp01((on - i * 1.5) / 11); if (!q || q === 1) continue; c.strokeStyle = i === 1 ? COLD : '#ffffff'; c.lineWidth = (9 - i * 2) * (1 - q); c.beginPath(); c.ellipse(x + (50 + i * 44) * easeOut(q) * s, y, (9 + 11 * q) * s, (22 + i * 12) * (0.5 + easeOut(q)) * s, 0, 0, TAU); c.stroke(); }
   for (let i = 0; i < 5; i++) surge(c, x, y, x + (90 + 60 * hash(i + on)) * s, y + (hash(i * 3 + (on >> 1)) - 0.5) * 150 * s, i * 7 + (on >> 1), 9 * fade);
@@ -886,7 +883,7 @@ const POWERS: Record<string, Record<string, Power>> = {
   shinji: {
     a1: { back: echoes('a1', [-22, 0, 0.8], [-44, 0, 0.45]), front: straight(-45, 43, 1) }, a2: { back: echoes('a2', [-26, 0, 0.85], [-52, 0, 0.5]), front: straight(-46, 45, 1.25) },
     a3: { back: echoes('a3', [-14, -6, 0.7], [-20, 6, 0.5], [-40, 0, 0.35]), front: flurry }, a4: { back: echoes('a4', [-12, 14, 0.7], [-22, 30, 0.4]), front: wrongSide },
-    up: { back: echoes('up', [-3, 24, 0.75], [-6, 50, 0.45]), front: kneeUp }, m1: { front: skybreak }, m2: { back: reachFor }, m2t: { back: pain, front: snap }, m3: { back: nothing }, m4: { back: sunrise, front: daybreak },
+    up: { back: echoes('up', [-3, 24, 0.75], [-6, 50, 0.45]), front: kneeUp }, m1: { front: skybreak }, m2: { back: reachFor }, m2t: { back: pain, front: snap }, m3: { back: nothing }, m4: { back: pressure, front: onePunch },
   },
   jun: {
     a1: { back: prints('a1', [-13, 0, 0.6], [-26, 0, 0.3]), front: press(44, -44) }, a2: { back: prints('a2', [-15, 0, 0.6], [-30, 0, 0.3]), front: press(42, -46, 1.25) },
@@ -929,7 +926,7 @@ const POWERS: Record<string, Record<string, Power>> = {
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
 export const SPRITES: Record<string, (() => unknown)[]> = {
-  kj: [], shinji: [SUNRISE, SPARK, SUNLIGHT, ...['#ff9a14', NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...FIREBALL, ...TONGUES, JETS.fire, SUN, FIRE], brick: [...CRUSH, ...FIREBALL, JETS.fire, VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
+  kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...FIREBALL, ...TONGUES, JETS.fire, SUN, FIRE], brick: [...CRUSH, ...FIREBALL, JETS.fire, VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
   zip: [DUSK, GREEN], volt: [...DISCHARGE, CLOUDLET, CYAN], comet: [...STARBURST, JETS.light, STAR, PINK, GOLD], twine: [GREEN],
 };
 

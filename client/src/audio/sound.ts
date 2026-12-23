@@ -46,7 +46,7 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'jun ult': ['pack', 0.42],
   'shinji m1': ['skybreak', 0.42],
   'shinji m3': ['through', 0.4],
-  'shinji m4': ['daybreak', 0.44],
+  'shinji m4': ['onePunch', 0.44],
   'shinji ult': ['enough', 0.44],
   'ace ult': ['firebird', 0.32],
   'brick ult': ['colossus', 0.4],
@@ -58,7 +58,7 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
 /** What marks sound like when the finisher sets them off. */
 const POPS: Record<string, SoundName> = { ace: 'fireball', brick: 'slam', zip: 'cuts', volt: 'skybolt', comet: 'starfall', twine: 'cradle', jun: 'ripple', shinji: 'late' };
 /** The last hit of each ultimate. */
-const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex', jun: 'gameover', shinji: 'sunup' };
+const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex', jun: 'gameover', shinji: 'aftermath' };
 
 /** The sounds with a volume of their own, and one of each to hear while setting it. */
 export const GROUPS = {

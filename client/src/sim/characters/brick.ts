@@ -48,7 +48,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [reach(16, 62, 185)] },
-    ult2: cutscene('Colossus', 'The mountain gets up.', 486, { base: 52, growth: 124, angle: 62 }),
+    ult2: cutscene('Colossus', 'The mountain gets up.', 54, 486, { base: 52, growth: 124, angle: 62 }),
   },
   mark: { name: 'Weight', desc: 'Every move but the finisher makes them heavier, so they fall faster. Meteor lands harder on them.', dmg: 2.2, kb: 0.06, weight: 0.08 },
   hooks: {},

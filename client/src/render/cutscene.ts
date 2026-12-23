@@ -15,7 +15,7 @@ import { ZIP } from './scenes/zip';
 export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI };
 const sceneOf = (me: Who) => SCENES[ROSTER[me.char].id];
 /** How many frames the one of this fighter takes. */
-export const lengthOf = (me: Who) => ROSTER[me.char].moves.ult2.cutscene!;
+export const lengthOf = ({ char }: Who) => ROSTER[char].moves.ult2.cutscene! - ROSTER[char].moves.ult2.lead!;
 
 let reel: { cv: HTMLCanvasElement; c: Ctx; shown: string } | null = null;
 /** One frame of it, over the whole screen. It has 30 pictures a second, so each is drawn once, at a sensible size, and shown twice. */
@@ -43,19 +43,30 @@ export function drawCutscene(ctx: Ctx, w: number, h: number, fr: number, me: Who
   ctx.drawImage(reel.cv, (w - W * k) / 2, (h - H * k) / 2, W * k, H * k);
 }
 
+/** One picture of it, as big as the screen, kept until somebody else's is needed. */
+const keep = () => {
+  let kept: { key: string; cv: HTMLCanvasElement } | null = null;
+  return (w: number, h: number, fr: number, me: Who, foe: Who, low: boolean) => {
+    const key = `${w} ${h} ${me.char} ${me.color} ${foe.char} ${foe.color}`;
+    if (kept?.key !== key) {
+      const [cv, c] = canvas(w, h);
+      drawCutscene(c, w, h, fr, me, foe, low);
+      kept = { key, cv };
+    }
+    return kept.cv;
+  };
+};
+const [first, last] = [keep(), keep()];
+/** The picture it opens with, for whatever leads into it. */
+export const opening = (w: number, h: number, me: Who, foe: Who, low = false) => first(w, h, 1, me, foe, low);
+
 /** How long the last picture takes to go, in frames. */
 export const LEAVE = 46;
-let last: { key: string; cv: HTMLCanvasElement } | null = null;
 /** The last picture leaves, each in its own way, and the fight goes on behind it. `age` counts from the blow; below 0 it only gets ready. */
 export function drawLeave(ctx: Ctx, w: number, h: number, age: number, me: Who, foe: Who, low = false) {
   if (age > LEAVE) return;
-  const key = `${w} ${h} ${me.char} ${me.color} ${foe.char} ${foe.color}`;
-  if (last?.key !== key) {
-    const [cv, c] = canvas(w, h);
-    drawCutscene(c, w, h, lengthOf(me), me, foe, low);
-    last = { key, cv };
-  }
+  const cv = last(w, h, lengthOf(me), me, foe, low);
   ctx.save();
-  sceneOf(me).leave(ctx, w, h, age < 0 ? -1 : age, last.cv, clamp(age / LEAVE));
+  sceneOf(me).leave(ctx, w, h, age < 0 ? -1 : age, cv, clamp(age / LEAVE));
   ctx.restore();
 }

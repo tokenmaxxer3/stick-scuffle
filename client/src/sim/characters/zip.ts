@@ -54,7 +54,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }], teleport: { at: [52], dist: 360, behind: true },
       hitboxes: [reach(12, 40, 48)] },
-    ult2: cutscene('Midnight', 'Twelve shadows, one breath.', 462, { base: 32, growth: 96, angle: 38 }),
+    ult2: cutscene('Midnight', 'Twelve shadows, one breath.', 58, 462, { base: 32, growth: 96, angle: 38 }),
   },
   mark: { name: 'Cuts', desc: 'Every move but the finisher leaves a cut they do not feel yet. Three Shadows opens them all at once.', dmg: 2.2, kb: 0.04 },
   hooks: {

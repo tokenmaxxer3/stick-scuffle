@@ -56,7 +56,7 @@ export default defineCharacter({
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 29, vy: 0 }, { frame: 69, vx: 7, vy: 0 }],
       hitboxes: [reach(22, 38, 27)] },
     // Out from anywhere on any stage at 0%, and nothing takes away from it: see ultimates.test.ts.
-    ult2: cutscene('Unlimited Flex Works', 'The last punch they will see.', SCENE, { dmg: 100, base: 460, growth: 0, angle: 20 }),
+    ult2: cutscene('Unlimited Flex Works', 'The last punch they will see.', 50, SCENE, { dmg: 100, base: 460, growth: 0, angle: 20 }),
   },
   hooks: {},
   cpu: {

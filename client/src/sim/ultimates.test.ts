@@ -94,7 +94,7 @@ describe.each(ROSTER.map((c, i) => [c.moves.ult.name, c.id, i] as const))('%s', 
     }
   });
 
-  it('knocks out somebody at 100%, but only KJ and Jun do it at 0%', () => {
+  it('knocks out somebody at 100%, but only KJ, Jun and Shinji do it at 0%', () => {
     expect(use(60, 100).ev.some((e) => e.kind === 'ko')).toBe(true);
     expect(use(60, 0).ev.some((e) => e.kind === 'ko')).toBe(FINAL.includes(id));
   });

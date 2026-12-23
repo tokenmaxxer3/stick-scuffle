@@ -49,7 +49,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 26, vy: 0 }, { frame: 68, vx: 7, vy: 0 }],
       hitboxes: [reach(24, 44, 42)] },
-    ult2: cutscene('Firebird', 'Up to the sun and down with it.', 500, { base: 40, growth: 104, angle: 52 }),
+    ult2: cutscene('Firebird', 'Up to the sun and down with it.', 48, 500, { base: 40, growth: 104, angle: 52 }),
   },
   mark: { name: 'Embers', desc: 'Every move but the finisher leaves an ember on them that keeps burning. Sun Cannon blows them all up.', dmg: 1, kb: 0.03, burn: 0.2 },
   hooks: {},

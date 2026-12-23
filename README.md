@@ -99,7 +99,7 @@ The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for 
 
 A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
 
-Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, the whole match stands still for a cutscene of about eight seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds, Jun's 17 and Shinji's 16, and whoever they catch is out, whatever their damage.
+Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, you first see it happen up close on the stage, a short blow of its own for every fighter. Then the stage goes, each time in another way, and the whole match stands still for a cutscene of about eight seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds, Jun's 17 and Shinji's 18, and whoever they catch is out, whatever their damage.
 
 | Fighter | Ultimate | How he catches you | What happens then |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Twine | Curtain Call | Nine threads, almost as far as the screen | You have the leading part in his puppet theatre, until the golden shears close. |
 | KJ | Unlimited Flex Works | A dash that grabs the first person in his way | The 21 Series, ending in one punch. |
 | Jun | No More Games | He and his clones run low; he grabs the first person in his way | He throws you, stops everything you try, takes you apart with his claws, and puts everything he knows into two open hands. |
-| Shinji | Last Sunrise | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, in a desert nobody comes to, until the only light left is in his fist. |
+| Shinji | Too Late | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, in a desert nobody comes to, puts everything into one fist, and turns his back. Then every punch he threw lands once more. |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
 
@@ -324,9 +324,9 @@ Combos:
 
 ### Shinji
 
-Lightning in his legs and the sun in his fist. The fastest hands there are: he is never where the last hit came from, and every hit lands twice. Fast and fragile. Weight 0.94, 2 air jumps.
+Lightning steps and a fist of gold. The fastest hands there are: he is never where the last hit came from, and every hit lands twice. Fast and fragile. Weight 0.94, 2 air jumps.
 
-**Late Blows:** Every move but the finisher lands once more by itself, a moment later. They can still be blocked or dodged. Daybreaker lands all of them at once.
+**Late Blows:** Every move but the finisher lands once more by itself, a moment later. They can still be blocked or dodged. One Good Punch lands all of them at once.
 
 | Press | Move | Damage | Cooldown | What it does |
 |---|---|---|---|---|
@@ -338,13 +338,13 @@ Lightning in his legs and the sun in his fist. The fastest hands there are: he i
 | 1 | Skybreak | 6.6% | 2.8 s | Four steps of lightning, left, right, left, right, straight up through whoever is there. Hold a direction to go diagonally. Gets him back to the stage. |
 | 2 | Before You Fall | 16.2% | 3.9 s | Grab. The arm, the leg, the spine, each from another side, and they have not even started to fall. Goes through blocks. |
 | 3 | Nothing Happened | 5×0.9% | 6 s | Goes straight through them five times. Nothing happens. Then everything does: it leaves all three Late Blows at once. |
-| 4 | Daybreaker | 13% | 5.8 s | Finisher. His fist burns like the sun, and then he has already thrown it. Hold 4 to charge: stronger, and full it breaks a block. |
-| 5 with the orb | Last Sunrise | 100% | – | Ultimate. Crosses the stage as one line of light and takes the first person in the way with him. If he misses, that was it. If he catches someone, it is the last thing they see, whatever their %. |
+| 4 | One Good Punch | 13% | 5.8 s | Finisher. Lightning gathers around his fist, and then he has already thrown it. Hold 4 to charge: stronger, and full it breaks a block. |
+| 5 with the orb | Too Late | 100% | – | Ultimate. Crosses the stage as one line of light and takes the first person in the way with him. If he misses, that was it. If he catches someone, it is already over, whatever their %. |
 | J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
 
 Combos:
 
-- **Too late** (15 hits): J J J J 3 4
+- **Already gone** (15 hits): J J J J 3 4
 - **All of it** (24 hits): J J W+J J J J J 1 3 2 4
 
 ## Run it locally
@@ -392,7 +392,7 @@ KJ and the 21 Series come from the animation *KJ's Final Ride*: animation by Ste
 
 Jun and his moves follow the fighter of the same name in the *Combat Gods II* stick figure animations, seen in [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou and [Jun No More Games](https://www.youtube.com/watch?v=sEaOdUkNUBw) by hiklo. Everything about him here is redrawn and synthesized in code (`client/src/render/scenes/jun.ts`); nothing is copied from the videos.
 
-Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch?v=d_qGO4GrbQM), [Combat gods REMAKE](https://www.youtube.com/watch?v=X2Cv8DbygpA) and [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou. The cutscene of his ultimate is redrawn in code after a scene in the remake (`client/src/render/scenes/shinji.ts`), with its own music; his moves are new ones in the same spirit.
+Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch?v=d_qGO4GrbQM), [Combat gods REMAKE](https://www.youtube.com/watch?v=X2Cv8DbygpA) and [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou. The cutscene of his ultimate is redrawn in code after a scene in the remake (`client/src/render/scenes/shinji.ts`), with its own ending and music; his moves are new ones in the same spirit.
 
 ## License
 

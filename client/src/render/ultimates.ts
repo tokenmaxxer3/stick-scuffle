@@ -17,7 +17,7 @@ import { SPRITES } from './moves';
 import { head, paintFor } from './portrait';
 import { POOL } from './gore';
 import { ANIMS, STANCE } from './poses';
-import { CYAN as BOLT, FIRE as BLAZE, ICE, NIGHT as VOID, PALE, SPARK, SUN as SUNLIGHT, SUNRISE, surge as lightning } from './shinji';
+import { CYAN as BOLT, FIRE as BLAZE, ICE, NIGHT as VOID, HEAT, PALE, SPARK, surge as lightning } from './shinji';
 import { DASH, ELEMENT, flame, GRAVITY, lurker, silhouette, spike, thread, twinkle } from './powers';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -68,8 +68,8 @@ export function ultOf(s: GameState): Ult | null {
 }
 
 /** Paints what the fighters in this match will need ahead of time, one piece at a time. */
-export function prepare(s: GameState) {
-  const todo = [...new Set(s.fighters.map((f) => ROSTER[f.char].id))].flatMap((id) => [WORLDS[id].still, ...WORLDS[id].parts, ...SCENES[id].parts, ...RUSH, ...SPRITES[id]]);
+export function prepare(s: GameState, more: Record<string, (() => unknown)[]>) {
+  const todo = [...new Set(s.fighters.map((f) => ROSTER[f.char].id))].flatMap((id) => [WORLDS[id].still, ...WORLDS[id].parts, ...SCENES[id].parts, ...RUSH, ...SPRITES[id], ...(more[id] ?? [])]);
   const [, warm] = canvas(1, 1);
   const next = () => {
     const made = todo.pop()?.();
@@ -284,7 +284,7 @@ WORLDS.jun = {
 };
 
 WORLDS.shinji = {
-  still: WASTES, parts: [ASH, SUNRISE, SPARK, SUNLIGHT], tint: '10,8,6',
+  still: WASTES, parts: [ASH, SPARK, HEAT], tint: '10,8,6',
   live: (c, hw, { fr }, time, low) => {
     for (const [y, h, sp, a] of [[-60, 300, 0.7, 0.8], [90, 220, 1.4, 0.6]]) { c.globalAlpha = a; for (let x = -hw - ((time * sp) % 820); x < hw; x += 820) c.drawImage(ASH(), x, y, 821, h); }
     c.globalAlpha = 1;
@@ -294,9 +294,13 @@ WORLDS.shinji = {
       c.fillRect(x, y + Math.sin(time * 0.05 + i) * 6, l, 1 + hash(i + 2) ** 3 * 4);
     }
     if (fr < 29) { c.fillStyle = 'rgba(4,3,4,0.45)'; c.fillRect(-hw, 0, hw * 2, 720); return; }
-    // He gets up, and so does the sun.
-    const up = out((fr - 29) / 16), r = 250;
-    if (fr <= 52) { glow(c, SUNLIGHT, 0, 600, 900 * up, 0.9); c.save(); c.beginPath(); c.rect(-hw, 0, hw * 2, 612); c.clip(); c.translate(0, 700 - 190 * up); c.rotate(time * 0.01); c.drawImage(SUNRISE(), -r * 1.43, -r * 1.43, r * 2.86, r * 2.86); c.restore(); return; }
+    const up = out((fr - 29) / 16), seed = time >> 1; // he gets up, and the whole sky feels it
+    if (fr <= 52) {
+      c.fillStyle = 'rgba(3,40,54,0.55)'; c.globalAlpha = up; c.fillRect(-hw, 0, hw * 2, 720); c.globalAlpha = 1;
+      glow(c, SPARK, 0, 600, 1000 * up, 0.8); glow(c, HEAT, 0, 640, 420 * up, 0.9);
+      for (let i = 0; i < (low ? 3 : 7); i++) if (hash(seed + i * 7) > 0.35) { const x = (hash(seed + i) - 0.5) * hw * 2; lightning(c, x, -20, x + (hash(seed + i + 3) - 0.5) * 260, 610, seed + i, 30 * up); }
+      return;
+    }
     c.fillStyle = 'rgba(3,58,74,0.82)'; c.fillRect(-hw, 0, hw * 2, 720); // and then the whole world is the color of his lightning
     for (let i = 0; i < (low ? 16 : 40); i++) { const l = 300 + hash(i) * 800, x = hw - ((time * (70 + hash(i + 3) * 70) + hash(i + 5) * 4000) % (2 * hw + l)); c.globalAlpha = 0.2 + hash(i + 1) * 0.6; c.fillStyle = i % 3 ? BOLT : ICE; c.fillRect(x, 720 * hash(i + 8), l, 1 + hash(i + 2) ** 3 * 8); }
     c.globalAlpha = 1;
@@ -561,7 +565,7 @@ const enough: Set = (c, u, time, front) => {
       if (!front) {
         c.save(); c.globalAlpha = 0.95; c.drawImage(POOL[1](), 0, 0, 160, 46, -58, -5, 128, 22); c.restore();
         if (!lit) return;
-        glow(c, SUNLIGHT, 0, -44, 60 + 220 * k, 1);
+        glow(c, HEAT, 0, -44, 60 + 220 * k, 1);
         rays(c, 0, -44, fr < 34 ? VOID : BLAZE, fr >> 1, 190 + 160 * k);
         for (const s of [-1, 1]) for (let i = 0; i < 4; i++) lightning(c, s * 10, -4, s * (60 + 70 * hash(seed + i)), -2 - 44 * hash(seed + i * 3) * (i % 2), seed + i, 7);
         for (let i = 0; i < 16; i++) { const q = (time * 0.035 + hash(i)) % 1; cut(c, (hash(i + 4) - 0.5) * 190, -210 * q, -Math.PI / 2, 2.2 * (1 - q), 1, [i % 3 ? BLAZE : '#ffffff'], 26); } // the ground lets go of its dust
@@ -591,8 +595,8 @@ const enough: Set = (c, u, time, front) => {
   const x = 56, y = -44, k = out(age / 7), gone = clamp((age - 14) / 30);
   c.globalAlpha = 1 - gone;
   if (!front) {
-    glow(c, SUNLIGHT, x + 60, y, 620 * k, 1);
-    c.save(); c.translate(x + 120 + 90 * k, y); c.rotate(time * 0.02); c.drawImage(SUNRISE(), -330 * k, -330 * k, 660 * k, 660 * k); c.restore();
+    glow(c, HEAT, x + 60, y, 620 * k, 1);
+    rays(c, x + 40, y, BLAZE, age >> 2, 560 * k); rays(c, x + 40, y, '#ffffff', (age >> 2) + 1, 400 * k);
     for (const [color, w] of [['#a84a00', 96], [BLAZE, 66], [PALE, 40], ['#ffffff', 22]] as const) { c.fillStyle = color; const h = w * (1 - gone); poly(c, [x - 20, y], [x + 160 * k, y - h], [x + 2200 * k, y - h * 0.5], [x + 2200 * k, y + h * 0.5], [x + 160 * k, y + h]); }
     return;
   }

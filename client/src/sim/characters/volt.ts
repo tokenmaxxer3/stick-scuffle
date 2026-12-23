@@ -46,7 +46,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [reach(38, 44, 42), reach(110, 44, 34), reach(170, 44, 34), reach(230, 44, 34), reach(290, 44, 34), reach(345, 44, 34)] },
-    ult2: cutscene('Storm Dragon', 'The sky opens its mouth.', 498, { angle: 68 }),
+    ult2: cutscene('Storm Dragon', 'The sky opens its mouth.', 52, 498, { angle: 68 }),
   },
   mark: { name: 'Static', desc: 'Every move but the finisher charges them up. Thunderbolt lets it all out, and it jumps to everyone close to them.', dmg: 1.8, kb: 0.05, chain: 190 },
   hooks: {},

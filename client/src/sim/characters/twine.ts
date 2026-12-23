@@ -46,7 +46,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [reach(42, 46, 46), reach(130, 48, 38), reach(200, 50, 42), reach(275, 50, 46), reach(350, 50, 50), reach(425, 50, 54)] },
-    ult2: cutscene('Curtain Call', 'One dance, and every thread is cut.', 474, { base: 52, growth: 120, angle: 58 }),
+    ult2: cutscene('Curtain Call', 'One dance, and every thread is cut.', 56, 474, { base: 52, growth: 120, angle: 58 }),
   },
   mark: { name: 'Stitches', desc: "Every move but the finisher sews a stitch, which keeps them on his thread for Puppet Show, however long ago he hit them. Cat's Cradle rips them out.", dmg: 1, kb: 0.02, leash: true },
   hooks: {},

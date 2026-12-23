@@ -8,7 +8,8 @@ import type { Fighter, GameState } from '../sim/types';
 import { Figure } from './figure';
 import { Motion } from './motion';
 import { drawBackground } from './background';
-import type { Who } from './cinema';
+import { CATCH_PARTS, catchOf, closeUpOf, drawCatch, drawEnter, hitsNow, inkOf, type Moment } from './catches';
+import type { Ink, Who } from './cinema';
 import { drawCutscene, drawLeave } from './cutscene';
 import { blot, rays, skeleton } from './cinema';
 import { drawFrontRain, drawRooftop } from './downpour';
@@ -119,7 +120,7 @@ export class Renderer {
     this.hud = new HudState();
     this.focus = null;
     this.snapCamera(s);
-    prepare(s);
+    prepare(s, CATCH_PARTS);
     this.warm = false;
   }
 
@@ -134,6 +135,8 @@ export class Renderer {
   update(s: GameState) {
     this.time++;
     this.updateCamera(s, false);
+    const caught = catchOf(s);
+    if (caught && hitsNow(caught)) this.shake = 22;
     s.fighters.forEach((f, i) => {
       let v = this.visuals[i];
       if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char };
@@ -149,7 +152,12 @@ export class Renderer {
         m.pose = m.pose.map((a, j) => (j === 3 ? 90 + aimAngle(f) + recoil : j === 4 ? 0 : a));
         m.rot = 0; // steady while pointing it
       }
-      v.fig.update(f.x, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]);
+      const part = caught?.slots.indexOf(i) ?? -1;
+      if (part < 0) { v.fig.update(f.x, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); return; }
+      // The two of them do what the catch says, around the place where it happened.
+      const at = part ? caught!.foe : caught!.me, { x, y, facing } = caught!.u.f;
+      Object.assign(m, { pose: at.pose, rot: at.rot, turn: at.turn, limp: part ? 0.12 : 0 });
+      v.fig.update(x + at.x * facing, y - at.y, f.facing, m, true);
     });
     this.shake *= 0.85;
     this.kick = { x: this.kick.x * -0.72, y: this.kick.y * -0.72 };
@@ -169,7 +177,12 @@ export class Renderer {
       this.cam = { x: 0, y: -60, zoom: 2.1 };
       return;
     }
-    const u = ultOf(s);
+    const u = ultOf(s), caught = catchOf(s, u);
+    if (caught && !snap) {
+      const [x, y, zoom] = closeUpOf(caught), k = caught.fr < 4 ? 0.5 : 0.24;
+      this.cam = { x: this.cam.x + (x - this.cam.x) * k, y: this.cam.y + (y - this.cam.y) * k, zoom: this.cam.zoom + (zoom - this.cam.zoom) * k };
+      return;
+    }
     if (u && !snap && u.fr < u.blast + 12) {
       // Up close while time stands still, then far enough back to see all of it.
       const close = u.fr <= ULT_FREEZE;
@@ -229,22 +242,22 @@ export class Renderer {
 
   draw(s: GameState, o: DrawOpts) {
     const ctx = this.ctx;
-    const u = ultOf(s), scene = u?.mv.cutscene;
+    const u = ultOf(s), scene = u?.mv.cutscene, lead = u?.mv.lead ?? 0, caught = catchOf(s, u);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const intro = o.hud && s.phase === PHASE.COUNTDOWN && s.phaseTimer > READY_FRAMES ? COUNTDOWN_FRAMES - s.phaseTimer : -1;
     if (this.warm && intro >= 0 && intro < beats(s.fighters.length).leave) { // nothing of the stage can be seen yet
       drawIntro(ctx, this, s, intro, o.hud!);
       return;
     }
-    if (u && scene && u.fr <= scene) { // nothing else is on screen until it is over
-      if (u.f.grab >= 0) this.foe = s.fighters[u.f.grab];
+    if (u && scene && u.f.grab >= 0) this.foe = s.fighters[u.f.grab];
+    if (u && scene && !caught && u.fr <= scene) { // nothing else is on screen until it is over
       if (u.fr > scene - 15) drawLeave(ctx, this.W, this.H, -1, u.f, this.foe, this.low); // nothing moves now, so there is time
-      drawCutscene(ctx, this.W, this.H, u.fr, u.f, this.foe, this.low);
+      drawCutscene(ctx, this.W, this.H, Math.max(1, u.fr - lead), u.f, this.foe, this.low);
       if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
       return;
     }
     if (!u || u.alpha < 1) drawBackground(ctx, s.stage, this.W, this.H, this.cam, this.scale, this.time, o.fx.cheer, this.low);
-    if (u) drawWorld(ctx, this.W, this.H, u, this.time, this.low);
+    if (u) drawWorld(ctx, this.W, this.H, caught ? { ...u, fr: u.fr + 60 } : u, this.time, this.low); // it opened before they were caught
     else if (o.fx.dim > 0.02) {
       ctx.fillStyle = `rgba(28,12,66,${o.fx.dim * 0.6})`;
       ctx.fillRect(0, 0, this.W, this.H);
@@ -262,9 +275,14 @@ export class Renderer {
     o.fx.drawBack(ctx, s);
     drawPowers(ctx, s, this.time, 'back');
     if (u) drawUlt(ctx, u, this.time, false);
-    s.fighters.forEach((f, i) => { this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) ? s.fighters[f.lastHitBy] : undefined); });
+    if (caught) drawCatch(ctx, caught, this.time, false);
+    s.fighters.forEach((f, i) => {
+      if (caught?.slots[1] === i) this.drawFighter(f, this.visuals[i], true, caught.u.id === 'volt' && caught.fr < 34 ? caught.u.f : undefined);
+      else this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) ? s.fighters[f.lastHitBy] : undefined);
+    });
     drawPowers(ctx, s, this.time, 'front');
     if (u) drawUlt(ctx, u, this.time, true);
+    if (caught) drawCatch(ctx, caught, this.time, true);
     o.fx.draw(ctx, false);
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -272,11 +290,12 @@ export class Renderer {
     if (o.fx.impact && !u) this.drawImpact(s, o.fx.impact);
     o.fx.draw(ctx, true);
     o.fx.drawFlash(ctx, this.W, this.H);
-    if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
+    if (caught) this.drawCaught(s, caught);
+    else if (u) drawCutIn(ctx, this.W, this.H, u, colorOf(u.f), darken(colorOf(u.f), 0.28), this.toScreen(u.f.x, u.f.y - 40));
     if (u && scene) drawLeave(ctx, this.W, this.H, u.age, u.f, this.foe, this.low);
     this.warm = true;
     if (intro >= 0) drawIntro(ctx, this, s, intro, o.hud!);
-    else if (o.hud && !(u && u.fr <= ULT_FREEZE)) drawHud(ctx, this, s, o.hud, o.fx);
+    else if (o.hud && !caught && !(u && u.fr <= ULT_FREEZE)) drawHud(ctx, this, s, o.hud, o.fx);
     if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
   }
 
@@ -417,22 +436,40 @@ export class Renderer {
       ctx.strokeStyle = first ? '#ffffff' : dark; ctx.lineWidth = 4 * k; ctx.stroke();
       ctx.clip();
     }
-    ctx.fillStyle = first ? dark : '#ffffff';
+    const flat = first ? '#ffffff' : dark;
+    this.drawInk(s, x, y, { bg: first ? dark : '#ffffff', blot: hit.colors[first ? 1 : 0], rays: flat, me: flat, foe: flat }, first ? hit.colors[0] : dark, hit.seed + hit.life, hit.between, hit.deep ? (first ? '#7d0a1c' : '#ffffff') : '');
+    ctx.restore();
+  }
+
+  /** Everything in flat ink: the stage in `ground`, and everybody on it; `bones` shows through whoever is hit. */
+  private drawInk(s: GameState, x: number, y: number, ink: Ink, ground: string, seed: number, between: readonly number[], bones = '') {
+    const ctx = this.ctx, k = this.scale;
+    ctx.fillStyle = ink.bg;
     ctx.fillRect(0, 0, this.W, this.H);
-    blot(ctx, x, y, 150 * k, 110 * k, 210 * k, hit.seed + hit.life, hit.colors[first ? 1 : 0]);
-    rays(ctx, x, y, first ? '#ffffff' : dark, hit.seed + hit.life, Math.hypot(this.W, this.H) * 0.62);
+    if (ink.blot !== ink.bg) blot(ctx, x, y, 150 * k, 110 * k, 210 * k, seed, ink.blot);
+    if (ink.rays) rays(ctx, x, y, ink.rays, seed, Math.hypot(this.W, this.H) * 0.62);
     this.beginWorld();
-    ctx.fillStyle = first ? hit.colors[0] : dark;
+    ctx.fillStyle = ground;
     for (const p of STAGES[s.stage].platforms) ctx.fillRect(platformX(p, s.frame), p.y, p.w, p.h);
     s.fighters.forEach((f, i) => {
       if (f.state === ST.DEAD || f.state === ST.OUT) return;
-      const flat = first ? '#ffffff' : dark;
-      ctx.globalAlpha = hit.between.includes(i) ? 1 : 0.5;
-      const fig = this.visuals[i]?.fig;
+      ctx.globalAlpha = between.includes(i) ? 1 : 0.5;
+      const fig = this.visuals[i]?.fig, flat = i === between[1] ? ink.foe : ink.me;
       fig?.draw(ctx, flat, flat, f.facing, 1);
-      if (fig?.pts.length && hit.deep && i === hit.between[1]) skeleton(ctx, fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, first ? '#7d0a1c' : '#ffffff');
+      if (fig?.pts.length && bones && i === between[1]) skeleton(ctx, fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, bones);
     });
-    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /** The impact frames of an ultimate's catch, and the way from the stage into its cutscene. */
+  private drawCaught(s: GameState, m: Moment) {
+    const { x, y, facing } = m.u.f, ctx = this.ctx, at = (fwd: number, up: number) => this.toScreen(x + fwd * facing, y - up), ink = inkOf(m);
+    if (ink) {
+      ctx.save();
+      this.drawInk(s, ...at(m.foe.x - 6, m.foe.y + 44), ink[0], ink[0].me, ink[1], m.slots, m.u.id === 'volt' ? ink[0].bg : '');
+      ctx.restore();
+    }
+    drawEnter(ctx, this.W, this.H, m, at, this.cam.zoom * this.scale, this.low);
   }
 
   /** `lit`: outlined in white, to stand out in the middle of an ultimate. `by`: whoever is hitting them at this moment; some hit so hard that you can see their bones. */
@@ -459,7 +496,7 @@ export class Renderer {
     const el = ROSTER[f.char].id;
     const key = mv ? ROSTER[f.char].moveKeys[f.move] : '';
     v.fig.drawn = el === 'jun' && !weapon && (key.startsWith('m2') || (key === 'm1' && !KNIFE_OUT.has(f.moveFrame)));
-    v.fig.blood = Math.min(1, f.percent / 130);
+    v.fig.blood = Math.max(0, Math.min(1, (f.percent - 25) / 160));
     v.fig.near = !this.low && this.cam.zoom * this.scale > 1.5;
     v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
     const xray = by && XRAY[ROSTER[by.char].id]?.(ROSTER[by.char].moveKeys[by.move]);

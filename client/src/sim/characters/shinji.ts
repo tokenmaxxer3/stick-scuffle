@@ -1,16 +1,16 @@
 import { cutscene, defineCharacter, hurt, reach } from './define';
 
-/** Frames the Last Sunrise cutscene lasts. render/scenes/shinji.ts and his score are cut to this length. */
-export const SCENE = 960;
+/** Frames the Too Late cutscene lasts. render/scenes/shinji.ts and his score are cut to this length. */
+export const SCENE = 1086;
 
-// Shinji: lightning in his legs, the sun in his fist. The fastest hands there are, and little to protect him.
+// Shinji: lightning in his legs, all of his weight in one fist. The fastest hands there are, and little to protect him.
 // Mechanics: his blows are faster than the pain, so all but the finisher land a second time on their own (see Mark.fuse),
 // and his steps swap sides: he is never where the last hit came from.
 export default defineCharacter({
   id: 'shinji',
   name: 'Shinji',
   title: 'Faster than the pain',
-  playstyle: 'Lightning steps and a fist like the sun. Every move hits twice: once when he is there, and again when he is long gone. Fast and fragile.',
+  playstyle: 'Lightning steps and a fist of gold. Every move hits twice: once when he is there, and again when he is long gone. Fast and fragile.',
   bars: { speed: 5, power: 4, weight: 2, range: 2 },
   stats: {
     weight: 0.94, runSpeed: 7.6, runAccel: 1.35, dashSpeed: 18, friction: 0.78,
@@ -49,17 +49,17 @@ export default defineCharacter({
     m3: { name: 'Nothing Happened', desc: 'Goes straight through them five times. Nothing happens. Then everything does: it leaves all three Late Blows at once.', startup: 7, active: 14, recovery: 16, heavy: true, cd: 360,
       gravity: 0.05, noDrift: true, teleport: { at: [8, 11, 14, 17, 20], dist: 140, behind: true },
       hitboxes: [{ x: 6, y: 38, r: 36, dmg: 0.9, base: 44, growth: 0, angle: 70, end: 21, hits: 5, every: 3 }] },
-    m4: { name: 'Daybreaker', desc: 'Finisher. His fist burns like the sun, and then he has already thrown it. Hold 4 to charge: stronger, and full it breaks a block.', startup: 14, active: 4, recovery: 27, heavy: true, cd: 350,
+    m4: { name: 'One Good Punch', desc: 'Finisher. Lightning gathers around his fist, and then he has already thrown it. Hold 4 to charge: stronger, and full it breaks a block.', startup: 14, active: 4, recovery: 27, heavy: true, cd: 350,
       gravity: 0.1, noDrift: true, charge: { at: 9, max: 50, power: 0.36 }, lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 15, vx: 24, vy: 0 }, { frame: 19, vx: 5, vy: 0 }],
       hitboxes: [{ x: 26, y: 42, r: 32, dmg: 13, base: 37, growth: 134, angle: 34 }] },
-    ult: { name: 'Last Sunrise', desc: 'Ultimate. Crosses the stage as one line of light and takes the first person in the way with him. If he misses, that was it. If he catches someone, it is the last thing they see, whatever their %.', startup: 52, active: 14, recovery: 30, heavy: true,
+    ult: { name: 'Too Late', desc: 'Ultimate. Crosses the stage as one line of light and takes the first person in the way with him. If he misses, that was it. If he catches someone, it is already over, whatever their %.', startup: 52, active: 14, recovery: 30, heavy: true,
       ult: true, invulnFrom: 1, invulnTo: 69, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 34, vy: 0 }, { frame: 66, vx: 7, vy: 0 }],
       hitboxes: [reach(22, 38, 29)] },
     // As final as KJ's: see ultimates.test.ts.
-    ult2: cutscene('Last Sunrise', 'He has had enough.', SCENE, { dmg: 100, base: 460, growth: 0, angle: 10 }),
+    ult2: cutscene('Too Late', 'He has had enough.', 52, SCENE, { dmg: 100, base: 460, growth: 0, angle: 10 }),
   },
-  mark: { name: 'Late Blows', desc: 'Every move but the finisher lands once more by itself, a moment later. They can still be blocked or dodged. Daybreaker lands all of them at once.', dmg: 1.8, kb: 0.05, fuse: 30 },
+  mark: { name: 'Late Blows', desc: 'Every move but the finisher lands once more by itself, a moment later. They can still be blocked or dodged. One Good Punch lands all of them at once.', dmg: 1.8, kb: 0.05, fuse: 30 },
   hooks: {
     onHit(f, v, _s, key) {
       if (key === 'm3') Object.assign(v, { marks: 3, markBy: f.slot, markLeft: 15 }); // one breath, then all of it
@@ -75,7 +75,7 @@ export default defineCharacter({
     ],
   },
   combos: [
-    { name: 'Too late', keys: 'J J J J 3 4', from: 0, to: 100, hits: 15 },
+    { name: 'Already gone', keys: 'J J J J 3 4', from: 0, to: 100, hits: 15 },
     { name: 'All of it', keys: 'J J W+J J J J J 1 3 2 4', from: 0, to: 100, hits: 24 },
   ],
   sound: 'shinji',
