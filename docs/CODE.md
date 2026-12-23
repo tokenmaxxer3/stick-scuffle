@@ -19,7 +19,7 @@
 One repo, three npm workspaces: `client` (the game), `server` (passes messages between players) and `shared` (what both must agree on). The only packages are Vite, TypeScript, Vitest, tsx and ws. There is no engine and no physics library; don't add one.
 
 ```
-keys ──> input.ts ──> one number per frame ──┐
+keys ──> input.ts ──> one number per frame ──┐ A quick tap waits until the fight has looked at it once.
                                              ├─> step(state, inputs, events)   60 times a second, deterministic
 other players' numbers <── server <──────────┘            │
                                                           ├─> state  ──> renderer.ts, hud.ts, ultimates.ts ... (draw)
