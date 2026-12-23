@@ -6,10 +6,10 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `da70f6b` (2026-12-23), page and server.
-- **Waiting for "Put it live":** the branch `next`: finishers on which you can see both fighters, reactions that fit the blow, longer and different impact frames, and less flashing. The log below has the details.
-- **Next step:** the owner decides whether it goes live. After that, nothing is ordered. The list of [where the game falls short](ANIMATION.md#where-it-falls-short) has six more points.
-- **Not reacted to yet:** the last live update (hit moments before the cutscenes, Shinji's new finish, less blood).
+- **Live:** the game as of commit `e99d946` (2026-12-23), page and server.
+- **Waiting for "Put it live":** nothing. There is no `next` branch.
+- **Next step:** nothing is ordered. The list of [where the game falls short](ANIMATION.md#where-it-falls-short) has six more points.
+- **Not reacted to yet:** the last two live updates: hit moments before the cutscenes, Shinji's new finish and less blood; then finishers you can see, reactions, longer impact frames and less flashing.
 
 ## Open problems
 
@@ -19,14 +19,20 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | Never tested | Firefox, a real gamepad, two different PCs or networks, and all sound by ear |
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
-| Too much flashing | Better on `next`, not solved. With the ultimates, 19 % (Twine) to 62 % (Shinji) of the picture flashes more than three times in a second; it was 51 to 100 %. With the finishers it is 9 to 26 %; it was 14 to 33 %. Three is the limit of the web standard, because more can trigger seizures. The live game still has the old numbers. Going further means fewer cuts in the cutscenes of Ace, Volt, KJ and Shinji. Details in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Too much flashing | Better since `e99d946`, not solved. With the ultimates, 19 % (Twine) to 62 % (Shinji) of the picture flashes more than three times in a second; it was 51 to 100 %. With the finishers it is 9 to 26 %; it was 14 to 33 %. Three is the limit of the web standard, because more can trigger seizures. Going further means fewer cuts in the cutscenes of Ace, Volt, KJ and Shinji. Details in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles |
 
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-23: hits you can see and feel (on `next`)
+### 2026-12-23: live (`e99d946`)
+
+- **Asked:** "Put it live", for the four changes below.
+- **Checked on the live page:** it is the new version; Jun against Twine online, in sync, no errors; KJ's finisher at normal speed; the first 14 seconds of Volt's ultimate. The other fighters were only checked before the update.
+- **Not checked:** sound, and a real match against a person.
+
+### 2026-12-23: hits you can see and feel (`ac03e0f` to `e99d946`)
 
 - **Asked:** make the four changes that came out of the animation guide.
 - **Done, only pictures, no rules of the fight:**

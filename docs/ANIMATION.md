@@ -267,7 +267,7 @@ Black and white pictures in quick succession can trigger seizures in people with
 - **Let impact frames lead into what follows:** dark to light before a bright picture, light to dark before a dark one.
 - Count with `npm run play -- flashes 4` or `5`. It is a rough check of our own, not a medical test, and stricter than the standard: it also counts small fields and things that fly past.
 
-**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "before" is the version that is live since `da70f6b`):
+**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "before" is `da70f6b`, "now" is `e99d946`):
 
 | | Finisher before | now | Ultimate before | now |
 |---|---|---|---|---|
