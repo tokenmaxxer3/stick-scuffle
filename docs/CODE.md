@@ -70,7 +70,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `dirs.ts` | Direction table for angles in steps of 5 degrees, instead of sin and cos |
 | `prng.ts` | The random numbers, kept in the state |
 | `checksum.ts` | Hash of the whole state, to find desyncs |
-| `characters/*.ts` | One file per fighter: stats, body, moves, mark, CPU habits, combos |
+| `characters/*.ts` | One file per fighter: stats, body, moves, what goes into what (`links`, `flow`), mark, CPU habits, combos |
 | `characters/define.ts` | `defineCharacter` and helpers: `reach` (a grab's hitbox), `hurt` (damage inside a throw), `cutscene` (the second half of an ultimate) |
 | `characters/weapons.ts` | The abilities on 5 for sword, hammer and gun, and the gun's shot |
 | `characters/index.ts` | `ROSTER`, in the same order as `CHARACTER_IDS` |
@@ -93,10 +93,19 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `figure.ts` | A fighter on the stage: pose to joints, floppy points that chase them, face, accessory |
 | `flesh.ts` | The body itself: muscle over bone, used everywhere a body is seen |
 | `bust.ts`, `portrait.ts` | Heads, fists and torsos up close; portraits for menus and HUD. Painted once per color and mood |
-| `poses.ts` | Stances, runs, the animation of every move (`ANIMS`), and how a body bends when it is hit (`FLINCH`) |
+| `life.ts` | Everything a body does when it isn't hitting anybody: idle, fidgets, walk, run, jump, land, stop, guard, win. No two fighters share a pose. Feet are placed first and the legs worked out from them, so nobody slides |
+| `props.ts` | What they have with them meanwhile (a spinning dagger, thread between the fingers, sparks), and what their feet leave on the ground |
+| `outfits.ts` | What each of them is made of and wears on the stage, laid over the body limb by limb |
+| `looks.ts` | The first six up close, for portraits and cutscenes: the same materials, near enough to see the seams |
+| `backdrops.ts` | The place behind each portrait |
+| `poses.ts` | The animation of every move (`ANIMS`), the swings of sword and hammer, and how a body bends when it is hit (`FLINCH`) |
 | `motion.ts` | What a fighter is doing to a pose and a body angle, with flips and tumbling |
 | `moves.ts` | What each move looks like while it runs |
-| `powers.ts` | Shared elements: flames, bolts, rocks, threads, slashes; the colors of each element (`ELEMENT`) |
+| `powers.ts` | Shared elements: bolts, rocks, threads, slashes; the colors of each element (`ELEMENT`) |
+| `fire.ts` | Fire, blasts and smoke: a small simulation of hot air, run once, its pictures kept and stamped. Other colors make starlight and discharges of the same films |
+| `arcs.ts` | What a fist or a foot leaves in the air, for everybody something else |
+| `arms.ts` | Sword, hammer, gun, their swings, tracers, and the supply crates |
+| `neon.ts` | Neon letters, stick figures and steel boxes, for Downpour and the main menu |
 | `effects.ts` | Everything events leave behind: sparks, blood, craters, impact frames, shake |
 | `gore.ts` | Blood, smoke and torn bits as stamps |
 | `kj.ts`, `jun.ts`, `shinji.ts` | How these three look; their moves, portrait and cutscene share it |
@@ -104,13 +113,14 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
 | `cutscene.ts` | Plays a cutscene, and leaves it |
 | `cinema.ts` | The toolbox for cutscenes: timing, ink, light, actors, impact frames |
-| `scenes/*.ts` | One cutscene per fighter |
+| `scenes/*.ts` | One cutscene per fighter, and two helpers: `stage.ts` (camera, ground, dust, somebody's joints) and `melee.ts` (an exchange of blows in the fighter's own moves, and one of them up close) |
+| `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |
 | `background.ts` | The three kingdom maps, and `THEMES` for all maps |
 | `downpour.ts`, `undertow.ts`, `singularity.ts` | One map each. `downpour.ts` also has the noise and glow helpers everybody uses |
 | `brawl.ts` | The endless fight behind the main menu |
 | `intro.ts` | The versus screen |
-| `hud.ts` | Plates, cooldowns, combo counter, clock |
+| `hud.ts` | Plates with damage and guts, cooldowns, what can follow a hit, the way out of a combo, combo counter, clock |
 | `knockout.ts` | Column of light, broken glass, "KO!" |
 | `lettering.ts` | The heavy slanted lettering |
 | `paint.ts` | Small helpers: `canvas`, `once`, `gradient`, `hash`, `calm` |
@@ -120,7 +130,10 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 
 | File | What it does |
 |---|---|
-| `synth.ts` | A recipe for every sound, computed sample by sample |
+| `tools.ts` | What sounds are built from: noise, tones, struck bodies, strings, sparks, tubes, rooms; and `loudness` and `level` |
+| `voices.ts` | What each fighter sounds like: a material of their own, with light and heavy blows, swings, steps and more |
+| `feats.ts` | Powers, weapons, what happens between two fighters (parry, clash, breakout), and the menu |
+| `synth.ts` | Everything else, and `RECIPES`, which joins them all |
 | `maker.ts` | Runs the recipes on a thread of its own, so the picture never waits |
 | `sound.ts` | Which event plays which sound; volume groups; rain |
 | `scores.ts` | Music and noises of every cutscene and hit moment |
@@ -131,17 +144,24 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | File | What it does |
 |---|---|
 | `dom.ts` | `h()` to build elements, buttons, sliders, and the screen stack with keyboard and gamepad focus |
+| `title.ts` | The main menu, a scaffold of neon signs |
 | `select.ts` | Character select, for practice, training and online rooms |
+| `theater.ts` | A small stage with a real simulation and the real renderer that performs a move, a combo or an ultimate over and over |
+| `fighters.ts` | The Fighters screen, also the move list in a match; and `keycaps` |
+| `pause.ts` | The pause menu |
 | `lobby.ts` | Turns the server's lobby message into a model for `select.ts` |
-| `results.ts`, `movelist.ts`, `logo.ts`, `pictures.ts` | Results, move lists, the neon title, moving pictures on menu screens |
+| `movelist.ts` | Every attack of a fighter as data, with keys, damage and what it goes into. The Fighters screen, the pause menu and the README are made from it |
+| `results.ts`, `logo.ts`, `pictures.ts` | Results, the neon title, moving pictures on menu screens |
 
 ### Scripts and settings
 
 | File | What it does |
 |---|---|
 | `scripts/dev.mjs` | `npm run dev`: client and server together |
-| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome: `online`, `ultimate`, `strip` (every frame of a move), `flashes` (a count); see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
+| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome: `online`, `ultimate`, `strip` (every frame of a move), `scene` (a cutscene on one page), `life` (idle, run and so on in single frames), `faces` (portraits), `flashes` (a count); see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
 | `client/scripts/balance.ts`, `client/scripts/soak.ts` | Balance table, desync soak test |
+| `client/scripts/combosearch.ts` | Finds combos that work from 0 to 100 %: `npx tsx scripts/combosearch.ts jun 9` |
+| `client/scripts/readme.ts` | Writes the README's part on each fighter from the game's data: `npx tsx scripts/readme.ts` |
 | `.claude/launch.json` | Lets the Claude app start the `client` and `server` previews |
 | `.github/workflows/pages.yml` | Tests, builds and deploys the page |
 | `render.yaml` | Describes the server on Render |
@@ -151,10 +171,14 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 `step(state, inputs, events)` moves the match one frame on, in this order: moving platforms, each fighter (`updateFighter`), victims being held, hits (`resolveCombat`), marks, projectiles, crates and orb, blast zones, end of match. While an ultimate stops time, everything that isn't the ultimate waits.
 
 - **Phases** (`PHASE`): countdown (the versus screen's 200 frames, then 90 of "Ready, Set, Fight!"), play, over.
-- **Fighter states** (`ST`): idle, run, jump squat, air, attack, hitstun, dodge, land, dead, respawn, out, block, broken, grabbed, dash.
+- **Fighter states** (`ST`): idle, run, jump squat, air, attack, hitstun, dodge, land, dead, respawn, out, block, broken, grabbed, dash, burst (breaking out of a combo).
 - **Input** is one number of 18 bits per frame. A new bit needs a higher `MAX_INPUT` in `shared`, or the server rejects it.
 - **Knockback:** `(base + growth × (percent + damage) / 100) / weight`. Longer combos do less damage and knockback, and repeated moves even less.
-- **Combos:** key presses queue up (`MOVE_QUEUE`), and after a hit the next move pulls the attacker to the target (`chase`).
+- **Combos:** key presses queue up (`MOVE_QUEUE`), and after a hit the next move pulls the attacker to the target (`chase`). `linkOf(f, v, slot)` decides what may follow: 0 no, 1 yes, 2 for one guts. It reads the fighter's `links` (a letter for each kind of move, and the letters it goes into) and `flow` (how many of 1 to 3 fit in for free). The display and the move list ask the same function or data, so they can't be wrong.
+- **Guts** (`f.guts`, 0 to 2): earned by being hit, hitting, parrying and slipping; spent on an extra move and on breaking out.
+- **The finisher at the end of a combo** dooms its victim (`doom`, `doomedBy`, `untilBlow`): `WINDUP` frames until it lands, up to `DELAY` more while 4 is held. A dodge in the last `SLIP_WINDOW` frames slips it.
+- **Between two hits:** a block in its first `PARRY_FRAMES` parries, and sends shots back (`RETURNED`); two attacks at the same time clash; a hit into somebody's attack is a counter (`COUNTER_MULT`).
+- **A dash attack** ends its run in front of the first opponent (`stops`, `stopShort`).
 - **Blocking** stops everything but grabs. Posture is the damage it can take.
 - **Marks:** moves 1 to 3 leave one, up to three; the 4 sets them off. See `Mark` in `types.ts`.
 
@@ -169,7 +193,9 @@ A move is an entry in `moves` of a fighter's file. The keys matter:
 | Key | Move |
 |---|---|
 | `a1`, `a2`, ... | The basic string on J, linked with `next` |
-| `up` | Uptilt on W + J |
+| `up` | Launcher on W + J |
+| `low` | S + J |
+| `rush`, `air`, `dive` | J out of a dash, J in the air, S + J in the air |
 | `m1` to `m4` | The number keys |
 | `ult` | The ultimate. With `grab: 'ult2'` it has to catch somebody |
 | `ult2` | What follows: the hit moment, the cutscene and the last blow, made by `cutscene(...)` |
@@ -213,6 +239,7 @@ The game runs at about 175 frames per second on the owner's PC. Keep it that way
 - **Slow on a big screen:** large stroked outlines, many small paths, `shadowBlur`, `filter`, and a new gradient in every frame.
 - **Low detail** (`renderer.low`, `fx.low`) must stay cheaper and still look good. In it, the background is one still picture.
 - **Prepare big pictures early.** `prepare()` in `ultimates.ts` paints one part per frame while a match runs, so an ultimate doesn't stall when it starts. Register new ones in `SPRITES` (`moves.ts`), a scene's `parts`, or `CATCH_PARTS` (`catches.ts`).
+- **The menus' pictures** are painted ahead too, by `prepareMenus()`, while the title is on.
 - **Respect `calm`** from `paint.ts`: some people have set their computer to show less motion, so soften flashes.
 
 ## Cutscenes and hit moments
@@ -230,9 +257,9 @@ These lengths must agree, and tests check them: `SCENE` in the fighter's file (o
 
 ## Sound
 
-`RECIPES` in `synth.ts` builds each sound from parts: `air` (filtered noise), `struck` (something hit, with its overtones), `thump`, `glide`, `fade`, `drive`, `whoosh`. Each exists in three takes, so repeats differ. Recipes run once, on a worker, when the page opens; that takes about 4 seconds, and a sound that isn't ready stays silent.
+Each sound is built from the parts in `tools.ts`: `air` (filtered noise), `struck` and `knock` (something hit, with its overtones), `pluck`, `arc`, `sparks`, `gravel`, `room` and more. **A new sound for a fighter starts from what the fighter is made of**, never from another sound at another pitch; a test compares the blows of all fighters with each other. `LOUD` sets how loud each one ends up. Each exists in three takes, so repeats differ. Recipes run once, on a worker, when the page opens; that takes about 4 seconds, and a sound that isn't ready stays silent.
 
-`sound.ts` maps events to sounds. `POWERS` is for moves (`'<fighter> <move>'`), `POPS` for marks going off, `BLASTS` for the last hit of ultimates. Every sound belongs to a volume group.
+`sound.ts` maps events to sounds. `HITS` says which blow of which move sounds like what. `POWERS` is for moves (`'<fighter> <move>'`), `POPS` for marks going off, `BLASTS` for the last hit of ultimates. Every sound belongs to a volume group.
 
 A score in `scores.ts` is a list of cues `[second, sound, loudness, semitones, cut off after]`. Notes are the same recordings played at another pitch. The seconds count from the start of the cutscene; the hit moment before it has its own list.
 
@@ -257,28 +284,32 @@ A new message needs a type in `shared`, a check in `validate.ts`, handling in `s
 
 Menus are plain DOM elements made with `h()` from `ui/dom.ts`, over the canvas that keeps drawing the fight. Text always goes in as text and never as HTML, because player names come from strangers. Everything must work with mouse, keyboard and gamepad.
 
+Keys in the menus' texts are written as the default ones (`J`, `W+J`); `KEYS` in `movelist.ts` holds what the player has put them on, and `keycaps` shows those.
+
+The main menu keeps drawing the brawl; character select and the Fighters screen cover it, so it stands still there. A screen's backdrop needs `z-index: -1` inside `isolation: isolate`, or it covers every text that isn't positioned.
+
 Page addresses for testing: `?room=ABCDE` joins a room, `?fakeLag=120&jitter=30&delay=2` plays two clients side by side over a bad connection.
 
 ## Recipes: adding things
 
 ### A fighter
 
-Copy the way Shinji was built (`git show 5f67c97 68a058a 488091c --stat` and later). Searching for `shinji` shows every place. In order:
+Copy the way Shinji was built (`git show 5f67c97 68a058a 488091c --stat` and later). Read [the quality bar](DESIGN.md#the-quality-bar) first: KJ, Jun and Shinji are the standard. Searching for `shinji` shows every place. In order:
 
 1. `shared/src/index.ts`: add the id to `CHARACTER_IDS`, at the end. **This changes the server too**, so it has to redeploy.
-2. `client/src/sim/characters/<id>.ts`: stats, body, moves, mark, hooks, CPU profile, two combos. Register it in `characters/index.ts` in the same position. Add the id to the types of `accessory` and `sound` in `sim/types.ts`.
+2. `client/src/sim/characters/<id>.ts`: stats, body, moves (also `low`, `rush`, `air`, `dive`), `links` and `flow` unlike anybody else's, mark, hooks, CPU profile, three combos. Register it in `characters/index.ts` in the same position. Add the id to the types of `accessory` and `sound` in `sim/types.ts`.
 3. Run `npm test`. It finds impossible combos, endless combos, missing grabs and wrong ultimate ranges.
-4. `render/poses.ts`: `STANCE`, `RUN`, and `ANIMS` for every move.
-5. Looks: `ELEMENT` colors in `powers.ts`; accessory and face in `figure.ts`; head, eyes, pose and backdrop in `portrait.ts`; own skin color, if any, in `OWN_SKIN` and `OWN`.
+4. `render/life.ts`: every table in it (idle, fidgets, gaits, landing, guard, cheer). `render/poses.ts`: `ANIMS` for every move.
+5. Looks: `ELEMENT` colors in `powers.ts`; the outfit in `outfits.ts`, and up close in `looks.ts` or a file like `jun.ts`; an arc in `arcs.ts`; head, eyes and pose in `portrait.ts`; the place behind it in `backdrops.ts`; own skin color, if any, in `OWN_SKIN` and `OWN`.
 6. `render/moves.ts`: what each move looks like. `effects.ts`: what hits and knockouts leave behind. `renderer.ts`: colors of impact frames.
 7. Ultimate: `SETS`, `WORLDS` and `GLOWS` in `ultimates.ts`; a hit moment in `CATCHES`; a scene in `scenes/`, registered in `cutscene.ts`.
-8. Sound: recipes in `synth.ts`; `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`.
-9. Balance at 400 fights per pairing, the soak test, and the README: tables, moves, combos.
+8. Sound: a voice in `voices.ts`, powers in `feats.ts`; `HITS`, `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`.
+9. Balance at 400 fights per pairing, the soak test, and the README (`npx tsx scripts/readme.ts` in `client`, and the tables on marks and ultimates by hand).
 10. The character select lays out its tiles for the number of fighters; look at it with one more.
 
 ### A move
 
-Read the checklist in [ANIMATION.md](ANIMATION.md#checklist-for-every-new-move) first. Then change the entry in the fighter's file, its animation in `poses.ts`, its look in `moves.ts` and its sound in `POWERS`. Then check the two combos, the balance and the README's move table.
+Read the checklist in [ANIMATION.md](ANIMATION.md#checklist-for-every-new-move) first. Then change the entry in the fighter's file, its animation in `poses.ts`, its look in `moves.ts` and its sound in `POWERS`. Then check the three combos and the balance, and run `npx tsx scripts/readme.ts` in `client`.
 
 ### A map
 
@@ -292,7 +323,7 @@ Add a recipe to `RECIPES`, then use its name in `sound.ts` or `scores.ts`. Compa
 
 ### A weapon
 
-`WEAPON_MULT` in `constants.ts`, its ability in `characters/weapons.ts`, its number in `Fighter.weapon`, its drawing in `drawWeapon` (`renderer.ts`), sounds, and the CPU's use of it.
+`WEAPON_MULT` in `constants.ts`, its ability in `characters/weapons.ts`, its number in `Fighter.weapon`, its drawing in `arms.ts`, how it is carried (`carry` in `motion.ts`) and swung (`ANIMS` in `poses.ts`), sounds, and the CPU's use of it.
 
 ## Code style
 

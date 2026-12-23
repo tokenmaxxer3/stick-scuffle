@@ -11,6 +11,7 @@ Read this before you make a move, a power, an ultimate or an impact frame. It tu
 - [Flashing: the limit](#flashing-the-limit)
 - [Stick figures](#stick-figures)
 - [Powers](#powers)
+- [Bodies that live](#bodies-that-live)
 - [The game today, and where it falls short](#the-game-today-and-where-it-falls-short)
 - [Notes on each video](#notes-on-each-video)
 - [Other sources](#other-sources)
@@ -267,21 +268,23 @@ Black and white pictures in quick succession can trigger seizures in people with
 - **Let impact frames lead into what follows:** dark to light before a bright picture, light to dark before a dark one.
 - Count with `npm run play -- flashes 4` or `5`. It is a rough check of our own, not a medical test, and stricter than the standard: it also counts small fields and things that fly past.
 
-**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "before" is `da70f6b`, "now" is `e99d946`):
+**The game is still over that limit, but less than it was** (**game**, share of the picture that flashes more than three times in a second; "first" is `da70f6b`, "live" is `e99d946`, "new" are the reworked fighters on `next`, 2026-12-23):
 
-| | Finisher before | now | Ultimate before | now |
-|---|---|---|---|---|
-| Ace | 18 % | 16 % | 89 % | 60 % |
-| Brick | 28 % | 19 % | 86 % | 30 % |
-| Zip | 25 % | 11 % | 100 % | 22 % |
-| Volt | 18 % | 14 % | 99 % | 53 % |
-| Comet | 16 % | 9 % | 88 % | 35 % |
-| Twine | 14 % | 11 % | 51 % | 19 % |
-| KJ | 30 % | 12 % | 61 % | 58 % |
-| Jun | 22 % | 12 % | 66 % | 37 % |
-| Shinji | 33 % | 26 % | 100 % | 62 % |
+| | Finisher first | live | new | Ultimate first | live | new |
+|---|---|---|---|---|---|---|
+| Ace | 18 % | 16 % | 22 % | 89 % | 60 % | 45 % |
+| Brick | 28 % | 19 % | 15 % | 86 % | 30 % | 29 % |
+| Zip | 25 % | 11 % | 12 % | 100 % | 22 % | 29 % |
+| Volt | 18 % | 14 % | 10 % | 99 % | 53 % | 53 % |
+| Comet | 16 % | 9 % | 11 % | 88 % | 35 % | 24 % |
+| Twine | 14 % | 11 % | 13 % | 51 % | 19 % | 20 % |
+| KJ | 30 % | 12 % | 13 % | 61 % | 58 % | 55 % |
+| Jun | 22 % | 12 % | 13 % | 66 % | 37 % | 40 % |
+| Shinji | 33 % | 26 % | 25 % | 100 % | 62 % | 63 % |
 
-When nothing happens it is 0 %. What is left: for Ace and Volt the worst second is the way from the stage into the cutscene, for Shinji the twelve blows of "TOO LATE.", for KJ the shards at the end, which is movement more than flicker.
+When nothing happens it is 0 %. What is left: for Volt it is mostly the dragon's coils, which are movement and not flicker; for Ace the flames and the way into the cutscene; for Shinji the twelve blows of "TOO LATE."; for KJ the shards at the end. The owner was offered fewer cuts in these scenes and didn't take it up; don't offer it again.
+
+**An example of what helps:** Comet's constellation had an impact frame at every star, a white picture and a fade to white, all within 1.7 s: 65 %. With an impact frame at every third star, a dark picture instead of the white one and no fade it is 24 %, and it reads better.
 
 ## Stick figures
 
@@ -398,6 +401,18 @@ Pale plumes shoot straight up on both sides between f 6 and 28. Behind it the sc
 - In V4 the whole world is white with thin black lines, so one red or blue figure is enough color. **The quieter the picture before, the stronger the power.**
 - Keep to the fighter's three `ELEMENT` colors.
 
+## Bodies that live
+
+What the animations between the hits are built on (`life.ts`, 2026-12-23). The owner found them "unique but all look pretty much the same", and one walk "insanely clunky".
+
+- **Start from the person, not from the pose.** One sentence for each, and everything follows from it: KJ is bored and has his arms down; Jun is a wolf, low, always about to go; Shinji is relaxed until he isn't; Brick has to move his own weight; Twine hangs from threads; Volt floats; Ace bounces like a boxer; Zip stands on his toes; Comet shows off.
+- **Place the feet, then work out the legs.** Whoever draws a walk as hip and knee angles gets sliding feet. A foot on the ground moves back exactly as fast as the body moves on.
+- **A walk needs weight:** the hips are lowest just after a foot lands and highest as the legs pass each other; shoulders turn against the hips; arms follow late; the head stays calmest.
+- **Nothing starts or stops at the same time.** Chest, shoulders, arms and head breathe a little after each other.
+- **After a while they do something of their own** (`FIDGET`): that is where character shows most.
+- **Every state has a way in and a way out:** pushing off, stopping, landing, relaxing again.
+- Check with `npm run play -- life idle,run Ace,Jun`: single frames side by side. If two fighters look alike as black shapes, one of them isn't done.
+
 ## The game today, and where it falls short
 
 ### What our moves do (measured)
@@ -434,7 +449,7 @@ The most gain for the least work comes first. Each of these needs the owner's go
 | 3 | **The shudder of a victim** is always sideways and stops abruptly | One line in `renderer.ts` (`jitter`) | Let it fade with the pause; up and down in the air; a third of it for the attacker |
 | 4 | **Rings grow evenly** | `ring` in `effects.ts` | Ease it out like `wave` |
 | 5 | **Some things are too short to see.** Brick's boulder is on the screen for 2 f before it lands | It starts at the end of the windup | At least 5 f |
-| 6 | **Limbs never stretch**, and only KJ's fists have a smear. The others have crescents and the trail of a limb | `figure.ts` keeps the length of every bone | One drawing with the striking limb about 15 % longer, or the `smear` from `powers.ts` in the colors of the others |
+| 6 | **Limbs never stretch**, and only KJ's fists have a smear. The others have an arc of their own (`arcs.ts`) and the trail of a limb | `figure.ts` keeps the length of every bone | One drawing with the striking limb about 15 % longer, or the `smear` from `powers.ts` in the colors of the others |
 
 **Repaired on 2026-12-23**, so that nobody brings it back:
 

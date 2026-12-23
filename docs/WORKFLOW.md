@@ -63,7 +63,15 @@ The numbers are: fighter, key (`1` to `4`, `J`, or `5` for the ultimate), first 
 
 `npm run play -- flashes 4` counts how much of the picture flashes more than three times in a second, for the finishers; `5` for the ultimates (25 s), `none` for a run without any move. Why that matters is in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
 
-Both need the local page. For one fighter alone, add the name: `flashes 5 Volt`. If it says that the ultimate hit nobody, run it again.
+A whole cutscene on one page, at even distances: fighter, from second, to second, how many pictures, columns, against whom, and `low` for low detail. The best way to judge a scene, and to find what flashes:
+
+```powershell
+npm run play -- scene Brick 0 18 24 6 Jun
+```
+
+`npm run play -- life idle,run ace,jun 150` puts single frames of what somebody does between the hits side by side (idle, run, fidget, jump, guard, cheer, stop, land; add `"" -1` to face left). `npm run play -- faces Ace,Jun angry,hurt` shows portraits in several moods.
+
+All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. If it says that the ultimate hit nobody, run it again.
 
 `--calm` behind any of these plays like a computer that is set to show less motion. `--url=http://localhost:5199/` plays another copy of the game: to compare with an older version, check it out into a folder of its own with `git worktree add`, and serve it on another port.
 
@@ -84,7 +92,7 @@ Good for menus and for trying things by hand. Its page **stands still while the 
 
 `npm run balance -w client -- 400` lets hard CPUs fight, 400 times per pairing, and prints a table of win rates. It fails if a pairing is worse than 65 to 35.
 
-- **It fails today**, with Brick against Shinji and Twine against Shinji at 67 to 33. That is known. Compare the table before and after your change; nothing should get worse.
+- It passes since 2026-12-23; the worst pairing is 64 to 36. Compare the table before and after your change.
 - 100 fights are only good for a first look. 300 were once 5 points off. For a decision, use 400, and 1600 for a pairing close to the limit.
 - It plays without weapons and ultimates, and CPUs don't play like people. Treat it as a rough check.
 - To balance, change stats and frame data in the fighter's file. Small steps: one value, 5 to 10 percent.
@@ -188,3 +196,6 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 - Windows writes other line endings; git's warnings about CRLF are harmless.
 - Don't open a visible test browser on the owner's screen. It has been closed by accident.
 - Stop only programs you started yourself.
+- An impact frame that looks fine alone can flicker in a row of blows. Count with `flashes 5 <Fighter>` after every change to a cutscene.
+- Before you call a move broken or fine, try it with real key presses at several distances. Dash attacks ran through anybody closer than two steps for a while; the test had only tried two distances.
+- In the invisible Chrome the page has no window focus, so focus events don't fire there. `document.activeElement` still works.

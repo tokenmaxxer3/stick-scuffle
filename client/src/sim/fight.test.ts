@@ -186,6 +186,20 @@ describe('plain attacks', () => {
       expect([c.id, land(c.id === 'zip' ? 90 : 14, 110, at(1, IN_DOWN | IN_ATTACK)).has('dive')]).toEqual([c.id, true]);
     });
   });
+  it('every attack does the same facing left as facing right', () => {
+    const land = (char: number, key: string, weapon: number, dir: number, gap: number) => {
+      const d = duel(char, 0, gap);
+      Object.assign(d.a, { x: 0, facing: dir, weapon, state: ST.ATTACK, move: ROSTER[char].moveKeys.indexOf(key), moveFrame: 0, stateFrame: 0, hitMask: 0 });
+      Object.assign(d.v, { x: gap * dir, facing: -dir });
+      for (let t = 0; t < 60; t++) { step(d.s, [0, 0], null); if (d.v.percent > 0) return `${t} ${d.v.percent.toFixed(2)}`; }
+      return 'nothing';
+    };
+    ROSTER.forEach((c, i) => {
+      for (const key of ['a1', 'up', 'low', 'rush', 'm1', 'm2', 'm3', 'm4']) for (const weapon of key[0] === 'm' ? [0] : [0, 1, 2]) for (const gap of [35, 60]) {
+        expect([c.id, key, weapon, gap, land(i, key, weapon, -1, gap)]).toEqual([c.id, key, weapon, gap, land(i, key, weapon, 1, gap)]);
+      }
+    });
+  });
   it('a dash attack does not run through somebody who stands close', () => {
     ROSTER.forEach((c, i) => {
       for (const gap of [60, 90, 120, 150]) {

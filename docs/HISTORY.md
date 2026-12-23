@@ -7,24 +7,41 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `e99d946` (2026-12-23), page and server.
-- **Waiting for "Put it live":** nothing. There is no `next` branch.
-- **Next step:** nothing is ordered. The list of [where the game falls short](ANIMATION.md#where-it-falls-short) has six more points.
-- **Not reacted to yet:** the last two live updates: hit moments before the cutscenes, Shinji's new finish and less blood; then finishers you can see, reactions, longer impact frames and less flashing.
+- **Waiting for "Put it live" on the branch `next`:** the big rework of 2026-12-23: fighting, looks, animations, fire, five cutscenes, sounds, weapons, portraits, menus. See the top of the log. `shared` and `server` are unchanged, but the fight rules are new, so everybody in a room has to reload the page after it goes live.
+- **Next step:** the owner's reaction to all of that. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
+- **Not reacted to yet:** this rework, and the two live updates before it.
 
 ## Open problems
 
 | What | Details |
 |---|---|
-| Two pairings just past the balance limit | At 400 fights each, Brick beats Shinji 67 to 33, and Shinji beats Twine 67 to 33. The limit is 65. The owner knows; nobody has asked for a change |
 | Never tested | Firefox, a real gamepad, two different PCs or networks, and all sound by ear |
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
-| Too much flashing | Better since `e99d946`, not solved. With the ultimates, 19 % (Twine) to 62 % (Shinji) of the picture flashes more than three times in a second; it was 51 to 100 %. With the finishers it is 9 to 26 %; it was 14 to 33 %. Three is the limit of the web standard, because more can trigger seizures. Going further means fewer cuts in the cutscenes of Ace, Volt, KJ and Shinji. Details in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Too much flashing | The ultimates still flash more than three times in a second on 20 % (Twine) to 63 % (Shinji) of the picture, the finishers on 10 to 25 %. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles |
 
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-23: the big rework (on `next`, not live)
+
+- **Asked:** idle poses and walks that are alive and unlike each other; realistic fire for Ace; Brick's cutscene, and the early fighters in general, up to the standard of KJ, Jun and Shinji, with a note about that standard; sounds that aren't the same at different pitches; fighting with skill and variety instead of one combo for everybody; a new main menu, a better character select; new weapons; better portraits; Jun's dagger visible; look for problems and fix them.
+- **Done:**
+  - **Fighting:** every fighter has routes of their own and three new listed combos. Four new plain attacks each (low, out of a dash, in the air, dive). Parry, clash, counter hits, guts, breaking out of a combo, slipping a finisher, holding 4 to delay it, shaking off a grab, steering while flying. The CPU uses all of it.
+  - **Display:** what can follow a hit lights up, a guts bar, and the key for the way out under your feet.
+  - **Bodies:** idle, fidgets, walk, run, jump, landing, guard and victory pose for each fighter, with props and footprints. Shinji's walk at the end of his cutscene is new.
+  - **Looks:** new models and outfits for the early six, and new portraits with a place of their own behind each. Jun carries his dagger in a sheath and draws it.
+  - **Fire:** simulated flames, blasts and smoke. Every fighter's blows leave something else in the air.
+  - **Cutscenes:** Brick, Ace, Zip, Volt, Comet and Twine have new ones, 12 to 19 seconds long.
+  - **Sound:** every fighter but KJ, whose sounds the owner likes, got new ones, each made of a material of their own; new ones for powers, weapons, steps, the new fight events and the menus.
+  - **Weapons:** painted sword, two-handed war hammer and revolver, with swings, trails, tracers, sounds, and crates on parachutes.
+  - **Menus:** the main menu is a scaffold of neon signs across from the roof with the endless fight. A Fighters screen performs every move and combo. Character select has the fighters' worlds behind it and slabs their heads stick out of. A pause menu with your combos.
+- **Problems found and repaired on the way:** dash attacks ran through anybody who stood close; the balance had two pairings past the limit (the worst is 64 to 36 now); the move list showed the default keys even if you had changed them; the text on the results screen was dimmed.
+- **Checked:** all 355 tests, the build, balance at 400 fights per pairing, the soak test, Jun against Brick online (no desync), steady pictures with four fighters in high and low detail, every attack mirrored left and right, all menus in three window sizes, and `--calm`.
+- **Not checked:** all sound by ear, how the new fighting feels to a person, a real gamepad, two real PCs, Firefox. In low detail only three cutscenes and a finisher were looked at.
 
 ### 2026-12-23: live (`e99d946`)
 
