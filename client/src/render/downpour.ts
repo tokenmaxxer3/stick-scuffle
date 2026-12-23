@@ -2,7 +2,7 @@
 // Clouds and grime come from noise, so nothing here is a flat shape with a flat color.
 
 import { STAGES, platformX, type Platform } from '../sim/stages';
-import { CHEER_FRAMES, canvas, dot, gradient, hash, once, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { CHEER_FRAMES, canvas, dot, gradient, hash, INK, inked, once, poly, rimmed, TAU, type Ctx, type Theme, type View } from './paint';
 import { sign, tube, word } from './neon';
 
 export { canvas, once };
@@ -21,7 +21,7 @@ const slope = (x: number, y: number, dx: number, dy: number) => { const g = SLOP
 /** Layered noise from 0 to 1 that repeats sideways; `puffy` folds it into round bulges. */
 export function field(w: number, h: number, cells: number, squash: number, puffy = false): Float32Array {
   const out = new Float32Array(w * h);
-  for (let o = 0, amp = 0.52, n = cells; o < 5; o++, amp *= 0.5, n *= 2) {
+  for (let o = 0, amp = 0.576, n = cells; o < 3; o++, amp *= 0.5, n *= 2) { // big shapes only, like a cartoon's
     const f = n / w;
     for (let y = 0; y < h; y++) {
       const gy = y * f * squash + o * 19.3, yi = Math.floor(gy), ty = gy - yi, sy = ty * ty * (3 - 2 * ty);
@@ -36,10 +36,17 @@ export function field(w: number, h: number, cells: number, squash: number, puffy
   }
   return out;
 }
-export function texture(w: number, h: number, pixel: (x: number, y: number) => [number, number, number, number]) {
+/** `v` from 0 to 1 in `n` flat steps, with a narrow soft edge between them. */
+export const step = (v: number, n: number) => { const x = v * n + 0.5, i = Math.floor(x); return Math.min(1, (i - 1 + clamp((x - i) * 7)) / n + 0); };
+/** Painted dot by dot in `tones` flat tones, the way a cartoon is colored; 0 leaves light and haze as smooth as they are. */
+export function texture(w: number, h: number, pixel: (x: number, y: number) => [number, number, number, number], tones = 5) {
   const [cv, c] = canvas(w, h);
   const img = c.createImageData(w, h);
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) img.data.set(pixel(x, y), i);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+    const p = pixel(x, y);
+    if (tones) { const top = Math.max(p[0], p[1], p[2], 1), k = (step(top / 255, tones) * 255) / top; p[0] *= k; p[1] *= k; p[2] *= k; p[3] = step(p[3] / 255, 3) * 255; }
+    img.data.set(p, i);
+  }
   c.putImageData(img, 0, 0);
   return cv;
 }
@@ -47,7 +54,7 @@ export function texture(w: number, h: number, pixel: (x: number, y: number) => [
 /** Storm clouds: cold light from the upper right, the city's amber on their bellies. */
 const storm = once(() => {
   const [w, h] = [768, 256];
-  const mass = field(w, h, 4, 1.5), puffs = field(w, h, 8, 1.2, true);
+  const mass = field(w, h, 3, 1.5), puffs = field(w, h, 5, 1.2, true);
   const at = (x: number, y: number) => {
     const i = Math.max(0, Math.min(h - 1, y)) * w + ((x + w) % w);
     return mass[i] * 0.62 + puffs[i] * 0.6;
@@ -186,77 +193,79 @@ function antenna(c: Ctx, x: number, y: number, h: number, color: string) {
   for (let i = 0; i < 3; i++) { c.moveTo(x - 7 + i * 1.6, y - h + 3 + i * 6); c.lineTo(x + 7 - i * 1.6, y - h + 3 + i * 6); }
   c.stroke();
 }
-function building(c: Ctx, x: number, top: number, w: number, base: number, seed: number, tone: Tone, s: number) {
-  const r = rolls(seed);
-  const side = w * (0.15 + r() * 0.12);
-  const kind = Math.floor(r() * 4);
-  const bodyTop = kind === 1 ? top + 30 * s : top;
-  if (kind === 1) { // sloped roof with dormers and chimneys
-    c.fillStyle = tone.side;
-    for (let i = 0; i < 2; i++) c.fillRect(x + w * (0.2 + i * 0.45), top - 13 * s, 8 * s, 24 * s);
-    poly(c, [x - 2 * s, bodyTop], [x + 9 * s, top], [x + w - 9 * s, top], [x + w + 2 * s, bodyTop]);
-    c.strokeStyle = tone.wall;
-    c.lineWidth = 0.7 * s;
-    c.beginPath();
-    for (let y = top + 5 * s; y < bodyTop; y += 5 * s) { c.moveTo(x + 6 * s, y); c.lineTo(x + w - 6 * s, y); }
-    c.stroke();
-    const n = Math.max(1, Math.floor(w / (34 * s)));
-    for (let i = 0; i < n; i++) {
-      const dx = x + ((i + 0.5) * w) / n;
-      c.fillStyle = tone.wall;
-      poly(c, [dx - 9 * s, bodyTop - 14 * s], [dx, bodyTop - 24 * s], [dx + 9 * s, bodyTop - 14 * s]);
-      c.fillRect(dx - 7 * s, bodyTop - 15 * s, 14 * s, 14 * s);
-      pane(c, dx - 4 * s, bodyTop - 13 * s, 8 * s, 10 * s, r, tone.lit * 1.4, tone.glass);
-    }
-  } else if (kind === 2) { // a narrower floor on top
-    c.fillStyle = tone.wall;
-    c.fillRect(x + w * 0.2, top - 26 * s, w * 0.5, 27 * s);
-    c.fillStyle = tone.side;
-    c.fillRect(x + w * 0.58, top - 26 * s, w * 0.12, 27 * s);
-    c.fillStyle = tone.rim;
-    c.fillRect(x + w * 0.19, top - 27 * s, w * 0.52, 1.2 * s);
-    antenna(c, x + w * 0.3, top - 26 * s, 34 * s, tone.side);
-  } else {
-    waterTank(c, x + w * (0.25 + r() * 0.2), top, s * (0.8 + r() * 0.3), tone);
-    c.fillStyle = tone.side; // stair shed and vents
-    c.fillRect(x + w * 0.62, top - 13 * s, 20 * s, 14 * s);
-    c.fillRect(x + w * 0.88, top - 8 * s, 4 * s, 9 * s);
-    if (kind === 3) antenna(c, x + w * 0.8, top, 42 * s, tone.side);
-  }
-  c.fillStyle = tone.wall;
-  c.fillRect(x, bodyTop, w, base - bodyTop);
-  c.fillStyle = tone.side;
-  c.fillRect(x + w - side, bodyTop, side, base - bodyTop);
-
-  const cw = (13 + r() * 6) * s, fh = (21 + r() * 7) * s;
-  const cols = Math.max(1, Math.floor((w - side - 5 * s) / cw)), inset = (w - side - cols * cw) / 2;
-  for (let y = bodyTop + 13 * s, row = 0; y < base - fh; y += fh, row++) {
-    const lit = r() < 0.14 ? 0 : tone.lit * (0.6 + r() * 0.8);
-    for (let k = 0; k < cols; k++) {
-      const wx = x + inset + k * cw + cw * 0.2;
-      pane(c, wx, y, cw * 0.6, fh * 0.6, r, lit, tone.glass);
+function building(on: Ctx, x: number, top: number, w: number, base: number, seed: number, tone: Tone, s: number) {
+  inked(on, 1.5 * s ** 0.5, (c) => {
+    const r = rolls(seed);
+    const side = w * (0.15 + r() * 0.12);
+    const kind = Math.floor(r() * 4);
+    const bodyTop = kind === 1 ? top + 30 * s : top;
+    if (kind === 1) { // sloped roof with dormers and chimneys
       c.fillStyle = tone.side;
-      c.fillRect(wx - cw * 0.07, y + fh * 0.61, cw * 0.74, fh * 0.06); // sill
-      if (r() < 0.07) { // air conditioner with a rust streak under it
-        c.fillRect(wx + cw * 0.05, y + fh * 0.44, cw * 0.5, fh * 0.26);
-        c.fillStyle = 'rgba(120,58,24,0.28)';
-        c.fillRect(wx + cw * 0.2, y + fh * 0.7, cw * 0.16, fh * (0.8 + r()));
+      for (let i = 0; i < 2; i++) c.fillRect(x + w * (0.2 + i * 0.45), top - 13 * s, 8 * s, 24 * s);
+      poly(c, [x - 2 * s, bodyTop], [x + 9 * s, top], [x + w - 9 * s, top], [x + w + 2 * s, bodyTop]);
+      c.strokeStyle = tone.wall;
+      c.lineWidth = 0.7 * s;
+      c.beginPath();
+      for (let y = top + 5 * s; y < bodyTop; y += 5 * s) { c.moveTo(x + 6 * s, y); c.lineTo(x + w - 6 * s, y); }
+      c.stroke();
+      const n = Math.max(1, Math.floor(w / (34 * s)));
+      for (let i = 0; i < n; i++) {
+        const dx = x + ((i + 0.5) * w) / n;
+        c.fillStyle = tone.wall;
+        poly(c, [dx - 9 * s, bodyTop - 14 * s], [dx, bodyTop - 24 * s], [dx + 9 * s, bodyTop - 14 * s]);
+        c.fillRect(dx - 7 * s, bodyTop - 15 * s, 14 * s, 14 * s);
+        pane(c, dx - 4 * s, bodyTop - 13 * s, 8 * s, 10 * s, r, tone.lit * 1.4, tone.glass);
+      }
+    } else if (kind === 2) { // a narrower floor on top
+      c.fillStyle = tone.wall;
+      c.fillRect(x + w * 0.2, top - 26 * s, w * 0.5, 27 * s);
+      c.fillStyle = tone.side;
+      c.fillRect(x + w * 0.58, top - 26 * s, w * 0.12, 27 * s);
+      c.fillStyle = tone.rim;
+      c.fillRect(x + w * 0.19, top - 27 * s, w * 0.52, 1.2 * s);
+      antenna(c, x + w * 0.3, top - 26 * s, 34 * s, tone.side);
+    } else {
+      waterTank(c, x + w * (0.25 + r() * 0.2), top, s * (0.8 + r() * 0.3), tone);
+      c.fillStyle = tone.side; // stair shed and vents
+      c.fillRect(x + w * 0.62, top - 13 * s, 20 * s, 14 * s);
+      c.fillRect(x + w * 0.88, top - 8 * s, 4 * s, 9 * s);
+      if (kind === 3) antenna(c, x + w * 0.8, top, 42 * s, tone.side);
+    }
+    c.fillStyle = tone.wall;
+    c.fillRect(x, bodyTop, w, base - bodyTop);
+    c.fillStyle = tone.side;
+    c.fillRect(x + w - side, bodyTop, side, base - bodyTop);
+
+    const cw = (13 + r() * 6) * s, fh = (21 + r() * 7) * s;
+    const cols = Math.max(1, Math.floor((w - side - 5 * s) / cw)), inset = (w - side - cols * cw) / 2;
+    for (let y = bodyTop + 13 * s, row = 0; y < base - fh; y += fh, row++) {
+      const lit = r() < 0.14 ? 0 : tone.lit * (0.6 + r() * 0.8);
+      for (let k = 0; k < cols; k++) {
+        const wx = x + inset + k * cw + cw * 0.2;
+        pane(c, wx, y, cw * 0.6, fh * 0.6, r, lit, tone.glass);
+        c.fillStyle = tone.side;
+        c.fillRect(wx - cw * 0.07, y + fh * 0.61, cw * 0.74, fh * 0.06); // sill
+        if (r() < 0.07) { // air conditioner with a rust streak under it
+          c.fillRect(wx + cw * 0.05, y + fh * 0.44, cw * 0.5, fh * 0.26);
+          c.fillStyle = 'rgba(120,58,24,0.28)';
+          c.fillRect(wx + cw * 0.2, y + fh * 0.7, cw * 0.16, fh * (0.8 + r()));
+        }
+      }
+      if (row % 4 === 3) {
+        c.fillStyle = tone.side;
+        c.fillRect(x - s, y + fh * 0.76, w + 2 * s, 2 * s);
       }
     }
-    if (row % 4 === 3) {
-      c.fillStyle = tone.side;
-      c.fillRect(x - s, y + fh * 0.76, w + 2 * s, 2 * s);
+    for (let i = 0; i < w / (9 * s); i++) { // rain running down from the roof edge
+      c.fillStyle = `rgba(2,8,10,${0.08 + r() * 0.16})`;
+      c.fillRect(x + r() * w, bodyTop, (0.8 + r() * 2.2) * s, (20 + r() * 110) * s);
     }
-  }
-  for (let i = 0; i < w / (9 * s); i++) { // rain running down from the roof edge
-    c.fillStyle = `rgba(2,8,10,${0.08 + r() * 0.16})`;
-    c.fillRect(x + r() * w, bodyTop, (0.8 + r() * 2.2) * s, (20 + r() * 110) * s);
-  }
-  c.fillStyle = tone.side;
-  c.fillRect(x - 3 * s, bodyTop - 2 * s, w + 6 * s, 7 * s);
-  c.fillStyle = tone.rim;
-  c.fillRect(x - 3 * s, bodyTop - 2.8 * s, w + 6 * s, 1.1 * s);
-  c.fillRect(x + w - 0.8 * s, bodyTop, 0.8 * s, base - bodyTop);
+    c.fillStyle = tone.side;
+    c.fillRect(x - 3 * s, bodyTop - 2 * s, w + 6 * s, 7 * s);
+    c.fillStyle = tone.rim;
+    c.fillRect(x - 3 * s, bodyTop - 2.8 * s, w + 6 * s, 1.1 * s);
+    c.fillRect(x + w - 0.8 * s, bodyTop, 0.8 * s, base - bodyTop);
+  });
 }
 /** The haze that swallows the foot of whatever has been painted so far. */
 export function sink(c: Ctx, v: View, from: number, to: number, rgb: string, a: number) {
@@ -285,83 +294,87 @@ const NEAR: Tone[] = [
 // ---------- landmarks ----------
 
 const CLOCK = { x: -232, face: 212, r: 33 };
-function clockTower(c: Ctx, base: number) {
-  const { x, face, r } = CLOCK;
-  const w = 88, top = face - 52;
-  const wall = gradient(c, top, base, '#2f4543', '#1b2c2d');
-  c.fillStyle = '#152426';
-  c.fillRect(x - 3, top - 122, 6, 40);
-  poly(c, [x - 34, top - 26], [x - 5, top - 104], [x + 5, top - 104], [x + 34, top - 26]);
-  poly(c, [x - w / 2 - 6, top], [x - 34, top - 26], [x + 34, top - 26], [x + w / 2 + 6, top]);
-  c.fillStyle = '#ffb14f'; // the belfry, lit from inside
-  c.fillRect(x - 25, top - 24, 50, 20);
-  c.fillStyle = '#152426';
-  for (let i = -3; i <= 3; i++) c.fillRect(x + i * 8 - 1.6, top - 26, 3.2, 24);
-  poly(c, [x - 7, top - 5], [x - 5, top - 15], [x + 5, top - 15], [x + 7, top - 5]); // the bell
-  c.fillStyle = wall;
-  c.fillRect(x - w / 2, top, w, base - top);
-  c.fillStyle = 'rgba(6,16,18,0.5)';
-  c.fillRect(x + w * 0.24, top, w * 0.26, base - top);
-  const r0 = rolls(5);
-  for (let y = top + 6; y < base; y += 7) for (let bx = x - w / 2 + ((y / 7) % 2 | 0) * 6; bx < x + w / 2 - 8; bx += 12) {
-    c.fillStyle = r0() < 0.5 ? `rgba(170,200,180,${r0() * 0.09})` : `rgba(0,6,8,${r0() * 0.3})`;
-    c.fillRect(bx, y, 11, 6);
-  }
-  c.fillStyle = '#101d1f';
-  for (const dy of [-2, 96]) c.fillRect(x - w / 2 - 6, top + dy, w + 12, 9);
-  c.fillStyle = '#6f9a8e';
-  for (const dy of [-3, 95]) c.fillRect(x - w / 2 - 6, top + dy, w + 12, 1.4);
-  for (let y = top + 122; y < base - 40; y += 58) for (const dx of [-22, 6]) {
-    c.fillStyle = '#0c1719';
-    c.beginPath();
-    c.arc(x + dx + 8, y + 8, 8, Math.PI, 0);
-    c.rect(x + dx, y + 8, 16, 24);
-    c.fill();
-  }
-  c.fillStyle = '#0d1a1c';
-  dot(c, x, face, r + 7);
-  c.fillStyle = '#7ea394';
-  dot(c, x, face, r + 3.5);
-  const g = c.createRadialGradient(x, face, 3, x, face, r);
-  for (const [k, color] of [[0, '#fff3cf'], [0.6, '#ffd287'], [1, '#d98a35']] as const) g.addColorStop(k, color);
-  c.fillStyle = g;
-  dot(c, x, face, r);
-  c.strokeStyle = '#3a2010';
-  for (let i = 0; i < 12; i++) {
-    const [dx, dy] = [Math.cos((i / 12) * TAU), Math.sin((i / 12) * TAU)];
-    c.lineWidth = i % 3 ? 1.6 : 3.4;
-    c.beginPath();
-    c.moveTo(x + dx * r * 0.78, face + dy * r * 0.78);
-    c.lineTo(x + dx * r * 0.93, face + dy * r * 0.93);
-    c.stroke();
-  }
+function clockTower(on: Ctx, base: number) {
+  inked(on, 2, (c) => {
+    const { x, face, r } = CLOCK;
+    const w = 88, top = face - 52;
+    const wall = gradient(c, top, base, '#2f4543', '#1b2c2d');
+    c.fillStyle = '#152426';
+    c.fillRect(x - 3, top - 122, 6, 40);
+    poly(c, [x - 34, top - 26], [x - 5, top - 104], [x + 5, top - 104], [x + 34, top - 26]);
+    poly(c, [x - w / 2 - 6, top], [x - 34, top - 26], [x + 34, top - 26], [x + w / 2 + 6, top]);
+    c.fillStyle = '#ffb14f'; // the belfry, lit from inside
+    c.fillRect(x - 25, top - 24, 50, 20);
+    c.fillStyle = '#152426';
+    for (let i = -3; i <= 3; i++) c.fillRect(x + i * 8 - 1.6, top - 26, 3.2, 24);
+    poly(c, [x - 7, top - 5], [x - 5, top - 15], [x + 5, top - 15], [x + 7, top - 5]); // the bell
+    c.fillStyle = wall;
+    c.fillRect(x - w / 2, top, w, base - top);
+    c.fillStyle = 'rgba(6,16,18,0.5)';
+    c.fillRect(x + w * 0.24, top, w * 0.26, base - top);
+    const r0 = rolls(5);
+    for (let y = top + 6; y < base; y += 7) for (let bx = x - w / 2 + ((y / 7) % 2 | 0) * 6; bx < x + w / 2 - 8; bx += 12) {
+      c.fillStyle = r0() < 0.5 ? `rgba(170,200,180,${r0() * 0.09})` : `rgba(0,6,8,${r0() * 0.3})`;
+      c.fillRect(bx, y, 11, 6);
+    }
+    c.fillStyle = '#101d1f';
+    for (const dy of [-2, 96]) c.fillRect(x - w / 2 - 6, top + dy, w + 12, 9);
+    c.fillStyle = '#6f9a8e';
+    for (const dy of [-3, 95]) c.fillRect(x - w / 2 - 6, top + dy, w + 12, 1.4);
+    for (let y = top + 122; y < base - 40; y += 58) for (const dx of [-22, 6]) {
+      c.fillStyle = '#0c1719';
+      c.beginPath();
+      c.arc(x + dx + 8, y + 8, 8, Math.PI, 0);
+      c.rect(x + dx, y + 8, 16, 24);
+      c.fill();
+    }
+    c.fillStyle = '#0d1a1c';
+    dot(c, x, face, r + 7);
+    c.fillStyle = '#7ea394';
+    dot(c, x, face, r + 3.5);
+    const g = c.createRadialGradient(x, face, 3, x, face, r);
+    for (const [k, color] of [[0, '#fff3cf'], [0.6, '#ffd287'], [1, '#d98a35']] as const) g.addColorStop(k, color);
+    c.fillStyle = g;
+    dot(c, x, face, r);
+    c.strokeStyle = '#3a2010';
+    for (let i = 0; i < 12; i++) {
+      const [dx, dy] = [Math.cos((i / 12) * TAU), Math.sin((i / 12) * TAU)];
+      c.lineWidth = i % 3 ? 1.6 : 3.4;
+      c.beginPath();
+      c.moveTo(x + dx * r * 0.78, face + dy * r * 0.78);
+      c.lineTo(x + dx * r * 0.93, face + dy * r * 0.93);
+      c.stroke();
+    }
+  });
 }
 const RAIL = 0.575; // the elevated line's deck, as a share of the screen's height
-function viaduct(c: Ctx, v: View) {
-  const y = v.h * RAIL;
-  for (let x = Math.floor(-v.hw / 130) * 130; x < v.hw; x += 130) {
-    c.fillStyle = '#13211f';
-    c.fillRect(x - 9, y, 18, v.floor - y);
-    c.fillStyle = '#4c6a60';
-    c.fillRect(x + 7, y + 12, 1.4, v.floor - y);
-    c.strokeStyle = '#13211f';
-    c.lineWidth = 6;
-    c.beginPath();
-    c.arc(x + 65, y + 66, 57, Math.PI, 0);
-    c.stroke();
-    c.lineWidth = 2;
-    c.beginPath();
-    for (let k = -4; k <= 4; k++) { const dx = k * 13; c.moveTo(x + 65 + dx, y + 8); c.lineTo(x + 65 + dx, y + 66 - Math.sqrt(57 * 57 - dx * dx)); }
-    c.stroke();
-    c.fillRect(x - 1.5, y - 36, 3, 38); // power line mast
-    c.fillRect(x - 1.5, y - 36, 24, 2);
-  }
-  c.fillStyle = '#1a2b28';
-  c.fillRect(-v.hw, y, v.hw * 2, 12);
-  c.fillStyle = '#0d1817';
-  for (let x = -v.hw; x < v.hw; x += 9) dot(c, x, y + 8.5, 1.2);
-  c.fillStyle = '#6d8f80';
-  c.fillRect(-v.hw, y - 1, v.hw * 2, 1.6);
+function viaduct(on: Ctx, v: View) {
+  inked(on, 1.6, (c) => {
+    const y = v.h * RAIL;
+    for (let x = Math.floor(-v.hw / 130) * 130; x < v.hw; x += 130) {
+      c.fillStyle = '#13211f';
+      c.fillRect(x - 9, y, 18, v.floor - y);
+      c.fillStyle = '#4c6a60';
+      c.fillRect(x + 7, y + 12, 1.4, v.floor - y);
+      c.strokeStyle = '#13211f';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.arc(x + 65, y + 66, 57, Math.PI, 0);
+      c.stroke();
+      c.lineWidth = 2;
+      c.beginPath();
+      for (let k = -4; k <= 4; k++) { const dx = k * 13; c.moveTo(x + 65 + dx, y + 8); c.lineTo(x + 65 + dx, y + 66 - Math.sqrt(57 * 57 - dx * dx)); }
+      c.stroke();
+      c.fillRect(x - 1.5, y - 36, 3, 38); // power line mast
+      c.fillRect(x - 1.5, y - 36, 24, 2);
+    }
+    c.fillStyle = '#1a2b28';
+    c.fillRect(-v.hw, y, v.hw * 2, 12);
+    c.fillStyle = '#0d1817';
+    for (let x = -v.hw; x < v.hw; x += 9) dot(c, x, y + 8.5, 1.2);
+    c.fillStyle = '#6d8f80';
+    c.fillRect(-v.hw, y - 1, v.hw * 2, 1.6);
+  });
 }
 function train(c: Ctx, v: View) {
   const every = 1100, cars = 6, len = 118;
@@ -631,7 +644,7 @@ export const DOWNPOUR: Theme = {
 const BOX = { x: -490, y: -300, w: 980, h: 830 };
 export const steel = (c: Ctx, w: number, color: string, ...lines: number[][]) => {
   c.lineCap = 'round';
-  for (const [width, stroke] of [[w + 2.4, '#070d0f'], [w, color]] as const) {
+  for (const [width, stroke] of [[w + 3.6, INK], [w, color]] as const) {
     c.strokeStyle = stroke;
     c.lineWidth = width;
     c.beginPath();
@@ -814,7 +827,7 @@ const roof = once(() => {
   weather(c, L, 2, R - L, 18, 0.5);
   c.fillStyle = '#dcf3e6';
   c.fillRect(L, -1, R - L, 2.6);
-  return cv;
+  return rimmed(cv, 5);
 });
 
 export function drawRooftop(c: Ctx, frame: number, t: number, low: boolean) {

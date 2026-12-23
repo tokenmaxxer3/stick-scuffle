@@ -50,3 +50,49 @@ export function rgbOf(color: string): number[] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 export const darken = (color: string, k = 0.45): string => `rgb(${rgbOf(color).map((v) => (v * k) | 0).join(',')})`;
+
+/** What everything is outlined with. */
+export const INK = '#150d22';
+/**
+ * A cartoon's outline: whatever `draw` fills or strokes is first laid down `w` wider all around in ink, and then drawn over it.
+ * Light, haze and shading (see-through colors, blending) get none. Lines inside come from calling this once per part.
+ */
+export function inked(c: Ctx, w: number, draw: (c: Ctx) => void, ink = INK) {
+  let line = c.lineWidth, solid = true, bare = true;
+  const clear = (v: unknown) => typeof v === 'string' && v.startsWith('rgba');
+  const stroke = (wide: number, path: () => void) => {
+    if (c.globalCompositeOperation !== 'source-over' || c.globalAlpha < 0.6) return;
+    c.strokeStyle = ink; c.lineWidth = wide; c.lineJoin = 'round';
+    path();
+  };
+  const pen = new Proxy(c, {
+    get(_, k) {
+      if (k === 'fill') return () => { if (solid) stroke(w * 2, () => c.stroke()); };
+      if (k === 'fillRect') return (x: number, y: number, a: number, b: number) => { if (solid) stroke(w * 2, () => c.strokeRect(x, y, a, b)); };
+      if (k === 'stroke') return () => { if (bare) stroke(line + w * 2, () => c.stroke()); };
+      if (k === 'drawImage') return () => {};
+      const v = c[k as keyof Ctx] as unknown;
+      return typeof v === 'function' ? v.bind(c) : v;
+    },
+    set(_, k, v) {
+      if (k === 'fillStyle') solid = !clear(v);
+      else if (k === 'strokeStyle') bare = !clear(v);
+      else if (k === 'lineWidth') line = v as number;
+      else (c as unknown as Record<PropertyKey, unknown>)[k] = v;
+      return true;
+    },
+  });
+  c.save(); draw(pen); c.restore();
+  c.save(); draw(c); c.restore();
+}
+/** The same around the edge of a finished picture, `w` of its pixels wide; it needs that much room at its sides. */
+export function rimmed(img: HTMLCanvasElement, w: number, ink = INK): HTMLCanvasElement {
+  const [W, H] = [img.width, img.height], [mask, m] = canvas(W, H), [out, c] = canvas(W, H);
+  m.drawImage(img, 0, 0);
+  const d = m.getImageData(0, 0, W, H), [r, g, b] = rgbOf(ink);
+  for (let i = 0; i < d.data.length; i += 4) { d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = b; d.data[i + 3] = Math.max(0, Math.min(255, (d.data[i + 3] - 150) * 4)); }
+  m.putImageData(d, 0, 0);
+  for (let i = 0; i < 16; i++) c.drawImage(mask, Math.cos((i / 16) * TAU) * w, Math.sin((i / 16) * TAU) * w);
+  c.drawImage(img, 0, 0);
+  return out;
+}

@@ -2,7 +2,7 @@
 // Built like downpour.ts: noise textures, scenery painted once, and sprites for everything that turns.
 import { STAGES, platformX } from '../sim/stages';
 import { AMBER, canvas, clamp, field, glow, halo, once, rolls, steel, texture, weather } from './downpour';
-import { CHEER_FRAMES, dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { CHEER_FRAMES, dot, gradient, hash, inked, poly, rimmed, TAU, type Ctx, type Theme, type View } from './paint';
 import { blend, mass, stone, type Rgb } from './undertow';
 
 const ORANGE = halo('255,120,40'), VIOLET = halo('150,90,255'), ICE = halo('140,220,255'), WHITE = halo('255,244,220'), ROSE = halo('255,80,130');
@@ -95,12 +95,12 @@ function hole(c: Ctx, v: View) {
 const SHOCK = once(() => texture(512, 512, (x, y) => {
   const r = Math.hypot(x - 255.5, y - 255.5) / 255;
   return [255, 220, 160, r > 1 ? 0 : (clamp((r - 0.72) / 0.26) ** 3 * clamp((1 - r) * 40)) * 200];
-}));
+}, 0));
 const JET = once(() => texture(96, 384, (x, y) => {
   const k = 1 - Math.abs(x / 47.5 - 1), f = y / 384; // bright at the foot
   const edge = clamp((k - (1 - f) * 0.35) * 2.2);
   return [...blend([110, 120, 255], [236, 246, 255], edge ** 2), edge ** 1.5 * f ** 1.4 * 255];
-}));
+}, 0));
 function jets(c: Ctx, t: number, k: number, r: number) {
   c.globalCompositeOperation = 'lighter';
   for (const way of [1, -1]) {
@@ -145,7 +145,7 @@ const WORLD = { x: -420, y: 214, r: 128 };
 /** Half of it is already gone; the rest is cracked through to the fire inside. */
 const planet = once(() => {
   const w = 420, land = field(w, w, 4, 1), rough = field(w, w, 10, 1, true), crack = field(w, w, 5, 1);
-  return texture(w, w, (x, y) => {
+  return rimmed(texture(w, w, (x, y) => {
     const [dx, dy] = [(x - 210) / 200, (y - 210) / 200], r = Math.hypot(dx, dy);
     const i = y * w + x;
     // Bitten away on the side that faces the hole.
@@ -159,7 +159,7 @@ const planet = once(() => {
     const base = blend([6, 6, 18], ground, sun * 1.15);
     const rim = clamp((r - 0.9) * 9) * 0.5;
     return [...blend(blend(base, [120, 190, 255], rim * (1 - wound)), heat(0.3 + lava * 0.36 + wound * rough[i] * 0.4), lava), clamp((1 - r) * 90) * 255];
-  });
+  }), 4);
 });
 /** How the pieces fall: from the planet, once around the back, and in. */
 const FALL = (k: number): [number, number, number] => {
@@ -188,7 +188,7 @@ const CHUNKS = [SLAG, SLAG, IRON].map((img, n) => once(() => {
   c.beginPath();
   pts.slice(8).concat(pts.slice(0, 3)).forEach(([x, y]) => c.lineTo(x, y));
   c.stroke();
-  return cv;
+  return rimmed(cv, 3);
 }));
 function chunk(c: Ctx, kind: number, x: number, y: number, r: number, rot: number) {
   c.save();
@@ -201,37 +201,39 @@ function chunk(c: Ctx, kind: number, x: number, y: number, r: number, rot: numbe
 // ---------- other people's bad luck ----------
 
 /** What is left of the station's great wheel. */
-function wheel(c: Ctx, x: number, y: number, R: number, squash: number, tilt: number) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(tilt);
-  c.scale(1, squash);
-  const [a0, a1] = [0.5, 4.9];
-  for (const [r, w, s] of [[R, 40, '#0c0d18'], [R, 34, '#4c526b'], [R - 7, 16, '#2a2e44'], [R + 9, 5, '#a6adc6']] as const) {
-    c.strokeStyle = s; c.lineWidth = w;
-    c.beginPath(); c.arc(0, 0, r, a0, a1); c.stroke();
-  }
-  for (let i = 0; i < 74; i++) {
-    const a = mix(a0, a1, (i + 0.5) / 74);
+function wheel(on: Ctx, x: number, y: number, R: number, squash: number, tilt: number) {
+  inked(on, 2.2, (c) => {
     c.save();
-    c.rotate(a);
-    c.fillStyle = '#12131f';
-    c.fillRect(R - 17, -0.8, 34, 1.6);
-    if (hash(i) < 0.55) { c.fillStyle = hash(i + 4) < 0.7 ? '#ffd38a' : '#8fe6ff'; c.fillRect(R - 3, 2, 6, 3.6); }
+    c.translate(x, y);
+    c.rotate(tilt);
+    c.scale(1, squash);
+    const [a0, a1] = [0.5, 4.9];
+    for (const [r, w, s] of [[R, 40, '#0c0d18'], [R, 34, '#4c526b'], [R - 7, 16, '#2a2e44'], [R + 9, 5, '#a6adc6']] as const) {
+      c.strokeStyle = s; c.lineWidth = w;
+      c.beginPath(); c.arc(0, 0, r, a0, a1); c.stroke();
+    }
+    for (let i = 0; i < 74; i++) {
+      const a = mix(a0, a1, (i + 0.5) / 74);
+      c.save();
+      c.rotate(a);
+      c.fillStyle = '#12131f';
+      c.fillRect(R - 17, -0.8, 34, 1.6);
+      if (hash(i) < 0.55) { c.fillStyle = hash(i + 4) < 0.7 ? '#ffd38a' : '#8fe6ff'; c.fillRect(R - 3, 2, 6, 3.6); }
+      c.restore();
+    }
+    c.strokeStyle = '#30344b';
+    c.lineWidth = 9;
+    c.beginPath();
+    for (const a of [1, 2.2, 3.5, 4.6]) { c.moveTo(Math.cos(a) * 34, Math.sin(a) * 34); c.lineTo(Math.cos(a) * (R - 16), Math.sin(a) * (R - 16)); }
+    c.stroke();
+    c.fillStyle = '#3a3f58';
+    dot(c, 0, 0, 40);
+    c.fillStyle = '#767d99';
+    dot(c, -4, -5, 27);
+    c.fillStyle = '#1b1d2d';
+    dot(c, -4, -5, 13);
     c.restore();
-  }
-  c.strokeStyle = '#30344b';
-  c.lineWidth = 9;
-  c.beginPath();
-  for (const a of [1, 2.2, 3.5, 4.6]) { c.moveTo(Math.cos(a) * 34, Math.sin(a) * 34); c.lineTo(Math.cos(a) * (R - 16), Math.sin(a) * (R - 16)); }
-  c.stroke();
-  c.fillStyle = '#3a3f58';
-  dot(c, 0, 0, 40);
-  c.fillStyle = '#767d99';
-  dot(c, -4, -5, 27);
-  c.fillStyle = '#1b1d2d';
-  dot(c, -4, -5, 13);
-  c.restore();
+  });
 }
 const SHIP = once(() => {
   const [cv, c] = canvas(150, 60);
@@ -246,7 +248,7 @@ const SHIP = once(() => {
   c.fillRect(30, 30, 74, 3);
   c.fillStyle = '#10121e';
   c.fillRect(4, 16, 9, 26);
-  return cv;
+  return rimmed(cv, 2.5);
 });
 /** Running for it, and not all of them gaining. */
 function ships(c: Ctx, v: View) {
@@ -537,7 +539,7 @@ const hulk = once(() => {
   for (let x = L + 20; x < R; x += 40) c.fillRect(x, 3, 1.6, 8);
   c.fillStyle = '#fff0d2';
   c.fillRect(L - 3.5, -1, main.w + 7, 2.5);
-  return cv;
+  return rimmed(cv, 5);
 });
 /** One of the rocks beside it: flat on top, with crystals in its belly. */
 const slab = once(() => {
@@ -575,7 +577,7 @@ const slab = once(() => {
   c.fillRect(0, 0, 160, 5);
   c.fillStyle = '#fff0d2';
   c.fillRect(-1, -1, 162, 2.6);
-  return cv;
+  return rimmed(cv, 5);
 });
 
 export function drawHulk(c: Ctx, frame: number, t: number, low: boolean) {

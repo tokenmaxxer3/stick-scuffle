@@ -87,7 +87,7 @@ const wall: Shot = (c, t, foe, me) => {
   const p = paintOf(foe), n = t < 0.32 ? 0 : t < 0.62 ? 1 : 2, u = t - JABS[n], reach = n === 2 ? out((u + 0.09) / 0.09) : u < 0 ? out((u + 0.09) / 0.09) : 1 - ease((u - 0.1) / 0.14), hx = lerp(120, [452, 446, 440][n], reach) - 10 * grip, hy = lerp(330, [226, 252, 262][n], reach);
   if (t > 0.6 || n < 2) {
     if (u > -0.07 && u < 0.02) streaks(c, 12, n * 9, [hx - 330, hy - 40, 260, 80], 130, 7, 'rgba(255,255,255,0.7)');
-    arm(c, p, [-90, 470], [120, 380 - 20 * n], [hx - 50, hy + 12], 118, 1); knuckles(c, p, hx, hy, 58, -0.1);
+    arm(c, p, [-90, 470], [120, 380 - 20 * n], [hx - 50, hy + 12], 118); knuckles(c, p, hx, hy, 58, -0.1);
   }
   if (u >= 0 && u < 0.26 && n < 2) { // it is their hand that breaks
     const k = u / 0.26; wave(c, hx + 54, hy, 90 * out(k), 7 * (1 - k), '#ffffff', 1.4); spray(c, hx + 40, hy, Math.PI, 0.9, 210, 18, n * 40 + 3, k, '#c3142a', 6); spray(c, hx + 50, hy, Math.PI * 0.9, 1.4, 150, 14, n * 40 + 9, k, '#cdc1ab', 8);
@@ -118,8 +118,8 @@ const palm: Shot = (c, t, _f, me, from) => {
 const WORD = 'KNEEL.'.split('').map((ch, i) => once(() => { // cut from the same rock he is
   const layer = (paint: (c: Ctx) => void) => { const [cv, c] = canvas(420, 460); c.scale(3, 3); c.translate(70, 78); c.rotate((hash(i + 4) - 0.5) * 0.14); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'miter'; c.miterLimit = 2.6; c.font = '900 96px Impact, "Arial Black", "Segoe UI Black", sans-serif'; paint(c); return cv; };
   const face = layer((c) => {
-    c.fillStyle = '#d9cdb8'; c.fillText(ch, 0, 0); c.globalCompositeOperation = 'source-atop';
-    c.globalAlpha = 0.5; c.drawImage(STONE(), i * 60, 0, 300, 320, -70, -78, 140, 153); c.globalAlpha = 1;
+    c.fillStyle = '#cfc8e4'; c.fillText(ch, 0, 0); c.globalCompositeOperation = 'source-atop';
+    c.globalAlpha = 0.16; c.drawImage(STONE(), i * 60, 0, 300, 320, -70, -78, 140, 153); c.globalAlpha = 1;
     const g = c.createLinearGradient(0, -46, 0, 46); g.addColorStop(0, 'rgba(255,244,222,0.85)'); g.addColorStop(0.5, 'rgba(255,240,214,0.1)'); g.addColorStop(1, 'rgba(40,12,80,0.75)'); c.fillStyle = g; c.fillRect(-70, -78, 140, 153);
     wire(c, net((hash(i) - 0.5) * 30, (hash(i + 3) - 0.5) * 40, [14, 34, 60], 5, i + 2).filter((_, j) => hash(i * 9 + j) > 0.4), [['#12071c', 2.6], [MID, 1.1]]);
   });
@@ -295,12 +295,12 @@ const rise: Shot = (c, t, foe, me, from) => {
 };
 /** From below, there is only this. */
 const FRONT = once(() => {
-  const [cv, c] = canvas(1000, 860), k: Paint = { color: '#7d7268', shade: '#1e1826', light: '#cfc3ae', rim: MID }; c.translate(500, 430);
+  const [cv, c] = canvas(1000, 860), k: Paint = { color: '#8f88ab', shade: '#4a4266', light: '#d9d2ec', rim: MID }; c.translate(500, 430);
   const B = (seed: number, ...p: Pt[]) => hewn(c, k, p, seed, 9);
   B(3, [-430, -250], [-300, -390], [280, -400], [430, -260], [450, 40], [330, 330], [-300, 340], [-450, 60]);
   for (let i = 0; i < 4; i++) { const x = -330 + i * 220, up = [18, -26, -20, 30][i]; B(10 + i, [x - 104, -210 + up], [x - 66, -320 + up], [x + 62, -326 + up], [x + 106, -214 + up], [x + 100, -40 + up], [x + 52, 4 + up], [x - 54, 6 + up], [x - 104, -36 + up]); B(20 + i, [x - 98, 6 + up], [x + 96, 2 + up], [x + 104, 90 + up], [x + 70, 176 + up], [x - 66, 180 + up], [x - 102, 96 + up]); }
   B(33, [-390, 150], [-250, 96], [90, 110], [236, 176], [230, 268], [80, 330], [-260, 330], [-400, 262]); B(37, [90, 116], [236, 178], [228, 262], [120, 300], [40, 220]);
-  c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.3; for (const x of [-500, 12]) for (const y of [-430, 82]) c.drawImage(STONE(), x, y); c.globalAlpha = 1;
+  c.globalCompositeOperation = 'source-atop';
   const g = c.createRadialGradient(0, -60, 60, 0, 0, 560); g.addColorStop(0, 'rgba(255,240,220,0.22)'); g.addColorStop(0.5, 'rgba(30,8,60,0.08)'); g.addColorStop(1, 'rgba(10,3,30,0.85)'); c.fillStyle = g; c.fillRect(-500, -430, 1000, 860); c.globalCompositeOperation = 'source-over';
   c.save(); c.globalCompositeOperation = 'source-atop'; const cracks: Pt[][] = [[[-430, -90], [-330, -30], [-222, -34], [-214, 60], [-120, 96]], [[-6, -330], [2, -190], [-8, -20], [4, 90], [-40, 150]], [[430, -120], [330, -24], [218, -30], [226, 80]], [[-222, -34], [-6, -14], [218, -30]]]; wire(c, cracks, [['rgba(140,60,255,0.4)', 34], ['#14081f', 17], [MID, 8], ['#ffffff', 2.8]]); c.restore();
   return cv;

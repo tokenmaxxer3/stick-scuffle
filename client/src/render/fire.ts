@@ -180,10 +180,18 @@ export const burning = (edge: string, mid: string, hot: string): Glow => {
   const [e, m, t] = [edge, mid, hot].map(rgbOf);
   return [[0, e[0] * 0.4, e[1] * 0.3, e[2] * 0.4, 0], [0.1, e[0] * 0.6, e[1] * 0.5, e[2] * 0.6, 0.16], [0.28, e[0], e[1], e[2], 0.64], [0.6, m[0], m[1], m[2], 0.95], [0.88, t[0], t[1], t[2], 1], [1, 255, 255, 255, 1]];
 };
-const table = (g: Glow): Rgba[] => Array.from({ length: 256 }, (_, i) => {
-  const q = i / 255, n = Math.max(1, g.findIndex((s) => s[0] >= q)), [a, b] = [g[n - 1], g[n]], k = (q - a[0]) / (b[0] - a[0]);
-  return [1, 2, 3, 4].map((j) => a[j] + (b[j] - a[j]) * k) as Rgba;
-});
+/** Flat bands of it, like somebody drew it: ink at the edge, then three colors and a white heart. The fire itself still moves the way fire does. */
+const BANDS = [[0.12, 0.06], [0.2, 0.3], [0.38, 0.5], [0.6, 0.76], [0.84, 0.94]] as const;
+const table = (g: Glow): Rgba[] => {
+  const pick = (q: number) => { const n = Math.max(1, g.findIndex((s) => s[0] >= q)), [a, b] = [g[n - 1], g[n]], k = (q - a[0]) / (b[0] - a[0]); return [1, 2, 3].map((j) => a[j] + (b[j] - a[j]) * k); };
+  const flat = BANDS.map(([, at], i) => pick(i ? at : 0.26).map((v) => (i ? v : v * 0.42)));
+  return Array.from({ length: 256 }, (_, i) => {
+    const q = i / 255;
+    let col = flat[0], a = clamp((q - BANDS[0][0]) / 0.035);
+    for (let n = 1; n < BANDS.length; n++) { const k = clamp((q - BANDS[n][0]) / 0.022); col = col.map((v, j) => v + (flat[n][j] - v) * k); }
+    return [...col, a] as Rgba;
+  });
+};
 
 /** A still as a picture, `s` times as large, sharp at every edge. */
 function develop(st: Still, colors: Rgba[], s: number, smoke?: readonly number[]): HTMLCanvasElement {
@@ -196,7 +204,7 @@ function develop(st: Still, colors: Rgba[], s: number, smoke?: readonly number[]
       const q = colors[at(heat) | 0], a = q[3];
       if (!soot || !smoke) { o[i] = q[0]; o[i + 1] = q[1]; o[i + 2] = q[2]; o[i + 3] = a * 255; continue; }
       // Smoke behind the light, lit from above by the bulges it makes.
-      const k = at(soot) / 255, lit = clamp(0.62 + (k - soot[Math.min(soot.length - 1, j + w * 2)] / 255) * 2.4, 0.25, 1.2), b = clamp(k * 1.5 - 0.12) * 0.9, all = a + b * (1 - a);
+      const k = at(soot) / 255, sun = 0.62 + (k - soot[Math.min(soot.length - 1, j + w * 2)] / 255) * 2.4, b = clamp((k - 0.16) * 16), lit = k < 0.24 ? 0.34 : 0.6 + 0.28 * clamp((sun - 0.56) * 14) + 0.34 * clamp((sun - 0.76) * 14), all = a + b * (1 - a);
       if (all < 0.004) continue;
       for (let n = 0; n < 3; n++) o[i + n] = (q[n] * a + smoke[n] * lit * b * (1 - a)) / all;
       o[i + 3] = all * 255;

@@ -116,7 +116,7 @@ const screaming = (c: Ctx, me: Who, x: number, y: number, s: number, roll: numbe
 /** What is left of theirs: neck and shoulders, and the head. */
 const wreck = (w: Who) => stamp(`wreck ${w.char} ${w.color}`, 640, 640, 2.2, (c) => trunk(c, paintOf(w), 1.16)), wreckHead = (w: Who) => stamp(`head ${w.char} ${w.color}`, 460, 460, 2.6, (c) => head(c, w.char, 230, 240, 101, paintOf(w), colorsOf(w.char)[1], 'out', 0, false, 0));
 /** The arm behind the fist. The fist is at (580, 80), 100 pixels to a unit. */
-const swung = (me: Who) => stamp(`arm ${me.char} ${me.color}`, 620, 420, 2.4, (c) => arm(c, { ...paintOf(me), light: '#ffe27a' }, [80, 310], [320, 166], [518, 90], 150, 1));
+const swung = (me: Who) => stamp(`arm ${me.char} ${me.color}`, 620, 420, 2.4, (c) => arm(c, { ...paintOf(me), light: '#ffe27a' }, [80, 310], [320, 166], [518, 90], 150));
 const WARM: ((foe: Who, me: Who) => unknown)[] = [(_f, m) => scream(m), (f) => wreck(f), (f) => wreckHead(f), (_f, m) => swung(m)];
 const enough: Shot = (c, t, foe, me) => {
   WARM[held(t, 10) - 5]?.(foe, me);
@@ -338,7 +338,7 @@ const roar: Shot = (c, t, _f, me, from) => {
   streaks(c, 26, n, [0, 0, W, H], 260, 6, 'rgba(170,200,230,0.28)', -0.12); rays(c, x, y, 'rgba(210,230,255,0.75)', n, 830);
   glow(c, HEAT, fx, fy, 250 + 90 * k, 1);
   // The arm behind him first: that is the one.
-  arm(c, p, [x - 92 * s, y + 168 * s], [lerp(270, 250, k), lerp(300, 292, k)], [fx + 44, fy + 14], 122 * s * 0.92, -1);
+  arm(c, p, [x - 92 * s, y + 168 * s], [lerp(270, 250, k), lerp(300, 292, k)], [fx + 44, fy + 14], 122 * s * 0.92);
   glow(c, HEAT, fx + 60, fy + 20, 170, 0.9);
   fist(c, fx, fy, 62 + 14 * k, Math.PI + 0.16, -1);
   for (let i = 0; i < 9; i++) { const a = hash(n + i) * TAU, d = 80 + 100 * hash(n + i * 3); surge(c, fx + Math.cos(a) * 30, fy + Math.sin(a) * 30, fx + Math.cos(a + 0.4) * d, fy + Math.sin(a + 0.4) * d, n + i, 9); }
@@ -346,7 +346,7 @@ const roar: Shot = (c, t, _f, me, from) => {
   screaming(c, me, x, y, s, -0.03 + 0.04 * Math.sin(t * 60));
   const [ex, ey] = [x + 44 * s, y - 14 * s]; glow(c, SPARK, ex, ey, 150 * s * k, 0.8); flare(c, ex + 4, ey, 12 * k, 380 * k, '120,230,255');
   spray(c, x + 60 * s, y + 80 * s, 0.1, 0.8, 260, 18, 4, clamp(u / 0.5), 'rgba(220,235,245,0.8)', 5);
-  arm(c, p, [x + 120 * s, y + 176 * s], [x + 210 * s, y + 260 * s], [x + 150 * s, y + 330 * s], 118 * s, 1);
+  arm(c, p, [x + 120 * s, y + 176 * s], [x + 210 * s, y + 260 * s], [x + 150 * s, y + 330 * s], 118 * s);
 };
 const passes: Shot = (c, t, _f, me, from) => {
   const u = t - from, k = u / 0.12, n = held(t, 7);
@@ -360,7 +360,7 @@ const flies: Shot = (c, t, _f, me, from) => {
   fill(c, ramp(c, 0, 0, 0, H, '#0b0d14', '#1d2230', '#0b0d14')); jolt(c, t, 0.6, 10); streaks(c, 60, n, [-100, 0, W + 200, H], 340, 7, 'rgba(190,210,235,0.3)');
   for (const [a, w] of [[0.5, 0.16], [-0.5, 0.16], [0.16, 0.1], [-0.2, 0.12]]) { c.fillStyle = 'rgba(255,214,110,0.16)'; poly(c, [x + 70, y], [x - 900, y + Math.sin(a - w) * 900], [x - 900, y + Math.sin(a + w) * 900]); } // the light cannot keep up
   glow(c, HEAT, x + 20, y, 420, 1);
-  arm(c, { ...paintOf(me), light: '#ffe27a' }, [x - 640, y + 90], [x - 380, y + 40], [x - 78, y + 4], 230, 1); glow(c, HEAT, x - 60, y, 210, 1);
+  arm(c, { ...paintOf(me), light: '#ffe27a' }, [x - 640, y + 90], [x - 380, y + 40], [x - 78, y + 4], 230); glow(c, HEAT, x - 60, y, 210, 1);
   fist(c, x, y, 116, 0.02); glow(c, LIGHT, x + 60, y - 20, 150, 0.8);
   for (let i = 0; i < 4; i++) wave(c, x + 130 - i * 60, y, 60 + i * 34, 7 - i * 1.3, i % 2 ? 'rgba(255,214,120,0.8)' : '#ffffff', 1.5); // the air in front of it
   for (let i = 0; i < 5; i++) surge(c, x - 80 - 200 * hash(n + i), y + (hash(n + i * 3) - 0.5) * 170, x - 420 - 200 * hash(n + i), y + (hash(n + i * 5) - 0.5) * 260, n + i, 13);

@@ -370,32 +370,29 @@ export function fireball(c: Ctx, x: number, y: number, r: number, time: number, 
 /** One of those going off: `k` 0..1 how far, `r` how big it gets. */
 export function boom(c: Ctx, kind: (() => HTMLCanvasElement)[], x: number, y: number, r: number, k: number, turn = 0, a = 1) {
   if (k < 0 || k >= 1) return;
-  const last = kind.length - 1, at = k * last, i = Math.floor(at), R = r * 1.3 * (0.72 + 0.28 * (1 - (1 - k) ** 3)); // it already grows by itself
+  const last = kind.length - 1, at = k * last, R = r * 1.3 * (0.72 + 0.28 * (1 - (1 - k) ** 3)); // it already grows by itself
   c.save();
   c.translate(x, y); c.rotate(turn);
-  for (const [n, m] of [[i, 1], [i + 1, at - i]] as const) { c.globalAlpha = a * m * clamp((1 - k) * 4); if (m > 0.02) c.drawImage(kind[Math.min(last, n)](), -R, -R, R * 2, R * 2); }
-  if (kind.length > 8) { c.rotate(2.5); c.globalAlpha = a * 0.85 * clamp((1 - k) * 4); const q = R * 0.86; c.drawImage(kind[Math.min(last, i + 1)](), -q, -q, q * 2, q * 2); } // a second one behind its shoulder, so it never looks like a leaf
+  const n = Math.min(last, Math.round(at)), end = 1 - clamp((k - 0.86) / 0.14) * 0.4; // one drawing after the other, and smaller before it is gone
+  c.globalAlpha = a * clamp((1 - k) * 9); c.drawImage(kind[n](), -R * end, -R * end, R * 2 * end, R * 2 * end);
+  if (kind.length > 8) { c.rotate(2.5); const q = R * 0.86 * end; c.drawImage(kind[n](), -q, -q, q * 2, q * 2); } // a second one behind its shoulder, so it never looks like a leaf
   c.restore();
 }
 
 // ---------- stone ----------
 
-/** Broken rock, all flat faces and hard edges, with what holds it up showing in the seams. */
+/** A rock in a cartoon: corners, a thick line, one side in the light, and what holds it up showing in the cracks. */
 export const BOULDERS = [0, 1, 2].map((seed) => once(() => {
-  const w = 192, d = field(w, w, 8, 1), grain = (x: number, y: number) => d[(((y + seed * 40) % w) + w) % w * w + ((x + seed * 71) % w + w) % w];
-  const faces = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + seed, q = 0.2 + 0.66 * Math.sqrt(i / 9); return [Math.cos(a) * q, Math.sin(a) * q, hash(i * 3 + seed * 17)]; });
-  const corners = Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5 * hash(i + seed * 9)) / 8) * TAU; return [Math.cos(a), Math.sin(a), 0.84 + 0.15 * hash(i * 7 + seed)]; }); // the rock is what lies inside all of these planes
-  return texture(w, w, (x, y) => {
-    const [dx, dy] = [(x - 96) / 90, (y - 96) / 90];
-    let r = 0;
-    for (const [nx, ny, at] of corners) r = Math.max(r, (dx * nx + dy * ny) / at);
-    if (r > 1) return [0, 0, 0, 0];
-    let near = 9, next = 9, face = 0;
-    faces.forEach(([fx, fy], i) => { const l = Math.hypot(dx - fx, dy - fy) + (grain(x, y) - 0.5) * 0.05; if (l < near) { next = near; near = l; face = i; } else if (l < next) next = l; });
-    const [fx, fy, luck] = faces[face], light = clamp(0.5 - fx * 0.4 - fy * 0.56 + (luck - 0.5) * 0.3 + (grain(x, y) - grain(x + 2, y + 3)) * 2.4 + (grain(x, y) - 0.5) * 0.24);
-    const seam = next - near, dark = (r > 0.94 ? 0.3 : 1) * (seam < 0.035 ? 0.42 : seam < 0.075 && light > 0.4 ? 1.16 : 1), glowing = seam < 0.05 && luck > 0.45 && r < 0.86 ? 1 - seam / 0.05 : 0;
-    return [mix((50 + light * 158) * dark, 190, glowing), mix((44 + light * 148) * dark, 120, glowing), mix((48 + light * 126) * dark, 255, glowing), 255];
-  });
+  const [cv, c] = canvas(192, 192), n = 8, at = (i: number, k: number, dx = 0, dy = 0): Pt => { const a = ((i + 0.5 * hash(i + seed * 9)) / n) * TAU, d = 84 * k * (0.86 + 0.14 * hash(i * 7 + seed)); return [96 + Math.cos(a) * d + dx, 96 + Math.sin(a) * d + dy]; };
+  const shape = (k: number, dx = 0, dy = 0) => { c.beginPath(); for (let i = 0; i < n; i++) c.lineTo(...at(i, k, dx, dy)); c.closePath(); };
+  c.lineJoin = c.lineCap = 'round';
+  shape(1); c.strokeStyle = '#120a1c'; c.lineWidth = 16; c.stroke(); c.fillStyle = '#5d5580'; c.fill();
+  c.save(); c.clip();
+  c.fillStyle = '#8f88ac'; shape(0.86, 8, -14); c.fill();
+  c.fillStyle = '#c2bcd8'; shape(0.5, 20, -34); c.fill();
+  for (const [color, w] of [['#120a1c', 11], ['#c98aff', 4.4]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); for (let i = 0; i < 2; i++) { const [x, y] = at(i * 4 + seed * 2, 0.96); c.moveTo(x, y); c.lineTo((x * 2 + 96) / 3 + 10, (y * 2 + 96) / 3 - 8); c.lineTo((x + 96) / 2 - 8, (y + 96) / 2 + 6); c.lineTo((x + 288) / 4, (y + 288) / 4); } c.stroke(); }
+  c.restore();
+  return cv;
 }));
 export function boulder(c: Ctx, seed: number, x: number, y: number, r: number, rot: number) {
   c.save();

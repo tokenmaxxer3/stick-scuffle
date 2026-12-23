@@ -4,12 +4,9 @@ import { REACH } from './arms';
 import type { Body } from '../sim/types';
 import type { Pose } from './poses';
 import type { Mood } from './motion';
-import { bloodied, drawBody, glare, skull } from './flesh';
-import { dagger, eyes, SKIN } from './jun';
-import { LINE, RED } from './kj';
-import { darken } from './paint';
-import { behindHead, clock, dress, HIDE, onHead, type Rig, type Stage } from './outfits';
-import { GOLD_SKIN, stare } from './shinji';
+import { bloodied, drawBody, rigOf } from './flesh';
+import { dagger } from './jun';
+import { behindHead, clock, drawHead, dress, dressed, HIDE, type Rig, type Stage } from './outfits';
 
 // Joints: 0 head, 1 neck, 2 hip, 3 back elbow, 4 back hand, 5 front elbow, 6 front hand,
 //         7 back knee, 8 back foot, 9 front knee, 10 front foot
@@ -74,7 +71,7 @@ function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean)
 
 const TRAIL_STEPS = 9; // points per frame
 /** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy]. */
-const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 8, 0.12], scarf: [1, 9, 7, 3, 0.1], tophat: [2, 5, 6.5, 3, 0.5] };
+const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1] };
 
 export class Figure {
   pts: Pt[] = [];
@@ -92,8 +89,6 @@ export class Figure {
   twirl = 0;
   /** How badly they bleed, 0 to 1. */
   blood = 0;
-  /** Big enough on the screen to see every muscle. */
-  near = false;
   lastX = 0;
   lastY = 0;
   constructor(private body: Body) {}
@@ -238,7 +233,7 @@ export class Figure {
     const cloth = TAILS[this.body.accessory];
     if (!cloth) return;
     const [joint, n, seg, back, weight] = cloth, anchor = this.pts[joint];
-    if (this.tail.length !== n) this.tail = Array.from({ length: n }, () => ({ x: anchor.x, y: anchor.y, px: anchor.x, py: anchor.y }));
+    if (this.tail.length !== n) this.tail = Array.from({ length: n }, (_, i) => { const x = anchor.x - facing * (back + seg * (i + 1) * 0.94), y = anchor.y + (i + 1) * seg * (0.1 + weight); return { x, y, px: x, py: y }; }); // it hangs behind them from the start
     this.tailAnchor = { x: anchor.x - facing * back, y: anchor.y - (joint ? 0 : 3) };
     let prev: { x: number; y: number } = this.tailAnchor;
     for (const [i, t] of this.tail.entries()) {
@@ -298,32 +293,22 @@ export class Figure {
       }
     }
     ctx.globalAlpha = alpha;
-    // Some have a skin of their own; their player's color runs around it as a rim.
-    const flat = color === dark, hide = HIDE[b.accessory], own = OWN_SKIN[b.accessory] ?? hide?.color, lit = hide?.light ?? own ?? color, skin = flat ? color : hide?.color ?? shadeOf(lit, 0.92, color), deep = hide?.dark ?? shadeOf(lit, 0.32, dark);
-    const wear = hide && ((stage: Stage, rig: Rig) => dress(stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, deep: dark, flat, near: this.near, tail: this.tail, anchor: this.tailAnchor, b }));
-    if (wear) { wear('behind', {} as Rig); ctx.globalAlpha = alpha; }
-    if (b.accessory === 'jun') { // across the back of his belt
-      ctx.save();
-      ctx.translate(P[2].x - facing * 4, P[2].y - 3);
-      ctx.rotate(Math.atan2(P[2].x - P[1].x, P[1].y - P[2].y) * -1 + (facing > 0 ? Math.PI * 0.86 : Math.PI * 0.14));
-      ctx.fillStyle = flat ? color : '#1c0a10'; ctx.fillRect(2, -3, 19, 6);
-      if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(18, -3, 3, 6); }
-      if (this.blade === 'sheathed') { ctx.scale(-1, 1); ctx.translate(-2, 0); ctx.fillStyle = flat ? color : '#a5192b'; ctx.fillRect(2, -2.2, 9, 4.4); if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(0, -4, 2.4, 8); ctx.fillRect(10, -2.6, 2, 5.2); } }
-      ctx.restore();
-    }
-    // Head and body share their lines, so nothing separates one from the other.
+    // Everybody has a color of their own; their player's color runs around it.
+    const flat = color === dark, item = b.accessory, hide = HIDE[item], edges = flat ? [] : edgesOf(b, color);
+    const wear = dressed(item) ? (stage: Stage, rig: Rig) => dress(item, stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, ink: dark, flat, tail: this.tail, anchor: this.tailAnchor }) : undefined;
+    if (wear) { wear('behind', rigOf(P, b, facing)); ctx.globalAlpha = alpha; }
+    if (item === 'jun') this.sheath(ctx, facing, flat ? color : '');
     const h = P[0], tilt = Math.atan2(h.x - P[1].x, P[1].y - h.y); // the head turns over with the body
-    const edges = flat ? [] : own ? [[dark, b.line < 3.5 ? 2 : 2.4], [color, b.line < 3.5 ? 1 : 1.3]] as const : [[dark, 1.4]] as const;
     ctx.save();
     ctx.translate(h.x, h.y);
     ctx.rotate(tilt);
-    const shape = cranium(b, facing);
-    if (hide) behindHead(ctx, b, b.headR, facing, color, flat);
-    for (const [ink, reach] of edges) { ctx.strokeStyle = ink; ctx.lineWidth = reach * 2; ctx.stroke(shape); }
+    behindHead(ctx, item, b.headR, facing, color, flat);
+    ctx.beginPath(); ctx.arc(0, 0, b.headR, 0, Math.PI * 2);
+    for (const [ink, reach] of edges) { ctx.strokeStyle = ink; ctx.lineWidth = reach * 2; ctx.stroke(); }
     ctx.restore();
-    drawBody(ctx, P, b, facing, { color: skin, dark: deep, light: lit, detail: this.near, edges, flat, blood: this.blood, swell: this.strike, wear });
+    drawBody(ctx, P, b, facing, { color: flat ? color : hide.color, dark: hide.dark, edges, flat, blood: this.blood, swell: this.strike, wear });
     ctx.shadowBlur = 0;
-    if (b.accessory === 'jun' && this.blade !== 'sheathed' && this.blade !== 'gone') {
+    if (item === 'jun' && this.blade !== 'sheathed' && this.blade !== 'gone') {
       const front = this.blade === 'front', [e, w] = front ? [P[5], P[6]] : [P[3], P[4]], along = Math.atan2(w.y - e.y, w.x - e.x);
       ctx.save();
       ctx.translate(w.x + Math.cos(along) * 3, w.y + Math.sin(along) * 3);
@@ -335,43 +320,35 @@ export class Figure {
     }
     ctx.translate(h.x, h.y);
     ctx.rotate(tilt);
-    drawFace(ctx, b, b.headR, facing, color, dark, mood, this.blood);
+    drawHead(ctx, item, b.headR, facing, color, flat, mood, flat ? {} : { hurt: () => bloodied(ctx, b.headR, facing, this.blood) });
+    ctx.restore();
+  }
+
+  /** Across the back of Jun's belt. */
+  private sheath(ctx: CanvasRenderingContext2D, facing: number, flat: string) {
+    const P = this.pts, box = (color: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = flat || color; ctx.fillRect(x, y, w, h); };
+    ctx.save();
+    ctx.translate(P[2].x - facing * 4, P[2].y - 3);
+    ctx.rotate(Math.atan2(P[2].x - P[1].x, P[1].y - P[2].y) * -1 + (facing > 0 ? Math.PI * 0.86 : Math.PI * 0.14));
+    box('#120a1c', 0, -4.4, 23, 8.8); box('#5b2433', 2, -2.6, 19, 5.2); box('#ffb52e', 17, -2.6, 4, 5.2);
+    if (this.blade === 'sheathed') { ctx.scale(-1, 1); ctx.translate(-2, 0); box('#120a1c', 0, -4, 13, 8); box('#d32a3f', 2, -2.2, 9, 4.4); box('#ffb52e', 0, -4, 2.4, 8); box('#ffb52e', 10, -2.6, 2, 5.2); }
     ctx.restore();
   }
 }
 
-const cranium = (b: Body, facing: number) => { if (b.accessory !== 'kj') return skull(b.headR * 0.93, facing); const p = new Path2D(); p.arc(0, 0, b.headR, 0, Math.PI * 2); return p; };
-/** A head around (0, 0) for a body whose head is `size` big, without the line around it unless it stands alone. */
+/** Ink on the outside, their player's color inside it. */
+const INK = '#120a1c', edgesOf = (b: Body, color: string) => [[INK, b.line < 3.5 ? 2.9 : 3.3], [color, b.line < 3.5 ? 1.3 : 1.5]] as const;
+/** A head around (0, 0) for a body whose head is `size` big, with the lines around it. */
 export function drawFace(ctx: CanvasRenderingContext2D, b: Body, size: number, facing: number, color: string, dark: string, mood: Mood, blood: number) {
-  const ball = b.accessory === 'kj', flat = color === dark, hide = HIDE[b.accessory], own = OWN_SKIN[b.accessory] ?? hide?.color, lit = hide?.light ?? own ?? color, r = b.headR * 0.93, was = ctx.globalAlpha, shape = cranium(b, facing);
+  const flat = color === dark, r = b.headR;
   ctx.save();
-  if (size !== b.headR) { ctx.scale(size / b.headR, size / b.headR); ctx.lineJoin = 'round'; ctx.strokeStyle = own ? color : dark; ctx.lineWidth = 3; if (hide) behindHead(ctx, b, b.headR, facing, color, flat); ctx.stroke(shape); }
-  ctx.fillStyle = flat ? color : ball ? RED : hide?.color ?? shadeOf(lit, 0.92, color);
-  ctx.fill(shape);
-  if (flat) { if (hide) onHead(ctx, b, r, facing, color, true, mood); ctx.restore(); return; }
-  const deep = hide?.dark ?? shadeOf(lit, 0.32, dark);
-  if (!ball) { // the back of it lies in shadow, the brow and the jaw in the light
-    ctx.save();
-    ctx.clip(shape);
-    ctx.fillStyle = deep;
-    ctx.globalAlpha = was * 0.3;
-    ctx.beginPath(); ctx.ellipse(-facing * r * 0.95, r * 0.3, r * 0.95, r * 1.6, facing * 0.25, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = lit;
-    ctx.globalAlpha = was;
-    ctx.beginPath(); ctx.ellipse(facing * r * 0.42, -r * 0.74, r * 0.46, r * 0.2, facing * 0.36, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-  if (hide) glare(ctx, r, facing, mood, hide.eyes, deep);
-  if (!ball) bloodied(ctx, r, facing, blood);
-  if (hide) onHead(ctx, b, r, facing, color, false, mood); else drawAccessory(ctx, b, 0, 0, facing, dark, color, mood);
+  ctx.scale(size / r, size / r);
+  behindHead(ctx, b.accessory, r, facing, color, flat);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  if (!flat) for (const [ink, reach] of edgesOf(b, color)) { ctx.strokeStyle = ink; ctx.lineWidth = reach * 2; ctx.stroke(); }
+  drawHead(ctx, b.accessory, r, facing, color, flat, mood, flat ? {} : { hurt: () => bloodied(ctx, r, facing, blood) });
   ctx.restore();
 }
-
-/** Those who look the same in every color. */
-const OWN_SKIN: Partial<Record<Body['accessory'], string>> = { kj: RED, jun: SKIN, shinji: GOLD_SKIN };
-const shades = new Map<string, string>();
-/** The same skin in less light; `or` for colors that are not written as #rrggbb. */
-const shadeOf = (skin: string, k: number, or: string) => { if (skin[0] !== '#') return or; const key = skin + k; let v = shades.get(key); if (!v) shades.set(key, (v = darken(skin, k))); return v; };
 
 function constrain(a: Pt, b: Pt, len: number, wa: number) {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -381,37 +358,4 @@ function constrain(a: Pt, b: Pt, len: number, wa: number) {
   a.y += dy * diff * wa;
   b.x -= dx * diff * (1 - wa);
   b.y -= dy * diff * (1 - wa);
-}
-
-export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number, y: number, facing: number, dark: string, color: string, mood: Mood = 'calm') {
-  const r = b.headR;
-  ctx.save();
-  switch (b.accessory) {
-    case 'kj': // a white face with red lines for features, and only the rim in his color
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.84, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = r * 0.17;
-      ctx.lineCap = ctx.lineJoin = 'round';
-      ctx.beginPath();
-      for (const [ex, side] of [[0.56, 1], [-0.12, -1]]) {
-        const at = (u: number, v: number): [number, number] => [x + facing * r * (ex + u * side), y + r * v]; // u: away from the nose, which is at 0.22
-        if (mood === 'dizzy' || mood === 'hurt') { ctx.moveTo(...at(-0.2, 0.06)); ctx.lineTo(...at(0, 0.1)); ctx.lineTo(...at(0.2, 0.02)); } // shut
-        else if (mood === 'angry') { ctx.moveTo(...at(0.24, -0.42)); ctx.lineTo(...at(-0.2, -0.06)); ctx.moveTo(...at(0.2, 0.02)); ctx.lineTo(...at(-0.08, 0.16)); }
-        else { ctx.moveTo(...at(-0.2, -0.1)); ctx.lineTo(...at(0.2, -0.16)); ctx.moveTo(...at(0, -0.08)); ctx.lineTo(...at(0, 0.08)); } // bored
-      }
-      ctx.stroke();
-      break;
-    case 'jun': // dark, and only his eyes show
-      ctx.translate(x, y);
-      eyes(ctx, r, facing, mood);
-      break;
-    case 'shinji': // blank, but for the light in his eyes
-      ctx.translate(x, y);
-      stare(ctx, r, facing, mood);
-      break;
-  }
-  ctx.restore();
 }

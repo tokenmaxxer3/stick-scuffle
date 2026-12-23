@@ -2,7 +2,7 @@
 // Three views of the kingdom are here; every other place has a file of its own.
 // Still scenery is painted once per screen size; only what moves is drawn every frame.
 
-import { dot, gradient, hash, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { dot, gradient, hash, inked, poly, TAU, type Ctx, type Theme, type View } from './paint';
 import { DOWNPOUR } from './downpour';
 import { SINGULARITY } from './singularity';
 import { UNDERTOW } from './undertow';
@@ -12,17 +12,19 @@ const FESTIVE = ['#ffd23f', '#ff5d8f', '#4de1ff', '#7dff8a', '#ff9a3d', '#c79bff
 // ---------- scenery ----------
 
 const ridge = (x: number, seed: number, wave: number, amp: number) => amp * (Math.sin(x / wave + seed) + 0.5 * Math.sin(x / (wave * 0.43) + seed * 2.3));
-function hills(c: Ctx, v: View, y: number, seed: number, wave: number, amp: number, fill: string | CanvasGradient) {
-  c.fillStyle = fill;
-  c.beginPath();
-  c.moveTo(-v.hw, v.floor);
-  for (let x = -v.hw; x <= v.hw + 12; x += 12) c.lineTo(x, y + ridge(x, seed, wave, amp));
-  c.lineTo(v.hw, v.floor);
-  c.fill();
+function hills(on: Ctx, v: View, y: number, seed: number, wave: number, amp: number, fill: string | CanvasGradient) {
+  inked(on, 2.2, (c) => {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.moveTo(-v.hw, v.floor);
+    for (let x = -v.hw; x <= v.hw + 12; x += 12) c.lineTo(x, y + ridge(x, seed, wave, amp));
+    c.lineTo(v.hw, v.floor);
+    c.fill();
+  });
 }
 
-function peaks(c: Ctx, v: View, y: number, color: string, snow: string) {
-  for (let i = -9; i <= 9; i++) {
+function peaks(on: Ctx, v: View, y: number, color: string, snow: string) {
+  for (let i = -9; i <= 9; i++) inked(on, 1.8, (c) => {
     const x = i * 130 + hash(i + 40) * 70;
     const h = 120 + hash(i + 7) * 130;
     const w = 130 + hash(i) * 50;
@@ -33,7 +35,7 @@ function peaks(c: Ctx, v: View, y: number, color: string, snow: string) {
     c.fillStyle = snow;
     const k = 0.34;
     poly(c, [x, y - h], [x + w * k, y - h * (1 - k)], [x + w * 0.16, y - h * 0.74], [x, y - h * 0.6], [x - w * 0.14, y - h * 0.75], [x - w * k, y - h * (1 - k)]);
-  }
+  });
 }
 
 interface Paint { wall: string; shade: string; roof: string; roofShade: string; glass: string }
@@ -45,15 +47,15 @@ function castle(c: Ctx, x: number, y: number, s: number, p: Paint) {
   c.save();
   c.translate(x, y);
   c.scale(s, s);
-  const merlons = (l: number, r: number, top: number, w: number) => { for (let m = l; m < r - 1; m += w * 2) c.fillRect(m, top - w, w, w + 1); };
-  const pane = (px: number, py: number, w: number) => {
+  const merlons = (c: Ctx, l: number, r: number, top: number, w: number) => { for (let m = l; m < r - 1; m += w * 2) c.fillRect(m, top - w, w, w + 1); };
+  const pane = (c: Ctx, px: number, py: number, w: number) => {
     c.fillStyle = p.glass;
     c.beginPath();
     c.arc(px, py, w / 2, Math.PI, 0);
     c.rect(px - w / 2, py, w, w * 1.1);
     c.fill();
   };
-  for (const [tx, w, h, roof] of TOWERS) {
+  for (const [tx, w, h, roof] of TOWERS) inked(c, 2, (c) => {
     c.fillStyle = p.wall;
     c.fillRect(tx - w / 2, -h, w, h + 40);
     c.fillRect(tx - w / 2 - 4, -h, w + 8, 12);
@@ -63,18 +65,16 @@ function castle(c: Ctx, x: number, y: number, s: number, p: Paint) {
     poly(c, [tx - w / 2 - 8, -h], [tx - w * 0.2, -h - roof * 0.5], [tx, -h - roof], [tx + w * 0.2, -h - roof * 0.5], [tx + w / 2 + 8, -h]);
     c.fillStyle = p.roofShade;
     poly(c, [tx + w * 0.1, -h], [tx, -h - roof], [tx + w * 0.2, -h - roof * 0.5], [tx + w / 2 + 8, -h]);
-    for (let wy = -h + 30; wy < -92; wy += 46) pane(tx, wy, w * 0.24);
-  }
-  c.fillStyle = p.wall;
-  c.fillRect(-196, -72, 396, 120);
-  merlons(-196, 200, -72, 9);
+    for (let wy = -h + 30; wy < -92; wy += 46) pane(c, tx, wy, w * 0.24);
+  });
+  inked(c, 2, (c) => { c.fillStyle = p.wall; c.fillRect(-196, -72, 396, 120); merlons(c, -196, 200, -72, 9); });
   c.fillStyle = p.shade;
   c.fillRect(-196, -60, 396, 5);
   c.beginPath();
   c.arc(6, -26, 24, Math.PI, 0);
   c.rect(-18, -26, 48, 70);
   c.fill();
-  for (const wx of [-150, -105, -60, 72, 117, 162]) pane(wx, -36, 11);
+  for (const wx of [-150, -105, -60, 72, 117, 162]) pane(c, wx, -36, 11);
   c.restore();
 }
 function banners(c: Ctx, x: number, y: number, s: number, t: number, colors: string[]) {
@@ -96,51 +96,59 @@ function banners(c: Ctx, x: number, y: number, s: number, t: number, colors: str
   });
 }
 
-function house(c: Ctx, x: number, y: number, s: number, wall: string, roof: string, glass: string) {
-  c.fillStyle = wall;
-  c.fillRect(x - 17 * s, y - 24 * s, 34 * s, 40 * s);
-  c.fillStyle = roof;
-  poly(c, [x - 23 * s, y - 23 * s], [x, y - 48 * s], [x + 23 * s, y - 23 * s]);
-  c.fillRect(x + 8 * s, y - 48 * s, 5 * s, 16 * s);
-  c.fillStyle = glass;
-  c.fillRect(x - 10 * s, y - 16 * s, 7 * s, 8 * s);
-  c.fillRect(x + 3 * s, y - 16 * s, 7 * s, 8 * s);
+function house(on: Ctx, x: number, y: number, s: number, wall: string, roof: string, glass: string) {
+  inked(on, 1.7, (c) => {
+    c.fillStyle = wall;
+    c.fillRect(x - 17 * s, y - 24 * s, 34 * s, 40 * s);
+    c.fillStyle = roof;
+    poly(c, [x - 23 * s, y - 23 * s], [x, y - 48 * s], [x + 23 * s, y - 23 * s]);
+    c.fillRect(x + 8 * s, y - 48 * s, 5 * s, 16 * s);
+    c.fillStyle = glass;
+    c.fillRect(x - 10 * s, y - 16 * s, 7 * s, 8 * s);
+    c.fillRect(x + 3 * s, y - 16 * s, 7 * s, 8 * s);
+  });
 }
-function tree(c: Ctx, x: number, y: number, s: number, dark: string, light: string) {
-  c.fillStyle = '#9a6a45';
-  c.fillRect(x - 3 * s, y - 16 * s, 6 * s, 24 * s);
-  c.fillStyle = dark;
-  for (const [dx, dy, r] of [[-11, -22, 14], [11, -22, 14], [0, -36, 17]]) dot(c, x + dx * s, y + dy * s, r * s);
-  c.fillStyle = light;
-  for (const [dx, dy, r] of [[-13, -25, 9], [6, -26, 9], [-4, -40, 11]]) dot(c, x + dx * s, y + dy * s, r * s);
+function tree(on: Ctx, x: number, y: number, s: number, dark: string, light: string) {
+  inked(on, 1.8, (c) => {
+    c.fillStyle = '#9a6a45';
+    c.fillRect(x - 3 * s, y - 16 * s, 6 * s, 24 * s);
+    c.fillStyle = dark;
+    for (const [dx, dy, r] of [[-11, -22, 14], [11, -22, 14], [0, -36, 17]]) dot(c, x + dx * s, y + dy * s, r * s);
+    c.fillStyle = light;
+    for (const [dx, dy, r] of [[-13, -25, 9], [6, -26, 9], [-4, -40, 11]]) dot(c, x + dx * s, y + dy * s, r * s);
+  });
 }
-function windmill(c: Ctx, x: number, y: number, s: number) {
-  c.fillStyle = '#fff4dc';
-  poly(c, [x - 20 * s, y + 20], [x - 12 * s, y - 72 * s], [x + 12 * s, y - 72 * s], [x + 20 * s, y + 20]);
-  c.fillStyle = '#e8d3b4';
-  poly(c, [x + 3 * s, y + 20], [x + 2 * s, y - 72 * s], [x + 12 * s, y - 72 * s], [x + 20 * s, y + 20]);
-  c.fillStyle = '#ff6b5e';
-  poly(c, [x - 16 * s, y - 70 * s], [x, y - 96 * s], [x + 16 * s, y - 70 * s]);
+function windmill(on: Ctx, x: number, y: number, s: number) {
+  inked(on, 1.8, (c) => {
+    c.fillStyle = '#fff4dc';
+    poly(c, [x - 20 * s, y + 20], [x - 12 * s, y - 72 * s], [x + 12 * s, y - 72 * s], [x + 20 * s, y + 20]);
+    c.fillStyle = '#e8d3b4';
+    poly(c, [x + 3 * s, y + 20], [x + 2 * s, y - 72 * s], [x + 12 * s, y - 72 * s], [x + 20 * s, y + 20]);
+    c.fillStyle = '#ff6b5e';
+    poly(c, [x - 16 * s, y - 70 * s], [x, y - 96 * s], [x + 16 * s, y - 70 * s]);
+  });
 }
-function sails(c: Ctx, x: number, y: number, s: number, a: number) {
-  c.save();
-  c.translate(x, y - 74 * s);
-  c.rotate(a);
-  for (let i = 0; i < 4; i++) {
-    c.rotate(TAU / 4);
-    c.fillStyle = '#ffffff';
-    c.fillRect(2 * s, -58 * s, 13 * s, 48 * s);
-    c.fillStyle = '#b98457';
-    c.fillRect(-1.5 * s, -60 * s, 3 * s, 60 * s);
-  }
-  dot(c, 0, 0, 4 * s);
-  c.restore();
+function sails(on: Ctx, x: number, y: number, s: number, a: number) {
+  inked(on, 1.5, (c) => {
+    c.save();
+    c.translate(x, y - 74 * s);
+    c.rotate(a);
+    for (let i = 0; i < 4; i++) {
+      c.rotate(TAU / 4);
+      c.fillStyle = '#ffffff';
+      c.fillRect(2 * s, -58 * s, 13 * s, 48 * s);
+      c.fillStyle = '#b98457';
+      c.fillRect(-1.5 * s, -60 * s, 3 * s, 60 * s);
+    }
+    dot(c, 0, 0, 4 * s);
+    c.restore();
+  });
 }
 
 // ---------- things that move ----------
 
-function cloud(c: Ctx, x: number, y: number, s: number, color: string, under: string) {
-  for (const [fill, dy] of [[under, 7], [color, 0]] as const) {
+function cloud(on: Ctx, x: number, y: number, s: number, color: string, under: string) {
+  inked(on, 2.2, (c) => { for (const [fill, dy] of [[under, 7], [color, 0]] as const) {
     c.fillStyle = fill;
     c.beginPath();
     for (const [dx, cy, r] of [[-46, 4, 19], [-20, -9, 27], [14, -14, 31], [44, 0, 22]]) {
@@ -149,7 +157,7 @@ function cloud(c: Ctx, x: number, y: number, s: number, color: string, under: st
     }
     c.rect(x - 48 * s, y + (2 + dy) * s, 94 * s, 21 * s);
     c.fill();
-  }
+  } });
 }
 function clouds(c: Ctx, v: View, n: number, top: number, bottom: number, color: string, under: string) {
   const span = v.hw * 2 + 300;
@@ -172,40 +180,41 @@ function sun(c: Ctx, x: number, y: number, r: number, t: number, core: string, r
   }
   c.fillStyle = ray;
   dot(c, 0, 0, r * 1.45);
-  c.fillStyle = core;
-  dot(c, 0, 0, r);
+  inked(c, 2, (c) => { c.fillStyle = core; dot(c, 0, 0, r); });
   c.restore();
 }
-function balloon(c: Ctx, x: number, y: number, s: number, a: string, b: string) {
-  c.save();
-  c.translate(x, y);
-  c.scale(s, s);
-  c.strokeStyle = 'rgba(90,60,40,0.7)';
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.moveTo(-15, 26); c.lineTo(-7, 48); c.moveTo(15, 26); c.lineTo(7, 48);
-  c.stroke();
-  c.fillStyle = a;
-  c.beginPath();
-  c.arc(0, 0, 32, Math.PI * 0.86, Math.PI * 0.14);
-  c.quadraticCurveTo(18, 26, 9, 34);
-  c.lineTo(-9, 34);
-  c.quadraticCurveTo(-18, 26, -29, 13);
-  c.fill();
-  c.fillStyle = b;
-  for (const w of [22, 8]) {
+function balloon(on: Ctx, x: number, y: number, s: number, a: string, b: string) {
+  inked(on, 2, (c) => {
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    c.strokeStyle = 'rgba(90,60,40,0.7)';
+    c.lineWidth = 1.5;
     c.beginPath();
-    c.ellipse(0, 1, w, 32, 0, 0, TAU);
-    c.fill();
+    c.moveTo(-15, 26); c.lineTo(-7, 48); c.moveTo(15, 26); c.lineTo(7, 48);
+    c.stroke();
     c.fillStyle = a;
-  }
-  c.fillStyle = 'rgba(255,255,255,0.35)';
-  c.beginPath();
-  c.ellipse(-15, -12, 6, 11, 0.5, 0, TAU);
-  c.fill();
-  c.fillStyle = '#a86b3c';
-  c.fillRect(-8, 46, 16, 12);
-  c.restore();
+    c.beginPath();
+    c.arc(0, 0, 32, Math.PI * 0.86, Math.PI * 0.14);
+    c.quadraticCurveTo(18, 26, 9, 34);
+    c.lineTo(-9, 34);
+    c.quadraticCurveTo(-18, 26, -29, 13);
+    c.fill();
+    c.fillStyle = b;
+    for (const w of [22, 8]) {
+      c.beginPath();
+      c.ellipse(0, 1, w, 32, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = a;
+    }
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    c.beginPath();
+    c.ellipse(-15, -12, 6, 11, 0.5, 0, TAU);
+    c.fill();
+    c.fillStyle = '#a86b3c';
+    c.fillRect(-8, 46, 16, 12);
+    c.restore();
+  });
 }
 function birds(c: Ctx, v: View, n: number, y: number, color: string) {
   c.strokeStyle = color;
@@ -226,43 +235,45 @@ function birds(c: Ctx, v: View, n: number, y: number, color: string) {
   }
 }
 /** A long friendly dragon that swims across the sky. */
-function dragon(c: Ctx, v: View, y: number) {
-  const span = v.hw * 2 + 900;
-  const x0 = ((v.t * 1.5) % span) - span / 2;
-  const at = (i: number): [number, number] => [x0 - i * 11, y + Math.sin(v.t * 0.045 - i * 0.24) * 26 + Math.sin(v.t * 0.011) * 40];
-  const wing = (side: number) => {
-    const [wx, wy] = at(8);
-    const f = Math.sin(v.t * 0.12) * 46;
-    c.fillStyle = side ? '#ffb27a' : '#e9604d';
-    poly(c, [wx + 14, wy], [wx - 14 - side * 8, wy - 44 - f], [wx - 58, wy - 34 - f * 1.25], [wx - 46, wy - 12 - f * 0.5], [wx - 62, wy - 2 - f * 0.35], [wx - 26, wy + 4]);
-  };
-  wing(0);
-  for (let i = 30; i >= 0; i--) {
-    const [x, by] = at(i);
-    const r = i < 9 ? 11 + i * 0.7 : 17 * (1 - (i - 9) / 24);
-    if (i % 3 === 1) {
-      c.fillStyle = '#ffe27a';
-      poly(c, [x - 6, by - r * 0.7], [x, by - r - 9], [x + 6, by - r * 0.7]);
+function dragon(on: Ctx, v: View, y: number) {
+  inked(on, 2.4, (c) => {
+    const span = v.hw * 2 + 900;
+    const x0 = ((v.t * 1.5) % span) - span / 2;
+    const at = (i: number): [number, number] => [x0 - i * 11, y + Math.sin(v.t * 0.045 - i * 0.24) * 26 + Math.sin(v.t * 0.011) * 40];
+    const wing = (side: number) => {
+      const [wx, wy] = at(8);
+      const f = Math.sin(v.t * 0.12) * 46;
+      c.fillStyle = side ? '#ffb27a' : '#e9604d';
+      poly(c, [wx + 14, wy], [wx - 14 - side * 8, wy - 44 - f], [wx - 58, wy - 34 - f * 1.25], [wx - 46, wy - 12 - f * 0.5], [wx - 62, wy - 2 - f * 0.35], [wx - 26, wy + 4]);
+    };
+    wing(0);
+    for (let i = 30; i >= 0; i--) {
+      const [x, by] = at(i);
+      const r = i < 9 ? 11 + i * 0.7 : 17 * (1 - (i - 9) / 24);
+      if (i % 3 === 1) {
+        c.fillStyle = '#ffe27a';
+        poly(c, [x - 6, by - r * 0.7], [x, by - r - 9], [x + 6, by - r * 0.7]);
+      }
+      c.fillStyle = '#ff7a5c';
+      dot(c, x, by, Math.max(2.5, r));
+      c.fillStyle = '#ffe9bd';
+      dot(c, x, by + r * 0.42, Math.max(1, r * 0.55));
     }
+    wing(1);
+    const [hx, hy] = at(-1);
+    c.fillStyle = '#ffe27a';
+    poly(c, [hx - 4, hy - 10], [hx - 24, hy - 32], [hx + 5, hy - 13]);
     c.fillStyle = '#ff7a5c';
-    dot(c, x, by, Math.max(2.5, r));
-    c.fillStyle = '#ffe9bd';
-    dot(c, x, by + r * 0.42, Math.max(1, r * 0.55));
-  }
-  wing(1);
-  const [hx, hy] = at(-1);
-  c.fillStyle = '#ffe27a';
-  poly(c, [hx - 4, hy - 10], [hx - 24, hy - 32], [hx + 5, hy - 13]);
-  c.fillStyle = '#ff7a5c';
-  dot(c, hx + 3, hy, 15);
-  c.beginPath();
-  c.ellipse(hx + 20, hy + 4, 16, 9.5, 0.1, 0, TAU);
-  c.fill();
-  c.fillStyle = '#fff';
-  dot(c, hx + 8, hy - 5, 5);
-  c.fillStyle = '#2b1b3d';
-  dot(c, hx + 9.5, hy - 5, 2.4);
-  dot(c, hx + 31, hy + 1, 1.6);
+    dot(c, hx + 3, hy, 15);
+    c.beginPath();
+    c.ellipse(hx + 20, hy + 4, 16, 9.5, 0.1, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff';
+    dot(c, hx + 8, hy - 5, 5);
+    c.fillStyle = '#2b1b3d';
+    dot(c, hx + 9.5, hy - 5, 2.4);
+    dot(c, hx + 31, hy + 1, 1.6);
+  });
 }
 /** `n` launchers keep firing; each burst's place and color follow from the time alone. */
 function fireworks(c: Ctx, v: View, n: number, top: number, bottom: number) {
@@ -376,15 +387,17 @@ function waterfall(c: Ctx, x: number, y: number, w: number, len: number, t: numb
   c.globalAlpha = 1;
 }
 /** Rock hanging under a floating island's grass. */
-function island(c: Ctx, x: number, y: number, w: number, d: number, grass: string, rock: string, shade: string) {
-  c.fillStyle = rock;
-  poly(c, [x - w / 2, y], [x - w * 0.36, y + d * 0.45], [x - w * 0.18, y + d * 0.6], [x - w * 0.04, y + d], [x + w * 0.12, y + d * 0.66], [x + w * 0.33, y + d * 0.42], [x + w / 2, y]);
-  c.fillStyle = shade;
-  poly(c, [x + w * 0.05, y], [x - w * 0.04, y + d], [x + w * 0.12, y + d * 0.66], [x + w * 0.33, y + d * 0.42], [x + w / 2, y]);
-  c.fillStyle = grass;
-  c.beginPath();
-  c.ellipse(x, y, w / 2 + 5, Math.min(15, w * 0.06), 0, 0, TAU);
-  c.fill();
+function island(on: Ctx, x: number, y: number, w: number, d: number, grass: string, rock: string, shade: string) {
+  inked(on, 2, (c) => {
+    c.fillStyle = rock;
+    poly(c, [x - w / 2, y], [x - w * 0.36, y + d * 0.45], [x - w * 0.18, y + d * 0.6], [x - w * 0.04, y + d], [x + w * 0.12, y + d * 0.66], [x + w * 0.33, y + d * 0.42], [x + w / 2, y]);
+    c.fillStyle = shade;
+    poly(c, [x + w * 0.05, y], [x - w * 0.04, y + d], [x + w * 0.12, y + d * 0.66], [x + w * 0.33, y + d * 0.42], [x + w / 2, y]);
+    c.fillStyle = grass;
+    c.beginPath();
+    c.ellipse(x, y, w / 2 + 5, Math.min(15, w * 0.06), 0, 0, TAU);
+    c.fill();
+  });
 }
 
 // ---------- the three views of the kingdom ----------

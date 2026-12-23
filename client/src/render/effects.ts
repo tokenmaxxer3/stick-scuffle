@@ -5,7 +5,7 @@ import type { GameState, SimEvent } from '../sim/types';
 import type { Renderer } from './renderer';
 import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
-import { BLOOD, cloud, gib, gush, POOL, SPLASH, type Smoke } from './gore';
+import { BLOOD, cloud, EDGE, gib, gush, POOL, SPLASH, WET, type Smoke } from './gore';
 import { INK, puff } from './jun';
 import { SPEED } from './kj';
 import { calm, CHEER_FRAMES, darken } from './paint';
@@ -885,13 +885,14 @@ export class Effects {
           break;
         }
         case 'blood': {
-          // A drop, drawn out along the way it flies.
-          const v = Math.hypot(p.vx, p.vy) || 1, l = p.size * (1.2 + v * 0.55), [ux, uy] = [p.vx / v, p.vy / v];
+          // A heavy drop, drawn out along the way it flies: ink, and the blood in it.
+          const v = Math.hypot(p.vx, p.vy) || 1, r = p.size * 0.95, l = r * 1.6 + p.size * v * 0.5, [ux, uy] = [p.vx / v, p.vy / v], a = Math.atan2(uy, ux);
           ctx.globalAlpha = 1;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.moveTo(p.x + ux * p.size, p.y + uy * p.size); ctx.lineTo(p.x - uy * p.size * 0.8, p.y + ux * p.size * 0.8); ctx.lineTo(p.x - ux * l, p.y - uy * l); ctx.lineTo(p.x + uy * p.size * 0.8, p.y - ux * p.size * 0.8);
-          ctx.fill();
+          for (const [color, k] of [[EDGE, 0.9], [p.color, 0]] as const) {
+            ctx.fillStyle = color;
+            ctx.beginPath(); ctx.moveTo(p.x - ux * (l + k * 2), p.y - uy * (l + k * 2)); ctx.lineTo(p.x + Math.cos(a - 1.35) * (r + k), p.y + Math.sin(a - 1.35) * (r + k)); ctx.arc(p.x, p.y, r + k, a - 1.35, a + 1.35); ctx.closePath(); ctx.fill();
+          }
+          if (p.size > 2.2) { ctx.fillStyle = WET; ctx.beginPath(); ctx.arc(p.x - r * 0.25, p.y - r * 0.3, r * 0.3, 0, 6.3); ctx.fill(); }
           break;
         }
         case 'gush':

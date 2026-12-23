@@ -23,7 +23,7 @@ import { drawCrate, drawWeapon, hueOf, shine, SPAN, sweep, tracer, weaponIcon } 
 import { beam, JETS } from './sets';
 import { aura, ELEMENT, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf } from './ultimates';
-import { darken, hash } from './paint';
+import { darken, hash, INK } from './paint';
 import { beats, drawIntro } from './intro';
 import { drawHud, HudState, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
@@ -58,9 +58,9 @@ const PLACES: Record<string, { stage: typeof drawRooftop; front: typeof drawFron
   singularity: { stage: drawHulk, front: drawFrontDebris },
 };
 const LOOKS = [
-  { body: ['#d99a63', '#8a5540'], seam: 'rgba(80,40,30,0.28)', trim: '#54c95a', shine: '#b9f58a', outline: '#4a2f3a' },
-  { body: ['#ff9a86', '#a3458f'], seam: 'rgba(110,30,100,0.3)', trim: '#ffc53d', shine: '#fff0b0', outline: '#5a2466' },
-  { body: ['#c3cbff', '#8389d8'], seam: 'rgba(70,70,160,0.25)', trim: '#ffffff', shine: '#ffffff', outline: '#4d5299' },
+  { body: ['#d99a63', '#8a5540'], seam: 'rgba(80,40,30,0.28)', trim: '#54c95a', shine: '#b9f58a', outline: INK },
+  { body: ['#ff9a86', '#a3458f'], seam: 'rgba(110,30,100,0.3)', trim: '#ffc53d', shine: '#fff0b0', outline: INK },
+  { body: ['#c3cbff', '#8389d8'], seam: 'rgba(70,70,160,0.25)', trim: '#ffffff', shine: '#ffffff', outline: INK },
 ];
 
 /** A loaded gun is held out where it points, whenever the fighter is free to shoot. */
@@ -414,7 +414,7 @@ export class Renderer {
       g.addColorStop(1, look.body[1]);
       ctx.fillStyle = g;
       ctx.strokeStyle = look.outline;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 7;
       roundRect(ctx, x, p.y, p.w, h, p.soft ? 6 : 14);
       ctx.stroke();
       ctx.fill();
@@ -436,6 +436,8 @@ export class Renderer {
       }
       const n = Math.round(p.w / (drip * 2));
       ctx.fillStyle = look.trim;
+      ctx.strokeStyle = look.outline;
+      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.roundRect(x - 3, p.y, p.w + 6, drip, 4);
       for (let i = 0; i < n; i++) {
@@ -443,6 +445,7 @@ export class Renderer {
         ctx.moveTo(cx + drip, p.y + drip - 1);
         ctx.arc(cx, p.y + drip - 1, drip * (i % 3 === 1 ? 1.25 : 1), 0, Math.PI);
       }
+      ctx.stroke();
       ctx.fill();
       ctx.fillStyle = look.shine;
       roundRect(ctx, x - 3, p.y, p.w + 6, 4, 2);
@@ -589,7 +592,6 @@ export class Renderer {
     v.fig.twirl = weapon ? 0 : twirl(el, rest);
     if (!weapon) propsBehind(ctx, el, f, rest, this.time);
     v.fig.blood = Math.max(0, Math.min(1, (f.percent - 25) / 160));
-    v.fig.near = !this.low && this.cam.zoom * this.scale > 1.5;
     if (weapon && weapon !== GUN) sweep(ctx, weapon, v.fig.trail, alpha);
     v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? (v.fig.whirl > 0.1 ? hueOf(weapon).slice(1) : undefined) : OLD_TRAIL.has(el) ? [ELEMENT[el][1], ELEMENT[el][2]] : undefined);
     const xray = by && XRAY[ROSTER[by.char].id]?.(ROSTER[by.char].moveKeys[by.move]);

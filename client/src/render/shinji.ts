@@ -5,7 +5,7 @@ import type { Mood } from './motion';
 import { hash, poly, type Ctx } from './paint';
 
 /** He is always this gold; his player's color runs around him as a rim. */
-export const GOLD_SKIN = '#cf8a12', GOLD_SHADE = '#4d2c04', GOLD_LIT = '#ffc94a';
+export const GOLD_SKIN = '#f2a91c', GOLD_SHADE = '#7d4505', GOLD_LIT = '#ffd55e';
 /** The light in his fist, and the lightning he moves with. */
 export const FIRE = '#ffbf1f', PALE = '#fff3bf', CYAN = '#4fe3ff', ICE = '#e4fcff', NIGHT = '#04070d';
 export const SPARK = halo('70,215,255'), HEAT = halo('255,176,40');

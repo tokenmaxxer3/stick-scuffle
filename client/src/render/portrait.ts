@@ -3,11 +3,12 @@
 import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
 import { backdrop } from './backdrops';
-import { arm, battered, DEEP as BLACK, GRIT, knuckles, mass, palm, run, skullPath, slits, stare, trunk, visage, type Face, type Look, type Mouth, type Paint } from './bust';
+import { battered, DOTS, knuckles, limb, palm, run, slits, trunk, type Face, type Paint } from './bust';
 import { AMBER, glow as light, halo } from './downpour';
-import { FRESH } from './flesh';
 import { INK } from './lettering';
-import { BUILDS, HEADWEAR, HIDES, lamp } from './looks';
+import { BUILDS, HIDES } from './looks';
+import type { Mood } from './motion';
+import { behindHead, clock, drawHead, features } from './outfits';
 import { AMBER as GOLDEN, eyes, EMBER, glyph, LIT, RING, SHADE as DEEP, SKIN, WASH, dagger } from './jun';
 import { ball, blob, face, ink, letters, LOOK, RED, SPEED, tube, type Pt } from './kj';
 import { canvas, darken, hash, poly, rgbOf, TAU, type Ctx } from './paint';
@@ -32,36 +33,24 @@ export const GLOWS: Record<string, () => HTMLCanvasElement> = {
 };
 
 /** What the beaten turn into. */
-const GRAY = '#6a6470';
+const GRAY = '#7d7a94';
 /** A color as the skin of somebody, in this light. */
 export const skinOf = (hex: string, rim: string): Paint => ({ color: darken(hex, 0.92), shade: darken(hex, 0.42), light: tint(hex, 0.32), rim });
 
-/** An arm, a cloth, a tail of light: anything soft through [x, y, width] points. */
-export function limb(c: Ctx, k: Paint, ...pts: number[][]) {
-  const [a, b] = [pts[0], pts[pts.length - 1]], w = Math.max(...pts.map((p) => p[2])), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-  mass(c, tube(pts), k, [mx - w * 0.6, my + w * 0.6, mx + w * 0.5, my - w * 0.6], Math.min(4, w * 0.05), w * 0.06);
-}
+export { limb };
 export const hand = knuckles;
 export const open = palm;
 
-/** The light in their eyes. KJ has a face of his own, and Jun and Shinji their own way to look at you. */
-const EYES: Record<string, string> = { ace: '#ff9a1f', brick: '#b46bff', zip: '#35e0ba', volt: '#59e8ff', comet: '#ff8fd0', twine: '#5dff9d' };
-
-/** What each face is like when nothing much is going on: nobody has to look furious to be dangerous. */
-const FACES: Record<string, Look & { mouth: Mouth }> = {
-  ace: { open: 0.86, slant: 0.9, mouth: 'smirk' }, brick: { open: 0.8, slant: 1, mouth: 'none' }, zip: { open: 0.85, slant: 1, mouth: 'none' }, volt: { open: 0.66, slant: 0.2, mouth: 'thin' }, comet: { open: 0.95, slant: 0.9, mouth: 'grin' },
-  twine: { open: 0.85, slant: 1, mouth: 'none' }, jun: { open: 1, slant: 1, mouth: 'none' }, shinji: { open: 0.74, slant: 0.7, mouth: 'thin' },
-};
-
 /** What Jun is painted with: always the same dark red, lit in his player's color. */
-export const junPaint = (rim: string): Paint => ({ color: '#861625', shade: '#38060e', light: '#c8394a', rim });
+export const junPaint = (rim: string): Paint => ({ color: SKIN, shade: DEEP, light: LIT, rim });
 /** And Shinji: gold, whatever color he plays in. */
-export const goldPaint = (rim: string): Paint => ({ color: '#e09a1e', shade: '#7d4b0a', light: '#ffd56a', rim });
-const OWN: Partial<Record<string, (rim: string) => Paint>> = { ...HIDES, jun: junPaint, shinji: goldPaint, kj: (rim) => ({ color: RED, shade: '#6b150b', light: '#ee5a3c', rim }) };
+export const goldPaint = (rim: string): Paint => ({ color: GOLD_SKIN, shade: '#b56a08', light: '#ffe08a', rim });
+const OWN: Partial<Record<string, (rim: string) => Paint>> = { ...HIDES, jun: junPaint, shinji: goldPaint, kj: (rim) => ({ color: RED, shade: '#7d170c', light: '#ee5a3c', rim }) };
 /** How somebody is painted in a player's color. */
 export const paintFor = (char: number, hex: string): Paint => OWN[ROSTER[char].id]?.(hex) ?? skinOf(hex, colorsOf(char)[2]);
 
-const glow: typeof light = (...a) => { if (lamp.on) light(...a); };
+const glow: typeof light = (...a) => { if (clock.lit) light(...a); };
+const MOODS: Record<Face, Mood> = { calm: 'calm', angry: 'angry', roar: 'angry', hurt: 'hurt', out: 'dizzy' };
 
 /** The head, with whatever they wear on it. */
 export function head(c: Ctx, char: number, x: number, y: number, r: number, k: Paint, mid: string, mood: Face, roll = 0, flip = false, wake = 1) {
@@ -76,22 +65,15 @@ export function head(c: Ctx, char: number, x: number, y: number, r: number, k: P
     ball(c, 0, 0, r * 0.93);
     if (flip) c.scale(-1, 1);
     face(c, 0, 0, r * 0.93, { ...LOOK, yaw: flip ? -17 : 17, pitch: 6, ...look } as typeof LOOK, '#b3190f', 1, 1.75);
+    battered(c, r * 0.92, mood);
     c.restore();
     return;
   }
-  HEADWEAR[ch.id]?.(c, r, k, mood, false);
-  visage(c, r, k, mood, FACES[ch.id].mouth);
-  if (wake) gaze(c, ch.id, r, mood, wake);
-  battered(c, r, mood);
-  HEADWEAR[ch.id]?.(c, r, k, mood, true);
+  const item = ch.body.accessory, m = MOODS[mood];
+  behindHead(c, item, r, 1, k.rim, false);
+  for (const [ink, reach] of [[INK, 0.13], [k.rim, 0.06]] as const) { c.fillStyle = ink; c.beginPath(); c.arc(0, 0, r * (1 + reach), 0, TAU); c.fill(); }
+  drawHead(c, item, r, 1, k.rim, false, m, { color: k.color, dark: k.shade, big: true, roar: mood === 'roar', wake: mood === 'out' && ch.id === 'jun' ? wake * 0.4 : wake, hurt: () => battered(c, r, mood) });
   c.restore();
-}
-
-/** The light in their eyes, for a head around (0, 0). KJ's are part of his face. */
-function gaze(c: Ctx, id: string, r: number, mood: Face, wake = 1) {
-  const awake = { calm: 0.85, angry: 1, roar: 1.25, hurt: 0.6, out: 0 }[mood] * wake, { open, slant } = FACES[id];
-  if (id === 'jun') { c.save(); c.translate(r * 0.08, -r * 0.05); eyes(c, r * 0.92, 1, mood === 'out' ? 'dizzy' : mood === 'roar' ? 'angry' : mood, mood === 'out' ? 0.4 : 1.05 * wake); c.restore(); }
-  else stare(c, r, id === 'shinji' ? CYAN : EYES[id], { open: open * awake, slant: mood === 'hurt' ? -0.7 : mood === 'calm' ? slant * 0.4 : mood === 'roar' ? slant * 1.4 : slant }, (x, y, q) => glow(c, id === 'shinji' ? SPARK : GLOWS[id], x, y, q * 1.4, 0.6));
 }
 
 /** Everything but the head: arms, shoulders and what they do with their hands. `front` is what comes before the head. */
@@ -99,46 +81,44 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
   ...BUILDS,
   jun: (c, k, front) => { // one palm already in your face, the dagger held back
     if (!front) {
-      arm(c, k, [150, 432], [70, 330], [132, 214], 112, -1);
-      c.save(); c.translate(136, 184); c.rotate(-2.5); c.scale(6.4, 6.4); dagger(c); c.restore();
-      knuckles(c, k, 136, 184, 46, -1.7);
-      trunk(c, k, 0.96);
+      limb(c, k, [236, 426, 66], [96, 444, 64], [120, 306, 54]);
+      c.save(); c.translate(128, 262); c.rotate(-2.5); c.scale(6.4, 6.4); dagger(c); c.restore();
+      knuckles(c, k, 126, 264, 48, -1.7);
+      limb(c, k, [322, 338, 54], [298, 436, 112], [242, 560, 112], [206, 760, 116]);
       return;
     }
-    arm(c, k, [506, 440], [520, 606], [548, 480], 124);
-    palm(c, k, 552, 414, 62, -1.2, 0.16);
+    limb(c, k, [330, 430, 76], [420, 564, 80], [520, 476, 68]);
+    palm(c, k, 548, 418, 66, -1.12, 0.14);
+    c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 6; c.lineCap = 'round';
+    for (const r of [104, 132]) { c.beginPath(); c.arc(548, 418, r, -2.1, 0); c.stroke(); }
   },
   kj: (c, k, front) => { // arms folded: this is taking too long
-    if (!front) { trunk(c, k, 1.06); return; }
-    arm(c, k, [118, 450], [96, 606], [330, 590], 138, -1);
-    arm(c, k, [526, 454], [560, 624], [300, 616], 142);
-    palm(c, k, 208, 596, 42, 2.9, 0.5);
-    knuckles(c, k, 452, 548, 44, -0.5);
+    if (!front) { trunk(c, k, 1.04); return; }
+    limb(c, k, [168, 456, 98], [168, 586, 98], [330, 572, 82], [440, 528, 66]);
+    limb(c, k, [488, 462, 102], [504, 606, 104], [360, 618, 88], [226, 566, 70]);
+    knuckles(c, k, 462, 512, 42, -0.55);
   },
   shinji: (c, k, front) => { // the one fist, already lit
-    if (!front) { arm(c, k, [138, 440], [70, 600], [120, 700], 134, -1); trunk(c, k, 1.06); return; }
-    arm(c, k, [520, 450], [600, 610], [500, 548], 150);
-    c.save(); c.globalCompositeOperation = 'source-atop'; glow(c, HEAT, 430, 460, 330, 1); glow(c, HEAT, 410, 330, 200, 0.55); glow(c, SPARK, 110, 380, 190, 0.45); c.restore(); // nothing else lights him
-    surge(c, 560, 604, 470, 520, 5);
-    glow(c, HEAT, 452, 500, 260, 0.95);
-    c.save(); c.translate(452, 500); c.scale(-1, 1); knuckles(c, { color: '#ffc62e', shade: '#a65a08', light: '#fff7d6', rim: '#ffffff' }, 0, 0, 104, -0.32); c.restore();
-    glow(c, HEAT, 440, 480, 130, 0.6);
-    surge(c, 380, 420, 540, 590, 9); surge(c, 380, 560, 520, 420, 14);
+    if (!front) { limb(c, k, [168, 456, 100], [96, 600, 96], [140, 760, 90]); trunk(c, k, 1); return; }
+    glow(c, HEAT, 470, 500, 300, 0.9);
+    limb(c, k, [480, 462, 106], [600, 616, 106], [524, 560, 90]);
+    surge(c, 566, 640, 474, 540, 5, 14);
+    c.save(); c.translate(462, 500); c.scale(-1, 1); knuckles(c, { color: '#ffd23f', shade: '#f08a12', light: '#ffffff', rim: '#ffffff' }, 0, 0, 106, -0.32); c.restore();
+    surge(c, 376, 420, 560, 590, 9, 15); surge(c, 380, 560, 530, 410, 14, 15);
   },
 };
 /** How far the whole body leans. */
-const LEAN: Record<string, number> = { zip: 0.09, comet: -0.05, volt: -0.03 };
+const LEAN: Record<string, number> = { zip: 0.05, comet: -0.03 };
 const HEADS: Record<string, [x: number, y: number, r: number, roll: number]> = {
-  ace: [330, 224, 100, 0.06], brick: [336, 236, 100, 0.04], zip: [330, 236, 96, 0.1], volt: [328, 226, 98, -0.04], comet: [330, 238, 100, 0.06], twine: [336, 246, 96, 0.12], kj: [328, 232, 106, 0.02], jun: [328, 234, 99, 0.1], shinji: [334, 236, 101, 0.14],
+  ace: [330, 230, 116, 0.05], brick: [328, 236, 118, 0.03], zip: [332, 236, 112, 0.1], volt: [326, 230, 112, -0.05], comet: [328, 240, 116, 0.05], twine: [334, 262, 104, 0.12], kj: [328, 232, 116, 0.02], jun: [324, 248, 114, 0.1], shinji: [330, 236, 114, 0.1],
 };
 
-/** All of somebody, back to front: the head a little big for the shoulders it sits on. */
+/** All of somebody, back to front. */
 function figure(c: Ctx, id: string, k: Paint, face: (x: number, y: number, r: number, roll: number) => void) {
-  const [x, y, r, roll] = HEADS[id], s = id === 'brick' ? 1 : 0.9, body = (front: boolean) => { c.save(); c.translate(326, 372); c.scale(s, s); c.translate(-326, -372); BODIES[id](c, k, front); c.restore(); };
   c.save(); c.translate(326, 640); c.rotate(LEAN[id] ?? 0); c.translate(-326, -640);
-  body(false);
-  face(x, y, r * 1.06, roll);
-  body(true);
+  BODIES[id](c, k, false);
+  face(...HEADS[id]);
+  BODIES[id](c, k, true);
   c.restore();
 }
 
@@ -149,7 +129,7 @@ function glint(c: Ctx, x: number, y: number, r: number, a: number) {
   c.restore();
 }
 const made = new Map<string, HTMLCanvasElement>();
-/** Head, shoulders and hands of a fighter in a player's color, with a thin ink outline. 640 px square, looking right. `flip`: to be drawn mirrored, which the letters in KJ's eyes have to survive. */
+/** Head, shoulders and hands of a fighter in a player's color, with an ink outline. 640 px square, looking right. `flip`: to be drawn mirrored, which the letters in KJ's eyes have to survive. */
 export function portrait(char: number, color: number, mood: Face = 'angry', flip = false): HTMLCanvasElement {
   flip &&= ROSTER[char].id === 'kj';
   const key = `${char} ${color} ${mood} ${flip}`;
@@ -157,28 +137,29 @@ export function portrait(char: number, color: number, mood: Face = 'angry', flip
   if (cv) return cv;
   const id = ROSTER[char].id, hex = COLORS[color % COLORS.length], [, mid] = colorsOf(char);
   const gray = mood === 'out';
-  const k = gray ? skinOf(GRAY, '#a5a2c0') : id === 'shinji' ? { color: '#8a5a0e', shade: '#150b04', light: '#ffc648', rim: hex } : paintFor(char, hex); // Shinji keeps to the dark until he is done
+  const k = gray ? { color: GRAY, shade: '#4c4a66', light: '#a9a6c4', rim: '#c9c6e0' } : paintFor(char, hex);
   const paint = (wake: number) => {
     const [art, c] = canvas(ART, ART);
-    lamp.on = !!wake; lamp.out = gray;
+    const t = clock.t; clock.lit = !!wake && !gray; clock.t = 40;
     c.lineJoin = 'round';
     c.save();
     fit(c);
     figure(c, id, k, (x, y, r, roll) => { head(c, char, x, y, r, k, mid, mood, roll, flip, wake); if (id === 'shinji' && wake && !gray) glint(c, x, y, r, mood === 'hurt' ? 0.5 : 1); });
-    lamp.on = true; lamp.out = false;
+    clock.lit = true; clock.t = t;
     c.restore();
-    c.globalCompositeOperation = 'source-atop'; // darker toward the bottom, and nothing about them is clean
-    c.globalAlpha = 0.28; for (const x of [0, 320]) for (const y1 of [0, 320]) c.drawImage(GRIT(), x, y1);
-    if (gray) { c.globalAlpha = 1; run(c, 392, 420, 26, 130, 44); }
+    c.globalCompositeOperation = 'source-atop'; // darker toward the bottom, in dots
+    c.fillStyle = c.createPattern(DOTS(), 'repeat')!;
+    for (const [y0, a] of [[440, 0.1], [510, 0.16], [580, 0.22]]) { c.globalAlpha = a; c.fillRect(0, y0, ART, ART - y0); }
+    if (gray) { c.globalAlpha = 1; run(c, 370, 440, 24, 130, 44); }
     const g = c.createLinearGradient(0, 330, 0, ART);
-    g.addColorStop(0, 'rgba(11,7,20,0)'); g.addColorStop(1, 'rgba(11,7,20,0.5)');
+    g.addColorStop(0, 'rgba(11,7,20,0)'); g.addColorStop(1, 'rgba(11,7,20,0.4)');
     c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, 330, ART, ART - 330);
     return art;
   };
   let out: Ctx;
   [cv, out] = canvas(ART, ART);
   const dark = shadowOf(paint(0), INK), art = paint(1); // what shines has no edge
-  for (let i = 0; i < 12; i++) out.drawImage(dark, Math.cos((i / 12) * TAU) * 3, Math.sin((i / 12) * TAU) * 3);
+  for (let i = 0; i < 12; i++) out.drawImage(dark, Math.cos((i / 12) * TAU) * 6, Math.sin((i / 12) * TAU) * 6);
   out.drawImage(art, 0, 0);
   made.set(key, cv);
   return cv;
@@ -202,13 +183,13 @@ export const shadeOf = (char: number) => {
   let cv = shades.get(char);
   if (cv) return cv;
   const id = ROSTER[char].id, [x, y, r, roll] = HEADS[id], [body, c] = canvas(ART, ART);
-  lamp.on = false;
+  clock.lit = false;
   c.save(); fit(c); const k = paintFor(char, COLORS[0]); figure(c, id, k, (hx, hy, hr, turn) => head(c, char, hx, hy, hr, k, INK, 'angry', turn, false, 0)); c.restore();
-  lamp.on = true;
+  clock.lit = true;
   shades.set(char, (cv = shadowOf(body, INK)));
   const o = cv.getContext('2d')!;
   o.globalCompositeOperation = 'source-over'; fit(o); o.translate(326, 640); o.rotate(LEAN[id] ?? 0); o.translate(-326, -640); o.translate(x, y); o.rotate(roll);
-  if (id === 'kj') slits(o, r, '#e0101c', 1.1, (gx, gy, q) => glow(o, GLOWS.kj, gx, gy, q, 0.7)); else gaze(o, id, r, 'angry');
+  if (id === 'kj') slits(o, r, '#e0101c', 1.1, (gx, gy, q) => glow(o, GLOWS.kj, gx, gy, q, 0.7)); else features(o, ROSTER[char].body.accessory, r, 1, 'angry', { big: true });
   return cv;
 };
 

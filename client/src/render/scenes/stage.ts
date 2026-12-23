@@ -1,6 +1,6 @@
 // What the big cutscenes are staged with: the camera, the ground, dust, somebody's joints, and somebody up close.
 import { ROSTER } from '../../sim/characters';
-import { trunk, type Face } from '../bust';
+import type { Face } from '../bust';
 import { clamp, H, out, paintOf, spray, W, type Who } from '../cinema';
 import { solvePose } from '../figure';
 import { cloud, GUSH, type Smoke } from '../gore';
@@ -43,7 +43,7 @@ export const FOLDED: Pose = [44, 66, 44, 88, 30, 82, 12, 66, 26], CHOKE: Pose = 
 /** Neck, shoulders and head of somebody, the head around (x, y), `s` 1 for a radius of 100. */
 export function bust(c: Ctx, w: Who, x: number, y: number, s: number, mood: Face, roll = 0, k = paintOf(w), eyes = 1, wide = 1.06) {
   c.save(); c.translate(x, y); c.scale(s, s); c.translate(-334, -236);
-  if (!torso(c, ROSTER[w.char].id, k, wide / 1.06)) trunk(c, k, wide);
+  torso(c, ROSTER[w.char].id, k, wide / 1.06);
   head(c, w.char, 334, 236, 101, k, colorsOf(w.char)[1], mood, roll, false, eyes);
   c.restore();
 }

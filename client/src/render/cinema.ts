@@ -97,7 +97,7 @@ export function actor(c: Ctx, foe: Who, x: number, y: number, s: number, pose: P
   const fig = new Figure(ROSTER[foe.char].body), color = flat ?? COLORS[foe.color % COLORS.length];
   c.save();
   c.translate(x, y); c.rotate(rot); c.scale(s, s);
-  fig.near = s > 1.9; fig.blood = foe.blood ?? 0; fig.blade = 'sheathed';
+  fig.blood = foe.blood ?? 0; fig.blade = 'sheathed';
   fig.update(0, 30, way, { pose, rot: 0, turn: 0, limp: 0, strike: -1 }, true);
   fig.draw(c, color, flat ?? darken(color), way, 1);
   c.restore();

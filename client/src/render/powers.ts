@@ -193,7 +193,7 @@ export function silhouette(ctx: Ctx, b: Body, pose: Pose, x: number, y: number, 
   if (!known) shapes.set(pose, (known = new Map()));
   let both = known.get(b);
   if (!both) known.set(b, (both = []));
-  const shape = (both[+grounded] ??= outline(solvePose(pose, b, grounded).map(([px, py]) => ({ x: px, y: -py })), b, 1));
+  const shape = (both[+grounded] ??= outline(solvePose(pose, b, grounded).map(([px, py]) => ({ x: px, y: -py })), b));
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y);
