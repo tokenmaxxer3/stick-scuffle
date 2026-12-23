@@ -58,7 +58,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [reach(16, 62, 185)] },
-    ult2: cutscene('Colossus', 'The mountain gets up.', 54, 486, { base: 52, growth: 124, angle: 62 }),
+    ult2: cutscene('Colossus', 'The mountain gets up.', 54, 1116, { base: 52, growth: 124, angle: 62 }),
   },
   flow: 1,
   links: { J: 'JWS24', W: 'X2', S: 'W14', X: 'S2', D: '2', 1: 'X4', 2: 'S4', 3: '14' },

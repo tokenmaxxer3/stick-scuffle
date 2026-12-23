@@ -7,6 +7,7 @@ import { solvePose } from '../figure';
 import { cloud, gush } from '../gore';
 import { glyph } from '../jun';
 import { blob, flare, ink, type Pt } from '../kj';
+import { strolling } from '../life';
 import { lerpPose } from '../motion';
 import { calm, canvas, hash, once, poly, TAU, type Ctx } from '../paint';
 import { colorsOf, head, shadowOf, type Paint } from '../portrait';
@@ -14,9 +15,8 @@ import { ANIMS, STANCE, type Pose } from '../poses';
 import { silhouette } from '../powers';
 import { boulder, WASTES } from '../sets';
 import { CYAN, FIRE, HEAT, ICE, NIGHT, PALE, SPARK, stare as gaze, surge } from '../shinji';
+import { burst, bust, CHOKE, CRAWL, FOLDED, G, joint, look, on, onto, shade, smoke, stamp } from './stage';
 
-const G = 292; // where feet are, in the wide shots
-const on = (s: number) => G - 30 * s;
 const WHITES = ['#ffffff', '#ffffff'], COLDS = ['#0d6c98', CYAN, '#ffffff'], ORANGE = '255,150,40', EMBERS = halo('255,120,30');
 /** His fist once it is lit, and the arm it lights. */
 const LIT: Paint = { color: '#ffc21c', shade: '#c46a04', light: '#fffbe0', rim: '#ffffff' };
@@ -40,18 +40,6 @@ const FIST = once(() => {
   return cv;
 });
 const fist = (c: Ctx, x: number, y: number, r: number, ang: number, flip = 1) => { c.save(); c.translate(x, y); c.rotate(ang); c.scale(r / 100, (r / 100) * flip); c.drawImage(FIST(), -210, -125, 340, 250); c.restore(); };
-
-const made = new Map<string, HTMLCanvasElement>();
-/** Skin and muscle take a while to paint, so each piece of somebody is painted once, `res` times as fine, and kept while there is room. */
-function stamp(key: string, w: number, h: number, res: number, paint: (c: Ctx) => void): HTMLCanvasElement {
-  let cv = made.get(key);
-  if (!cv) {
-    if (made.size >= 8) made.delete(made.keys().next().value!);
-    const [was, c] = canvas(w * res, h * res);
-    c.scale(res, res); paint(c); made.set(key, (cv = was));
-  }
-  return cv;
-}
 
 // ---------- the place ----------
 
@@ -86,20 +74,10 @@ const PLAIN: Record<Tone, () => HTMLCanvasElement> = {
 };
 /** From the ground: mostly sky. */
 const LOW = still((c) => { c.drawImage(WASTES(), 0, 60, 1280, 600, 0, -8, W, 375); c.fillStyle = ramp(c, 0, 336, 0, H, '#5b3f27', '#1c110a'); c.fillRect(0, 344, W, 50); fill(c, 'rgba(8,6,14,0.35)'); });
-/** The camera: looking at (x, y) from `z` times as close. */
-const look = (c: Ctx, x: number, y: number, z: number, roll = 0) => { c.translate(W / 2, H / 2); c.rotate(roll); c.scale(z, z); c.translate(-x, -y); };
 const back = (c: Ctx, tone: Tone) => c.drawImage(PLAIN[tone](), -W * 0.12, -H * 0.12, W * 1.24, H * 1.24);
-const shade = (c: Ctx, x: number, w: number, y = G + 3, a = 0.42) => { c.fillStyle = `rgba(10,3,0,${a})`; c.beginPath(); c.ellipse(x, y, w, w * 0.15, 0, 0, TAU); c.fill(); };
-const smoke = (c: Ctx, kind: 'dust' | 'soot' | 'ash', x: number, y: number, r: number, a: number, n: number) => { const was = c.globalAlpha; c.globalAlpha = was * clamp(a); c.drawImage(cloud(kind, n), x - r, y - r, r * 2, r * 2); c.globalAlpha = was; };
-/** Sand thrown up around (x, y): `k` 0..1. */
-const burst = (c: Ctx, x: number, y: number, wide: number, k: number, seed: number, n = 16) => { for (let i = 0; i < n; i++) { const s = hash(seed + i) * 2 - 1; smoke(c, 'dust', x + s * wide * (0.25 + out(k)), y - 16 - hash(seed + i + 9) * wide * 0.5 * out(k), wide * (0.16 + 0.24 * hash(seed + i + 5)) * (0.5 + k), (1 - k) * 1.5, i); } spray(c, x, y, -Math.PI / 2, 1.5, wide * 1.3, 18, seed, k, '#3a2414', 7); };
 
 // ---------- the two of them ----------
 
-/** Where joint `j` of somebody is. */
-const joint = (w: Who, pose: Pose, j: number, x: number, y: number, s: number, way: number, rot = 0): Pt => { const [px, py] = solvePose(pose, ROSTER[w.char].body, true)[j], [a, b] = [px * way * s, (30 - py) * s]; return [x + a * Math.cos(rot) - b * Math.sin(rot), y + a * Math.sin(rot) + b * Math.cos(rot)]; };
-/** Where somebody's middle has to be for the place between joints `i` and `j` to be at `p`. */
-const onto = (w: Who, pose: Pose, i: number, j: number, p: Pt, s: number, way: number, rot = 0): Pt => { const [a, b] = [joint(w, pose, i, 0, 0, s, way, rot), joint(w, pose, j, 0, 0, s, way, rot)]; return [p[0] - (a[0] + b[0]) / 2, p[1] - (a[1] + b[1]) / 2]; };
 /** Where he was a moment ago, in lightning. */
 const wake = (c: Ctx, me: Who, x: number, y: number, s: number, pose: Pose, way: number, dx: number, dy = 0, n = 5, rot = 0) => {
   for (let i = n; i > 0; i--) { c.save(); c.translate(x + dx * i, y + dy * i); c.rotate(rot); c.scale(s, s); silhouette(c, ROSTER[me.char].body, pose, 0, 30, way, i % 2 ? CYAN : ICE, 0.75 * (1 - i / (n + 1))); c.restore(); }
@@ -128,19 +106,10 @@ const burstRing = (c: Ctx, x: number, y: number, k: number, r: number, line = tr
 };
 
 const DRIVE = ANIMS.shinji.a2.keys[1][1], THROWN = ANIMS.shinji.m4.keys[3][1], DASH = ANIMS.shinji.ult.keys[8][1];
-/** Folded over a fist, high off the ground; and doubled up with the breath gone. */
-const FOLDED: Pose = [44, 66, 44, 88, 30, 82, 12, 66, 26], CHOKE: Pose = [52, 40, 70, 58, 90, 10, 30, 40, 60], CRAWL: Pose = [84, 70, 10, 96, 20, 20, 110, 70, 140];
 const FLYKICK: Pose = [-64, -70, 40, 20, 60, 86, 4, 40, 118], REEL: Pose = [-30, -100, 40, 120, 10, -30, 40, 40, 60];
 
 // ---------- it begins ----------
 
-/** Neck, shoulders and head of somebody, the head around (x, y), `s` 1 for a radius of 100. */
-function bust(c: Ctx, w: Who, x: number, y: number, s: number, mood: Face, roll = 0, k = paintOf(w), eyes = 1, wide = 1.06) {
-  c.save(); c.translate(x, y); c.scale(s, s); c.translate(-334, -236);
-  trunk(c, k, wide);
-  head(c, w.char, 334, 236, 101, k, colorsOf(w.char)[1], mood, roll, false, eyes);
-  c.restore();
-}
 /** Him, screaming: the head around (334, 236) in a 640x640 picture. */
 const scream = (me: Who) => stamp(`scream ${me.char} ${me.color}`, 660, 660, 2.4, (c) => { c.translate(0, 20); trunk(c, paintOf(me), 1.16); head(c, me.char, 334, 236, 101, paintOf(me), '', 'roar', -0.13, false, 1.2); });
 const screaming = (c: Ctx, me: Who, x: number, y: number, s: number, roll: number) => { c.save(); c.translate(x, y); c.rotate(roll); c.scale(s, s); c.drawImage(scream(me), -334, -256, 660, 660); c.restore(); };
@@ -719,9 +688,8 @@ const late: Shot = (c, t, foe, _m, from) => {
   if (end > 0) { glow(c, HEAT, x, y, 900 * end, end); glow(c, LIGHT, x, y, 760 * end ** 2, end); }
 };
 /** It comes down behind him. He has somewhere to be. */
-const WALKS: Pose[] = [[8, 22, 22, -26, 20, 26, 8, -24, 14], [6, -26, 20, 22, 22, -24, 14, 26, 8]];
 const leaving: Shot = (c, t, foe, me, from) => {
-  const u = t - from, k = clamp(u / 0.77), n = held(t, 7), [x, y, h] = FAR_OFF, up = out(k * 1.8), cy = y - h * 0.45, s = 3.2, mx = 262 - 46 * k, my = FOOT - 30 * s, pose = lerpPose(WALKS[0], WALKS[1], ease(0.5 - 0.5 * Math.cos(u * 8.2)));
+  const u = t - from, k = clamp(u / 1.7), n = held(t, 7), [x, y, h] = FAR_OFF, up = out(k * 2.4), cy = y - h * 0.45, s = 3.2, far = 9 + u * 45, mx = 440 - far * s, my = FOOT - 30 * s, pose = strolling('shinji', far); // as far as his feet carry him, tired, one leg behind the other
   jolt(c, t, 0.9 - k * 0.7, 12); look(c, 400, 196, 1.12 - 0.07 * k); c.drawImage(LOW(), -40, -20, W + 80, H + 40);
   fill(c, `rgba(2,10,18,${0.62 - 0.2 * up})`);
   glow(c, SPARK, x, cy, 700 * up, 1); glow(c, LIGHT, x, cy, 260 * up * (1.2 - 0.9 * k), 1 - k * 0.7);
@@ -734,6 +702,7 @@ const leaving: Shot = (c, t, foe, me, from) => {
   c.save(); c.globalCompositeOperation = 'screen'; glow(c, SPARK, x, cy + 20, 620 * up, 0.75 - 0.35 * k); glow(c, LIGHT, x, cy + 20, 200 * up, 0.8 * (1 - k)); c.restore();
   for (const m of [1, 1.6]) { const q = clamp(k * 1.5 * m); if (q < 1) { c.globalAlpha = 1 - q; wave(c, x, y, 640 * out(q), 14 * (1 - q) + 1, m > 1 ? CYAN : '#ffffff', 0.16); c.globalAlpha = 1; } }
   if (k < 0.9) actor(c, foe, x + 30 + 230 * out(k), cy - 40 - 130 * Math.sin(k * 2.2), 0.62, LIMP, 1, t * 11, NIGHT); // there they go
+  for (let i = 0; i < 4; i++) { const step = (Math.floor(far / 25) - i) * 25, age = (far - step) / 45; if (step < 0 || age > 0.9) continue; for (let j = 0; j < 3; j++) smoke(c, 'dust', 440 - step * s - 26 + 12 * j + 26 * age, FOOT - 5 - 14 * age, (13 + 9 * j) * (0.6 + age), 0.5 * (1 - age / 0.9), i + j); } // every step lifts a little of it
   c.fillStyle = 'rgba(4,2,6,0.7)'; poly(c, [mx - 24, FOOT], [mx + 30, FOOT], [mx - 60, 470], [mx - 190, 470]); // his shadow gets here first
   for (const [dx, dy, color] of [[3.2, -1.4, ICE], [-2.2, 0, 'rgba(255,191,31,0.8)'], [0, 0, '#0a0608']] as const) actor(c, me, mx + dx, my + dy, s, pose, -1, 0, color);
   const eye = joint(me, pose, 0, mx, my, s, -1), r = ROSTER[me.char].body.headR * s; c.save(); c.translate(...eye); gaze(c, r, -1, 'angry'); c.restore();

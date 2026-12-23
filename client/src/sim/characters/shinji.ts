@@ -1,7 +1,7 @@
 import { cutscene, defineCharacter, hurt, reach } from './define';
 
 /** Frames the Too Late cutscene lasts. render/scenes/shinji.ts and his score are cut to this length. */
-export const SCENE = 1086;
+export const SCENE = 1164;
 
 // Shinji: lightning in his legs, all of his weight in one fist. The fastest hands there are, and little to protect him.
 // Mechanics: his blows are faster than the pain, so all but the finisher land a second time on their own (see Mark.fuse),
