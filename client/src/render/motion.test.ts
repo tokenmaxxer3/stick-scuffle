@@ -17,7 +17,7 @@ describe('move animations', () => {
           expect(at, `${ch.id} ${key}`).toEqual([...at].sort((x, y) => x - y));
           expect(at[0]).toBeGreaterThan(0);
           expect(at[at.length - 1]).toBeLessThan(3);
-          for (const k of a.keys) expect(k[1], `${ch.id} ${key}`).toHaveLength(9);
+          for (const k of a.keys) expect([9, 12], `${ch.id} ${key}`).toContain(k[1].length);
           const [, , rot = 0, turn = 0] = a.keys[a.keys.length - 1];
           expect([Math.abs(rot % 360), Math.abs(turn % 360)], `${ch.id} ${key} ends mid-turn`).toEqual([0, 0]);
         }
@@ -31,7 +31,7 @@ describe('move animations', () => {
     for (const [name, state] of Object.entries(ST)) {
       const m = new Motion();
       m.update({ ...s.fighters[0], state, move: 0 }, s, 1);
-      expect(m.pose, name).toHaveLength(9);
+      expect([9, 12], name).toContain(m.pose.length);
       expect([...m.pose, m.rot, m.turn, m.limp].every(Number.isFinite), name).toBe(true);
     }
   });
@@ -50,7 +50,7 @@ describe('move animations', () => {
         const m = motions[i];
         m.update(f, s, t);
         expect([...m.pose, m.rot, m.turn, m.limp].every(Number.isFinite)).toBe(true);
-        expect(m.pose).toHaveLength(9);
+        expect([9, 12]).toContain(m.pose.length);
         if (Math.abs(m.rot) > 170) flips++;
       });
     }

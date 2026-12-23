@@ -5,6 +5,7 @@ import { type Pt } from '../kj';
 import { hash, poly, TAU, type Ctx } from '../paint';
 import { solvePose } from '../figure';
 import { ROSTER } from '../../sim/characters';
+import { lerpPose } from '../motion';
 import { STANCE, type Pose } from '../poses';
 import { ELEMENT, thread } from '../powers';
 import { CHANDELIER, DRAPE, glove, GREEN, shears, THEATRE, WHITE } from '../sets';
@@ -176,7 +177,7 @@ const bow: Shot = (c, t, foe, me, from) => {
   lamp(c, 230, 400, 338, 140); lamp(c, 570, 400, 338, 140); lamp(c, 640, 636, 344, 90, 0.5, '120,255,180');
   actor(c, foe, 636, 318, 1.9, [86, 118, -20, 150, -24, -84, 10, -92, 26], -1);
   strung(c, joints(foe, 636, 318, 1.9, [86, 118, -20, 150, -24, -84, 10, -92, 26], -1), [[560, 356], [720, 350], [690, 366], [600, 372], [750, 362]], 0, 1, 1.8);
-  const pose = STANCE.twine.map((q, i) => lerp(q, [64, -96, 14, 76, 88, -20, 6, 16, 14][i], k * (1 - up))) as Pose;
+  const pose = lerpPose(STANCE.twine, [64, -96, 14, 76, 88, -20, 6, 16, 14], k * (1 - up));
   actor(c, me, 386, 236, 3, pose, 1);
   for (let i = 0; i < 34; i++) { const y = ((t * (110 + hash(i) * 150) + hash(i + 4) * 500) % 460) - 30, x = hash(i + 8) * W + Math.sin(t * 3 + i) * 18, r = 3 + hash(i + 2) * 4; c.save(); c.translate(x, y); c.rotate(t * 3 + i); c.fillStyle = i % 4 ? '#e0243f' : '#ffd9df'; c.beginPath(); c.ellipse(0, 0, r * 1.5, r * Math.abs(Math.sin(t * 4 + i)) + 0.6, 0, 0, TAU); c.fill(); c.restore(); }
   drapes(c, lerp(0.98, 0.72, ease((u - 0.4) / 0.6)));

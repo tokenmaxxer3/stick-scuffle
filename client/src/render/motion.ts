@@ -5,12 +5,14 @@ import { ROSTER } from '../sim/characters';
 import { heldBy } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
 import { DASH } from './powers';
+import { AIR, BRAKE, cheerAt, GUARD, idleAt, LAND, RUN, START } from './life';
 import {
-  animOf, CHEER, CROUCH, DIVE, DIZZY, FALL, FLINCH, FLUNG_BACK, FLUNG_FRONT, GUARD, HELD, JUMP, KNEEL, KNOCKED, ON_BACK, ON_FACE, RUN, STANCE, SWAY, TUCK, TUMBLE,
+  animOf, DIVE, DIZZY, FLINCH, FLUNG_BACK, FLUNG_FRONT, HELD, KNEEL, KNOCKED, ON_BACK, ON_FACE, STANCE, SWAY, TUCK, TUMBLE,
   type Anim, type Bend, type Pose,
 } from './poses';
 
-export const lerpPose = (a: Pose, b: Pose, t: number): Pose => a.map((v, i) => v + (b[i] - v) * t);
+/** From one pose into another. Not every pose says how high it is and where it looks; then that is 0. */
+export const lerpPose = (a: Pose, b: Pose, t: number): Pose => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => { const v = a[i] ?? 0; return v + ((b[i] ?? 0) - v) * t; });
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** The same angle within half a turn of upright. */
@@ -19,6 +21,7 @@ const near = (deg: number) => deg - 360 * Math.round(deg / 360);
 const FLUNG_SPEED = 8; // px/frame: launches slower than this only make the fighter flinch
 const HARD = 14; // px/frame: a launch this fast folds the body, wherever it lands
 const FLIP = 17; // degrees per frame of a double jump's somersault
+const SETTLE = 9; // frames in which a landing or a stop runs out
 const GET_UP = 14; // frames to get back on their feet after lying on the floor
 
 /** Where an animation is at `at` (see Key), coming from and going back to `rest`. */
@@ -65,6 +68,12 @@ export class Motion {
   private jumps = 0;
   private wallJumped = false;
   private getUp = 0;
+  /** Frames they have been standing around, for what they do meanwhile (see life.ts). */
+  stood = 0;
+  /** A foot came down in this frame: 1 the front one, 2 the back one. */
+  foot = 0;
+  private settle: [from: Pose, left: number] = [STANCE.ace, 0];
+  private before = -1; // the state they were in
 
   update(f: Fighter, s: GameState, time: number) {
     const ch = ROSTER[f.char];
@@ -80,12 +89,20 @@ export class Motion {
     else if (f.hitstop > 0 && f.moveFrame === this.moved) this.paused++;
     this.moved = f.state === ST.ATTACK ? f.moveFrame : 0;
     this.mood = 'calm';
-    if (f.state === ST.RUN) this.run += Math.abs(f.vx);
+    this.foot = 0;
+    this.stood = f.state === ST.IDLE || f.state === ST.RESPAWN ? this.stood + 1 : 0;
+    if (f.state !== this.before) {
+      if (this.before === ST.LAND) this.settle = [LAND[ch.id], SETTLE];
+      else if (this.before === ST.RUN) this.settle = [BRAKE[ch.id], SETTLE];
+      else if (f.state !== ST.IDLE) this.settle[1] = 0;
+      if (f.state === ST.RUN) this.run = 0;
+      this.before = f.state;
+    }
     if (this.getUp > 0) this.getUp--;
 
     if (s.phase === PHASE.OVER && s.winner === f.slot) {
       // The game stands still now, but the winner celebrates.
-      this.pose = lerpPose(CHEER[0], CHEER[1], 0.5 + 0.5 * Math.sin(time * 0.3));
+      this.pose = cheerAt(ch.id, time);
       this.rot = near(this.rot) * 0.8;
       this.mood = 'happy';
       return;
@@ -114,15 +131,18 @@ export class Motion {
     }
     switch (f.state) {
       case ST.RUN: {
-        const steps = RUN[ch.id];
-        const at = (this.run / 15) % steps.length;
-        const i = Math.floor(at);
+        const { stride, steps } = RUN[ch.id], was = this.run;
+        this.run += Math.max(0, fwd) / stride; // as far as the feet have to go, so that none of them slides
+        for (const [n, at] of [[1, 0], [2, 0.5]]) if (Math.floor(this.run - at) > Math.floor(was - at)) this.foot = n;
+        const at = (this.run % 1) * steps.length, i = Math.floor(at), full = clamp(fwd / (ch.stats.runSpeed * 0.62), 0, 1);
         this.pose = lerpPose(steps[i], steps[(i + 1) % steps.length], at - i);
+        // The first steps, and turning around: they throw themselves the other way before they get anywhere.
+        if (full < 1) this.pose = lerpPose(START[ch.id], this.pose, fwd < 0 ? 0 : full * full);
         break;
       }
       case ST.JUMPSQUAT:
       case ST.LAND:
-        this.pose = CROUCH;
+        this.pose = LAND[ch.id];
         break;
       case ST.AIR:
         this.air(f, up);
@@ -139,7 +159,7 @@ export class Motion {
         this.pose = lerpPose(this.pose, DASH, 0.6);
         break;
       case ST.BLOCK:
-        this.pose = f.timer > 0 ? lerpPose(GUARD, SWAY, 0.35) : GUARD;
+        this.pose = f.timer > 0 ? lerpPose(GUARD[ch.id], SWAY, 0.35) : GUARD[ch.id];
         break;
       case ST.BREAK:
         this.pose = DIZZY.map((a, i) => a + Math.sin(time * 0.11 + i * 0.9) * 12);
@@ -147,13 +167,16 @@ export class Motion {
         this.mood = 'dizzy';
         break;
       case ST.ATTACK:
-        this.attack(f, f.grounded ? rest : FALL);
+        this.attack(f, f.grounded ? rest : AIR[ch.id][1]);
         break;
       default: {
         // Standing, or waiting on the respawn platform.
-        const b = Math.sin(time * (ch.id === 'zip' ? 0.16 : ch.id === 'brick' ? 0.06 : 0.09));
-        const breath = [b * 2, b * 3, -b * 4, -b * 3, b * 4, -2 - b * 2, 4 + b * 4, 2 + b * 2, 4 + b * 4];
-        this.pose = rest.map((a, i) => a + breath[i]);
+        this.pose = idleAt(ch.id, this.stood);
+        const [from, left] = this.settle;
+        if (left > 0) this.settle[1]--;
+        const slide = clamp(Math.abs(f.vx) / ch.stats.runSpeed, 0, 1); // still sliding: they lean against it
+        const k = Math.max((left / SETTLE) ** 2, from === BRAKE[ch.id] ? slide : 0);
+        if (k > 0 && f.grounded) this.pose = lerpPose(this.pose, from, Math.min(1, k * 1.15));
         if (this.getUp > 0) this.pose = lerpPose(this.pose, KNEEL, this.getUp / GET_UP);
       }
     }
@@ -233,7 +256,7 @@ export class Motion {
     if (f.jumpsLeft < this.jumps && up > 0) this.spin = (f.vx * f.facing < -1 ? -1 : 1) * FLIP;
     else if (f.wallJumpUsed && !this.wallJumped) this.spin = -FLIP;
     else if (this.spin && this.rot === 0) this.spin = 0; // the flip is complete
-    const free = f.fastFall ? DIVE : lerpPose(FALL, JUMP, clamp(0.5 + up / 12, 0, 1));
+    const free = f.fastFall ? DIVE : lerpPose(AIR[ROSTER[f.char].id][1], AIR[ROSTER[f.char].id][0], clamp(0.5 + up / 12, 0, 1));
     // Finish the turn in the direction it was going, whether it is a flip or the end of a tumble.
     if (this.spin) {
       const step = Math.sign(this.spin) * FLIP;

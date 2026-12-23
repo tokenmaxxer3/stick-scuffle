@@ -25,22 +25,25 @@ export interface Shape {
   snap?: boolean; // gets into the pose at once
 }
 
-/** Joint positions in local space (x toward facing, y up), resting on y = 0 if grounded. */
+/**
+ * Joint positions in local space (x toward facing, y up), resting on y = 0 if grounded.
+ * After its nine angles a pose may say how high above the ground it is, how far the head is turned on the neck, and how far forward the hips are.
+ */
 export function solvePose(p: Pose, b: Body, grounded: boolean): [number, number][] {
-  const hip: [number, number] = [0, 0];
+  const hip: [number, number] = [p[11] ?? 0, 0], look = (p[0] + (p[10] ?? 0)) * RAD;
   const limb = (o: [number, number], a1: number, a2: number, l1: number, l2: number): [[number, number], [number, number]] => {
     const j: [number, number] = [o[0] + Math.sin(a1 * RAD) * l1, o[1] - Math.cos(a1 * RAD) * l1];
     return [j, [j[0] + Math.sin(a2 * RAD) * l2, j[1] - Math.cos(a2 * RAD) * l2]];
   };
   const lean = p[0] * RAD;
-  const neck: [number, number] = [Math.sin(lean) * b.torso, Math.cos(lean) * b.torso];
-  const head: [number, number] = [neck[0] + Math.sin(lean) * (b.neck + b.headR), neck[1] + Math.cos(lean) * (b.neck + b.headR)];
+  const neck: [number, number] = [hip[0] + Math.sin(lean) * b.torso, Math.cos(lean) * b.torso];
+  const head: [number, number] = [neck[0] + Math.sin(look) * (b.neck + b.headR), neck[1] + Math.cos(look) * (b.neck + b.headR)];
   const [be, bh] = limb(neck, p[1], p[1] + p[2], b.upperArm, b.foreArm);
   const [fe, fh] = limb(neck, p[3], p[3] + p[4], b.upperArm, b.foreArm);
   const [bk, bf] = limb(hip, p[5], p[5] - p[6], b.thigh, b.shin);
   const [fk, ff] = limb(hip, p[7], p[7] - p[8], b.thigh, b.shin);
   const pts = [head, neck, hip, be, bh, fe, fh, bk, bf, fk, ff];
-  const lift = grounded ? -Math.min(...pts.slice(1).map((q) => q[1]), head[1] - b.headR) : (b.thigh + b.shin) * 0.92;
+  const lift = grounded ? (p[9] ?? 0) - Math.min(...pts.slice(1).map((q) => q[1]), head[1] - b.headR) : (b.thigh + b.shin) * 0.92;
   for (const q of pts) q[1] += lift;
   return pts;
 }
