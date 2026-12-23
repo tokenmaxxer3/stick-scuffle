@@ -14,6 +14,8 @@ import { ANIMS, type Pose } from './poses';
 import { CYAN, FIRE, ICE, surge } from './shinji';
 import { bolt, DASH, ELEMENT, GRAVITY, hash, rock, silhouette, slash, spike, twinkle } from './powers';
 import { cut } from './cinema';
+import { hueOf, muzzle, plank } from './arms';
+import { placard } from './lettering';
 import { boom, boulder, CRUSH, DISCHARGE, FIREBALL, fork, lick, STARBURST } from './sets';
 
 const ALL = Object.values(ELEMENT).flat();
@@ -21,7 +23,7 @@ const ALL = Object.values(ELEMENT).flat();
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
-  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'gush' | 'gib' | 'splash' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint' | 'surge' | 'echo';
+  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'gush' | 'gib' | 'splash' | 'stain' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint' | 'surge' | 'echo' | 'muzzle' | 'plank' | 'word';
   color: string;
   size: number;
   ang: number;
@@ -31,6 +33,7 @@ interface Particle {
   plat: number; // stains and scorch marks move with their platform; x counts from its left edge
   x2: number; y2: number; // where a bolt ends
   char: number; facing: number; // who left this afterimage
+  text: string; // what a word says
   eff: string; // id of the event that made it, so rolled-back events can be removed
 }
 
@@ -457,6 +460,14 @@ export class Effects {
         if (kb > 70 && !e.weapon) this.add({ x: e.x, y: e.y, life: 6, max: 6, kind: 'ink', size: 110 + Math.min(200, kb), eff: id });
         if (kb > 135 && !e.weapon) this.strike(e, e.x, e.y, ROSTER[e.char].id);
         if (ROSTER[e.char].id === 'shinji' && (!e.weapon || e.weapon === LATE)) this.shock(e, s, dmg);
+        if (e.weapon === 1) this.sliced(e, dmg, kb);
+        if (e.weapon === 2) this.crushed(e, s, dmg, r);
+        if (e.counter) { // caught in the middle of something
+          this.word('Counter!', e.x, e.y - 58, '#ff4d5e', id);
+          for (const k of [1, 1.7]) this.add({ x: e.x, y: e.y, life: 12 * k, max: 12 * k, kind: 'ring', color: k > 1 ? '#ff4d5e' : '#ffffff', size: 70 * k, eff: id });
+          this.spray(10, id, e.x, e.y, 0, 7, 13, (i) => ({ life: 16, max: 16, color: i % 2 ? '#ff4d5e' : '#ffffff', size: 4 }));
+          r.shake = Math.min(26, r.shake + 6);
+        }
         break;
       }
       case 'armor':
@@ -575,14 +586,58 @@ export class Effects {
         this.add({ x: e.x, y: e.y - 30, life: 24, max: 24, kind: 'ring', color, size: 70, eff: id });
         break;
       case 'pickup':
-        this.add({ x: e.x, y: e.y, life: 14, max: 14, kind: 'ring', color, size: 30, eff: id });
+        // The crate bursts open around it.
+        for (let i = 0; i < 11; i++) { const a = -Math.PI * (0.08 + 0.84 * Math.random()), sp = 4 + Math.random() * 7; this.add({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 34, max: 34, kind: 'plank', size: 4 + Math.random() * 6, ang: Math.random() * 6, x2: Math.random() < 0.5 ? 2 : -2, seed: i, eff: id }); }
+        for (const [k, c] of [[1, '#ffffff'], [1.6, hueOf(e.weapon ?? 1)[1]]] as const) this.add({ x: e.x, y: e.y - 16, life: 14 * k, max: 14 * k, kind: 'ring', color: c, size: 60 * k, eff: id });
+        this.add({ x: e.x, y: e.y - 20, life: 16, max: 16, kind: 'glint', color: '#ffffff', size: 60, ang: 0.2, eff: id });
+        this.word(['', 'Sword', 'Hammer', 'Revolver'][e.weapon ?? 0] ?? '', e.x, e.y - 104, hueOf(e.weapon ?? 1)[1], id);
+        break;
+      case 'clash': // fist against fist
+        for (const [k, c] of [[1, '#ffffff'], [1.5, color], [2.1, COLORS[(s.fighters[e.victim ?? 0]?.color ?? 0) % COLORS.length]]] as const) this.add({ x: e.x, y: e.y, life: 9 * k, max: 9 * k, kind: 'ring', color: c, size: 62 * k, eff: id });
+        this.add({ x: e.x, y: e.y, life: 9, max: 9, kind: 'star', color: '#ffe08a', size: 58, ang: Math.random() * 3, eff: id });
+        this.spray(16, id, e.x, e.y, 0, 7, 12, (i) => ({ life: 15, max: 15, color: i % 3 ? '#ffffff' : '#ffd23f', size: 4 }));
+        if (!e.weapon) this.word('Clash!', e.x, e.y - 60, '#ffd23f', id);
+        r.shake = Math.min(26, r.shake + 8);
+        break;
+      case 'parry': // it rings, and everything holds still for it
+        this.add({ x: e.x, y: e.y, life: 22, max: 22, kind: 'glint', color: '#ffffff', size: 110, ang: 0.2, eff: id });
+        for (const [k, c] of [[1, '#ffffff'], [1.6, '#9fe8ff'], [2.4, color]] as const) this.add({ x: e.x, y: e.y, life: 12 * k, max: 12 * k, kind: 'ring', color: c, size: 80 * k, eff: id });
+        this.spray(12, id, e.x, e.y, Math.atan2(0, e.dx ?? 1), 1.4, 13, (i) => ({ life: 16, max: 16, color: i % 2 ? '#9fe8ff' : '#ffffff', size: 4 }));
+        this.word('Parry!', s.fighters[e.slot].x, s.fighters[e.slot].y - 108, '#9fe8ff', id);
+        this.dim = Math.max(this.dim, 0.8);
+        r.shake = Math.min(20, r.shake + 5);
+        break;
+      case 'burst': // enough
+        this.add({ x: e.x, y: e.y - 36, life: 8, max: 8, kind: 'ink', size: 190, eff: id });
+        for (const [k, c] of [[1, '#ffffff'], [1.45, color], [2, '#ffffff']] as const) this.add({ x: e.x, y: e.y - 36, life: 13 * k, max: 13 * k, kind: 'ring', color: c, size: 120 * k, eff: id });
+        this.add({ x: e.x, y: e.y, life: 24, max: 24, kind: 'wave', color, size: 190, eff: id });
+        this.spray(26, id, e.x, e.y - 36, 0, 7, 17, (i) => ({ life: 22, max: 22, color: i % 2 ? color : '#ffffff', size: 5, kind: 'burst' }));
+        this.word('Breakout!', e.x, e.y - 116, color, id);
+        this.dim = 1;
+        r.shake = Math.min(30, r.shake + 14);
+        break;
+      case 'slip': // it went past his ear
+        for (let i = 0; i < 4; i++) this.add({ x: e.x + (e.dx ?? 1) * i * 16, y: e.y, wait: i * 2, life: 15, max: 15, kind: 'ghost', color: i % 2 ? '#ffffff' : color, char: e.char, facing: e.dx ?? 1, eff: id });
+        this.add({ x: e.x, y: e.y - 40, life: 16, max: 16, kind: 'glint', color: '#ffffff', size: 60, ang: 0.4, eff: id });
+        this.word('Slipped!', e.x, e.y - 108, '#c8ff7a', id);
+        break;
+      case 'tech': // hands off
+        this.add({ x: e.x, y: e.y, life: 10, max: 10, kind: 'star', color: '#ffffff', size: 46, ang: Math.random() * 3, eff: id });
+        for (const k of [1, 1.6]) this.add({ x: e.x, y: e.y, life: 11 * k, max: 11 * k, kind: 'ring', color: k > 1 ? color : '#ffffff', size: 56 * k, eff: id });
+        this.word('Hands off!', e.x, e.y - 72, '#ffffff', id);
+        r.shake = Math.min(20, r.shake + 5);
+        break;
+      case 'guts': // digging deep: it goes up around them
+        for (let i = 0; i < 9; i++) this.add({ x: e.x + (Math.random() - 0.5) * 34, y: e.y - Math.random() * 20, vy: -4 - Math.random() * 6, life: 20, max: 20, color: i % 2 ? '#ffd23f' : '#ffffff', size: 4, ang: -Math.PI / 2, eff: id });
+        this.add({ x: e.x, y: e.y, life: 16, max: 16, kind: 'wave', color: '#ffd23f', size: 74, eff: id });
         break;
       case 'gun': {
         const a = Math.atan2(e.dy!, e.dx!);
-        const [x, y] = [e.x + e.dx! * 44, e.y + e.dy! * 44];
+        const [x, y] = [e.x + e.dx! * 70, e.y + e.dy! * 70];
+        this.add({ x, y, life: 16, max: 16, kind: 'muzzle', ang: a, eff: id });
         for (let i = 0; i < 6; i++) {
-          const b = a + (Math.random() - 0.5) * 0.9;
-          this.add({ x, y, vx: Math.cos(b) * 7, vy: Math.sin(b) * 7, life: 7, max: 7, color: i % 2 ? '#ffd23f' : '#ffffff', size: 3, ang: b, eff: id });
+          const b = a + (Math.random() - 0.5) * 0.7;
+          this.add({ x, y, vx: Math.cos(b) * 11, vy: Math.sin(b) * 11, life: 9, max: 9, color: i % 2 ? '#ffd23f' : '#ffffff', size: 3, ang: b, eff: id });
         }
         r.shake = Math.min(20, r.shake + 3);
         break;
@@ -642,6 +697,36 @@ export class Effects {
     }
   }
 
+  private word(text: string, x: number, y: number, color: string, eff: string) {
+    this.add({ x, y, life: 40, max: 40, kind: 'word', text, color, size: 25, eff });
+  }
+
+  /** A sword goes through: one long line of light, and what it opens. */
+  private sliced(e: SimEvent, dmg: number, kb: number) {
+    const way = Math.sign(e.dx ?? 1) || 1, ang = ({ a1: 0.95, a2: -0.62, a3: 0.06, a4: -1.2, up: -1.36, low: 0.12, rush: 0.02, air: 0.6, dive: 1.5 } as Record<string, number>)[e.move ?? ''] ?? 0.3;
+    this.add({ x: e.x, y: e.y, life: 14, max: 14, kind: 'cut', color: 'steel', size: 6 + dmg * 0.7, x2: 120 + kb * 0.7, ang: ang * way, eff: e.id });
+    this.add({ x: e.x, y: e.y, life: 12, max: 12, kind: 'glint', color: '#ffffff', size: 40 + dmg * 2, ang: ang * way, eff: e.id });
+    for (const side of [0, Math.PI]) this.bleed(e.x, e.y, ang * way + side, 0.25, 4 + Math.round(dmg * 0.5), 9 + dmg * 0.3, e.id);
+  }
+
+  /** A hammer does not go through: whatever is behind it has to give. */
+  private crushed(e: SimEvent, s: GameState, dmg: number, r: Renderer) {
+    const v = e.victim === undefined ? undefined : s.fighters[e.victim];
+    this.add({ x: e.x, y: e.y, life: 9, max: 9, kind: 'star', color: hueOf(2)[0], size: 44 + dmg * 3, ang: Math.random() * 3, eff: e.id });
+    for (const [k, c] of [[1, '#ffffff'], [1.6, hueOf(2)[1]]] as const) this.add({ x: e.x, y: e.y, life: 10 * k, max: 10 * k, kind: 'ring', color: c, size: (54 + dmg * 2) * k, eff: e.id });
+    this.spray(7, e.id, e.x, e.y, Math.atan2(e.dy ?? 0, e.dx ?? 1), 2, 8, () => ({ life: 26, max: 26, kind: 'smoke', color: 'dust', size: 9 + Math.random() * 8, ang: Math.random() * 6 }));
+    if (v && groundAt(s, v.x, v.y) >= 0) this.quaked(s, v.x, v.y, 60 + dmg * 5, 5, e.id);
+    r.shake = Math.min(26, r.shake + 5);
+  }
+
+  /** The floor takes it: it splits, jumps, and comes down again. */
+  private quaked(s: GameState, x: number, y: number, size: number, rocks: number, eff: string) {
+    if (groundAt(s, x, y) < 0) return;
+    this.crack(s, x, y, size, hueOf(2)[0], eff);
+    this.spray(rocks, eff, x, y - 6, -Math.PI / 2, 2.2, 11, () => ({ kind: 'rock', life: 40, max: 40, size: 4 + Math.random() * 6 }));
+    for (const side of [1, -1]) for (let i = 0; i < 3; i++) this.add({ x: x + side * 10, y: y - 4, vx: side * (3 + i * 2.4), vy: -0.6, life: 22, max: 22, kind: 'dust', color: 'rgba(255,255,255,0.8)', size: 7 + i * 2, eff });
+  }
+
   /** Per-frame: move particles, add launch trails. */
   update(s: GameState) {
     const plats = STAGES[s.stage].platforms;
@@ -649,6 +734,7 @@ export class Effects {
     for (const f of s.fighters) {
       const key = f.state === ST.ATTACK && f.hitstop === 0 ? `${ROSTER[f.char].id} ${ROSTER[f.char].moveKeys[f.move]}` : '';
       if ((key === 'ace m1' && f.moveFrame < 20) || key === 'ace m2t') this.spray(2, '', f.x, f.y - 16, Math.PI / 2, 2, 2, () => ({ kind: 'flame', life: 16, max: 16, size: 8 }));
+      if (key.endsWith(' w2') && f.moveFrame === ROSTER[f.char].moveList[f.move].startup + 1) this.quaked(s, f.x + f.facing * 26, f.y, 190, 16, '');
       if (f.state === ST.DASH && f.stateFrame % 2) this.add({ x: f.x - f.facing * 12, y: f.y, life: 11, max: 16, kind: 'ghost', color: ELEMENT[ROSTER[f.char].id][1], char: f.char, facing: f.facing, eff: '' });
       if (f.state !== ST.HITSTUN || f.hitstop > 0 || f.grounded) continue;
       const [dx, dy] = [f.vx + f.lvx, f.vy + f.lvy];
@@ -682,7 +768,7 @@ export class Effects {
           } else Object.assign(p, { kind: 'stain', plat, x: p.x - platformX(q, s.frame), y: q.y, vx: 0, vy: 0, life: 1000, max: 1000, seed: Math.floor(Math.random() * 1000), size: p.size * (2.2 + Math.random() * 3) });
         }
       }
-      if (p.kind === 'gib') { p.vy += 0.5; p.ang += 0.16 * p.x2; }
+      if (p.kind === 'gib' || p.kind === 'plank') { p.vy += 0.5; p.ang += 0.16 * p.x2; }
       if (p.kind === 'flame') { p.vx *= 0.9; p.vy = p.vy * 0.9 - 0.25; }
       if (p.kind === 'stain') stains++;
       if (p.kind === 'spark' || p.kind === 'burst') { p.vx *= 0.86; p.vy *= 0.86; }
@@ -832,8 +918,23 @@ export class Effects {
           break;
         case 'cut':
           ctx.globalAlpha = 1;
-          cut(ctx, p.x, p.y, p.ang, p.size, t, [...ELEMENT[p.color].slice(0, 2), '#ffffff'], p.x2);
+          cut(ctx, p.x, p.y, p.ang, p.size, t, p.color === 'steel' ? hueOf(1) : [...ELEMENT[p.color].slice(0, 2), '#ffffff'], p.x2);
           break;
+        case 'muzzle':
+          ctx.globalAlpha = 1;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang); muzzle(ctx, 1 - t, p.seed); ctx.restore();
+          break;
+        case 'plank':
+          plank(ctx, p.x, p.y, p.size, p.ang, p.seed);
+          break;
+        case 'word': { // slams down, stays long enough to be read, and is gone
+          const age = p.max - p.life, k = 1 + 0.7 * Math.max(0, 1 - age / 5) ** 2, q = Math.min(1, p.life / 7);
+          ctx.globalAlpha = q;
+          ctx.save(); ctx.translate(p.x, p.y - age * 0.25); ctx.rotate(-0.07); ctx.scale(k, k * (0.4 + 0.6 * q));
+          placard(ctx, p.text, 0, 0, p.size * 2, { fill: ['#ffffff', p.color], align: 'center' }, 0.5);
+          ctx.restore();
+          break;
+        }
         case 'puff':
           ctx.globalAlpha = 1;
           puff(ctx, p.x, p.y, p.size, 1 - t, p.seed);

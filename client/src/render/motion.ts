@@ -39,6 +39,15 @@ export function sample(a: Anim, at: number, rest: Pose): { pose: Pose; rot: numb
 
 export type Mood = 'calm' | 'angry' | 'hurt' | 'dizzy' | 'happy';
 
+const CARRIED = new Set<number>([ST.IDLE, ST.RUN, ST.AIR, ST.LAND, ST.JUMPSQUAT]);
+/** The front arm belongs to what is in its hand: a sword is held ready and trails behind at a run, a hammer lies on the shoulder. */
+function carry(pose: Pose, f: Fighter, run: number, time: number): Pose {
+  const p = [...pose], going = f.state === ST.RUN, sway = going ? Math.sin(run * Math.PI * 4) : Math.sin(time * 0.05);
+  const [a, b] = f.weapon === 1 ? (going ? [-58 + 9 * sway, 22] : f.state === ST.AIR ? [-26, 74] : [14 + 3 * sway, 104 - 5 * sway]) : f.weapon === 2 ? (going ? [44 + 6 * sway, 158] : [38 + 2 * sway, 166 + 2 * sway]) : [26 + 4 * sway, 58];
+  p[3] = a; p[4] = b;
+  return p as Pose;
+}
+
 export class Motion {
   pose: Pose = DASH; // a dash eases into its pose from the last one, so there has to be one
   rot = 0; // whole-body somersault in degrees, positive = forward
@@ -181,6 +190,7 @@ export class Motion {
       }
     }
     if (f.state !== ST.IDLE) this.getUp = 0;
+    if (f.weapon && !this.flung && !this.spin && CARRIED.has(f.state)) this.pose = carry(this.pose, f, this.run, time);
     this.jumps = f.jumpsLeft;
     this.wallJumped = f.wallJumpUsed;
   }
@@ -273,7 +283,7 @@ export class Motion {
   private attack(f: Fighter, rest: Pose) {
     const ch = ROSTER[f.char];
     const mv = ch.moveList[f.move];
-    const a = animOf(ch.id, ch.moveKeys[f.move], f.weapon > 0 && f.weapon !== GUN);
+    const a = animOf(ch.id, ch.moveKeys[f.move], f.weapon);
     const df = f.moveFrame;
     const at = df <= mv.startup ? df / (mv.startup + 1)
       : df <= mv.startup + mv.active ? 1 + (df - mv.startup - 1) / mv.active

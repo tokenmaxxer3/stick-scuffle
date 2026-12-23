@@ -77,7 +77,7 @@ export class Demo {
     c.fillStyle = 'rgba(5,2,10,0.55)';
     c.beginPath(); c.ellipse(0, 1, 30, 4.5, 0, 0, TAU); c.fill();
     const list = ['a1', 'a2', 'a3', 'm1', 'm3', 'm4', 'up'], PACE = 17, LONG = PACE * 3 + 12;
-    const fig = this.fig, move = list[Math.floor(Math.max(0, this.t) / LONG) % list.length], anim = animOf(ch.id, move, false);
+    const fig = this.fig, move = list[Math.floor(Math.max(0, this.t) / LONG) % list.length], anim = animOf(ch.id, move);
     let at = 0, on = false;
     for (let i = 0; i < Math.max(1, steps); i++) {
       if (steps) this.t++;

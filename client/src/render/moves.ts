@@ -1035,6 +1035,8 @@ function drawMarks(c: Ctx, s: GameState, f: Fighter, time: number) {
 }
 
 /** The power a fighter is using right now, behind (`back`) or in front of everyone. `paused`: how long each one's move has stood still in hit pauses. */
+/** What becomes a swing with a sword or a hammer in hand. */
+const SWUNG = new Set(['a1', 'a2', 'a3', 'a4', 'up', 'low', 'rush', 'air', 'dive']);
 export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front', paused: number[] = []) {
   if (layer === 'front') for (const f of s.fighters) drawMarks(ctx, s, f, time);
   for (const f of s.fighters) {
@@ -1050,7 +1052,7 @@ export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' |
     const ch = ROSTER[f.char];
     const mv = ch.moveList[f.move];
     const key = ch.moveKeys[f.move], draw = (POWERS[ch.id][key] ?? EVERYBODY[ch.id][key])?.[layer];
-    if (!draw) continue;
+    if (!draw || ((f.weapon === 1 || f.weapon === 2) && SWUNG.has(key))) continue; // a blade has nothing to do with fire
     const on = f.moveFrame - mv.startup - 1;
     ctx.save();
     ctx.translate(f.x, f.y);

@@ -1,8 +1,8 @@
 import { clock } from './outfits';
 import { footfall, propsBehind, propsFront, STEP_FRAMES, twirl, type Step } from './props';
 import { COLORS } from '@stick/shared';
-import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, CLONE, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
-import { aimAngle, gunLoaded } from '../sim/sim';
+import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, CLONE, GUN, IN_AIM, ORB, SLIP_WINDOW, ULT_FREEZE, WINDUP } from '../sim/constants';
+import { aimAngle, doomedBy, gunLoaded, untilBlow } from '../sim/sim';
 import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
@@ -19,6 +19,7 @@ import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects, Impact } from './effects';
 import { drawClone, drawPowers, orb } from './moves';
+import { drawCrate, drawWeapon, hueOf, shine, SPAN, sweep, tracer, weaponIcon } from './arms';
 import { beam, JETS } from './sets';
 import { aura, ELEMENT, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf } from './ultimates';
@@ -161,12 +162,12 @@ export class Renderer {
       const m = v.motion;
       m.update(f, s, this.time);
       if (aiming(f) && !m.flung) {
-        const recoil = f.state === ST.ATTACK ? Math.max(0, 6 - f.moveFrame) * 6 : 0;
+        const recoil = f.state === ST.ATTACK && f.moveFrame > 2 ? Math.max(0, 9 - f.moveFrame) * 6 : 0; // the flash first, then the kick
         m.pose = m.pose.map((a, j) => (j === 3 ? 90 + aimAngle(f) + recoil : j === 4 ? 0 : a));
         m.rot = 0; // steady while pointing it
       }
       const part = caught?.slots.indexOf(i) ?? -1;
-      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); if (m.foot && f.grounded) { const x = v.fig.pts[m.foot === 1 ? 10 : 8].x; this.steps.push({ x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); this.onStep?.(f.char, x, f.y); } return; }
+      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, f.weapon); if (m.foot && f.grounded) { const x = v.fig.pts[m.foot === 1 ? 10 : 8].x; this.steps.push({ x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); this.onStep?.(f.char, x, f.y); } return; }
       // The two of them do what the catch says, around the place where it happened.
       const at = part ? caught!.foe : caught!.me, { x, y, facing } = caught!.u.f;
       Object.assign(m, { pose: at.pose, rot: at.rot, turn: at.turn, limp: part ? 0.12 : 0 });
@@ -284,6 +285,7 @@ export class Renderer {
     o.behind?.(ctx);
     this.drawCrates(s);
     this.drawProjectiles(s);
+    this.drawWarnings(s);
     if (s.orb) drawOrb(ctx, s.orb.x, s.orb.y, ORB.r, this.time);
     o.fx.drawBack(ctx, s);
     const paused = this.visuals.map((v) => v?.motion.paused ?? 0);
@@ -319,17 +321,7 @@ export class Renderer {
     const ctx = this.ctx;
     for (const p of s.projectiles) {
       if (p.kind === BULLET) {
-        ctx.save();
-        ctx.lineCap = 'round';
-        for (const [color, width, len] of [['rgba(255,210,63,0.45)', 6, 1.6], ['#fff6d0', 3, 0.7]] as const) {
-          ctx.strokeStyle = color;
-          ctx.lineWidth = width;
-          ctx.beginPath();
-          ctx.moveTo(p.x - p.vx * len, p.y - p.vy * len);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-        }
-        ctx.restore();
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx)); tracer(ctx, Math.min(130, 24 + (45 - p.life) * 20)); ctx.restore();
         continue;
       }
       if (p.kind === CLONE) { drawClone(ctx, p, s.fighters[p.owner], this.time); continue; }
@@ -355,15 +347,42 @@ export class Renderer {
         continue;
       }
       if (p.kind > 0) {
-        // Thrown weapon, spinning.
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(this.time * 0.45 * Math.sign(p.vx || 1));
-        drawWeapon(ctx, p.kind, -18, 0, 1, 0);
-        ctx.restore();
+        // Thrown weapon, spinning: where it was a moment ago is still there.
+        const turn = 0.5 * Math.sign(p.vx || 1), was = ctx.globalAlpha;
+        for (const back of [3, 2, 1, 0]) {
+          ctx.save();
+          ctx.translate(p.x - p.vx * back * 0.45, p.y - p.vy * back * 0.45);
+          ctx.rotate((this.time - back * 0.6) * turn);
+          ctx.scale(1, Math.sign(p.vx || 1));
+          ctx.globalAlpha = back ? was * (0.34 - back * 0.08) : was;
+          weaponIcon(ctx, p.kind, SPAN[p.kind]);
+          ctx.restore();
+        }
         continue;
       }
       orb(ctx, p.x, p.y, p.r, this.time + p.id * 5);
+    }
+  }
+
+  /** A finisher is on its way to somebody: a ring closes around them, and lights up when it is time to slip out of it. */
+  private drawWarnings(s: GameState) {
+    const ctx = this.ctx;
+    for (const v of s.fighters) {
+      const a = doomedBy(s, v);
+      if (!a) continue;
+      const left = untilBlow(a), now = left <= SLIP_WINDOW && !v.slipLock, k = Math.max(0, Math.min(1, left / WINDUP)), y = v.y - ROSTER[v.char].stats.height * 0.55, r = 30 + 96 * k * k;
+      ctx.save();
+      ctx.translate(v.x, y);
+      ctx.rotate(left * 0.06);
+      for (const [color, w] of [['rgba(10,4,18,0.75)', now ? 9 : 7], [v.slipLock ? '#8d86a8' : now ? '#c8ff7a' : '#ff4d5e', now ? 5 : 3.4]] as const) {
+        ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'butt';
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) { const at = (i / 4) * Math.PI * 2; ctx.moveTo(Math.cos(at) * r, Math.sin(at) * r); ctx.arc(0, 0, r, at, at + 1.15); }
+        ctx.stroke();
+      }
+      ctx.fillStyle = v.slipLock ? '#8d86a8' : now ? '#c8ff7a' : '#ff4d5e';
+      for (let i = 0; i < 4; i++) { const at = (i / 4) * Math.PI * 2 + 1.36; ctx.save(); ctx.rotate(at); ctx.beginPath(); ctx.moveTo(r - 11, 0); ctx.lineTo(r + 7, -6); ctx.lineTo(r + 7, 6); ctx.fill(); ctx.restore(); } // four teeth pointing in
+      ctx.restore();
     }
   }
 
@@ -372,18 +391,9 @@ export class Renderer {
     for (const c of s.crates) {
       // Blink during the last 3 seconds before it vanishes.
       if (c.life < 180 && Math.floor(c.life / 6) % 2) continue;
-      const half = CRATE_SIZE / 2;
       ctx.save();
-      ctx.translate(c.x, c.y - half);
-      if (!c.grounded) ctx.rotate(Math.sin(this.time * 0.15 + c.id) * 0.08);
-      ctx.fillStyle = '#2c3150';
-      ctx.strokeStyle = '#d6dcff';
-      ctx.lineWidth = 3;
-      roundRect(ctx, -half, -half, CRATE_SIZE, CRATE_SIZE, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.rotate(-Math.PI / 4);
-      drawWeapon(ctx, c.kind, -11, 0, 0.62, 0);
+      ctx.translate(c.x, c.y - CRATE_SIZE / 2);
+      drawCrate(ctx, c.kind, CRATE_SIZE, this.time + c.id * 17, c.grounded ? 0 : -1);
       ctx.restore();
     }
   }
@@ -577,7 +587,8 @@ export class Renderer {
     if (!weapon) propsBehind(ctx, el, f, rest, this.time);
     v.fig.blood = Math.max(0, Math.min(1, (f.percent - 25) / 160));
     v.fig.near = !this.low && this.cam.zoom * this.scale > 1.5;
-    v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? [color, '#ffffff'] : OLD_TRAIL.has(el) ? [ELEMENT[el][1], ELEMENT[el][2]] : undefined);
+    if (weapon && weapon !== GUN) sweep(ctx, weapon, v.fig.trail, alpha);
+    v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? (v.fig.whirl > 0.1 ? hueOf(weapon).slice(1) : undefined) : OLD_TRAIL.has(el) ? [ELEMENT[el][1], ELEMENT[el][2]] : undefined);
     const xray = by && XRAY[ROSTER[by.char].id]?.(ROSTER[by.char].moveKeys[by.move]);
     if (xray && (f.hitstop >> 2) % 2) {
       v.fig.draw(ctx, xray[0], xray[1], f.facing, alpha);
@@ -592,8 +603,10 @@ export class Renderer {
       ctx.globalAlpha = alpha;
       ctx.translate(hand.x, hand.y);
       ctx.rotate(Math.atan2(hand.y - elbow.y, hand.x - elbow.x));
-      if (f.weapon === GUN) ctx.scale(1, aiming(f) && aimAngle(f) > 90 ? -f.facing : f.facing); // grip down
-      drawWeapon(ctx, f.weapon, 0, 0, 1, 1);
+      ctx.scale(1, f.weapon === GUN && aiming(f) && aimAngle(f) > 90 ? -f.facing : f.facing); // the edge, the face or the grip down
+      const heat = mv ? Math.min(1, f.moveFrame / mv.startup) * Math.max(0, 1 - Math.max(0, f.moveFrame - mv.startup - mv.active) / 14) : 0;
+      drawWeapon(ctx, f.weapon);
+      if (!this.low) shine(ctx, f.weapon, this.time + f.slot * 40, heat);
     }
     ctx.restore();
     if (aiming(f) && IN_AIM.some((bit) => f.prevInput & bit)) {
@@ -639,47 +652,6 @@ export class Renderer {
     ctx.fillStyle = f.state === ST.BREAK || left < 0.35 ? '#ff6b6b' : '#ffd23f';
     ctx.fillRect(f.x - 21, f.y + 9, 42 * left, 4);
   }
-}
-
-/** Sword (1), hammer (2) or gun (3) lying along +x from (x, y). grip > 0 adds the hand's overlap behind the guard. */
-export function drawWeapon(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, scale: number, grip: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.lineCap = 'round';
-  if (kind === 1) {
-    ctx.strokeStyle = '#1b1e33';
-    ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(-4 * grip, 0); ctx.lineTo(38, 0); ctx.stroke();
-    ctx.strokeStyle = '#eef1ff';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(38, 0); ctx.stroke();
-    ctx.strokeStyle = '#f2c94c';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(4, -7); ctx.lineTo(4, 7); ctx.stroke();
-  } else if (kind === GUN) {
-    ctx.fillStyle = '#4a5078';
-    ctx.strokeStyle = '#1b1e33';
-    ctx.lineWidth = 2;
-    roundRect(ctx, -2, -1, 8, 15, 2); // grip
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#d6dcff';
-    roundRect(ctx, -4, -7, 28, 8, 2); // barrel
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    ctx.strokeStyle = '#8b6b4f';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-4 * grip, 0); ctx.lineTo(28, 0); ctx.stroke();
-    ctx.fillStyle = '#c3c8e6';
-    ctx.strokeStyle = '#1b1e33';
-    ctx.lineWidth = 2;
-    roundRect(ctx, 24, -10, 13, 20, 3);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

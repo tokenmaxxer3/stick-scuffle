@@ -10,7 +10,8 @@ import { sample } from './motion';
 import { CHEER_FRAMES, darken, hash, poly, TAU, type Ctx } from './paint';
 import { animOf, STANCE } from './poses';
 import { colorsOf, portrait, tint, type Face } from './portrait';
-import { colorOf, drawWeapon, type Renderer } from './renderer';
+import { weaponIcon } from './arms';
+import { colorOf, type Renderer } from './renderer';
 import { drawOrb } from './ultimates';
 
 export interface HudInfo {
@@ -219,7 +220,7 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
     ctx.save();
     ctx.translate(x + w * 0.45 + h * LEAN, base - h + 4 * u);
     ctx.rotate(-Math.PI / 5);
-    drawWeapon(ctx, f.weapon, 0, 0, 0.75 * u, 0);
+    weaponIcon(ctx, f.weapon, 40 * u);
     ctx.restore();
     if (f.weapon === GUN) for (let k = 0; k < AMMO; k++) {
       ctx.fillStyle = INK; slab(ctx, x + w * 0.62 + k * 9 * u - 1.5 * u, base - h + 4.5 * u, 8 * u, 14 * u); ctx.fill();
@@ -247,11 +248,11 @@ const moveIcon = (f: Fighter, move: string, size: number) => sprite(`move ${f.ch
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; poly(c, [46, 54], [46 + Math.cos(a - 0.13) * 120, 54 + Math.sin(a - 0.13) * 120], [46 + Math.cos(a + 0.13) * 120, 54 + Math.sin(a + 0.13) * 120]); }
   c.globalAlpha = 1;
   if (move[0] === 'w') {
-    c.translate(24, 74); c.rotate(-Math.PI / 4);
-    drawWeapon(c, Number(move[1]), 0, 0, 1.75, 1);
+    c.translate(48, 50); c.rotate(-Math.PI / 4);
+    weaponIcon(c, Number(move[1]), 92);
   } else if (move === 'ult') c.drawImage(portrait(f.char, f.color), 74, 60, 500, 500, -4, 4, 100, 100);
   else {
-    const anim = animOf(ch.id, move, false), rest = STANCE[ch.id];
+    const anim = animOf(ch.id, move), rest = STANCE[ch.id];
     c.drawImage(SOOT(), 0, 30, 110, 70);
     c.translate(44, 90); c.scale(1.02, 1.02);
     for (const [at, a] of [[0.62, 0.2], [0.8, 0.35], [1.02, 1]]) {

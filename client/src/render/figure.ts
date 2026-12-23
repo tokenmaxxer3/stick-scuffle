@@ -1,5 +1,6 @@
 // Visual-only stick figure: poses are turned into joint targets, and verlet points chase them
 // for the floppy look. Nothing here feeds back into the simulation.
+import { REACH } from './arms';
 import type { Body } from '../sim/types';
 import type { Pose } from './poses';
 import type { Mood } from './motion';
@@ -49,6 +50,15 @@ export function solvePose(p: Pose, b: Body, grounded: boolean): [number, number]
   return pts;
 }
 
+/** A hammer takes two: the back hand goes to the end of the handle, behind the front one. */
+function bothHands(p: [number, number][], b: Body) {
+  const [fx, fy] = p[6], [ex, ey] = p[5], l = Math.hypot(fx - ex, fy - ey) || 1, [nx, ny] = p[1];
+  const [tx, ty] = [fx - ((fx - ex) / l) * 9, fy - ((fy - ey) / l) * 9], d = Math.max(4, Math.min(b.upperArm + b.foreArm - 0.5, Math.hypot(tx - nx, ty - ny)));
+  const to = Math.atan2(ty - ny, tx - nx), a = Math.acos(Math.max(-1, Math.min(1, (b.upperArm ** 2 + d * d - b.foreArm ** 2) / (2 * b.upperArm * d)))) * (Math.cos(to) < 0 ? 1 : -1);
+  p[3] = [nx + Math.cos(to + a) * b.upperArm, ny + Math.sin(to + a) * b.upperArm];
+  p[4] = [nx + Math.cos(to) * d, ny + Math.sin(to) * d];
+}
+
 /** Spins the whole body: `turn` around its long axis (seen from the side it narrows), then `rot` head over heels. */
 function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean) {
   if (!s.rot && !s.turn) return;
@@ -62,17 +72,18 @@ function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean)
   }
 }
 
-const TRAIL_STEPS = 4; // points per frame
+const TRAIL_STEPS = 9; // points per frame
 /** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy]. */
 const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 8, 0.12], scarf: [1, 9, 7, 3, 0.1], tophat: [2, 5, 6.5, 3, 0.5] };
 
 export class Figure {
   pts: Pt[] = [];
   /** Where the striking limb or weapon has just been: its tip, and the same moment nearer the body. */
-  private trail: [x: number, y: number, ix: number, iy: number][] = [];
+  trail: [x: number, y: number, ix: number, iy: number][] = [];
+  private reach = 0; // how far what they hold sticks out of the hand
   private tip: [angle: number, dist: number, x: number, y: number] | null = null; // around the shoulder or hip, last frame
   private turned = 0; // `turn` last frame
-  private whirl = 0; // 1 while spinning around like a top, then fades
+  whirl = 0; // 1 while spinning around like a top, then fades
   private strike = -1;
   tail: Pt[] = []; // headband tails / scarf
   /** Jun's dagger: turned around in his back hand, ready in one of them, out of his hands, or in its sheath. */
@@ -94,11 +105,13 @@ export class Figure {
     this.lastY = y;
   }
 
-  /** `reach` is how far a held weapon sticks out of the front hand. */
-  update(x: number, y: number, facing: number, s: Shape, grounded: boolean, reach = 0) {
+  /** `weapon` is what they hold in the front hand, as in Fighter.weapon. */
+  update(x: number, y: number, facing: number, s: Shape, grounded: boolean, weapon = 0) {
     const { limp } = s;
     const local = solvePose(s.pose, this.body, grounded);
+    if (weapon === 2 && limp < 0.1) bothHands(local, this.body);
     spinBody(local, s, this.body, grounded);
+    this.reach = REACH[weapon];
     const targets = local.map(([lx, ly]) => [x + lx * facing, y - ly] as [number, number]);
     if (this.pts.length === 0) {
       this.pts = targets.map(([tx, ty]) => ({ x: tx, y: ty, px: tx, py: ty }));
@@ -142,7 +155,7 @@ export class Figure {
     const spinning = Math.abs(s.turn - this.turned) > 25 && s.strike >= 0;
     this.turned = s.turn;
     this.whirl = spinning ? 1 : this.whirl * 0.75;
-    this.updateTrail(spinning ? -1 : s.strike, reach);
+    this.updateTrail(spinning ? -1 : s.strike, this.reach);
     this.strike = s.strike;
   }
 
@@ -276,7 +289,7 @@ export class Figure {
         ctx.lineWidth = w;
         ctx.globalAlpha = alpha * this.whirl * 0.9;
         [P[0], P[1], P[2], P[8]].forEach((q, i) => {
-          const r = b.upperArm + b.foreArm + [2, 9, 4, -4][i];
+          const r = b.upperArm + b.foreArm + this.reach * 0.8 + [2, 9, 4, -4][i];
           const a = this.turned * RAD * 0.5 + i * 2;
           ctx.beginPath();
           ctx.ellipse(P[2].x, q.y, r, r * 0.26, 0, a, a + 4);

@@ -10,8 +10,8 @@ describe('move animations', () => {
   it('exist for every move, run in order and end where they began', () => {
     for (const ch of ROSTER) {
       for (const key of ch.moveKeys) {
-        for (const armed of [false, true]) {
-          const a = animOf(ch.id, key, armed);
+        for (const weapon of [0, 1, 2, 3]) {
+          const a = animOf(ch.id, key, weapon);
           expect(a, `${ch.id} ${key}`).toBeDefined();
           const at = a.keys.map((k) => k[0]);
           expect(at, `${ch.id} ${key}`).toEqual([...at].sort((x, y) => x - y));
