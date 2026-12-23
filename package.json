@@ -12,7 +12,8 @@
     "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
     "test": "vitest run",
     "balance": "npm run balance -w client",
-    "soak": "npm run soak -w client"
+    "soak": "npm run soak -w client",
+    "play": "node scripts/play.mjs"
   },
   "engines": {
     "node": ">=20"
