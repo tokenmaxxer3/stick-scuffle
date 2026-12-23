@@ -25,7 +25,7 @@ export default defineCharacter({
     a3: { name: 'Blur', desc: 'Three rapid jabs.', startup: 2, active: 8, recovery: 8, next: 'a4',
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 27, y: 38, r: 17, dmg: 1.1, base: 38, growth: 2, angle: 20, end: 9, hits: 3, every: 3 }] },
-    a4: { name: 'Rising Flip', desc: 'Pops them up, ready for any move.', startup: 3, active: 3, recovery: 16, cd: 60,
+    a4: { name: 'Rising Flip', desc: 'Pops them up.', startup: 3, active: 3, recovery: 16, cd: 60,
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 27, y: 44, r: 19, dmg: 4.2, base: 48, growth: 16, angle: 84 }] },
     up: { name: 'Flick Up', desc: 'Takes both of you into the air.', startup: 3, active: 4, recovery: 12, cd: 80,

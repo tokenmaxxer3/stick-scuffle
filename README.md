@@ -22,28 +22,31 @@ If your connection drops during a match, the game reconnects by itself for up to
 
 Every fight opens with a versus screen that introduces the fighters. Against the CPU you can skip it with **J** or **Enter** (A on a gamepad).
 
-No friends around? **Practice vs CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump or block, plus weapons, your ultimate, hitboxes (F1) and position reset (R).
+No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all nine and performs every move, combo and ultimate for you on a little stage.
 
 Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound volumes** in Settings and **Sound** in the pause menu have a master volume and one each for attacks, hits, movement, pickups, rain and thunder, and the menu.
 
 ## Controls
 
-Every fighter has a basic attack and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has six plain attacks and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
 | Move left and right | A and D | Left stick or D-pad |
 | Dash, on the ground or in the air | A or D twice, quickly | Left or right twice, quickly |
 | Jump (hold for a full jump, tap for a short hop) | Space | A |
-| Basic attack | J | X |
-| Uptilt: takes you and your opponent into the air | W + J | Up + X |
+| Attack; keep pressing for the string | J | X |
+| Launcher: takes you and your opponent into the air | W + J | Up + X |
+| Low hit | S + J | Down + X |
+| Dash attack | J right after a dash | X right after a dash |
+| Attack in the air; dive | J; S + J | X; Down + X |
 | Moves 1 to 4 | 1, 2, 3, 4 | Y, B, RB, RT |
 | Weapon ability, or your ultimate | 5 | Right stick click |
 | Aim the gun, in eight directions | Arrow keys | Right stick |
 | Fire the gun | J | X |
-| Block (hold, on the ground) | F | LT |
-| Dodge (add a direction in the air) | Shift or Q | LB |
-| Catch the orb, pick up a crate you are touching, throw a held weapon | E | Left stick click |
+| Block (hold, on the ground); parry (tap just before a hit) | F | LT |
+| Dodge (add a direction in the air); slip a finisher; break out of a combo | Shift or Q | LB |
+| Grab: catch the orb, pick up a crate you are touching, throw a held weapon, break a grab | E | Left stick click |
 | Drop through a thin platform, fall faster | S | Down |
 | Pause, move list | Esc | – |
 | Hitboxes and network stats | F1 | – |
@@ -56,13 +59,33 @@ A dash covers about two body lengths in a sixth of a second. You can go straight
 
 ### Combos
 
-1. Get close and press **J** a few times. The last hit of the string pops the opponent up. **W + J** takes both of you into the air instead, and you can go on with J there.
-2. Press any number. When something has hit, the next move glides you to the opponent by itself, on the ground or in the air.
-3. Finish with **4**. It hits hardest and sends them flying.
+There is no one combo that everybody does. Each fighter has routes of their own: what goes into what is different for all nine.
 
-You can press the keys quickly: they are remembered and played in order while your hits land. The moves have cooldowns, shown in the lower left corner, so a combo ends when you run out of them. A jump also cancels a move that hit.
+1. **Get in.** A jab, a low hit, a dash attack, a dive or a well-placed 1, 2 or 3: they all start something else.
+2. **Go on.** Whatever can follow lights up in the lower left corner the moment you hit. Press it while the last hit lands, and the next one glides you to the opponent. Keys are remembered for a moment, so you can press them early.
+3. **Mix.** A fighter gets only one or two of 1, 2 and 3 into a combo for free (Zip gets all three). One more costs **guts**; its icon has a gold frame then.
+4. **Finish with 4.** It hits hardest, but everybody sees it coming: the last blow of a combo takes a moment to land. Hold **4** to make it land later than they expect.
 
-Every fighter's **1** launches and gets you back to the stage, and **4** is the finisher. One of **2** and **3** is a grab.
+Moves have cooldowns, so a combo ends when you run out of them. A jump also cancels a move that hit. Three combos per fighter are listed below, under **Fighters** in the main menu and in the pause menu.
+
+### Getting out
+
+The one who gets hit first has not lost yet:
+
+| What | How | Costs |
+|---|---|---|
+| **Break out** | Dodge after two hits: you blast everyone off you. Whoever sees it coming and blocks gets to hit you | 1 guts |
+| **Slip** | Dodge when the ring around you turns green, just before a finisher lands. You are gone and they hit nothing; too early, and it is over | Nothing, and you get guts for it |
+| **Steer** | Hold a direction while you fly, to come down where they don't expect it | |
+| **Break a grab** | E, right as they grab you | |
+
+**Guts** are the gold bar under your name, two at most. You get them for being hit, a few for hitting, and for a parry or a slip.
+
+### Parry, clash and counter
+
+- **Parry:** tap block just before a hit. It staggers them, and your next hit is free. A shot flies back faster than it came. Holding block is safe, but it isn't a parry.
+- **Clash:** two attacks at the same time bounce off each other. Whoever is quicker after that wins the exchange.
+- **Counter:** hit somebody in the middle of their own attack, and it does a quarter more damage.
 
 ### Marks
 
@@ -83,11 +106,11 @@ Everyone but KJ leaves something on the people they hit. The first hit of each *
 
 Holding **F** stops every hit, but only for a moment. Blocking uses up your posture (the bar under your feet): a little while you hold it, and as much as the damage of each hit you block. It takes about one string, or three seconds of holding. When it runs out your guard breaks and you are helpless for over a second. Posture comes back while you are not blocking.
 
-Grabs go through a block. Hit first, dodge or jump to beat a grab.
+Grabs go through a block. Hit first, dodge, jump or press **E** at the right moment to beat a grab.
 
 ### Weapons
 
-Crates fall about every 15 seconds (the host can turn them off). The sword reaches farther. The hammer is slow and hits very hard. The gun shoots. A thrown weapon does 8%. Each weapon has its own ability on **5**:
+Crates fall on parachutes about every 15 seconds (the host can turn them off). The sword reaches farther. The hammer takes both hands, is slow and hits very hard. With either one, your plain attacks turn into swings. The gun shoots. A thrown weapon does 8%. Each weapon has its own ability on **5**:
 
 | Weapon | Ability | Damage | Cooldown | What it does |
 |---|---|---|---|---|
@@ -101,15 +124,15 @@ The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for 
 
 A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
 
-Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, you first see it happen up close on the stage, a short blow of its own for every fighter. Then the stage goes, each time in another way, and the whole match stands still for a cutscene of about eight seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds, Jun's 17 and Shinji's 18, and whoever they catch is out, whatever their damage.
+Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, you first see it happen up close on the stage, a short blow of its own for every fighter. Then the stage goes, each time in another way, and the whole match stands still for a cutscene of about twelve seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds, Jun's 17 and Shinji's 18, and whoever they catch is out, whatever their damage.
 
 | Fighter | Ultimate | How he catches you | What happens then |
 |---|---|---|---|
 | Ace | Firebird | A dash across half the stage as a bird of flame | He drags you through the clouds, burns out, is reborn with wings of fire and comes down on you like the sun. |
-| Brick | Colossus | Everything close to him, on both sides, falls toward him | He drops you through the layers of the earth, onto something that was asleep down there. |
-| Zip | Midnight | He appears behind the nearest fighter ahead of him | Nineteen cuts in the dark, twelve shadows in a ring, and one long silence before it all opens. |
+| Brick | Colossus | Everything close to him, on both sides, falls toward him | He stops your punch with one hand, makes you kneel, throws you above the clouds and gets as big as the mountains. Then his fist comes down. |
+| Zip | Midnight | He appears behind the nearest fighter ahead of him | Cuts out of the dark, too many shadows, and one long silence before it all opens. |
 | Volt | Storm Dragon | One long lash of lightning straight ahead | He shocks you down to the bones, and then the dragon in the storm wakes up. |
-| Comet | Morning Star | A jump, and a dive some way ahead | He kicks you off the planet, bounces you between the stars and drops one on you. |
+| Comet | Morning Star | A jump, and a dive some way ahead | He kicks you off the planet, draws a constellation with you, collects a light from everyone down there and brings it home, with you under it. |
 | Twine | Curtain Call | Nine threads, almost as far as the screen | You have the leading part in his puppet theatre, until the golden shears close. |
 | KJ | Unlimited Flex Works | A dash that grabs the first person in his way | The 21 Series, ending in one punch. |
 | Jun | No More Games | He and his clones run low; he grabs the first person in his way | He throws you, stops everything you try, takes you apart with his claws, and puts everything he knows into two open hands. |
@@ -128,226 +151,266 @@ The cutscenes and the hardest hits flash. If your system asks for less motion, t
 
 ## Characters
 
-The listed combos can't be escaped once the first hit lands. `npm test` checks them on Ace from 0 to 100%, at different pressing speeds, and online at the default 2 frames of input delay.
+Weights and numbers come straight from the game. "Goes into" is what can follow when it hits. The listed combos work on Ace from 0 to 100% as long as nobody breaks out; `npm test` checks them at different pressing speeds, and online at the default 2 frames of input delay.
+
+<!-- fighters: written by client/scripts/readme.ts -->
 
 ### Ace
 
-Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport. Weight 0.9, 2 air jumps.
+*The burning fist.* Fire. An all-rounder whose moves all link, and whose 3 counters with a teleport. Weight 0.92, 2 air jumps.
 
 **Embers:** Every move but the finisher leaves an ember on them that keeps burning. Sun Cannon blows them all up.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Jab | 2.5% | – | Quick punch. Keep pressing for the string. |
-| J, J | Side Kick | 2.5% | – | Second hit. |
-| J, J, J | Rising Kick | 5% | 1 s | Pops them up, ready for any move. |
-| W + J | Lift Punch | 4% | 1.5 s | Takes both of you into the air. |
-| 1 | Phoenix Rise | 7% | 2 s | Shoots up on burning wings and launches them. Gets him back to the stage. |
-| 2 | Falling Star | 9% | 3.5 s | Grab. Carries them into the sky and crashes down with them in a ball of fire. Goes through blocks. |
-| 3 | Mirage | 9% | 5.5 s | A ring of fire all around. Get hit while winding up and Ace vanishes, appears behind the attacker and strikes back harder. |
-| 4 | Sun Cannon | 15% | 6 s | Finisher. A beam of fire from both hands; strongest up close. |
-| 5 with the orb | Firebird | 45% | – | Ultimate. Bursts into a bird of flame and shoots forward. Whoever it catches is carried up to the sun, and comes back down with it. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Jab | 2.5% | – | J, 1, 2, 3, 4, S+J, W+J | Quick punch. Keep pressing for the string. |
+| J, J | Side Kick | 2.5% | – |  | Second hit. |
+| J, J, J | Rising Kick | 4.5% | 1 s |  | Pops them up. |
+| W + J | Lift Punch | 4% | 1.5 s | J, 1, 2, 3, 4, S+J | Takes both of you into the air. |
+| S + J | Ember Sweep | 4.5% | 0.6 s | J, 1, 2, 3, W+J | Drops under a punch and sweeps their legs with a trail of fire. |
+| Dash, then J | Flare Knee | 5.4% | 0.4 s | J, 1, 2, 3, S+J, W+J | Out of a dash: a flying knee with fire behind it. |
+| In the air: J | Wheel Kick | 5% | – | J, 1, 2, 3, S+J, W+J | A burning kick all the way around. |
+| In the air: S + J | Falling Ember | 6.4% | 0.8 s | J, 1, 2, W+J | Heel first, straight down, on fire. |
+| 1 | Phoenix Rise | 7% | 2 s | J, 2, 3, 4, S+J | Shoots up on burning wings and launches them. Gets him back to the stage. |
+| 2 | Falling Star | 9% | 3.5 s | 1, 3, 4, S+J | Grab. Carries them into the sky and crashes down with them in a ball of fire. Goes through blocks. |
+| 3 | Mirage | 9.5% | 7 s | 1, 2, 4, W+J | A ring of fire all around. Get hit while winding up and Ace vanishes, appears behind the attacker and strikes back harder. |
+| 4 | Sun Cannon | 15% | 6 s | – | Finisher. A beam of fire from both hands; strongest up close. |
+| 5 with the orb | Firebird | 45% | – | – | Ultimate. Bursts into a bird of flame and shoots forward. Whoever it catches is carried up to the sun, and comes back down with it. |
 
 Combos:
 
 - **Bread and butter** (5 hits): J J J 2 4
-- **Everything** (10 hits): J J W+J J J J 1 3 2 4
+- **From the ashes** (7 hits): S+J W+J J J J 1 4
+- **Everything burns** (5 hits): 3 W+J S+J 2 4
 
 ### Brick
 
-Stone and gravity. A heavyweight: slow, but KOs early. Weak hits do not stop his 2, 3 and 4. Weight 1.3, 1 air jump.
+*The falling mountain.* Stone and gravity. A heavyweight: slow, but KOs early. Weak hits do not stop his 2, 3 and 4. Weight 1.40, 1 air jump.
 
 **Weight:** Every move but the finisher makes them heavier, so they fall faster. Meteor lands harder on them.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Hammer Fist | 4% | – | Heavy jab. Keep pressing for the string. |
-| J, J | Headbutt | 4% | – | Second hit. |
-| J, J, J | Stone Pop | 7.8% | 1 s | Stomps, and a rock pops them up, ready for any move. |
-| W + J | Heave | 6.4% | 1.7 s | Takes both of you into the air. |
-| 1 | Pillar | 8.9% | 2.5 s | A stone pillar bursts out of the ground and shoots him up. Gets him back to the stage. |
-| 2 | Gravity Grip | 11.7% | 4.5 s | Grab from afar. Lifts them off their feet without touching them and slams them into the floor. Goes through blocks. |
-| 3 | Quake | 12.2% | 7.2 s | Armored. Smashes the ground, and rocks burst out on both sides, farther and farther out. In the air he drops first. |
-| 4 | Meteor | 19% | 7 s | Armored finisher. Calls down a meteor right in front of him. The hardest hit in the game. |
-| 5 with the orb | Colossus | 45% | – | Ultimate. Everything close to him, in front and behind, loses its weight and falls toward him. Whoever he gets hold of finds out how big a mountain is. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Hammer Fist | 4% | – | J, 2, 4, S+J, W+J | Heavy jab. Keep pressing for the string. |
+| J, J | Headbutt | 4% | – |  | Second hit. |
+| J, J, J | Stone Pop | 8.4% | 1 s |  | Stomps, and a rock pops them up. |
+| W + J | Heave | 6.4% | 1.7 s | 2, S+J | Takes both of you into the air. |
+| S + J | Tremor | 7% | 1 s | 1, 4, W+J | One stamp, and the floor jumps up under them. Weak hits do not stop him. |
+| Dash, then J | Avalanche | 9% | 0.8 s | 2 | Out of a dash: his shoulder, with all of him behind it. Weak hits do not stop him. |
+| In the air: J | Double Hammer | 8% | – | 2 | Both fists, from over his head. |
+| In the air: S + J | Landslide | 10% | 1.2 s | 2, S+J | Curls up and drops like a boulder. |
+| 1 | Pillar | 8.9% | 2.5 s | 4, S+J | A stone pillar bursts out of the ground and shoots him up. Gets him back to the stage. |
+| 2 | Gravity Grip | 11.7% | 4 s | 4, S+J | Grab from afar. Lifts them off their feet without touching them and slams them into the floor. Goes through blocks. |
+| 3 | Quake | 12.2% | 7.2 s | 1, 4 | Armored. Smashes the ground, and rocks burst out on both sides, farther and farther out. In the air he drops first. |
+| 4 | Meteor | 19% | 6.3 s | – | Armored finisher. Calls down a meteor right in front of him. The hardest hit in the game. |
+| 5 with the orb | Colossus | 45% | – | – | Ultimate. Everything close to him, in front and behind, loses its weight and falls toward him. Whoever he gets hold of finds out how big a mountain is. |
 
 Combos:
 
 - **Demolition** (4 hits): J J J 4
-- **Rocket ride** (10 hits): J J W+J J J J 2 1 3 4
+- **Ground up** (3 hits): S+J 1 4
+- **Rockfall** (5 hits): J W+J S+J 2 4
 
 ### Zip
 
-Wind and shadows. Teleports, and has the longest combos, but light. His 2 is ready again whenever it hits. Weight 0.8, 3 air jumps.
+*The ninth shadow.* Wind and shadows. Teleports, and has the longest combos, but light. His 2 is ready again whenever it hits. Weight 0.88, 3 air jumps.
 
 **Cuts:** Every move but the finisher leaves a cut they do not feel yet. Three Shadows opens them all at once.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Flurry | 1.7% | – | Very fast jab. Keep pressing for the string. |
-| J, J | Snap Kick | 1.7% | – | Second hit. |
-| J, J, J | Blur | 3×1.1% | – | Three rapid jabs. |
-| J, J, J, J | Rising Flip | 4.2% | 1 s | Pops them up, ready for any move. |
-| W + J | Flick Up | 2.8% | 1.3 s | Takes both of you into the air. |
-| 1 | Cyclone | 3×1.7 + 4.2% | 1.7 s | Rides a whirlwind up, hitting several times. Gets him back to the stage. |
-| 2 | Flash Step | 6.4% | 3.5 s | Vanishes and cuts them from behind, or just moves ahead if nobody is near. Ready again as soon as it hits, up to three times in a combo. |
-| 3 | Shadow Dance | 11.9% | 4 s | Grab. Hits them from both sides, blinking back and forth. Goes through blocks. |
-| 4 | Three Shadows | 3×1.7 + 8.4% | 5 s | Finisher. His shadows cut through them one after another, then he sends them flying. |
-| 5 with the orb | Midnight | 45% | – | Ultimate. Gone, and behind the nearest one ahead of him before they can turn around. Night falls, and all the cuts open at once. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Flurry | 1.7% | – | J, 2, 3, S+J, W+J | Very fast jab. Keep pressing for the string. |
+| J, J | Snap Kick | 1.7% | – |  | Second hit. |
+| J, J, J | Blur | 3×1.1% | – |  | Three rapid jabs. |
+| J, J, J, J | Rising Flip | 4.2% | 1 s |  | Pops them up. |
+| W + J | Flick Up | 2.8% | 1.3 s | J, 1, 2, S+J | Takes both of you into the air. |
+| S + J | Grass Cutter | 3.8% | 0.6 s | J, 2, 3 | Slides under everything, blade out. |
+| Dash, then J | Slipstream | 3.8% | 0.4 s | J, 2, S+J | Out of a dash: goes past them, and the wind behind him cuts. |
+| In the air: J | Pinwheel | 3×1.1 + 2% | – | J, 2, S+J | Spins with his blade out, several cuts. |
+| In the air: S + J | Kite | 3.6% | – | J, 1, 2, S+J | A kick down at an angle, faster than falling. Hops off whoever it hits. |
+| 1 | Cyclone | 3×1.7 + 4.2% | 1.7 s | 2, 4, S+J | Rides a whirlwind up, hitting several times. Gets him back to the stage. |
+| 2 | Flash Step | 7.4% | 3.5 s | J, 1, 2, 3, W+J | Vanishes and cuts them from behind, or just moves ahead if nobody is near. Ready again as soon as it hits, up to three times in a combo. |
+| 3 | Shadow Dance | 11.9% | 4 s | 2, 4 | Grab. Hits them from both sides, blinking back and forth. Goes through blocks. |
+| 4 | Three Shadows | 3×1.7 + 9.8% | 5 s | – | Finisher. His shadows cut through them one after another, then he sends them flying. |
+| 5 with the orb | Midnight | 45% | – | – | Ultimate. Gone, and behind the nearest one ahead of him before they can turn around. Night falls, and all the cuts open at once. |
 
 Combos:
 
-- **Pinball** (15 hits): J J J J 2 1 4
-- **Hurricane** (23 hits): J J W+J J J J J 2 1 3 4
+- **Pinball** (16 hits): J J J J 2 3 4
+- **Kite strings** (13 hits): 2 2 W+J S+J 2 1 4
+- **Hurricane** (19 hits): J J W+J J J J J 2 3 4
 
 ### Volt
 
-Lightning. Keeps you away with energy balls and long reach; weak up close. Weight 1.0, 2 air jumps.
+*The living storm.* Lightning. Keeps you away with energy balls and long reach; weak up close. Weight 1.03, 2 air jumps.
 
 **Static:** Every move but the finisher charges them up. Thunderbolt lets it all out, and it jumps to everyone close to them.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Spark Tap | 2.4% | – | Weak jab. Keep pressing for the string. |
-| J, J | Spark Kick | 2.4% | – | Second hit. |
-| J, J, J | Static Pop | 4.8% | 1 s | Pops them up, ready for any move. |
-| W + J | Static Lift | 4.2% | 1.5 s | Takes both of you into the air. |
-| 1 | Blink | 6% | 2.5 s | Shocks everyone close, then teleports up (hold a direction to go diagonally). Gets him back to the stage. |
-| 2 | Live Wire | 10.2% | 3.5 s | Grab. A long electric lash that catches them, reels them in and shocks them. Goes through blocks. |
-| 3 | Volt Ball | 6.6% | 1.1 s | Fires an energy ball. Two at most. |
-| 4 | Thunderbolt | 15.5% | 6 s | Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him. |
-| 5 with the orb | Storm Dragon | 45% | – | Ultimate. One long lash of lightning straight ahead. Whoever it touches is dragged into the storm, and something lives in there. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Spark Tap | 2.4% | – | J, 1, 2, 3, S+J | Weak jab. Keep pressing for the string. |
+| J, J | Spark Kick | 2.4% | – |  | Second hit. |
+| J, J, J | Static Pop | 4.8% | 1 s |  | Pops them up. |
+| W + J | Static Lift | 4.2% | 1.5 s | J, 3, 4 | Takes both of you into the air. |
+| S + J | Ground Wire | 4.2% | 0.8 s | 2, 3, W+J | Touches the floor, and a spark runs along it. |
+| Dash, then J | Arc | 4.6% | 0.7 s | J, 2 | Out of a dash: he is a bolt of lightning for a moment, and nothing can touch him. |
+| In the air: J | Static Field | 3×1.1 + 2.2% | – | J, 2 | Lets it out in every direction. Hangs in the air while it does. |
+| In the air: S + J | Ground Strike | 7.6% | 1.2 s | 2, S+J | Strikes the ground below him. There is no in-between. |
+| 1 | Blink | 6% | 2.5 s | 3, S+J | Shocks everyone close, then teleports up (hold a direction to go diagonally). Gets him back to the stage. |
+| 2 | Live Wire | 10.2% | 3.5 s | 3, 4, S+J | Grab. A long electric lash that catches them, reels them in and shocks them. Goes through blocks. |
+| 3 | Volt Ball | 6.6% | 1.1 s | 1, 2, 4 | Fires an energy ball. Two at most. |
+| 4 | Thunderbolt | 15.5% | 6 s | – | Finisher. Lightning strikes a step in front of him and hits everything below it; weaker right next to him. |
+| 5 with the orb | Storm Dragon | 45% | – | – | Ultimate. One long lash of lightning straight ahead. Whoever it touches is dragged into the storm, and something lives in there. |
 
 Combos:
 
-- **Short circuit** (8 hits): J J J 2 4
-- **Overload** (13 hits): J J W+J J J J 1 3 2 4
+- **Short circuit** (5 hits): J J J 3 4
+- **Grounded** (8 hits): 2 S+J W+J 3 4
+- **Overload** (11 hits): S+J W+J J J J 3 2 4
 
 ### Comet
 
-Starlight. Rushes in, blinks around and shoots volleys. Hold his 4 to charge it into the biggest blast there is. Weight 1.0, 2 air jumps.
+*The last wish.* Starlight. Rushes in, blinks around and shoots volleys. Hold his 4 to charge it into the biggest blast there is. Weight 0.93, 2 air jumps.
 
 **Stars:** Every move but the finisher leaves a star circling them. Supernova sets them off, and each one shortens his cooldowns by a second.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Glint | 2.5% | – | Quick palm strike. Keep pressing for the string. |
-| J, J | Glare | 2.5% | – | Second hit. |
-| J, J, J | Meteor Shower | 3×1.4% | – | Three hits too fast to see. |
-| J, J, J, J | Moonrise | 5% | 1 s | Pops them up, ready for any move. |
-| W + J | Zenith | 3.8% | 1.5 s | Takes both of you into the air. |
-| 1 | Shooting Star | 7.4% | 2.2 s | Turns into a shooting star and streaks up and forward, straight through them. Gets him back to the stage. |
-| 2 | Vanishing Point | 10% | 3.7 s | Grab. Kicks them into the sky, vanishes, is there before they are and hammers them back down. Goes through blocks. |
-| 3 | Star Barrage | 5×2.3% | 3.5 s | A volley of five stars from both hands. |
-| 4 | Supernova | 15% | 6 s | Finisher. Gathers starlight between his hands and lets it burst. Hold 4 to charge: bigger, stronger, and full it breaks a block. |
-| 5 with the orb | Morning Star | 45% | – | Ultimate. Jumps, and comes down as a shooting star some way ahead. Whoever it hits leaves the planet with him. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Glint | 2.5% | – | J, 1, 2, 3, S+J, W+J | Quick palm strike. Keep pressing for the string. |
+| J, J | Glare | 2.5% | – |  | Second hit. |
+| J, J, J | Meteor Shower | 3×1.4% | – |  | Three hits too fast to see. |
+| J, J, J, J | Moonrise | 5% | 1 s |  | Pops them up. |
+| W + J | Zenith | 3.8% | 1.5 s | J, 1, 3, S+J | Takes both of you into the air. |
+| S + J | Low Orbit | 4.3% | 0.6 s | J, 2, W+J | One leg all the way around, on both sides. |
+| Dash, then J | Headlong | 5.6% | 0.4 s | J, 1, S+J | Out of a dash: head first, trailing light, and he bounces off them. |
+| In the air: J | Starwheel | 3×1.1 + 2.4% | – | J, 1, S+J | Cartwheels through the air, throwing sparks. |
+| In the air: S + J | Falling Wish | 5% | – | J, 1, 2, 3, S+J, W+J | Stamps down on them and springs back up, ready to do it again. |
+| 1 | Shooting Star | 7.4% | 2.2 s | 3, 4, S+J | Turns into a shooting star and streaks up and forward, straight through them. Gets him back to the stage. |
+| 2 | Vanishing Point | 10% | 3.7 s | 3, 4, S+J | Grab. Kicks them into the sky, vanishes, is there before they are and hammers them back down. Goes through blocks. |
+| 3 | Star Barrage | 5×2.3% | 3.5 s | 1, 4 | A volley of five stars from both hands. |
+| 4 | Supernova | 15% | 6 s | – | Finisher. Gathers starlight between his hands and lets it burst. Hold 4 to charge: bigger, stronger, and full it breaks a block. |
+| 5 with the orb | Morning Star | 45% | – | – | Ultimate. Jumps, and comes down as a shooting star some way ahead. Whoever it hits leaves the planet with him. |
 
 Combos:
 
-- **Light show** (9 hits): J J J J 2 4
-- **Seven wishes** (17 hits): J J W+J J J J J 1 3 2 4
+- **Light show** (8 hits): J J J J 1 4
+- **Skipping stone** (6 hits): W+J S+J S+J S+J 1 4
+- **Encore** (11 hits): 2 S+J S+J S+J 3 4
 
 ### Twine
 
-Living thread. A puppeteer: anyone he hits is on his string for a while, and his 2 yanks them back from across the stage. Weight 0.9, 2 air jumps.
+*The smiling puppeteer.* Living thread. A puppeteer: anyone he hits is on his string for a while, and his 2 yanks them back from across the stage. Weight 0.95, 2 air jumps.
 
 **Stitches:** Every move but the finisher sews a stitch, which keeps them on his thread for Puppet Show, however long ago he hit them. Cat's Cradle rips them out.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Needle | 2.3% | – | A long, thin jab. Keep pressing for the string. |
-| J, J | Cross Stitch | 2.3% | – | Second hit. |
-| J, J, J | Pulled Thread | 4.7% | 1 s | Pops them up, ready for any move. |
-| W + J | On Strings | 4% | 1.5 s | Takes both of you into the air. |
-| 1 | Skyhook | 6.8% | 2.3 s | Shoots a thread into the sky and swings up on it, feet first. Gets him back to the stage. |
-| 2 | Puppet Show | 10.6% | 4.5 s | Grab. Strings them up and slams them into the floor on one side, then the other. Reaches anyone on his thread, however far. Goes through blocks. |
-| 3 | Tripwire | 6% | 3.3 s | Throws out a web that stays in the air. Whoever touches it is flung up and on his thread. Two at most. |
-| 4 | Cat's Cradle | 15% | 6 s | Finisher. A net of thread criss-crosses in front of him and snaps shut; strongest at its far end. |
-| 5 with the orb | Curtain Call | 45% | – | Ultimate. Nine threads shoot out across the stage. Whoever they reach has the leading part tonight. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Needle | 2.3% | – | J, 2, 3, S+J | A long, thin jab. Keep pressing for the string. |
+| J, J | Cross Stitch | 2.3% | – |  | Second hit. |
+| J, J, J | Pulled Thread | 4.7% | 1 s |  | Pops them up. |
+| W + J | On Strings | 4% | 1.5 s | J, 3 | Takes both of you into the air. |
+| S + J | Trip Thread | 4.4% | 1 s | 2, 3, 4, W+J | A thread along the floor, pulled tight. It takes their legs and brings them closer. |
+| Dash, then J | Swing In | 5.2% | 0.5 s | 2, S+J | Out of a dash: swings in on a thread, feet first. |
+| In the air: J | Pins and Needles | 5.4% | – | 2, S+J | A fan of needles, longer than any arm. |
+| In the air: S + J | Yo-Yo | 5.6% | 0.8 s | 3, S+J | Lets himself down on a thread, and it pulls him back up if he hits. |
+| 1 | Skyhook | 6.8% | 2.3 s | 3, S+J | Shoots a thread into the sky and swings up on it, feet first. Gets him back to the stage. |
+| 2 | Puppet Show | 10.6% | 4.5 s | 3, 4 | Grab. Strings them up and slams them into the floor on one side, then the other. Reaches anyone on his thread, however far. Goes through blocks. |
+| 3 | Tripwire | 6% | 3.3 s | 1, 2, 4, S+J | Throws out a web that stays in the air. Whoever touches it is flung up and on his thread. Two at most. |
+| 4 | Cat's Cradle | 15% | 6 s | – | Finisher. A net of thread criss-crosses in front of him and snaps shut; strongest at its far end. |
+| 5 with the orb | Curtain Call | 45% | – | – | Ultimate. Nine threads shoot out across the stage. Whoever they reach has the leading part tonight. |
 
 Combos:
 
-- **Opening act** (7 hits): J J J 2 4
-- **Tangled up** (12 hits): J J W+J J J J 1 3 2 4
+- **Come closer** (6 hits): S+J 3 2 4
+- **Opening act** (8 hits): J J J 3 2 4
+- **Tangled up** (10 hits): 3 S+J W+J J J J 2 4
 
 ### KJ
 
-Bare fists. Slower to start than most, but every hit is heavy. His ultimate has to catch someone, and whoever it catches is gone. Weight 1.1, 2 air jumps.
+*The undefeated.* Bare fists. Slower to start than most, but every hit is heavy. His ultimate has to catch someone, and whoever it catches is gone. Weight 1.12, 2 air jumps.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Straight | 3.2% | – | One plain punch. Keep pressing for the string. |
-| J, J | Backfist | 3.2% | – | Spins and brings the back of his other hand around. |
-| J, J, J | Swift Sweep | 3.2% | – | Drops low and takes their legs away. |
-| J, J, J, J | Knee | 6% | 1 s | Pops them up, ready for any move. |
-| W + J | Skyward | 4.6% | 1.6 s | An uppercut that takes both of you into the air. |
-| 1 | Stoic Bomb | 9.2% | 2.1 s | Folds his arms and goes off like a bomb, straight up on a pillar of light. Gets him back to the stage. |
-| 2 | Ravage | 13.9% | 4 s | Grab. Three blows to the body, then he drives them into the floor and it cracks. Goes through blocks. |
-| 3 | Five Seasons | 5×2 + 6.5% | 5.5 s | More fists than anyone can count, each bigger than a man, all straight ahead. |
-| 4 | 20 Series | 18% | 6 s | Finisher. One punch, thrown with his whole body. The air in front of his fist hits as hard as the fist. |
-| 5 with the orb | Unlimited Flex Works | 100% | – | Ultimate. The 21 Series. A dash that grabs the first person in its way. If it misses, that was it. If it catches someone, no one can help them any more, whatever their %. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Straight | 3.2% | – | J, 1, 2, 3, S+J, W+J | One plain punch. Keep pressing for the string. |
+| J, J | Backfist | 3.2% | – |  | Spins and brings the back of his other hand around. |
+| J, J, J | Swift Sweep | 3.2% | – |  | Drops low and takes their legs away. |
+| J, J, J, J | Knee | 6% | 1 s |  | Pops them up. |
+| W + J | Skyward | 4.6% | 1.6 s | 3, S+J | An uppercut that takes both of you into the air. |
+| S + J | Shin Breaker | 7% | 0.7 s | 1, 2, W+J | One low kick, without looking down. |
+| Dash, then J | Both Feet | 9% | 0.8 s | 1 | Out of a dash: a dropkick with everything he weighs. |
+| In the air: J | Shrug | 6.4% | – | 1 | The back of his hand. He is looking somewhere else. |
+| In the air: S + J | Get Down | 9% | 1 s | 2 | One stamp from above, and they hit the floor first. |
+| 1 | Stoic Bomb | 9.2% | 2.1 s | 4, S+J | Folds his arms and goes off like a bomb, straight up on a pillar of light. Gets him back to the stage. |
+| 2 | Ravage | 13.9% | 4 s | 4 | Grab. Three blows to the body, then he drives them into the floor and it cracks. Goes through blocks. |
+| 3 | Five Seasons | 5×2 + 6.5% | 5.5 s | 4, S+J | More fists than anyone can count, each bigger than a man, all straight ahead. |
+| 4 | 20 Series | 18% | 6 s | – | Finisher. One punch, thrown with his whole body. The air in front of his fist hits as hard as the fist. |
+| 5 with the orb | Unlimited Flex Works | 100% | – | – | Ultimate. The 21 Series. A dash that grabs the first person in its way. If it misses, that was it. If it catches someone, no one can help them any more, whatever their %. |
 
 Combos:
 
 - **Bored already** (9 hits): J J J J 2 4
-- **All the seasons** (18 hits): J J W+J J J J J 1 3 2 4
+- **All the seasons** (9 hits): S+J W+J 3 4
+- **Stay down** (9 hits): J J W+J S+J 2 4
 
 ### Jun
 
-Open hands, a dagger and his own clones. Attacks from every side at once, but has to be close enough to touch for the finisher. Weight 1.01, 2 air jumps.
+*The last wolf.* Open hands, a dagger and his own clones. Attacks from every side at once, but has to be close enough to touch for the finisher. Weight 1.01, 2 air jumps.
 
 **Pressure Points:** Every move but the finisher presses a point that goes numb. One Inch wakes them all up.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Open Palm | 2.6% | – | The heel of his hand, straight to the chest. Keep pressing for the string. |
-| J, J | Elbow | 2.6% | – | Steps in behind it. |
-| J, J, J | Wolf Claw | 3×1.4% | – | Three swipes, three lines each. |
-| J, J, J, J | Heaven Kick | 5% | 1 s | Drops onto one hand and kicks straight up. Pops them up, ready for any move. |
-| W + J | Jawbreaker | 4% | 1.5 s | An uppercut that shows everyone their skull. Takes both of you into the air. |
-| 1 | Follow the Knife | 7% | 2.3 s | Throws his dagger and is there to catch it, twice, cutting around him each time. Goes up; hold a direction to go diagonally. Gets him back to the stage. |
-| 2 | Lights Out | 12.6% | 3.9 s | Grab. Draws the dagger and the world goes black. Thin white lines go through them, he is behind them, and the blade is back in its sheath. Goes through blocks. |
-| 3 | Pack of One | 5×2.3% | 5 s | One hand seal, a burst of black smoke, and five of him. They appear all around whoever is near and rush in one after another, the last from the sky. |
-| 4 | One Inch | 17% | 5.8 s | Finisher. His fist is already touching them. It moves one inch. |
-| 5 with the orb | No More Games | 100% | – | Ultimate. Runs low with the whole pack around him and grabs the first person in his way. If he misses, that was it. If he catches someone, they do not get up again, whatever their %. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Open Palm | 2.6% | – | J, 1, 2, 3, S+J, W+J | The heel of his hand, straight to the chest. Keep pressing for the string. |
+| J, J | Elbow | 2.6% | – |  | Steps in behind it. |
+| J, J, J | Wolf Claw | 3×1.4% | – |  | Three swipes, three lines each. |
+| J, J, J, J | Heaven Kick | 5% | 1 s |  | Drops onto one hand and kicks straight up. Pops them up. |
+| W + J | Jawbreaker | 4% | 1.5 s | J, 3, S+J | An uppercut that shows everyone their skull. Takes both of you into the air. |
+| S + J | Hamstring | 4.6% | 0.6 s | 1, 3, W+J | Goes down on one hand and draws the dagger across their legs. |
+| Dash, then J | Fang | 5.4% | 0.5 s | J, 1, S+J | Out of a dash: straight past them, and the cut opens behind him. |
+| In the air: J | Crescent | 5% | – | J, 1, S+J | The dagger, in half a circle over his head. |
+| In the air: S + J | Nail | 6.8% | 0.8 s | J, 2 | Point first, both hands on the grip. |
+| 1 | Follow the Knife | 7% | 2.3 s | 2, 4, S+J | Throws his dagger and is there to catch it, twice, cutting around him each time. Goes up; hold a direction to go diagonally. Gets him back to the stage. |
+| 2 | Lights Out | 12.6% | 3.9 s | 3, 4 | Grab. Draws the dagger and the world goes black. Thin white lines go through them, he is behind them, and the blade is back in its sheath. Goes through blocks. |
+| 3 | Pack of One | 5×2.3% | 5 s | J, 1, 2, 4, S+J, W+J | One hand seal, a burst of black smoke, and five of him. They appear all around whoever is near and rush in one after another, the last from the sky. |
+| 4 | One Inch | 17% | 5.8 s | – | Finisher. His fist is already touching them. It moves one inch. |
+| 5 with the orb | No More Games | 100% | – | – | Ultimate. Runs low with the whole pack around him and grabs the first person in his way. If he misses, that was it. If he catches someone, they do not get up again, whatever their %. |
 
 Combos:
 
 - **Surrounded** (12 hits): J J J J 3 4
-- **Every bone** (21 hits): J J W+J J J J J 1 3 2 4
+- **Every bone** (14 hits): 1 S+J J J J J 2 4
+- **The whole pack** (19 hits): S+J W+J J J J J 3 2 4
 
 ### Shinji
 
-Lightning steps and a fist of gold. The fastest hands there are: he is never where the last hit came from, and every hit lands twice. Fast and fragile. Weight 0.94, 2 air jumps.
+*Faster than the pain.* Lightning steps and a fist of gold. Every move hits twice: once when he is there, and again when he is long gone. Fast and fragile. Weight 0.98, 2 air jumps.
 
 **Late Blows:** Every move but the finisher lands once more by itself, a moment later. They can still be blocked or dodged. One Good Punch lands all of them at once.
 
-| Press | Move | Damage | Cooldown | What it does |
-|---|---|---|---|---|
-| J | Left | 2.4% | – | One straight punch, there before you see it. Keep pressing for the string. |
-| J, J | Right | 2.4% | – | The other one, with his whole back in it. |
-| J, J, J | And the Rest | 5×0.95% | – | Five more, too fast to count. |
-| J, J, J, J | Wrong Side | 4.4% | 1 s | He is already behind them, and kicks them into the air from there. Ready for any move. |
-| W + J | Knee to Heaven | 3.8% | 1.5 s | Drives his knee up through their chin. Takes both of you into the air. |
-| 1 | Skybreak | 6.6% | 2.8 s | Four steps of lightning, left, right, left, right, straight up through whoever is there. Hold a direction to go diagonally. Gets him back to the stage. |
-| 2 | Before You Fall | 16.2% | 3.9 s | Grab. The arm, the leg, the spine, each from another side, and they have not even started to fall. Goes through blocks. |
-| 3 | Nothing Happened | 5×0.9% | 6 s | Goes straight through them five times. Nothing happens. Then everything does: it leaves all three Late Blows at once. |
-| 4 | One Good Punch | 13% | 5.8 s | Finisher. Lightning gathers around his fist, and then he has already thrown it. Hold 4 to charge: stronger, and full it breaks a block. |
-| 5 with the orb | Too Late | 100% | – | Ultimate. Crosses the stage as one line of light and takes the first person in the way with him. If he misses, that was it. If he catches someone, it is already over, whatever their %. |
-| J with a gun | Shot | 5% | 0.2 s | Fires where the arrow keys point, or straight ahead. Six bullets, then J is the basic attack again. |
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Left | 2.9% | – | J, 1, 2, S+J, W+J | One straight punch, there before you see it. Keep pressing for the string. |
+| J, J | Right | 2.9% | – |  | The other one, with his whole back in it. |
+| J, J, J | And the Rest | 5×0.95% | – |  | Five more, too fast to count. |
+| J, J, J, J | Wrong Side | 4.4% | 1 s |  | He is already behind them, and kicks them into the air from there. |
+| W + J | Knee to Heaven | 3.8% | 1.5 s | J, 1, 2 | Drives his knee up through their chin. Takes both of you into the air. |
+| S + J | Look Down | 3.8% | 0.6 s | 2, 3, W+J | He is under your fist, and your legs are already gone. |
+| Dash, then J | One Step | 5.8% | 0.6 s | J, 2, W+J | Out of a dash: one step and one punch. The step is most of the stage. |
+| In the air: J | Flicker | 3×0.9 + 2.2% | – | J, 2, W+J | Four punches in the time of one. |
+| In the air: S + J | Heel | 6% | 0.8 s | 3, S+J | Lightning strikes from him downward. |
+| 1 | Skybreak | 3×1.2 + 3% | 2.8 s | 3, S+J | Four steps of lightning, left, right, left, right, straight up through whoever is there. Hold a direction to go diagonally. Gets him back to the stage. |
+| 2 | Before You Fall | 16.2% | 3.9 s | 1, 3, 4 | Grab. The arm, the leg, the spine, each from another side, and they have not even started to fall. Goes through blocks. |
+| 3 | Nothing Happened | 5×0.9% | 6 s | J, 4 | Goes straight through them five times. Nothing happens. Then everything does: it leaves all three Late Blows at once. |
+| 4 | One Good Punch | 14.5% | 5.8 s | – | Finisher. Lightning gathers around his fist, and then he has already thrown it. Hold 4 to charge: stronger, and full it breaks a block. |
+| 5 with the orb | Too Late | 100% | – | – | Ultimate. Crosses the stage as one line of light and takes the first person in the way with him. If he misses, that was it. If he catches someone, it is already over, whatever their %. |
 
 Combos:
 
-- **Already gone** (15 hits): J J J J 3 4
-- **All of it** (24 hits): J J W+J J J J J 1 3 2 4
+- **Already gone** (13 hits): J J J J 2 4
+- **Under your fist** (21 hits): S+J 3 J J J J 2 4
+- **All of it** (24 hits): 3 J J W+J J J J J 2 4
+
+<!-- end of fighters -->
 
 ## Run it locally
 

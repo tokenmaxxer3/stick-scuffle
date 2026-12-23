@@ -28,7 +28,7 @@ export default defineCharacter({
     a3: { name: 'Swift Sweep', desc: 'Drops low and takes their legs away.', startup: 4, active: 3, recovery: 10, next: 'a4',
       lunge: [{ frame: 1, vx: 3.5, vy: 0 }],
       hitboxes: [{ x: 26, y: 20, r: 20, dmg: 3.2, base: 42, growth: 3, angle: 40, push: 0.2 }] },
-    a4: { name: 'Knee', desc: 'Pops them up, ready for any move.', startup: 4, active: 3, recovery: 18, cd: 60,
+    a4: { name: 'Knee', desc: 'Pops them up.', startup: 4, active: 3, recovery: 18, cd: 60,
       lunge: [{ frame: 1, vx: 3.5, vy: 0 }],
       hitboxes: [{ x: 24, y: 44, r: 21, dmg: 6, base: 51, growth: 18, angle: 82 }] },
     up: { name: 'Skyward', desc: 'An uppercut that takes both of you into the air.', startup: 5, active: 4, recovery: 16, cd: 95,

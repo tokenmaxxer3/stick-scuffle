@@ -29,7 +29,7 @@ export default defineCharacter({
     a3: { name: 'And the Rest', desc: 'Five more, too fast to count.', startup: 3, active: 10, recovery: 8, next: 'a4',
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 29, y: 42, r: 19, dmg: 0.95, base: 38, growth: 2, angle: 20, end: 12, hits: 5, every: 2 }] },
-    a4: { name: 'Wrong Side', desc: 'He is already behind them, and kicks them into the air from there. Ready for any move.', startup: 5, active: 3, recovery: 17, cd: 60,
+    a4: { name: 'Wrong Side', desc: 'He is already behind them, and kicks them into the air from there.', startup: 5, active: 3, recovery: 17, cd: 60,
       teleport: { at: [2], dist: 80, behind: true },
       hitboxes: [{ x: 24, y: 46, r: 22, dmg: 4.4, base: 50, growth: 17, angle: 83 }] },
     up: { name: 'Knee to Heaven', desc: 'Drives his knee up through their chin. Takes both of you into the air.', startup: 4, active: 4, recovery: 15, cd: 90,

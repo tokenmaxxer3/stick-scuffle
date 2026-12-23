@@ -27,7 +27,7 @@ export default defineCharacter({
     a2: { name: 'Headbutt', desc: 'Second hit.', startup: 4, active: 3, recovery: 13, next: 'a3',
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 27, y: 46, r: 19, dmg: 4, base: 46, growth: 4, angle: 25, push: 0.2 }] },
-    a3: { name: 'Stone Pop', desc: 'Stomps, and a rock pops them up, ready for any move.', startup: 5, active: 4, recovery: 20, cd: 60,
+    a3: { name: 'Stone Pop', desc: 'Stomps, and a rock pops them up.', startup: 5, active: 4, recovery: 20, cd: 60,
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 21, y: 56, r: 21, dmg: 8.4, base: 54, growth: 18, angle: 82 }] },
     up: { name: 'Heave', desc: 'Takes both of you into the air.', startup: 6, active: 4, recovery: 18, cd: 100,

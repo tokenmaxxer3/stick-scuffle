@@ -2,18 +2,35 @@
 
 Decisions about the look, sound and feel of the game. They come from the owner's requests and reactions, so they beat your own taste. The log of every request is in [HISTORY.md](HISTORY.md).
 
+## The quality bar
+
+**KJ, Jun and Shinji are the standard for everything.** The owner, on 2026-12-23: "characters should be HIGH QUALITY like KJ, Jun and Shinji", "we want insane characters with crazy moves", "this is supposed to be cinematic, not bland", "nothing half-good or half-bad, only greatness". The six fighters before KJ were called "pretty ass": bland, weak designs, weak ultimates. They got new looks, animations, powers, sounds, portraits and cutscenes that day (see [HISTORY.md](HISTORY.md)); the owner hasn't judged them yet.
+
+Before a fighter, a move or a cutscene counts as finished, compare it side by side with KJ's, Jun's or Shinji's. What makes those three good:
+
+- **Somebody is in there.** One clear personality that shows in how they stand, walk, win, look at you and hit: KJ is bored, Jun is a hunter, Shinji has already left.
+- **A silhouette and a face nobody else has**, still recognizable as a black shape.
+- **Moves nobody else could do.** If you can swap the color and give the move to another fighter, it isn't done.
+- **The ultimate is a short film:** a beginning, a turn and an end, with different distances, angles and speeds, silence before the biggest blow, and one picture you remember. Not a row of effects.
+- **It doesn't look like the others.** Idle, walk, run, jump, guard, win, sounds, portrait: all their own. "They are unique but all look pretty much the same" was a complaint.
+
 ## The style in one paragraph
 
 Halfway between cartoonish and brutal. Clean, athletic stick figures with real muscles and personality, in worlds that are detailed, textured and always moving. Fights are fast and loud: impact frames, lightning, flying bodies, some blood. Ultimates are the best thing in the game.
 
 ## Look
 
-- **Fighters.** The current models are approved ("Green light to the new models"): athletic bodies, personality instead of a scowl. No googly eyes or cute props, but nothing grittier or angrier either. They live in `render/flesh.ts`, `render/figure.ts`, `render/bust.ts` and `render/portrait.ts`.
+- **Fighters.** The current models are approved ("Green light to the new models"): athletic bodies, personality instead of a scowl. No googly eyes or cute props, but nothing grittier or angrier either. Since then the early six also have looks of their own (lava, stone, a shadow's mask and scarf, storm glass, night sky, a wooden puppet). Everything about models is in [CODE.md](CODE.md).
 - **Blood.** Yes, at the current amount. It was tuned up on request, then "a small bit" down again. Don't add more.
 - **Backgrounds.** Detailed, textured and atmospheric, with a lot going on. The owner turned down bright pastel shapes with smooth gradients ("too bright and looks very simple and claudey") and also empty, gloomy ones. Downpour is the quality to aim for. Every map needs its own theme that no other map has.
 - **Moves.** Real powers: elements, beams, teleports, clones. "Pretty much every move is a punch" was a complaint. Every move has a full animation in several steps, not a raised fist.
+- **How they move.** Everybody stands, walks, runs, jumps, stops, guards, fidgets and celebrates in their own way, and it has to come from who they are. "Insanely clunky" was the word for Shinji walking away at the end of his old cutscene: a walk needs weight on each step, hips and shoulders that turn against each other, and feet that don't slide.
+- **Fire.** Realistic and easy to look at: soft-edged, layered from dark red to nearly white, with smoke. The flat cartoon flames were "pretty bad". It must not hide the fighters.
+- **Jun's dagger** is always visible: in its sheath while he fights with his hands, drawn when he cuts. Only seeing the slashes was a complaint.
+- **Weapons** are painted like the fighters, with swings, sounds and pictures of their own.
+- **Portraits** show a personality, not a mug shot. The owner likes KJ's and Jun's best.
 - **Flying bodies.** Launched fighters lean back, flip and tumble.
-- **Menus, HUD, character select.** Personality and plenty of animation, like the big platform fighters. Plain panels were called "bland".
+- **Menus, HUD, character select.** Personality and plenty of animation, like the big platform fighters and the big versus fighters. Plain panels were called "bland". The endless fight behind the main menu is liked and stays.
 - **Knockouts.** Big: a column of light, broken glass, "KO!".
 
 ## Ultimates and cutscenes
@@ -22,11 +39,12 @@ Halfway between cartoonish and brutal. Clean, athletic stick figures with real m
 - **It must visibly hit on the stage first.** Then comes a transition into the cutscene that only this fighter has, and then the cutscene. Jumping straight into the cutscene was a complaint ("you cant even tell that it happened"). A new fighter needs one too (`render/catches.ts`).
 - Use impact frames: single frames in two or three flat colors when a blow lands. "They give hype and aura." How to make them is in [ANIMATION.md](ANIMATION.md#impact-frames).
 - Keep to who the fighter is. Shinji once made the sun rise and said "GOOD MORNING."; the owner had it removed as weird. No invented powers, symbols or lines that don't come from the character.
-- KJ, Jun and Shinji set the bar for quality.
+- KJ, Jun and Shinji set the bar, see [the quality bar](#the-quality-bar).
 
 ## Sound
 
-- Every sound has a recipe of its own. Early on they were all the same sound at different pitches, and the owner hated it. Gunshots must sound like gunshots.
+- Every sound has a recipe of its own. Twice the owner complained that they are "all the same but different pitches", so now every fighter is made of a material of their own (fire, stone, wind and blades, current, glass, wood and thread, and so on) and a test compares the sounds with each other. Gunshots must sound like gunshots.
+- The owner allowed free sounds from the internet (2026-12-23). None are used so far. Ask before downloading, and take only ones that are free to use (CC0).
 - **Rain, wind and whooshes stay very quiet.** The owner asked to turn them down "ALOT".
 - **The knockout must not be loud.**
 - Every ultimate has its own synthesized music, cut to its shots.
@@ -38,23 +56,29 @@ Halfway between cartoonish and brutal. Clean, athletic stick figures with real m
 |---|---|---|
 | A, D | Move. Twice quickly: dash | W and the arrow keys never move or jump |
 | Space | Jump | |
-| J | Basic attack string; fires the gun | The only basic attack |
-| W + J | Uptilt: takes both fighters into the air | W alone does nothing |
+| J | Attack string; fires the gun. Out of a dash and in the air it is another attack | The basic attack |
+| W + J | Launcher: takes both fighters into the air | W alone does nothing |
+| S + J | Low hit; in the air a dive | Added with the new fighting |
 | 1 2 3 4 | Strictly special moves | Never basic attacks |
 | 5 | Weapon ability, or the ultimate after catching the orb | |
-| F | Block, with very limited posture | |
-| E | Grab a crate, throw a weapon, catch the orb | |
+| F | Block, with very limited posture; tapped just before a hit it parries | |
+| E | Grab a crate, throw a weapon, catch the orb, shake off a grab | |
 | Arrow keys | Aim the gun in eight directions, nothing else | |
-| Shift, Q | Dodge | |
+| Shift, Q | Dodge; slip a finisher; break out of a combo | |
 
 ## How fighters play
 
-- Combos should be easy: press any number after a hit and the fighter glides to the target. The model is Anime Battle Arena on Roblox: five keys, five moves, free combinations.
+- **Skill and variety, not who hits first.** The old rule was "combos should be easy: any number after a hit". On 2026-12-23 the owner turned that around: "The combat in the game is way to no skill. It's all about who gets the first punch, which leads to full light chain, then 1, 2, 3 then 4. It's all the same on every character. I want variation, i want to be able to switch it up." So now:
+  - What can follow what is different for each fighter (`links`), and only one or two of 1, 2 and 3 fit into a combo for free (`flow`). More costs guts.
+  - The one being hit always has an answer: break out, slip the finisher, steer the fall, shake off a grab. The one hitting has an answer to that: wait and block, or hold 4.
+  - A fight between two hits is a game of its own: parry, clash, counter, low against high, dash attacks and dives.
+  - The display shows it all: what can follow lights up, and the way out appears under your feet. Combos stay easy to *press*; the skill is in what you choose.
+- Gliding to the opponent after a hit stays (the model was Anime Battle Arena on Roblox: five keys, five moves).
 - **1** launches and is the way back to the stage. **4** is the finisher. One of **2** and **3** is a grab; every moveset has at least one.
 - Everyone but KJ leaves marks with 1, 2 and 3 that the 4 sets off. Each fighter's mark does something different.
 - A new fighter gets its own mechanic, silhouette, poses, mark, sounds, ultimate, hit moment and music. Flashy and unique.
-- Every fighter has exactly two listed combos that can't be escaped from 0 to 100 %, and no endless one.
-- Weapons: each one adds an ability on 5. The gun has 6 bullets.
+- Every fighter has exactly three listed combos that work from 0 to 100 % unless the other one breaks out, and no endless one. They have to be different from everybody else's; `npx tsx scripts/combosearch.ts` finds candidates.
+- Weapons: each one adds an ability on 5, and sword and hammer change the plain attacks into swings. The gun has 6 bullets.
 - KJ is meant as "the staple of the game". Don't rework him unless asked.
 
 ## The nine fighters

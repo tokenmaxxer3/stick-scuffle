@@ -22,7 +22,7 @@ export default defineCharacter({
     a2: { name: 'Side Kick', desc: 'Second hit.', startup: 3, active: 2, recovery: 10, next: 'a3',
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 25, y: 40, r: 16, dmg: 2.5, base: 40, growth: 3, angle: 20, push: 0.15 }] },
-    a3: { name: 'Rising Kick', desc: 'Pops them up, ready for any move.', startup: 4, active: 3, recovery: 18, cd: 60,
+    a3: { name: 'Rising Kick', desc: 'Pops them up.', startup: 4, active: 3, recovery: 18, cd: 60,
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 26, y: 46, r: 21, dmg: 4.5, base: 50, growth: 16, angle: 82 }] },
     up: { name: 'Lift Punch', desc: 'Takes both of you into the air.', startup: 4, active: 4, recovery: 15, cd: 90,

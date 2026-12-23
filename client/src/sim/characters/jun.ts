@@ -28,7 +28,7 @@ export default defineCharacter({
     a3: { name: 'Wolf Claw', desc: 'Three swipes, three lines each.', startup: 3, active: 8, recovery: 8, next: 'a4',
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 28, y: 42, r: 19, dmg: 1.4, base: 39, growth: 2, angle: 20, end: 10, hits: 3, every: 3 }] },
-    a4: { name: 'Heaven Kick', desc: 'Drops onto one hand and kicks straight up. Pops them up, ready for any move.', startup: 4, active: 3, recovery: 17, cd: 60,
+    a4: { name: 'Heaven Kick', desc: 'Drops onto one hand and kicks straight up. Pops them up.', startup: 4, active: 3, recovery: 17, cd: 60,
       lunge: [{ frame: 1, vx: 3, vy: 0 }],
       hitboxes: [{ x: 25, y: 46, r: 21, dmg: 5, base: 50, growth: 17, angle: 83 }] },
     up: { name: 'Jawbreaker', desc: 'An uppercut that shows everyone their skull. Takes both of you into the air.', startup: 4, active: 4, recovery: 15, cd: 90,

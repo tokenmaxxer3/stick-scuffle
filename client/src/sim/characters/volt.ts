@@ -23,7 +23,7 @@ export default defineCharacter({
     a2: { name: 'Spark Kick', desc: 'Second hit.', startup: 4, active: 2, recovery: 10, next: 'a3',
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 23, y: 40, r: 16, dmg: 2.4, base: 42, growth: 3, angle: 20, push: 0.18 }] },
-    a3: { name: 'Static Pop', desc: 'Pops them up, ready for any move.', startup: 4, active: 3, recovery: 18, cd: 60,
+    a3: { name: 'Static Pop', desc: 'Pops them up.', startup: 4, active: 3, recovery: 18, cd: 60,
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 21, y: 48, r: 19, dmg: 4.8, base: 50, growth: 16, angle: 80 }] },
     up: { name: 'Static Lift', desc: 'Takes both of you into the air.', startup: 5, active: 4, recovery: 15, cd: 90,

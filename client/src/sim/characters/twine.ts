@@ -23,7 +23,7 @@ export default defineCharacter({
     a2: { name: 'Cross Stitch', desc: 'Second hit.', startup: 4, active: 2, recovery: 10, next: 'a3',
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 32, y: 44, r: 19, dmg: 2.3, base: 42, growth: 3, angle: 20, push: 0.17 }] },
-    a3: { name: 'Pulled Thread', desc: 'Pops them up, ready for any move.', startup: 4, active: 3, recovery: 18, cd: 60,
+    a3: { name: 'Pulled Thread', desc: 'Pops them up.', startup: 4, active: 3, recovery: 18, cd: 60,
       lunge: [{ frame: 1, vx: 2.5, vy: 0 }],
       hitboxes: [{ x: 28, y: 50, r: 22, dmg: 4.7, base: 50, growth: 16, angle: 82 }] },
     up: { name: 'On Strings', desc: 'Takes both of you into the air.', startup: 5, active: 4, recovery: 15, cd: 90,
