@@ -1,6 +1,7 @@
 // Scenery and giants for the ultimates: burning suns, a moon, the world from orbit, a theatre, a dragon, a puppeteer's hands.
 // All of it is painted once and then stamped.
 import { AMBER, canvas, field, glow, halo, once, texture } from './downpour';
+import { blaze, burn, burning, bursts, REAL, stream, walls } from './fire';
 import type { Pt } from './kj';
 import { hash, poly, TAU, type Ctx } from './paint';
 import { ELEMENT, flame, twinkle } from './powers';
@@ -311,61 +312,14 @@ export const MOON = once(() => {
   });
 });
 
-/** What burning looks like in each color, from nothing (0) to white hot (1). */
-type Ramp = (heat: number) => Rgb;
-const ramp = (r: Rgb, g: Rgb, b: Rgb): Ramp => (h) => [r, g, b].map(([m, o, top]) => clamp(h * m + o) * top) as Rgb;
-const HEAT = ramp([2.7, -0.02, 255], [2, -0.5, 238], [2.3, -1.4, 205]), STARLIGHT = ramp([2.4, 0.1, 255], [2, -0.75, 245], [1.5, 0.05, 235]), CHARGE = ramp([2.2, -0.9, 235], [2, -0.35, 250], [2.2, 0.15, 255]), WEIGHT = ramp([1.9, -0.05, 245], [2, -0.7, 232], [2, 0.05, 255]);
-
-const FLICKER = 6;
-/** Real flames, licking up from the bottom edge; six drawings that repeat sideways. */
-const flames = (color: Ramp) => {
-  const [w, h, deep] = [320, 240, 90];
-  const tongues = once(() => [field(w, h + FLICKER * deep, 7, 0.42), field(w, h + FLICKER * deep, 9, 0.6, true)] as const);
-  return Array.from({ length: FLICKER }, (_, f) => once(() => {
-    const [big, fine] = tongues();
-    return texture(w, h, (x, y) => {
-      const i = (y + f * deep) * w + x, up = 1 - y / h, heat = clamp((big[i] - 0.5) * 3.1 + (fine[i] - 0.3) * 0.9 + 0.98 - up * 1.55);
-      return [...color(heat), clamp((heat - 0.1) * 5) * 255];
-    });
-  }));
-};
-export const FIRES = flames(HEAT);
-/** A jet of the same, 320 long, that repeats lengthwise: white hot down the middle, torn along its edges. */
-const jet = (color: Ramp) => once(() => {
-  const [w, h] = [320, 80], rush = field(w, h, 5, 2.6), fine = field(w, h, 14, 1.4, true);
-  return texture(w, h, (x, y) => {
-    const i = y * w + x, r = Math.abs(y - 39.5) / 40, heat = clamp(1.5 - r * 1.25 + (rush[i] - 0.5) * 1.5 - fine[i] * 0.45);
-    return [...color(heat), clamp((heat - 0.22) * 6) * 255];
-  });
-});
-export const JETS = { fire: jet(HEAT), light: jet(STARLIGHT), charge: jet(CHARGE) };
-/** That jet from (x, y) toward +x, streaming; `time` in frames. */
-export function beam(c: Ctx, img: () => HTMLCanvasElement, x: number, y: number, len: number, h: number, time: number) {
-  if (len <= 0 || h <= 0) return;
-  c.save();
-  c.beginPath(); c.moveTo(x, y - h * 0.18); c.quadraticCurveTo(x + h * 0.3, y - h, x + h, y - h); const end = x + Math.max(h, len - h * 1.7); c.lineTo(end, y - h); c.bezierCurveTo(x + len - h * 0.5, y - h * 0.9, x + len - h * 0.4, y - h * 0.25, x + len, y); c.bezierCurveTo(x + len - h * 0.7, y + h * 0.3, x + len - h * 0.4, y + h * 0.9, end, y + h); c.lineTo(x + h, y + h); c.quadraticCurveTo(x + h * 0.3, y + h, x, y + h * 0.18); c.clip();
-  const w = h * 6;
-  for (let at = x - w + ((time * h * 0.55) % w); at < x + len; at += w) c.drawImage(img(), at, y - h, w + 1, h * 2);
-  c.restore();
-}
-/** Single tongues of fire, 64 x 112, burning upward from the bottom. */
-export const TONGUES = [0, 1, 2, 3].map((n) => once(() => {
-  const [w, h] = [64, 112], bend = field(w, h, 2, 1.2), fine = field(w, h, 5, 0.7, true);
-  return texture(w, h, (x, y) => {
-    const v = 1 - y / h, i = y * w + ((x + n * 16) % w), wide = v < 0.24 ? Math.sqrt(v / 0.24) : ((1 - v) / 0.76) ** 0.85;
-    const u = (x - 32 + (bend[i] - 0.5) * 62 * v * v) / (25 * wide + 0.01), heat = clamp((1 - u * u) * (1.35 - v * 0.75) - fine[i] * 0.55 * (0.4 + v));
-    return [...HEAT(0.3 + heat * 0.75), clamp(heat * 7) * 255];
-  });
-}));
-/** One of them, burning toward `ang`; it flickers from one shape to the next. */
-export function lick(c: Ctx, x: number, y: number, r: number, ang: number, time: number, stretch = 3) {
-  if (r < 0.5) return;
-  const n = Math.floor(time / 5), len = r * stretch * (0.9 + 0.2 * hash(n));
-  c.save();
-  c.translate(x, y); c.rotate(ang + Math.PI / 2); c.scale(n & 1 ? 1 : -1, 1);
-  c.drawImage(TONGUES[(n + Math.floor(x)) & 3](), -r * 1.25, -len, r * 2.5, len + r);
-  c.restore();
-}
+// What burns, and in what colors: fire itself, starlight, a charge, and stone that has been pressed until it glows.
+const STARLIGHT = ['#ff3fa4', '#ffab5c', '#fff3c8'] as const, CHARGE = ['#2f5cff', '#5fc8ff', '#e8fbff'] as const, WEIGHT = ['#7a2be0', '#b46bff', '#f0dcff'] as const;
+export const JETS = { fire: [] as readonly string[], light: STARLIGHT, charge: CHARGE };
+export const FIRES = walls();
+/** A stream of it from (x, y) toward +x, `h` half its height; `time` in frames. */
+export const beam = (c: Ctx, colors: readonly string[], x: number, y: number, len: number, h: number, time: number) => stream(c, x, y, len, h, time, colors);
+/** One flame burning toward `ang`. */
+export const lick = (c: Ctx, x: number, y: number, r: number, ang: number, time: number, stretch = 3) => burn(c, x, y, r, ang, time, stretch * 1.3);
 /** A storm cloud of its own, no bigger than it needs to be. */
 export const CLOUDLET = once(() => {
   const [w, h] = [256, 128], mass = field(w, h, 5, 1.4), puffs = field(w, h, 9, 1.2, true);
@@ -376,51 +330,49 @@ export const CLOUDLET = once(() => {
 });
 /** A wall of fire standing on `y`, `h` high; `t` in seconds. */
 export function pyre(c: Ctx, y: number, h: number, t: number, a = 1, shift = 0, from = -40, to = 840) {
-  const n = Math.floor(t * 7), w = h * 1.333;
   c.save();
   c.globalAlpha *= a;
-  c.beginPath(); c.rect(from, y - h * 2, to - from, h * 3); c.clip();
-  for (let x = from - ((shift + n * 37) % w); x < to; x += w) c.drawImage(FIRES[(n + shift) % FLICKER](), x, y - h, w + 1, h);
+  blaze(c, y, h, t * 60, from, to, shift);
   c.restore();
 }
 
-const PHASES = 5;
-/** A blast, five drawings from white hot to smoke. */
-const blasts = (color: Ramp, smoke: Rgb) => Array.from({ length: PHASES }, (_, p) => once(() => {
-  const w = 300, puffs = field(w, w, 6, 1, true), big = field(w, w, 4, 1), cool = p / (PHASES - 1);
-  return texture(w, w, (x, y) => {
-    const r = Math.hypot(x - 150, y - 150) / 148, i = y * w + x, n = puffs[i], edge = r + (big[i] - 0.5) * 0.9 + (0.45 - n) * 0.55;
-    const heat = clamp(1.5 - r * (0.7 + cool * 0.7) - cool * 0.75 + (0.34 - n) * 1.5), dark = clamp(0.5 - heat * 1.7), lit = 0.35 + clamp((n - 0.2) * 2.2) * 0.65;
-    return [0, 1, 2].map((j) => mix(color(heat)[j], smoke[j] * lit, dark)).concat(clamp((0.86 - edge) * 9) * 255) as [number, number, number, number];
-  });
-}));
-export const FIREBALL = blasts(HEAT, [74, 38, 34]), STARBURST = blasts(STARLIGHT, [96, 40, 110]), DISCHARGE = blasts(CHARGE, [30, 52, 120]), CRUSH = blasts(WEIGHT, [66, 46, 74]);
+/** Blasts, from the first light to the last smoke. */
+export const FIREBALL = bursts(REAL, [62, 52, 56]), STARBURST = bursts(burning(...STARLIGHT), [92, 44, 104]), DISCHARGE = bursts(burning(...CHARGE), [36, 52, 104]), CRUSH = bursts(burning(...WEIGHT), [66, 50, 78]);
+/** A ball of it that keeps burning, `r` its size. */
+export function fireball(c: Ctx, x: number, y: number, r: number, time: number, kind = FIREBALL) {
+  c.save();
+  c.translate(x, y);
+  for (const [turn, k, n] of [[-0.05, 2.1, 3], [0.09, 1.75, 2]]) { c.save(); c.rotate(time * turn); c.drawImage(kind[n](), -r * k, -r * k, r * k * 2, r * k * 2); c.restore(); }
+  c.restore();
+}
 /** One of those going off: `k` 0..1 how far, `r` how big it gets. */
 export function boom(c: Ctx, kind: (() => HTMLCanvasElement)[], x: number, y: number, r: number, k: number, turn = 0, a = 1) {
   if (k < 0 || k >= 1) return;
-  const at = k * (PHASES - 1), i = Math.floor(at), R = r * (0.35 + 0.65 * (1 - (1 - k) ** 4));
+  const last = kind.length - 1, at = k * last, i = Math.floor(at), R = r * 1.3 * (0.72 + 0.28 * (1 - (1 - k) ** 3)); // it already grows by itself
   c.save();
   c.translate(x, y); c.rotate(turn);
-  for (const [n, m] of [[i, 1], [i + 1, at - i]] as const) { c.globalAlpha = a * m * clamp((1 - k) * 4); if (m > 0.02) c.drawImage(kind[Math.min(PHASES - 1, n)](), -R, -R, R * 2, R * 2); }
+  for (const [n, m] of [[i, 1], [i + 1, at - i]] as const) { c.globalAlpha = a * m * clamp((1 - k) * 4); if (m > 0.02) c.drawImage(kind[Math.min(last, n)](), -R, -R, R * 2, R * 2); }
+  if (kind.length > 8) { c.rotate(2.5); c.globalAlpha = a * 0.85 * clamp((1 - k) * 4); const q = R * 0.86; c.drawImage(kind[Math.min(last, i + 1)](), -q, -q, q * 2, q * 2); } // a second one behind its shoulder, so it never looks like a leaf
   c.restore();
 }
 
 // ---------- stone ----------
 
+/** Broken rock, all flat faces and hard edges, with what holds it up showing in the seams. */
 export const BOULDERS = [0, 1, 2].map((seed) => once(() => {
-  const w = 192, d = field(w, w, 8, 1), crack = field(w, w, 6, 1, true);
-  const bump = (x: number, y: number) => d[(((y + seed * 40) % w) + w) % w * w + ((x + seed * 71) % w + w) % w];
+  const w = 192, d = field(w, w, 8, 1), grain = (x: number, y: number) => d[(((y + seed * 40) % w) + w) % w * w + ((x + seed * 71) % w + w) % w];
+  const faces = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + seed, q = 0.2 + 0.66 * Math.sqrt(i / 9); return [Math.cos(a) * q, Math.sin(a) * q, hash(i * 3 + seed * 17)]; });
+  const corners = Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5 * hash(i + seed * 9)) / 8) * TAU; return [Math.cos(a), Math.sin(a), 0.84 + 0.15 * hash(i * 7 + seed)]; }); // the rock is what lies inside all of these planes
   return texture(w, w, (x, y) => {
     const [dx, dy] = [(x - 96) / 90, (y - 96) / 90];
-    const a = Math.atan2(dy, dx), n = 7;
-    // A round thing with flat faces knocked off it.
-    const face = Math.cos((((a + seed) % (TAU / n)) + TAU / n) % (TAU / n) - Math.PI / n);
-    const r = (Math.hypot(dx, dy) * mix(1, face, 0.9)) / (0.88 + 0.12 * hash(Math.floor(((a + seed + TAU) % TAU) / (TAU / n)) + seed));
+    let r = 0;
+    for (const [nx, ny, at] of corners) r = Math.max(r, (dx * nx + dy * ny) / at);
     if (r > 1) return [0, 0, 0, 0];
-    const light = clamp(0.42 - dx * 0.34 - dy * 0.46 + (bump(x, y) - bump(x + 3, y + 4)) * 5 + (bump(x, y) - 0.5) * 0.7);
-    const dark = (r > 0.93 ? 0.35 : 1) * (crack[y * w + x] < 0.13 ? 0.45 : 1);
-    const rim = clamp((r - 0.72) * 3) * clamp(dx * 0.9 + dy * 0.6);
-    return [(52 + light * 168) * dark + rim * 90, (34 + light * 118) * dark + rim * 40, (34 + light * 78) * dark + rim * 190, 255];
+    let near = 9, next = 9, face = 0;
+    faces.forEach(([fx, fy], i) => { const l = Math.hypot(dx - fx, dy - fy) + (grain(x, y) - 0.5) * 0.05; if (l < near) { next = near; near = l; face = i; } else if (l < next) next = l; });
+    const [fx, fy, luck] = faces[face], light = clamp(0.5 - fx * 0.4 - fy * 0.56 + (luck - 0.5) * 0.3 + (grain(x, y) - grain(x + 2, y + 3)) * 2.4 + (grain(x, y) - 0.5) * 0.24);
+    const seam = next - near, dark = (r > 0.94 ? 0.3 : 1) * (seam < 0.035 ? 0.42 : seam < 0.075 && light > 0.4 ? 1.16 : 1), glowing = seam < 0.05 && luck > 0.45 && r < 0.86 ? 1 - seam / 0.05 : 0;
+    return [mix((50 + light * 158) * dark, 190, glowing), mix((44 + light * 148) * dark, 120, glowing), mix((48 + light * 126) * dark, 255, glowing), 255];
   });
 }));
 export function boulder(c: Ctx, seed: number, x: number, y: number, r: number, rot: number) {
@@ -435,6 +387,12 @@ export function boulder(c: Ctx, seed: number, x: number, y: number, r: number, r
 
 /** A burning wing lying along +x, its feathers trailing toward +y. */
 export function wing(c: Ctx, len: number, time: number, colors: readonly string[] = ELEMENT.ace) {
+  if (colors === ELEMENT.ace) { // real fire: every feather is a flame, and the bone of it glows
+    const bone = (t: number): Pt => [len * t, -len * 0.3 * t * (1 - t) * 1.3 - len * 0.05 * t], n = Math.max(6, Math.min(10, Math.round(len / 26)));
+    for (let j = 0; j < n; j++) { const t = 0.08 + (0.92 * j) / (n - 1), [x, y] = bone(t); burn(c, x, y, len * (0.1 + 0.05 * Math.sin(t * 3)), Math.PI / 2 + 0.72 - t * 1.15 + 0.07 * Math.sin(time * 0.16 + j), time + j * 9, 3.6 + 1.6 * Math.sin(t * 2.6)); }
+    c.save(); c.translate(0, -len * 0.03); c.rotate(-0.12); stream(c, -len * 0.06, 0, len * 1.08, len * 0.3, time); c.restore();
+    return;
+  }
   colors.forEach((col, i) => {
     const k = [1, 0.8, 0.52][i], L = len * k;
     c.fillStyle = col;
@@ -459,6 +417,21 @@ export function firebird(c: Ctx, x: number, y: number, s: number, dir: number, t
   c.rotate(dir);
   if (Math.cos(dir) < 0) c.scale(1, -1); // belly down
   const flap = Math.sin(time * 0.42);
+  if (colors === ELEMENT.ace) {
+    for (let i = -2; i <= 2; i++) burn(c, -44, i * 7, 21 - Math.abs(i) * 3, Math.PI + i * 0.13 + 0.05 * Math.sin(time * 0.2 + i), time + i * 7, 13.5 - Math.abs(i) * 1.6); // its tail
+    c.save(); c.translate(-6, -14); c.rotate(-1.75 - flap * 0.62 - 0.25); c.scale(1, -1); wing(c, 250, time - 7, colors); c.restore();
+    for (const [x, y, r, a, l] of [[-10, 0, 40, Math.PI, 3.4], [34, -8, 30, Math.PI - 0.1, 3.2], [70, -20, 21, Math.PI + 0.1, 3.4]]) burn(c, x + r, y, r, a, time + x, l);
+    const g = c.createRadialGradient(40, -14, 4, 20, -4, 96);
+    g.addColorStop(0, 'rgba(255,236,176,0.95)'); g.addColorStop(0.45, 'rgba(255,160,52,0.75)'); g.addColorStop(1, 'rgba(226,64,14,0)');
+    c.fillStyle = g; c.beginPath(); c.ellipse(18, -4, 88, 34, -0.14, 0, TAU); c.fill();
+    c.fillStyle = '#ffcf6a'; c.beginPath(); c.moveTo(40, -30); c.bezierCurveTo(70, -46, 104, -44, 118, -20); c.lineTo(148, -5); c.lineTo(114, 0); c.bezierCurveTo(92, 6, 62, 6, 40, 10); c.fill();
+    for (let i = 0; i < 4; i++) burn(c, 84 - i * 15, -34 + i * 3, 11 - i, Math.PI + 0.6 - i * 0.12, time + i * 5, 5);
+    c.save(); c.translate(6, -14); c.rotate(-1.05 + flap * 0.62 - 0.25); wing(c, 232, time + 7, colors); c.restore();
+    c.fillStyle = '#4a0703'; poly(c, [90, -27], [110, -21], [94, -15]); poly(c, [114, -14], [146, -5], [114, -4]);
+    c.fillStyle = '#ffffff'; c.fillRect(97, -22.5, 5, 3.5);
+    c.restore();
+    return;
+  }
   colors.forEach((col, j) => { // tail feathers: long, and widest near the end like a peacock's
     c.fillStyle = col;
     c.beginPath();
@@ -499,8 +472,15 @@ export function birdOfPrey(c: Ctx, x: number, y: number, s: number, time: number
   c.scale(s, s);
   const flap = Math.sin(time * 0.3) * 0.12;
   for (const side of [-1, 1]) for (const [a, l] of [[-0.62, 250], [-0.24, 224], [0.12, 170]]) { c.save(); c.scale(side, 1); c.translate(14, -4); c.rotate(a + flap); wing(c, l, time + l + side, colors); c.restore(); }
-  for (let i = -3; i <= 3; i++) flame(c, i * 9, -40 + Math.abs(i) * 7, 13 - Math.abs(i), -Math.PI / 2 + i * 0.22, time + i * 5, colors, 5); // crest
-  colors.forEach((col, i) => {
+  if (colors === ELEMENT.ace) {
+    for (let i = -3; i <= 3; i++) burn(c, i * 11, -30 + Math.abs(i) * 8, 20 - Math.abs(i) * 2, -Math.PI / 2 + i * 0.24, time + i * 5, 4.8); // crest
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) burn(c, side * (34 - i * 8), -4 + i * 16, 15, -Math.PI / 2 + side * (1.1 + i * 0.35), time + i * 7 + side, 3.2); // cheeks
+    const g = c.createRadialGradient(0, -14, 6, 0, -4, 76);
+    g.addColorStop(0, '#ffeeb8'); g.addColorStop(0.5, '#ffb044'); g.addColorStop(1, '#e2470f');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(0, -54); c.bezierCurveTo(48, -50, 52, 6, 22, 32); c.lineTo(0, 74); c.lineTo(-22, 32); c.bezierCurveTo(-52, 6, -48, -50, 0, -54); c.fill();
+  } else for (let i = -3; i <= 3; i++) flame(c, i * 9, -40 + Math.abs(i) * 7, 13 - Math.abs(i), -Math.PI / 2 + i * 0.22, time + i * 5, colors, 5); // crest
+  if (colors !== ELEMENT.ace) colors.forEach((col, i) => {
     const k = [1, 0.8, 0.56][i];
     c.fillStyle = col;
     c.beginPath();
@@ -515,25 +495,50 @@ export function birdOfPrey(c: Ctx, x: number, y: number, s: number, time: number
   }
   c.restore();
 }
+/** A line broken in the middle, and each half again. */
+const jag = (a: Pt, b: Pt, rough: number, deep: number, dice: () => number): Pt[] => {
+  if (!deep) return [b];
+  const k = 0.35 + dice() * 0.3, off = (dice() - 0.5) * rough, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m: Pt = [mix(a[0], b[0], k) - ((b[1] - a[1]) / l) * off, mix(a[1], b[1], k) + ((b[0] - a[0]) / l) * off];
+  return [...jag(a, m, rough * 0.56, deep - 1, dice), ...jag(m, b, rough * 0.56, deep - 1, dice)];
+};
+const ARCING = [['rgba(47,123,255,0.16)', 26], ['rgba(47,123,255,0.45)', 13], ['#2f7bff', 8], ['#6df0ff', 5.4], ['#ffffff', 3]] as const;
 export const FORKS = [0, 1, 2, 3].map((n) => once(() => {
   const [cv, c] = canvas(256, 768);
   let seed = n * 97 + 3;
-  const jag = (a: Pt, b: Pt, rough: number, deep: number): Pt[] => { // broken in the middle, and each half again
-    if (!deep) return [b];
-    const k = 0.35 + hash(++seed) * 0.3, off = (hash(++seed) - 0.5) * rough, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m: Pt = [mix(a[0], b[0], k) - ((b[1] - a[1]) / l) * off, mix(a[1], b[1], k) + ((b[0] - a[0]) / l) * off];
-    return [...jag(a, m, rough * 0.56, deep - 1), ...jag(m, b, rough * 0.56, deep - 1)];
-  };
-  const trunk: Pt[] = [[128, 6], ...jag([128, 6], [128, 762], 150, 6)], twigs = [0.18, 0.34, 0.52, 0.7].map((q, i): Pt[] => { const p = trunk[Math.floor(q * 64)], side = (i + n) % 2 ? 1 : -1, l = 70 + hash(n * 9 + i) * 90; return [p, ...jag(p, [Math.max(8, Math.min(248, p[0] + side * l * 0.8)), p[1] + l * 1.2], 40, 4)]; });
+  const dice = () => hash(++seed), trunk: Pt[] = [[128, 6], ...jag([128, 6], [128, 762], 150, 6, dice)], twigs = [0.18, 0.34, 0.52, 0.7].map((q, i): Pt[] => { const p = trunk[Math.floor(q * 64)], side = (i + n) % 2 ? 1 : -1, l = 70 + hash(n * 9 + i) * 90; return [p, ...jag(p, [Math.max(8, Math.min(248, p[0] + side * l * 0.8)), p[1] + l * 1.2], 40, 4, dice)]; });
   c.lineJoin = 'miter'; c.lineCap = 'round';
-  for (const [col, w] of [['rgba(47,123,255,0.16)', 26], ['rgba(47,123,255,0.45)', 13], ['#2f7bff', 8], ['#6df0ff', 5.4], ['#ffffff', 3]] as const) {
+  for (const [col, w] of ARCING) {
     c.strokeStyle = col;
     for (const [line, m] of [[trunk, 1.25], ...twigs.map((q) => [q, 0.55] as const)] as const) { c.lineWidth = w * m; c.beginPath(); for (const p of line) c.lineTo(...p); c.stroke(); }
+  }
+  return cv;
+}));
+/** Short ones, that run out to a point. */
+const SPARKS = [0, 1, 2, 3, 4].map((n) => once(() => {
+  const [cv, c] = canvas(128, 256);
+  let seed = n * 61 + 11;
+  const dice = () => hash(++seed), trunk: Pt[] = [[64, 9], ...jag([64, 9], [64, 248], 84, 3, dice)], twig = (q: number, side: number, l: number): Pt[] => { const p = trunk[q]; return [p, ...jag(p, [Math.max(10, Math.min(118, p[0] + side * l * 0.7)), Math.min(246, p[1] + l)], 22, 2, dice)]; };
+  const twigs = [twig(2 + (n % 2), n % 2 ? 1 : -1, 58), twig(4 + (n % 3 ? 1 : 0), n % 2 ? -1 : 1, 46)];
+  c.lineCap = c.lineJoin = 'round';
+  for (const [col, w] of ARCING) {
+    c.strokeStyle = col;
+    for (const [line, m] of [[trunk, 1], ...twigs.map((q) => [q, 0.5] as const)] as const) for (let i = 1; i < line.length; i++) { c.lineWidth = w * m * (1.15 - (0.95 * i) / line.length); c.beginPath(); c.moveTo(...line[i - 1]); c.lineTo(...line[i]); c.stroke(); }
   }
   return cv;
 }));
 /** Like bolt(), for the long ones: stamped from a few drawn ahead of time. */
 export function fork(c: Ctx, x0: number, y0: number, x1: number, y1: number, width: number, seed: number) {
   const len = Math.hypot(x1 - x0, y1 - y0), k = width / 15 + 0.35;
+  if (len < 300) { // short ones have a shape of their own: a long one pushed together is only scribble
+    const wide = Math.max(k * 0.55, Math.min(k * 1.15, len / 256));
+    c.save();
+    c.translate(x0, y0);
+    c.rotate(Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2);
+    if (seed % 2) c.scale(-1, 1);
+    c.drawImage(SPARKS[(seed >> 1) % 5](), -64 * wide, -len * 0.03, 128 * wide, len * 1.06);
+    c.restore();
+    return;
+  }
   c.save();
   c.translate(x0, y0);
   c.rotate(Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2);

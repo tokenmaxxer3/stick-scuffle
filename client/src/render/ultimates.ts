@@ -13,6 +13,7 @@ import { crescent, cut, rays, wave } from './cinema';
 import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, HEAD, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WASTES, WHITE } from './sets';
 import { EMBER, glyph, INK, puff, RAGGED, RING } from './jun';
 import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED, type Pt } from './kj';
+import { kindling } from './fire';
 import { SPRITES } from './moves';
 import { head, paintFor } from './portrait';
 import { POOL } from './gore';
@@ -72,11 +73,14 @@ export function prepare(s: GameState, more: Record<string, (() => unknown)[]>) {
   const todo = [...new Set(s.fighters.map((f) => ROSTER[f.char].id))].flatMap((id) => [WORLDS[id].still, ...WORLDS[id].parts, ...SCENES[id].parts, ...RUSH, ...SPRITES[id], ...(more[id] ?? [])]);
   const [, warm] = canvas(1, 1);
   const next = () => {
-    const made = todo.pop()?.();
-    if (made instanceof HTMLCanvasElement) warm.drawImage(made, 0, 0, 1, 1); // browsers put off the painting until a picture is used
-    if (todo.length) setTimeout(next, 30);
+    const until = performance.now() + 7; // no more than half a frame at a time
+    if (kindling(7)) while (todo.length && performance.now() < until) {
+      const made = todo.pop()?.();
+      if (made instanceof HTMLCanvasElement) warm.drawImage(made, 0, 0, 1, 1); // browsers put off the painting until a picture is used
+    }
+    if (todo.length) setTimeout(next, 24);
   };
-  setTimeout(next, 400);
+  setTimeout(next, 300);
 }
 
 // ---------- the other world ----------

@@ -7,6 +7,7 @@ import { bloodied, drawBody, glare, skull } from './flesh';
 import { dagger, eyes, SKIN } from './jun';
 import { LINE, RED } from './kj';
 import { darken } from './paint';
+import { behindHead, clock, dress, HIDE, onHead, type Rig, type Stage } from './outfits';
 import { GOLD_SKIN, stare } from './shinji';
 
 // Joints: 0 head, 1 neck, 2 hip, 3 back elbow, 4 back hand, 5 front elbow, 6 front hand,
@@ -62,6 +63,8 @@ function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean)
 }
 
 const TRAIL_STEPS = 4; // points per frame
+/** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy]. */
+const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 8, 0.12], scarf: [1, 9, 7, 3, 0.1], tophat: [2, 5, 6.5, 3, 0.5] };
 
 export class Figure {
   pts: Pt[] = [];
@@ -72,9 +75,10 @@ export class Figure {
   private whirl = 0; // 1 while spinning around like a top, then fades
   private strike = -1;
   tail: Pt[] = []; // headband tails / scarf
-  scarf = '#f4f4f4';
-  /** Jun's dagger: in his hand, or in its sheath. */
-  drawn = false;
+  /** Jun's dagger: turned around in his back hand, ready in one of them, out of his hands, or in its sheath. */
+  blade: 'reversed' | 'front' | 'back' | 'gone' | 'sheathed' = 'reversed';
+  /** How far it has gone around his fingers, in radians. */
+  twirl = 0;
   /** How badly they bleed, 0 to 1. */
   blood = 0;
   /** Big enough on the screen to see every muscle. */
@@ -218,16 +222,15 @@ export class Figure {
   }
 
   private updateTail(facing: number) {
-    const anchor = this.body.accessory === 'scarf' ? this.pts[1] : this.pts[0];
-    const n = this.body.accessory === 'scarf' ? 5 : this.body.accessory === 'headband' ? 4 : 0;
-    if (!n) return;
+    const cloth = TAILS[this.body.accessory];
+    if (!cloth) return;
+    const [joint, n, seg, back, weight] = cloth, anchor = this.pts[joint];
     if (this.tail.length !== n) this.tail = Array.from({ length: n }, () => ({ x: anchor.x, y: anchor.y, px: anchor.x, py: anchor.y }));
-    const seg = this.body.accessory === 'scarf' ? 7 : 6;
-    this.tailAnchor = { x: anchor.x - facing * (this.body.accessory === 'headband' ? this.body.headR : 2), y: anchor.y };
+    this.tailAnchor = { x: anchor.x - facing * back, y: anchor.y - (joint ? 0 : 3) };
     let prev: { x: number; y: number } = this.tailAnchor;
-    for (const t of this.tail) {
-      const vx = (t.x - t.px) * 0.85 - facing * 0.25;
-      const vy = (t.y - t.py) * 0.85 + 0.25;
+    for (const [i, t] of this.tail.entries()) {
+      const air = 0.88 / (1 + Math.hypot(t.x - t.px, t.y - t.py) * 0.07); // the faster it goes, the more the air holds it back: at a run it streams
+      const vx = (t.x - t.px) * air - facing * (0.3 - weight * 0.4), vy = (t.y - t.py) * air + weight + Math.sin(clock.t * 0.09 - i * 0.8) * 0.12; // a little wind is always there
       t.px = t.x; t.py = t.y;
       t.x += vx; t.y += vy;
       const d = Math.hypot(t.x - prev.x, t.y - prev.y) || 1;
@@ -238,8 +241,8 @@ export class Figure {
   }
   private tailAnchor = { x: 0, y: 0 };
 
-  /** `swoosh`: the colors of the trail and the wind around a spin, edge and core. */
-  draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0, mood: Mood = 'calm', swoosh = [color, '#ffffff']) {
+  /** `swoosh`: the colors of the trail and the wind around a spin, edge and core; none without. */
+  draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0, mood: Mood = 'calm', swoosh?: readonly string[]) {
     if (!this.pts.length) return;
     const b = this.body;
     const P = this.pts;
@@ -253,7 +256,7 @@ export class Figure {
     }
     // The swoosh: a crescent with a bright edge, widest where the strike is now.
     const T = this.trail;
-    if (T.length > 1) {
+    if (swoosh && T.length > 1) {
       for (const [c, depth, a] of [[swoosh[0], 0.8, 0.5], [swoosh[1], 0.3, 0.9]] as const) {
         ctx.fillStyle = c;
         ctx.globalAlpha = alpha * a;
@@ -267,7 +270,7 @@ export class Figure {
       }
     }
     // Spinning like a top: rings of wind around the body.
-    if (this.whirl > 0.1) {
+    if (swoosh && this.whirl > 0.1) {
       for (const [c, w] of [[swoosh[0], 7], [swoosh[1], 3.5]] as const) {
         ctx.strokeStyle = c;
         ctx.lineWidth = w;
@@ -282,43 +285,39 @@ export class Figure {
       }
     }
     ctx.globalAlpha = alpha;
-    // Tail behind the body.
-    if (this.tail.length) {
-      ctx.strokeStyle = b.accessory === 'scarf' ? this.scarf : dark;
-      ctx.lineWidth = b.accessory === 'scarf' ? 5 : 3;
-      ctx.beginPath();
-      ctx.moveTo(this.tailAnchor.x, this.tailAnchor.y);
-      for (const t of this.tail) ctx.lineTo(t.x, t.y);
-      ctx.stroke();
-    }
     // Some have a skin of their own; their player's color runs around it as a rim.
-    const flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, skin = flat ? color : shadeOf(lit, 0.92, color), deep = shadeOf(lit, 0.32, dark);
+    const flat = color === dark, hide = HIDE[b.accessory], own = OWN_SKIN[b.accessory] ?? hide?.color, lit = hide?.light ?? own ?? color, skin = flat ? color : hide?.color ?? shadeOf(lit, 0.92, color), deep = hide?.dark ?? shadeOf(lit, 0.32, dark);
+    const wear = hide && ((stage: Stage, rig: Rig) => dress(stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, deep: dark, flat, near: this.near, tail: this.tail, anchor: this.tailAnchor, b }));
+    if (wear) { wear('behind', {} as Rig); ctx.globalAlpha = alpha; }
     if (b.accessory === 'jun') { // across the back of his belt
       ctx.save();
       ctx.translate(P[2].x - facing * 4, P[2].y - 3);
       ctx.rotate(Math.atan2(P[2].x - P[1].x, P[1].y - P[2].y) * -1 + (facing > 0 ? Math.PI * 0.86 : Math.PI * 0.14));
       ctx.fillStyle = flat ? color : '#1c0a10'; ctx.fillRect(2, -3, 19, 6);
       if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(18, -3, 3, 6); }
-      if (!this.drawn) { ctx.scale(-1, 1); ctx.translate(-2, 0); ctx.fillStyle = flat ? color : '#a5192b'; ctx.fillRect(2, -2.2, 9, 4.4); if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(0, -4, 2.4, 8); ctx.fillRect(10, -2.6, 2, 5.2); } }
+      if (this.blade === 'sheathed') { ctx.scale(-1, 1); ctx.translate(-2, 0); ctx.fillStyle = flat ? color : '#a5192b'; ctx.fillRect(2, -2.2, 9, 4.4); if (!flat) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(0, -4, 2.4, 8); ctx.fillRect(10, -2.6, 2, 5.2); } }
       ctx.restore();
     }
     // Head and body share their lines, so nothing separates one from the other.
     const h = P[0], tilt = Math.atan2(h.x - P[1].x, P[1].y - h.y); // the head turns over with the body
-    const edges = flat ? [] : own ? [[dark, 2.4], [color, 1.3]] as const : [[dark, 1.4]] as const;
+    const edges = flat ? [] : own ? [[dark, b.line < 3.5 ? 2 : 2.4], [color, b.line < 3.5 ? 1 : 1.3]] as const : [[dark, 1.4]] as const;
     ctx.save();
     ctx.translate(h.x, h.y);
     ctx.rotate(tilt);
     const shape = cranium(b, facing);
+    if (hide) behindHead(ctx, b, b.headR, facing, color, flat);
     for (const [ink, reach] of edges) { ctx.strokeStyle = ink; ctx.lineWidth = reach * 2; ctx.stroke(shape); }
     ctx.restore();
-    drawBody(ctx, P, b, facing, { color: skin, dark: deep, light: lit, detail: this.near, edges, flat, blood: this.blood, swell: this.strike });
+    drawBody(ctx, P, b, facing, { color: skin, dark: deep, light: lit, detail: this.near, edges, flat, blood: this.blood, swell: this.strike, wear });
     ctx.shadowBlur = 0;
-    if (this.drawn && b.accessory === 'jun') {
+    if (b.accessory === 'jun' && this.blade !== 'sheathed' && this.blade !== 'gone') {
+      const front = this.blade === 'front', [e, w] = front ? [P[5], P[6]] : [P[3], P[4]], along = Math.atan2(w.y - e.y, w.x - e.x);
       ctx.save();
-      ctx.translate(P[6].x, P[6].y);
-      ctx.rotate(Math.atan2(P[6].y - P[5].y, P[6].x - P[5].x));
-      ctx.scale(1, facing);
-      dagger(ctx, 1.15, flat ? color : undefined);
+      ctx.translate(w.x + Math.cos(along) * 3, w.y + Math.sin(along) * 3);
+      ctx.rotate(this.blade === 'reversed' ? along + facing * (1.95 + this.twirl) : along);
+      ctx.scale(1, this.blade === 'reversed' ? -facing : facing);
+      if (this.twirl && !flat) for (const back of [0.9, 0.45]) { ctx.save(); ctx.globalAlpha = alpha * (0.42 - back * 0.3); ctx.rotate(back); dagger(ctx, 1.12); ctx.restore(); }
+      dagger(ctx, 1.12, flat ? color : undefined);
       ctx.restore();
     }
     ctx.translate(h.x, h.y);
@@ -331,13 +330,13 @@ export class Figure {
 const cranium = (b: Body, facing: number) => { if (b.accessory !== 'kj') return skull(b.headR * 0.93, facing); const p = new Path2D(); p.arc(0, 0, b.headR, 0, Math.PI * 2); return p; };
 /** A head around (0, 0) for a body whose head is `size` big, without the line around it unless it stands alone. */
 export function drawFace(ctx: CanvasRenderingContext2D, b: Body, size: number, facing: number, color: string, dark: string, mood: Mood, blood: number) {
-  const ball = b.accessory === 'kj', flat = color === dark, own = OWN_SKIN[b.accessory], lit = own ?? color, r = b.headR * 0.93, was = ctx.globalAlpha, shape = cranium(b, facing);
+  const ball = b.accessory === 'kj', flat = color === dark, hide = HIDE[b.accessory], own = OWN_SKIN[b.accessory] ?? hide?.color, lit = hide?.light ?? own ?? color, r = b.headR * 0.93, was = ctx.globalAlpha, shape = cranium(b, facing);
   ctx.save();
-  if (size !== b.headR) { ctx.scale(size / b.headR, size / b.headR); ctx.lineJoin = 'round'; ctx.strokeStyle = own ? color : dark; ctx.lineWidth = 3; ctx.stroke(shape); }
-  ctx.fillStyle = flat ? color : ball ? RED : shadeOf(lit, 0.92, color);
+  if (size !== b.headR) { ctx.scale(size / b.headR, size / b.headR); ctx.lineJoin = 'round'; ctx.strokeStyle = own ? color : dark; ctx.lineWidth = 3; if (hide) behindHead(ctx, b, b.headR, facing, color, flat); ctx.stroke(shape); }
+  ctx.fillStyle = flat ? color : ball ? RED : hide?.color ?? shadeOf(lit, 0.92, color);
   ctx.fill(shape);
-  if (flat) { if (!own) drawAccessory(ctx, b, 0, 0, facing, dark, color, mood); ctx.restore(); return; }
-  const deep = shadeOf(lit, 0.32, dark);
+  if (flat) { if (hide) onHead(ctx, b, r, facing, color, true, mood); ctx.restore(); return; }
+  const deep = hide?.dark ?? shadeOf(lit, 0.32, dark);
   if (!ball) { // the back of it lies in shadow, the brow and the jaw in the light
     ctx.save();
     ctx.clip(shape);
@@ -349,9 +348,9 @@ export function drawFace(ctx: CanvasRenderingContext2D, b: Body, size: number, f
     ctx.beginPath(); ctx.ellipse(facing * r * 0.42, -r * 0.74, r * 0.46, r * 0.2, facing * 0.36, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
-  if (!own) glare(ctx, r, facing, mood, '#ffffff', deep);
-  drawAccessory(ctx, b, 0, 0, facing, dark, color, mood);
+  if (hide) glare(ctx, r, facing, mood, hide.eyes, deep);
   if (!ball) bloodied(ctx, r, facing, blood);
+  if (hide) onHead(ctx, b, r, facing, color, false, mood); else drawAccessory(ctx, b, 0, 0, facing, dark, color, mood);
   ctx.restore();
 }
 
@@ -375,68 +374,6 @@ export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number,
   const r = b.headR;
   ctx.save();
   switch (b.accessory) {
-    case 'headband':
-      ctx.strokeStyle = dark;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x - r, y - r * 0.25);
-      ctx.lineTo(x + r, y - r * 0.25);
-      ctx.stroke();
-      break;
-    case 'helmet': // beaten steel with a painted brow
-      ctx.fillStyle = color === dark ? dark : '#3b434e';
-      ctx.beginPath();
-      ctx.moveTo(x - facing * r * 0.98, y + r * 0.42);
-      ctx.quadraticCurveTo(x - facing * r * 1.3, y - r * 1.3, x - facing * r * 0.05, y - r * 1.28);
-      ctx.quadraticCurveTo(x + facing * r * 0.95, y - r * 1.16, x + facing * r * 1.02, y - r * 0.3);
-      ctx.lineTo(x - facing * r * 0.2, y - r * 0.4);
-      ctx.lineTo(x - facing * r * 0.28, y + r * 0.42);
-      ctx.fill();
-      if (color !== dark) { ctx.fillStyle = '#87919e'; ctx.beginPath(); ctx.ellipse(x + facing * r * 0.36, y - r * 0.92, r * 0.42, r * 0.16, facing * 0.42, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(x - facing * r * 1.1, y - r * 0.2); ctx.lineTo(x + facing * r * 1.1, y - r * 0.56); ctx.lineTo(x + facing * r * 1.12, y - r * 0.28); ctx.lineTo(x - facing * r * 1.08, y + r * 0.06);
-      ctx.fill();
-      break;
-    case 'scarf':
-      ctx.fillStyle = dark;
-      for (let i = -1; i <= 1; i++) {
-        ctx.beginPath();
-        ctx.moveTo(x - facing * r * 0.2 + i * r * 0.45, y - r * 0.7);
-        ctx.lineTo(x - facing * r * 0.9 + i * r * 0.35, y - r * 1.7);
-        ctx.lineTo(x + facing * r * 0.2 + i * r * 0.45, y - r * 0.85);
-        ctx.fill();
-      }
-      break;
-    case 'spikes': // hair swept up and back like a flame
-      for (const [c, k] of [[dark, 1], [color, 0.55]] as const) {
-        ctx.fillStyle = c;
-        ctx.beginPath();
-        ctx.moveTo(x + facing * r * 0.95 * k, y - r * 0.45);
-        for (const [tx, ty, bx, by] of [[0.95, 1.75, 0.45, 1.05], [0.3, 2.45, -0.05, 1.2], [-0.75, 2.6, -0.5, 1.0], [-1.6, 2.0, -0.8, 0.55], [-1.9, 1.05, -0.95, 0.0]]) {
-          ctx.lineTo(x + facing * r * tx * (k + (1 - k) * 0.35), y - r * (0.5 + (ty - 0.5) * (k + (1 - k) * 0.25)));
-          ctx.lineTo(x + facing * r * bx * k, y - r * by * (k + (1 - k) * 0.6));
-        }
-        ctx.lineTo(x - facing * r * 0.7 * k, y + r * 0.1);
-        ctx.fill();
-      }
-      break;
-    case 'tophat': // tall, and broken in the middle
-      ctx.fillStyle = dark;
-      ctx.beginPath();
-      ctx.moveTo(x - r * 0.85, y - r * 0.6);
-      ctx.lineTo(x - r * 0.8 - facing * r * 0.1, y - r * 1.7);
-      ctx.lineTo(x - r * 0.95 - facing * r * 0.75, y - r * 2.9);
-      ctx.lineTo(x + r * 0.75 - facing * r * 0.75, y - r * 3.1);
-      ctx.lineTo(x + r * 0.8 - facing * r * 0.1, y - r * 1.75);
-      ctx.lineTo(x + r * 0.85, y - r * 0.6);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(x, y - r * 0.6, r * 1.6, r * 0.3, facing * 0.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = color;
-      ctx.fillRect(x - r * 0.84, y - r * 1.16, r * 1.68, r * 0.36);
-      break;
     case 'kj': // a white face with red lines for features, and only the rim in his color
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
@@ -462,21 +399,6 @@ export function drawAccessory(ctx: CanvasRenderingContext2D, b: Body, x: number,
       ctx.translate(x, y);
       stare(ctx, r, facing, mood);
       break;
-    case 'antenna': {
-      ctx.strokeStyle = dark;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - facing * r * 0.2, y - r);
-      ctx.lineTo(x - facing * r * 0.7, y - r * 2.2);
-      ctx.stroke();
-      ctx.fillStyle = '#e8fbff';
-      ctx.shadowColor = '#7ff6ff';
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(x - facing * r * 0.7, y - r * 2.3, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
   }
   ctx.restore();
 }

@@ -5,7 +5,9 @@ import type { Body } from '../sim/types';
 import { solvePose } from './figure';
 import { outline } from './flesh';
 import { glow } from './downpour';
+import { burn } from './fire';
 import { eyes, INK } from './jun';
+import { boulder } from './sets';
 import { FIRE as BLAZE, HEAT, PALE, surge } from './shinji';
 import type { Pose } from './poses';
 
@@ -36,48 +38,9 @@ export const easeOut = (t: number) => 1 - (1 - clamp01(t)) ** 3;
 
 // ---------- building blocks ----------
 
-const FLAME = { r: 56, long: 2.2, frames: 12 };
-const flames = new Map<readonly string[], HTMLCanvasElement>();
-/** Every shape a flame goes through, side by side. Dozens burn at once, and drawing the curves each time was too slow. */
-function flameSheet(colors: readonly string[]) {
-  let sheet = flames.get(colors);
-  if (sheet) return sheet;
-  sheet = document.createElement('canvas');
-  const { r, long, frames } = FLAME;
-  sheet.width = r * 4 * frames;
-  sheet.height = r * 2.4;
-  const c = sheet.getContext('2d')!;
-  for (let f = 0; f < frames; f++) {
-    const a = (f / frames) * TAU;
-    c.setTransform(1, 0, 0, 1, f * r * 4 + r + 2, r * 1.2);
-    colors.forEach((color, i) => {
-      const k = [1, 0.72, 0.42][i] * r;
-      const tip = k * (long + 0.45 * Math.sin(a + i * 2));
-      const sway = Math.sin(a + 1 + i) * k * 0.45;
-      c.fillStyle = color;
-      c.beginPath();
-      c.moveTo(0, k);
-      c.quadraticCurveTo(tip * 0.55, k * 0.95 + sway, tip, sway);
-      c.quadraticCurveTo(tip * 0.55, -k * 0.95 + sway, 0, -k);
-      c.arc(0, 0, k, -Math.PI / 2, Math.PI / 2, true);
-      c.fill();
-    });
-  }
-  flames.set(colors, sheet);
-  return sheet;
-}
-/** A flame of radius `r` licking toward `ang` (screen radians). */
+/** A flame as wide as a ball of radius `r`, licking toward `ang` (screen radians), `long` of those far. */
 export function flame(ctx: Ctx, x: number, y: number, r: number, ang: number, time: number, colors: readonly string[] = ELEMENT.ace, long = 2.2) {
-  if (r <= 0) return;
-  const sheet = flameSheet(colors), R = FLAME.r, k = r / R;
-  const left = (((Math.floor(((time * 0.9 + x * 0.1 + y * 0.07) / TAU) * FLAME.frames) % FLAME.frames) + FLAME.frames) % FLAME.frames) * R * 4;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  // The round end stays round; only the tongue is stretched.
-  ctx.drawImage(sheet, left, 0, R + 2, R * 2.4, -(R + 2) * k, -R * 1.2 * k, (R + 2) * k, R * 2.4 * k);
-  ctx.drawImage(sheet, left + R + 2, 0, R * 3 - 2, R * 2.4, 0, -R * 1.2 * k, (R * 3 - 2) * k * (long / FLAME.long), R * 2.4 * k);
-  ctx.restore();
+  burn(ctx, x - Math.cos(ang) * r * 0.7, y - Math.sin(ang) * r * 0.7, r * 1.05, ang, time + x * 0.7 + y * 0.4, (long + 1) * 1.25, colors === ELEMENT.ace ? undefined : colors);
 }
 
 /** A jagged bolt that jumps to a new shape every few frames. */
@@ -294,7 +257,7 @@ export function aura(ctx: Ctx, char: string, move: string, x: number, y: number,
       break;
     case 'brick':
       if (move === 'm4' || move.startsWith('m2')) shine(ctx, x, y, 26, GRAVITY[1], 0.9); // he moves these without touching them
-      else rock(ctx, x, y, 12.5, Math.atan2(vy, vx), 4);
+      else boulder(ctx, 1, x, y, 13, Math.atan2(vy, vx));
       break;
     case 'zip':
       ctx.save();

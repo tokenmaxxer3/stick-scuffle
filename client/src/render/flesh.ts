@@ -2,6 +2,7 @@
 // The same shapes make the fighters, the actors of the cutscenes, the shadows and the dead.
 import type { Body } from '../sim/types';
 import type { Mood } from './motion';
+import type { Rig, Stage } from './outfits';
 import { hash, type Ctx } from './paint';
 
 export interface Joint { x: number; y: number }
@@ -33,7 +34,7 @@ function space(a: Joint, b: Joint, m: number, way: number) {
 type Space = ReturnType<typeof space>;
 const limb = (at: Space, st: Station[], front = 1) => rounded([...st.map(([t, f, b]) => at(t, front === 1 ? f : -b * front)), ...st.map(([t, , b]) => at(t, -b)).reverse()]);
 
-interface Part { path: Path2D; shade?: Path2D; light?: Path2D; back: boolean }
+interface Part { ends?: Stage; path: Path2D; shade?: Path2D; light?: Path2D; back: boolean }
 interface Anatomy { parts: Part[]; bones: Space[]; trunk: Space; hands: Space[] }
 
 /** Every part of a body whose joints are `P` (see figure.ts), from the back to the front. `swell`: the joint that strikes. */
@@ -52,13 +53,14 @@ function anatomy(P: Joint[], b: Body, way: number, swell: number, shaded: boolea
   };
   const arm = (e: number, h: number, back: boolean) => { const from = at(trunk(0.08, back ? -0.82 : 0.56)); bone(from, P[e], UPPER, back); bone(P[e], P[h], FORE, back); fist(P[e], P[h], back, h === swell ? 1.6 : 1.12); };
   const leg = (k: number, f: number, back: boolean) => { const from = at(trunk(1.02, back ? -0.45 : 0.35)); bone(from, P[k], THIGH, back); bone(P[k], P[f], SHIN, back); foot(P[k], P[f], back, f === swell ? 1.4 : 1); };
-  arm(3, 4, true);
-  leg(7, 8, true);
+  const done = (stage: Stage) => { parts[parts.length - 1].ends = stage; };
+  arm(3, 4, true); done('backArm');
+  leg(7, 8, true); done('backLeg');
   parts.push({ path: rounded(TRUNK.map(([t, f]) => trunk(t, f))), shade: shaded ? rounded(TRUNK.map(([t, f]) => trunk(t, f > 0 ? 0.08 - f * 0.12 : f))) : undefined, light: shaded ? rounded([trunk(-0.02, 0.86), trunk(0.08, 1.32), trunk(0.24, 1.4), trunk(0.4, 1.08), trunk(0.32, 0.72), trunk(0.1, 0.62)]) : undefined, back: false });
   const neck = space(P[1], P[0], m, way);
-  parts.push({ path: rounded([neck(-0.2, 0.62), neck(0.3, 0.6), neck(0.9, 0.7), neck(0.9, -0.7), neck(0.3, -0.74), neck(-0.2, -1.1)]), back: false });
-  leg(9, 10, false);
-  arm(5, 6, false);
+  parts.push({ path: rounded([neck(-0.2, 0.62), neck(0.3, 0.6), neck(0.9, 0.7), neck(0.9, -0.7), neck(0.3, -0.74), neck(-0.2, -1.1)]), back: false }); done('trunk');
+  leg(9, 10, false); done('frontLeg');
+  arm(5, 6, false); done('frontArm');
   return { parts, bones, trunk, hands };
 }
 
@@ -72,11 +74,13 @@ export interface Skin {
   detail?: boolean; // close enough to see the muscles
   blood?: number; // 0..1
   swell?: number;
+  /** Called whenever a part is finished: for what they wear on it. */
+  wear?: (stage: Stage, rig: Rig) => void;
 }
 
 /** The whole body but the head. Fills change nothing about the context but its style. */
 export function drawBody(c: Ctx, P: Joint[], b: Body, way: number, s: Skin) {
-  const { parts, bones, trunk, hands } = anatomy(P, b, way, s.swell ?? -1, !s.flat), was = c.globalAlpha;
+  const { parts, bones, trunk, hands } = anatomy(P, b, way, s.swell ?? -1, !s.flat), rig = { trunk, bones, hands }, was = c.globalAlpha;
   c.lineJoin = c.lineCap = 'round';
   if (was < 1 || c.shadowBlur) { // see-through or glowing: all of it at once, or every joint shows
     const all = new Path2D();
@@ -85,7 +89,7 @@ export function drawBody(c: Ctx, P: Joint[], b: Body, way: number, s: Skin) {
     c.fillStyle = s.color;
     c.fill(all);
     c.shadowBlur = 0;
-    if (was < 1) return;
+    if (was < 1 && !s.wear) return;
   }
   for (const [ink, reach] of s.edges) {
     c.strokeStyle = ink;
@@ -94,16 +98,17 @@ export function drawBody(c: Ctx, P: Joint[], b: Body, way: number, s: Skin) {
   }
   for (const p of parts) {
     c.fillStyle = s.color;
-    c.fill(p.path);
-    if (s.flat) continue;
+    if (was === 1) c.fill(p.path);
+    if (s.flat) { if (p.ends) s.wear?.(p.ends, rig); continue; }
     c.fillStyle = s.dark;
     if (p.back) { c.globalAlpha = was * 0.36; c.fill(p.path); }
     if (p.shade) { c.globalAlpha = was * 0.32; c.fill(p.shade); }
     if (p.light && s.light) { c.globalAlpha = was; c.fillStyle = s.light; c.fill(p.light); }
     c.globalAlpha = was;
+    if (p.ends && s.wear) { if (s.detail) carve(c, b.line, s.dark, rig, p.ends); s.wear(p.ends, rig); c.globalAlpha = was; }
   }
   if (s.flat) return;
-  if (s.detail) carve(c, b.line, s.dark, trunk, bones, hands);
+  if (s.detail && !s.wear) carve(c, b.line, s.dark, rig);
   if (s.blood) wounds(c, b.line, trunk, bones, s.blood);
   c.globalAlpha = was;
 }
@@ -126,9 +131,12 @@ const LIMB_CUTS: Mark[][] = [
   [[[0.4, 0.42], [0.68, 0.32], [0.86, 0.12]]],
   [[[0.2, -0.1], [0.46, -0.24], [0.7, -0.08]]],
 ];
+const PARTS: Stage[] = ['backArm', 'backLeg', 'frontLeg', 'frontArm'];
 const KNUCKLES: Mark[] = [[[0.96, 0.32], [0.5, 0.36]], [[1.04, -0.02], [0.52, 0.02]], [[0.06, 0.56], [0.48, 0.34], [0.44, -0.06], [0.2, -0.18]]];
 
-function carve(c: Ctx, m: number, dark: string, trunk: Space, bones: Space[], hands: Space[]) {
+/** Muscles, all over or on the part that was just painted (before anything is worn over it). */
+function carve(c: Ctx, m: number, dark: string, { trunk, bones, hands }: Rig, only?: Stage) {
+  const on = (stage: Stage) => !only || only === stage;
   const was = c.globalAlpha;
   c.strokeStyle = dark;
   c.lineWidth = m * 0.11;
@@ -138,16 +146,16 @@ function carve(c: Ctx, m: number, dark: string, trunk: Space, bones: Space[], ha
     pts.forEach(([t, f], i) => { const [x, y] = at(t, f); if (!i) c.moveTo(x, y); else if (i === pts.length - 1) c.lineTo(x, y); else { const [nx, ny] = at((t + pts[i + 1][0]) / 2, (f + pts[i + 1][1]) / 2); c.quadraticCurveTo(x, y, nx, ny); } });
     c.stroke();
   };
-  for (const k of CUTS) line(trunk, k);
-  bones.forEach((at, i) => { if (i > 1) for (const k of LIMB_CUTS[[0, 1, 2, 3, 2, 3, 0, 1][i]]) line(at, k); });
+  if (on('trunk')) for (const k of CUTS) line(trunk, k);
+  bones.forEach((at, i) => { if (i > 1 && on(PARTS[i >> 1])) for (const k of LIMB_CUTS[[0, 1, 2, 3, 2, 3, 0, 1][i]]) line(at, k); });
   c.lineWidth = m * 0.09;
-  for (const at of hands) for (const k of KNUCKLES) line(at, k);
+  hands.forEach((at, i) => { if (on(i ? 'frontArm' : 'backArm')) for (const k of KNUCKLES) line(at, k); });
   c.fillStyle = '#ffffff'; // light from above and ahead
   c.globalAlpha = was * 0.13;
   const lit = (at: Space, pts: Mark) => c.fill(rounded(pts.map(([t, f]) => at(t, f))));
-  lit(trunk, [[0.08, 0.7], [0.12, 1.34], [0.25, 1.42], [0.24, 0.8]]);
-  for (const i of [6, 4]) lit(bones[i], [[0.12, 0.3], [0.14, 0.72], [0.44, 0.7], [0.5, 0.3]]);
-  for (const i of [7, 5]) lit(bones[i], [[0.12, 0.3], [0.16, 0.6], [0.5, 0.46], [0.5, 0.2]]);
+  if (on('trunk')) lit(trunk, [[0.08, 0.7], [0.12, 1.34], [0.25, 1.42], [0.24, 0.8]]);
+  for (const i of [6, 4]) if (on(PARTS[i >> 1])) lit(bones[i], [[0.12, 0.3], [0.14, 0.72], [0.44, 0.7], [0.5, 0.3]]);
+  for (const i of [7, 5]) if (on(PARTS[i >> 1])) lit(bones[i], [[0.12, 0.3], [0.16, 0.6], [0.5, 0.46], [0.5, 0.2]]);
   c.globalAlpha = was;
 }
 

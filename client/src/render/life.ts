@@ -74,12 +74,12 @@ export const IDLE: Record<string, Loop> = {
   ] },
   // Hangs in the air. There is no in-between: he is in one pose, and then he is in another.
   volt: { frames: 176, snap: true, keys: [
-    [0, [0, 1.16, -6, 10, 3, 5, -5, 4, -24, 26, 20, 32]],
-    [44, [1, 1.18, -7, 11, 4, 5, -9, -10, -40, 40, 44, 84]],
-    [70, [0, 1.17, -6, 11, 2, 5, -4, 18, -36, 34, 48, 92]],
-    [112, [-1, 1.2, -5, 12, 5, 6, -12, -6, -64, 34, 66, 30]],
-    [124, [0, 1.16, -7, 10, 3, 5, -3, 12, -22, 24, 22, 28]],
-    [150, [1, 1.17, -8, 12, 3, 5, 2, -14, -18, 30, 12, 44]],
+    [0, [0, 1.36, -6, 16, 3, 11, -5, 4, -24, 26, 20, 32]],
+    [44, [1, 1.38, -7, 17, 4, 11, -9, -10, -40, 40, 44, 84]],
+    [70, [0, 1.37, -6, 17, 2, 11, -4, 18, -36, 34, 48, 92]],
+    [112, [-1, 1.4, -5, 18, 5, 12, -12, -6, -64, 34, 66, 30]],
+    [124, [0, 1.36, -7, 16, 3, 11, -3, 12, -22, 24, 22, 28]],
+    [150, [1, 1.37, -8, 18, 3, 11, 2, -14, -18, 30, 12, 44]],
   ] },
   // Throws a star up and catches it again, as if there were no fight. The star is drawn in props.ts, to the same frames.
   comet: { frames: 104, keys: [
@@ -147,7 +147,7 @@ export const FIDGET: Record<string, { frames: number; keys: [number, Stand][] }[
   ],
   volt: [
     { frames: 80, keys: [ // draws it up out of the ground
-      [10, [0, 1.1, -7, 6, 5, 3, 12, 10, -60, 20, 62, 20]], [40, [0, 1.12, -7, 7, 5, 3, 10, 8, -64, 20, 66, 20]], [46, [0, 1.3, -6, 17, 4, 11, -14, -26, -120, 20, 122, 20]], [62, [0, 1.28, -6, 16, 4, 10, -12, -24, -116, 20, 118, 20]]] },
+      [10, [0, 1.3, -7, 12, 5, 9, 12, 10, -60, 20, 62, 20]], [40, [0, 1.32, -7, 13, 5, 9, 10, 8, -64, 20, 66, 20]], [46, [0, 1.5, -6, 23, 4, 17, -14, -26, -120, 20, 122, 20]], [62, [0, 1.48, -6, 22, 4, 16, -12, -24, -116, 20, 118, 20]]] },
   ],
   comet: [
     { frames: 86, keys: [ // up on his toes, both arms behind his head
@@ -231,7 +231,7 @@ const GAITS: Record<string, Gait> = {
   shinji: { stride: 208, down: 0.25, ahead: 0.36, hip: 0.86, bob: -3.5, lift: 9, kick: 20, lean: 42, rock: 5, nod: 4, arms: (a) => { const k = Math.cos(a); return [-22 + 84 * k, 74 + 26 * k, -10 - 88 * k, 66 - 34 * k]; } },
 };
 /** Volt does not run. He leans, and the current takes him. */
-const GLIDE = Array.from({ length: STEPS }, (_, i) => { const a = (i / STEPS) * TAU, k = Math.sin(a), j = Math.sin(a * 2); return posed(BODY.volt, [0, 1.12 + 0.02 * j, -19 - 2 * k, 13 + 2 * k, 2, 5 + 1.5 * j, 24 + 3 * k, -12, -76 + 7 * k, 22, -44 - 8 * k, 30]); });
+const GLIDE = Array.from({ length: STEPS }, (_, i) => { const a = (i / STEPS) * TAU, k = Math.sin(a), j = Math.sin(a * 2); return posed(BODY.volt, [0, 1.32 + 0.02 * j, -19 - 2 * k, 19 + 2 * k, 2, 11 + 1.5 * j, 24 + 3 * k, -12, -76 + 7 * k, 22, -44 - 8 * k, 30]); });
 export const RUN: Record<string, { stride: number; steps: Pose[] }> = Object.fromEntries(Object.entries(GAITS).map(([id, g]) => [id, { stride: g.stride, steps: id === 'volt' ? GLIDE : steps(id, g) }]));
 
 /** How they walk when nobody is after them: in the cutscenes, and wherever there is time. `stride` in pixels at size 1. */
@@ -261,7 +261,7 @@ export const LAND = stand({
   ace: [0, 0.46, -17, 0, 14, 0, 42, -30, -84, 40, 12, 14],
   brick: [0, 0.52, -21, 0, 21, 0, 52, -36, 6, 6, 32, 8],
   zip: [0, 0.38, -21, 0, 16, 0, 48, -40, -96, 20, 24, 8],
-  volt: [0, 0.94, -5, 3, 5, 1, 10, 10, -50, 30, 52, 30],
+  volt: [0, 1.14, -5, 9, 5, 7, 10, 10, -50, 30, 52, 30],
   comet: [0, 0.5, -15, 0, 15, 0, 20, -10, -58, 40, 60, 40],
   twine: [0, 0.52, -7, 0, 9, 0, -8, 22, -74, 40, 78, 40],
   kj: [0, 0.76, -7, 0, 9, 0, 8, 6, 18, 104, -4, 118],
@@ -273,7 +273,7 @@ export const BRAKE = stand({
   ace: [-7, 0.72, -13, 0, 21, 0, -16, 12, -34, 80, 70, 60],
   brick: [-8, 0.66, -15, 0, 24, 0, -12, 14, -40, 40, 60, 30],
   zip: [-9, 0.42, -13, 0, 25, 0, 6, -8, -96, 20, 34, 10],
-  volt: [-4, 1.1, 6, 8, 15, 4, -22, 14, -60, 30, 74, 10],
+  volt: [-4, 1.3, 6, 14, 15, 10, -22, 14, -60, 30, 74, 10],
   comet: [-7, 0.74, -12, 0, 22, 0, -20, 8, -96, 20, 96, 20],
   twine: [-9, 0.8, -8, 0, 24, 0, -28, 34, 96, 40, 120, 30],
   kj: [-4, 0.86, -8, 0, 15, 0, -10, 8, -16, 20, 4, 20],
@@ -285,7 +285,7 @@ export const START = stand({
   ace: [7, 0.78, -20, 0, 9, 8, 36, -20, 70, 90, -50, 80],
   brick: [8, 0.66, -22, 0, 10, 8, 50, -34, 50, 20, -20, 30],
   zip: [10, 0.5, -26, 0, 8, 6, 70, -56, -120, 6, -100, 8],
-  volt: [4, 1.08, -16, 12, 0, 6, 32, -14, -90, 20, -60, 30],
+  volt: [4, 1.28, -16, 18, 0, 12, 32, -14, -90, 20, -60, 30],
   comet: [7, 0.74, -20, 0, 10, 11, 32, -18, 96, 60, -70, 50],
   twine: [-3, 0.86, -12, 0, 11, 24, -16, 24, 60, 90, 90, 50],
   kj: [4, 0.88, -15, 0, 9, 5, 16, -6, 14, 24, -30, 10],
@@ -296,7 +296,7 @@ export const GUARD = stand({
   ace: [-4, 0.82, -15, 0, 12, 0, 8, 16, 62, 116, 76, 98], // both fists before his face
   brick: [-4, 0.78, -17, 0, 14, 0, 14, 22, 92, 82, 104, 76], // two forearms like a wall
   zip: [-5, 0.52, -21, 0, 14, 0, 20, -6, 66, 100, 54, 70], // small, behind the blade
-  volt: [-3, 1.08, -9, 8, 0, 4, -14, 4, -40, 40, 92, 4], // one open hand, and nothing gets past it
+  volt: [-3, 1.28, -9, 14, 0, 10, -14, 4, -40, 40, 92, 4], // one open hand, and nothing gets past it
   comet: [-4, 0.8, -15, 0, 12, 0, -4, 8, 70, 70, 86, 34], // both palms out
   twine: [-6, 0.86, -11, 0, 10, 0, -14, 22, 118, 46, 60, 84], // a thread pulled tight between his hands
   kj: [-2, 0.96, -8, 0, 7, 0, -8, 8, -6, 14, 72, 92], // one forearm. That will do.

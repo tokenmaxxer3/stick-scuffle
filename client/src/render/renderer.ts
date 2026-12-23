@@ -1,3 +1,5 @@
+import { clock } from './outfits';
+import { footfall, propsBehind, propsFront, STEP_FRAMES, twirl, type Step } from './props';
 import { COLORS } from '@stick/shared';
 import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, CLONE, GUN, IN_AIM, ORB, ULT_FREEZE } from '../sim/constants';
 import { aimAngle, gunLoaded } from '../sim/sim';
@@ -66,7 +68,12 @@ const XRAY: Record<string, (move: string) => [string, string, string] | null> = 
   shinji: (move) => (['a4', 'up', 'm2t', 'm4'].includes(move) ? ['#4a0410', '#1c0107', '#ffe9d0'] : null),
 };
 /** Frames of Jun's first move in which his dagger is ahead of him. */
+/** The others leave a trail of what they are made of (arcs.ts). */
+const OLD_TRAIL = new Set(['kj', 'jun', 'shinji']);
 const KNIFE_OUT = new Set([5, 6, 7, 10, 11, 12]);
+const CUTS = new Set(['low', 'rush', 'air', 'dive', 'm1', 'm2', 'm2t']);
+/** Where Jun's dagger is: turned around behind his back hand, unless he cuts with it. */
+const bladeOf = (key: string, frame: number, strike: number): Figure['blade'] => (!CUTS.has(key) ? 'reversed' : key === 'm1' && KNIFE_OUT.has(frame) ? 'gone' : strike === 4 ? 'back' : 'front');
 
 function aiming(f: Fighter): boolean {
   const free = f.state === ST.ATTACK ? ROSTER[f.char].moveKeys[f.move] === 'shot' : f.state === ST.IDLE || f.state === ST.RUN || f.state === ST.DASH || f.state === ST.AIR || f.state === ST.LAND || f.state === ST.JUMPSQUAT;
@@ -80,6 +87,8 @@ export class Renderer {
   H = 0;
   scale = 1; // screen pixels per world unit at zoom 1
   time = 0;
+  private now: GameState | undefined; // what was last shown
+  private steps: Step[] = [];
   shake = 0;
   /** Pushes the picture one way; it swings back. World units. */
   kick = { x: 0, y: 0 };
@@ -133,7 +142,9 @@ export class Renderer {
 
   /** Advance visuals by one sim frame. */
   update(s: GameState) {
-    this.time++;
+    clock.t = ++this.time;
+    this.now = s;
+    this.steps = this.steps.filter((q) => this.time - q.at < STEP_FRAMES);
     this.updateCamera(s, false);
     const caught = catchOf(s);
     if (caught && hitsNow(caught)) this.shake = 22;
@@ -153,7 +164,7 @@ export class Renderer {
         m.rot = 0; // steady while pointing it
       }
       const part = caught?.slots.indexOf(i) ?? -1;
-      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); return; }
+      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, [0, 36, 32, 0][f.weapon]); if (m.foot && f.grounded) this.steps.push({ x: v.fig.pts[m.foot === 1 ? 10 : 8].x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); return; }
       // The two of them do what the catch says, around the place where it happened.
       const at = part ? caught!.foe : caught!.me, { x, y, facing } = caught!.u.f;
       Object.assign(m, { pose: at.pose, rot: at.rot, turn: at.turn, limp: part ? 0.12 : 0 });
@@ -279,6 +290,7 @@ export class Renderer {
     if (caught) drawCatch(ctx, caught, this.time, false);
     o.fx.draw(ctx, 'bright');
     s.fighters.forEach((f, i) => {
+      if (!i) for (const q of this.steps) footfall(ctx, q, this.time);
       if (caught?.slots[1] === i) this.drawFighter(f, this.visuals[i], true, caught.u.id === 'volt' && caught.fr < 34 ? caught.u.f : undefined);
       else this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) ? s.fighters[f.lastHitBy] : undefined);
     });
@@ -557,15 +569,19 @@ export class Renderer {
     ctx.translate(jitter, 0);
     const el = ROSTER[f.char].id;
     const key = mv ? ROSTER[f.char].moveKeys[f.move] : '';
-    v.fig.drawn = el === 'jun' && !weapon && (key.startsWith('m2') || (key === 'm1' && !KNIFE_OUT.has(f.moveFrame)));
+    v.fig.blade = weapon ? 'sheathed' : bladeOf(key, f.moveFrame, v.motion.strike);
+    const rest = v.motion.stood, won = this.now?.phase === PHASE.OVER && this.now.winner === f.slot;
+    v.fig.twirl = weapon ? 0 : twirl(el, rest);
+    if (!weapon) propsBehind(ctx, el, f, rest, this.time);
     v.fig.blood = Math.max(0, Math.min(1, (f.percent - 25) / 160));
     v.fig.near = !this.low && this.cam.zoom * this.scale > 1.5;
-    v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? undefined : [ELEMENT[el][1], ELEMENT[el][2]]);
+    v.fig.draw(ctx, color, lit ? '#ffffff' : darken(color, 0.28), f.facing, alpha, glow, v.motion.mood, weapon ? [color, '#ffffff'] : OLD_TRAIL.has(el) ? [ELEMENT[el][1], ELEMENT[el][2]] : undefined);
     const xray = by && XRAY[ROSTER[by.char].id]?.(ROSTER[by.char].moveKeys[by.move]);
     if (xray && (f.hitstop >> 2) % 2) {
       v.fig.draw(ctx, xray[0], xray[1], f.facing, alpha);
       skeleton(ctx, v.fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, xray[2]);
     }
+    if (!weapon) propsFront(ctx, el, f, v.fig, rest, this.time, won);
     const hot = weapon ? null : v.fig.pts[v.motion.strike];
     if (hot) aura(ctx, el, ROSTER[f.char].moveKeys[f.move], hot.x, hot.y, hot.x - hot.px, hot.y - hot.py, this.time);
     if (weapon && v.fig.pts.length) {
@@ -594,18 +610,18 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
-    this.drawPosture(f, color);
+    this.drawPosture(f, color, v.fig);
   }
 
   /** The guard while blocking, and a bar under the feet until posture is full again. */
-  private drawPosture(f: Fighter, color: string) {
+  private drawPosture(f: Fighter, color: string, fig: Figure) {
     const ctx = this.ctx;
     const left = f.posture / POSTURE;
-    const h = ROSTER[f.char].stats.height;
-    if (f.state === ST.BLOCK) {
+    if (f.state === ST.BLOCK && fig.pts.length) {
+      const X = fig.pts.map((p) => p.x), Y = fig.pts.map((p) => p.y), [l, r, t, b] = [Math.min(...X), Math.max(...X), Math.min(...Y) - 12, Math.max(...Y)]; // around the way they stand
       ctx.save();
       ctx.beginPath();
-      ctx.ellipse(f.x, f.y - h / 2, h * 0.42, h * 0.62, 0, 0, Math.PI * 2);
+      ctx.ellipse((l + r) / 2, (t + b) / 2, Math.max(25, (r - l) * 0.62 + 6), (b - t) * 0.6 + 4, 0, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.globalAlpha = 0.12 + (f.hitstop > 0 ? 0.3 : 0);
       ctx.fill();

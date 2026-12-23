@@ -4,15 +4,17 @@ import { ROSTER } from '../sim/characters';
 import { heldBy, markOn } from '../sim/sim';
 import { strung } from '../sim/combat';
 import type { Fighter, GameState, MoveDef, Projectile } from '../sim/types';
+import { arcsOf, poke, sweep, trail } from './arcs';
 import { actor, blot, claws, crescent, cut, inkOf, rays, wave } from './cinema';
 import { canvas, glow as halo } from './downpour';
 import { dagger, EMBER, glyph, INK, puff, PUFF, RAGGED } from './jun';
+import { burn, streams, tufts } from './fire';
 import { flare, FIST_SPRITE, SPEED } from './kj';
 import { solvePose } from './figure';
 import { ANIMS, HELD, type Pose } from './poses';
 import { bolt, clamp01, DASH, easeOut, ELEMENT, GRAVITY, hash, shine as glow, silhouette, smear, thread, twinkle, web } from './powers';
 import { CYAN as COLD, FIRE as BLAZE, HEAT, ICE, NIGHT, PALE as WARMTH, SPARK, surge } from './shinji';
-import { beam, boom, boulder, CLOUDLET, CRUSH, CYAN, DISCHARGE, FIRE, FIREBALL, firebird, fork, glove, GOLD, GREEN, JETS, lick, PINK, STAR, STARBURST, SUN, TONGUES, VIOLET, WHITE } from './sets';
+import { beam, boom, boulder, CLOUDLET, CRUSH, CYAN, DISCHARGE, FIRE, FIREBALL, fireball, firebird, fork, glove, GOLD, GREEN, JETS, lick, PINK, STAR, STARBURST, SUN, VIOLET, WHITE } from './sets';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -38,17 +40,14 @@ const burst = (d: Draw): Power => ({ front: (c, p) => { if (p.on < 0) d(c, p); }
 /** The flash of a finisher is gone after this many frames, pause or not. */
 const FLASH = 12;
 /** The path a fist or foot takes: a crescent around (x, y) from one angle to the other, there for a moment after the hit. */
-const swing = (id: string, x: number, y: number, r: number, from: number, to: number, w: number, late = 0): Draw => (c, { on }) => {
+const swing = (id: string, x: number, y: number, r: number, from: number, to: number, w: number, late = 0): Draw => (c, { on, time }) => {
   const n = on - late;
-  if (n >= -1 && n < 9) crescent(c, x, y, r, from, to, w, easeOut((n + 2) / 4), clamp01((n - 1) / 8), ELEMENT[id]);
+  if (n >= -1 && n < 9) sweep(c, id, x, y, r, from, to, w, easeOut((n + 2) / 4), clamp01((n - 1) / 8), time);
 };
-/** A straight blow: a lens of light as long as the arm. */
-const jab = (id: string, y: number, far = 46, w = 9, late = 0): Draw => (c, { on }) => {
+/** A straight blow, as long as the arm. */
+const jab = (id: string, y: number, far = 46, w = 9, late = 0): Draw => (c, { f, on, time }) => {
   const n = on - late;
-  if (n < -1 || n > 7) return;
-  const k = 1 - clamp01((n - 1) / 6), x = far * (0.62 + 0.1 * clamp01(n / 5));
-  cut(c, x, y, 0, w, k, ELEMENT[id], far * 0.6);
-  crescent(c, x - 12, y, 25, -1.1, 1.1, 9, 1, 1 - k, [ELEMENT[id][1], '#ffffff']);
+  if (n >= -1 && n <= 8) poke(c, id, y, far, w, 1 - clamp01((n - 1) / 7), time, f.move + late);
 };
 const BLASTS: Record<string, (() => HTMLCanvasElement)[]> = { ace: FIREBALL, brick: CRUSH, volt: DISCHARGE, comet: STARBURST };
 /** A little burst where it lands. */
@@ -65,7 +64,6 @@ const phoenix: Draw = (c, { on, fade, time, wind }) => {
   c.save();
   c.globalAlpha *= on < 0 ? wind : fade;
   halo(c, FIRE, 4, -44, 150, 0.9);
-  if (on >= 0) beam(c, JETS.fire, 0, 0, 0, 0, time);
   c.save(); c.translate(4, -30); c.rotate(Math.PI / 2); beam(c, JETS.fire, 6, 0, on < 0 ? 20 : 40 + 110 * fade, 30, time); c.restore();
   firebird(c, 4, -46, on < 0 ? 0.16 + 0.14 * wind : 0.36 + 0.05 * easeOut(on / 6), -1.32, time, ELEMENT.ace);
   c.restore();
@@ -76,7 +74,7 @@ const kindle: Draw = (c, { on, fade, wind, time }) => {
   halo(c, FIRE, 10, -36, 70 * k, 0.8);
   c.save(); c.translate(6, -38); c.scale(-1, 1); beam(c, JETS.fire, -14, 0, 20 + 74 * k, 19 * k, time); c.restore();
   if (on < 0) return;
-  crescent(c, 6, -40, 46, 1.9, -1.2, 20, easeOut((on + 2) / 5), 1 - fade, ELEMENT.ace);
+  sweep(c, 'ace', 6, -40, 46, 1.9, -1.2, 20, easeOut((on + 2) / 5), 1 - fade, time);
 };
 /** The two of them inside a ball of fire on the way down. */
 const fallingStar: Draw = (c, { f, fr, time }) => {
@@ -84,7 +82,7 @@ const fallingStar: Draw = (c, { f, fr, time }) => {
   const heat = clamp01((fr - 2) / 10), down = f.vy >= 0 && fr > 12, r = 40 + 26 * heat;
   halo(c, FIRE, 14, -34, r * 2.6, heat);
   c.save(); c.translate(14, -36); c.rotate(down ? -Math.PI / 2 : Math.PI / 2); beam(c, JETS.fire, -r * 0.5, 0, r * (down ? 5 : 2.6) * heat, r * 0.92, time); c.restore();
-  if (down) { c.save(); c.globalAlpha *= 0.92; c.translate(14, -34); c.rotate(time * 0.13); c.drawImage(FIREBALL[0](), -r * 1.15, -r * 1.15, r * 2.3, r * 2.3); c.restore(); }
+  if (down) { c.save(); c.globalAlpha *= 0.92; fireball(c, 14, -34, r * 0.9, time); c.restore(); }
 };
 const fireRing = (front: boolean): Draw => (c, { f, on, fade, wind, time }) => {
   const k = on < 0 ? wind : fade, r = on < 0 ? 18 + wind * 22 : 40 + 16 * easeOut((on + 1) / 5), size = on < 0 ? 5 + wind * 6 : 17 * fade;
@@ -93,11 +91,11 @@ const fireRing = (front: boolean): Draw => (c, { f, on, fade, wind, time }) => {
     // While he can still counter, there is more than one of him.
     if (on < 0) for (const s of [-1, 1]) silhouette(c, ROSTER[f.char].body, DASH, s * (14 + 30 * wind) + Math.sin(time * 1.9) * 2, 0, s, ELEMENT.ace[1], 0.3 + 0.35 * hash(Math.floor(time / 5) + s));
   }
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * TAU + time * 0.3;
-    if (Math.sin(a) > 0 === front) lick(c, 2 + Math.cos(a) * r, -30 + Math.sin(a) * r * 0.4, size * (0.75 + 0.5 * hash(i)), -Math.PI / 2 - Math.cos(a + 0.6) * 0.5, time + i * 3, 3.4);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + time * 0.16;
+    if (Math.sin(a) > 0 === front) lick(c, 2 + Math.cos(a) * r, -28 + Math.sin(a) * r * 0.4, size * (0.95 + 0.5 * hash(i)), -Math.PI / 2 - Math.cos(a + 0.6) * 0.5, time + i * 3, 3.4);
   }
-  if (on >= 0 && front) for (const [turn, w] of [[0, 26], [Math.PI, 20]]) crescent(c, 2, -36, 58, turn - 1.4 + on * 0.5, turn + 1.2 + on * 0.5, w, 1, 1 - fade, ELEMENT.ace);
+  if (on >= 0 && front) for (const [turn, w] of [[0, 26], [Math.PI, 20]]) sweep(c, 'ace', 2, -36, 62, turn - 1.4 + on * 0.5, turn + 1.4 + on * 0.5, w, 1, 1 - fade, time);
 };
 const sunCannon: Draw = (c, { on, since, fade, wind, mv, time }) => {
   if (on < 0) { // a sun of his own, held at his hip
@@ -122,7 +120,7 @@ const sunCannonEnd: Draw = (c, { on, fade, mv, time }) => {
   if (on < 0 || fade < 0.1) return;
   const x = 24 + 150 * easeOut((on + 1) / 3), r = (62 + 7 * Math.sin(time)) * fade;
   halo(c, FIRE, x, -38, 170 * fade, 1);
-  c.save(); c.translate(x, -38); c.rotate(time * 0.21); c.drawImage(FIREBALL[on < mv.active ? 0 : 1](), -r, -r, r * 2, r * 2); c.restore();
+  fireball(c, x, -38, r * 0.9, time);
 };
 
 // ---------- Brick ----------
@@ -179,7 +177,7 @@ const meteor: Draw = (c, { f, on, wind, time }) => {
   const [x, y] = [58 - 250 * (1 - t), -34 - 510 * (1 - t)], ang = Math.atan2(-510, -250);
   halo(c, FIRE, x, y, 190, 1);
   c.save(); c.translate(x, y); c.rotate(ang); beam(c, JETS.fire, -30, 0, 250, 46, time); c.restore();
-  c.save(); c.translate(x, y); c.rotate(time * 0.2); c.drawImage(FIREBALL[0](), -58, -58, 116, 116); c.restore();
+  fireball(c, x, y, 40, time);
   boulder(c, 1, x, y, 38, time * 0.16);
   halo(c, FIRE, x + 16, y + 22, 40, 0.9);
 };
@@ -220,7 +218,7 @@ const flashStep: Draw = (c, { on, fade }) => {
   if (on < 0) return;
   const k = clamp01(1 - on / 12);
   cut(c, 4, -36, -0.16, 15 * k, 1, [ELEMENT.zip[0], ELEMENT.zip[1], '#ffffff'], 170);
-  crescent(c, 6, -38, 54, -2.3, 1.1, 24, easeOut((on + 2) / 4), 1 - Math.min(fade, k), ELEMENT.zip);
+  sweep(c, 'zip', 6, -38, 54, -2.3, 1.1, 24, easeOut((on + 2) / 4), 1 - Math.min(fade, k), on * 2);
 };
 /** Night around the two of them, and a cut from each side. */
 const DANCE = [5, 9, 13, 17, 21];
@@ -234,7 +232,7 @@ const dance: Draw = (c, p) => {
   if (n < 0 || n > 8 || !(p.held || p.fr > 20)) return;
   const i = DANCE.findIndex((d) => d === p.fr - n), [x, y] = p.held ? toHeld(p) : [30, -46], k = n / 8, last = i === 4;
   if (last) for (const a of [-0.7, 0.7]) cut(c, x, y, a, 15, 1 - k, ELEMENT.zip, 200);
-  crescent(c, x - (i % 2 ? -10 : 10), y, 50 + i * 4, i % 2 ? 4.4 : -1.3, i % 2 ? 1.5 : 1.7, 24, easeOut((n + 2) / 4), k, ELEMENT.zip);
+  sweep(c, 'zip', x - (i % 2 ? -10 : 10), y, 50 + i * 4, i % 2 ? 4.4 : -1.3, i % 2 ? 1.5 : 1.7, 24, easeOut((n + 2) / 4), k, p.time);
   if (n < 2) twinkle(c, x, y, 34, 0.4 + i, '#ffffff');
 };
 /** Three copies of him rush through, one per hit; then he goes himself. */
@@ -251,7 +249,7 @@ const shadows: Draw = (c, { f, on, fr, wind }) => {
   if (on > 9) {
     const k = clamp01((on - 9) / 13);
     cut(c, 46, -36, -0.3, 26, 1 - k, ELEMENT.zip, 230);
-    crescent(c, 16, -36, 76, -2.2, 1.2, 40, easeOut((on - 8) / 3), k, ELEMENT.zip);
+    sweep(c, 'zip', 16, -36, 76, -2.2, 1.2, 40, easeOut((on - 8) / 3), k, on * 2);
   }
 };
 const DUSK = (() => { let cv: HTMLCanvasElement | undefined; return () => { if (!cv) { const [made, c] = canvas(128, 128), g = c.createRadialGradient(64, 64, 10, 64, 64, 64); g.addColorStop(0, 'rgba(14,6,44,1)'); g.addColorStop(0.7, 'rgba(14,6,44,0.75)'); g.addColorStop(1, 'rgba(14,6,44,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); cv = made; } return cv; }; })();
@@ -265,7 +263,7 @@ const lash: Draw = (c, { on, wind, fade, time }) => {
     const a = -2.8 + wind * 9;
     halo(c, CYAN, -8, -74, 60 * wind, 0.8);
     fork(c, -10, -72, -10 + Math.cos(a) * 62, -72 + Math.sin(a) * 24, 5 + 3 * wind, seed);
-    crescent(c, -10, -72, 60, a - 1.9, a, 12, 1, 0, ELEMENT.volt);
+    sweep(c, 'volt', -10, -72, 60, a - 1.9, a, 14, 1, 0, time);
     return;
   }
   const len = 84 * easeOut((on + 1) / 2) * fade;
@@ -338,7 +336,7 @@ const stardash: Draw = (c, { on, fade, wind, time }) => {
 /** The kick, the empty air where he was, and the light that comes down with his fists. */
 const hammer: Draw = (c, p) => {
   const { fr, time } = p;
-  if (fr >= 4 && fr < 12) crescent(c, 6, -36, 58, 1.5, -1.7, 30, easeOut((fr - 2) / 3), clamp01((fr - 6) / 6), ELEMENT.comet);
+  if (fr >= 4 && fr < 12) sweep(c, 'comet', 6, -36, 58, 1.5, -1.7, 30, easeOut((fr - 2) / 3), clamp01((fr - 6) / 6), time);
   if (fr < 12 || fr > 26) return;
   const down = clamp01((fr - 17) / 5), r = 10 + clamp01((fr - 11) / 6) * 18;
   if (p.held && down) { // a column of light drives them into the ground
@@ -350,7 +348,7 @@ const hammer: Draw = (c, p) => {
   halo(c, PINK, x, y, r * 4, 1);
   star(c, x, y, r, time);
   twinkle(c, x, y, r * 2.8, time * 0.1, '#ffffff');
-  if (down) crescent(c, -4, -52, 66, -2.1, 0.9, 32, down, clamp01((fr - 21) / 6), ELEMENT.comet);
+  if (down) sweep(c, 'comet', -4, -52, 66, -2.1, 0.9, 32, down, clamp01((fr - 21) / 6), time);
 };
 /** A ring of light he shoots through. */
 const barrage: Draw = (c, { mv, fr, on, fade, time }) => {
@@ -403,7 +401,7 @@ const needle = (y: number, up = 0): Draw => (c, { on, fade, time }) => {
 };
 const skyhook = (front: boolean): Draw => (c, { on, wind, fade, time }) => {
   const h = on < 0 ? easeOut(wind) : 1;
-  if (front) { if (on >= 4) crescent(c, 4, -52, 62, 2.6, -0.7, 26, easeOut((on - 3) / 6), 1 - fade, ELEMENT.twine); return; }
+  if (front) { if (on >= 4) sweep(c, 'twine', 4, -52, 62, 2.6, -0.7, 26, easeOut((on - 3) / 6), 1 - fade, time); return; }
   c.save();
   c.globalAlpha *= on < 0 ? 1 : fade;
   halo(c, GREEN, 8, -92, 60, 0.8);
@@ -432,7 +430,7 @@ const puppet: Draw = (c, p) => {
 };
 const flick: Draw = (c, { on, wind, fade, time }) => {
   if (on < 0) { halo(c, GREEN, -22 + 10 * wind, -70 - 18 * wind, 44 * wind, 0.9); return web(c, -22 + 10 * wind, -70 - 18 * wind, 9 + wind * 10, time * 0.25); }
-  if (on < 8) { crescent(c, 6, -46, 46, -1.7, 0.7, 14, easeOut((on + 2) / 4), on / 8, ELEMENT.twine); for (let i = -2; i <= 2; i++) thread(c, 32, -46, 32 + 78 * fade, -40 + i * 10, Math.sin(time + i) * 6, fade * 1.2); }
+  if (on < 8) { sweep(c, 'twine', 6, -46, 46, -1.7, 0.7, 14, easeOut((on + 2) / 4), on / 8, time); for (let i = -2; i <= 2; i++) thread(c, 32, -46, 32 + 78 * fade, -40 + i * 10, Math.sin(time + i) * 6, fade * 1.2); }
 };
 const STRANDS = 13;
 /** A net spun strand by strand between two huge hands; then they pull. */
@@ -884,6 +882,72 @@ function gaze(c: Ctx, f: Fighter) {
   c.restore();
 }
 
+// ---------- the four that everybody has: low, out of a run, in the air, and straight down ----------
+
+/** A stream of what he is made of, from (x, y) toward `ang`. */
+const tail = (colors: readonly string[], light: () => HTMLCanvasElement, x: number, y: number, ang: number, len: number, w: number): Draw => (c, { on, wind, fade, time }) => {
+  const k = on < 0 ? wind * 0.6 : fade;
+  halo(c, light, x, y, w * 3.4 * k, 0.8);
+  c.save(); c.translate(x, y); c.rotate(ang); beam(c, colors, 0, 0, len * k, w * k, time); c.restore();
+};
+/** Round and round while it lasts, in two halves that chase each other. */
+const wheel = (id: string, x: number, y: number, r: number, w: number, turns = 0.42): Draw => (c, { on, fade, time }) => {
+  if (on < 0 || fade <= 0) return;
+  for (const s of [0, Math.PI]) sweep(c, id, x, y, r, s + on * turns - 2.3, s + on * turns, w, 1, 1 - fade, time);
+};
+/** The same flat along the ground, both ways. */
+const flat = (id: string, r: number, w: number, y = -9): Draw => (c, { on, fade, time }) => {
+  if (on < -1 || fade <= 0) return;
+  c.save(); c.translate(4, y); c.scale(1, 0.32);
+  sweep(c, id, 0, 0, r, 2.6, -0.9, w, easeOut((on + 2) / 4), 1 - fade, time); sweep(c, id, 0, 0, r * 0.94, -0.5, -4, w, easeOut(on / 4), 1 - fade, time);
+  c.restore();
+};
+/** The air parts around somebody who comes down like that. */
+const plunge = (colors: readonly string[], x: number, w: number, h = 120): Draw => (c, { on, fade, time }) => {
+  if (on < 0 || fade <= 0) return;
+  for (let i = 0; i < 5; i++) { const q = (time * 0.07 + i / 5) % 1, d = (i - 2) * w * 0.5; cut(c, x + d, -20 - q * h * 0.7, -Math.PI / 2, 2.6 * (1 - q) * fade, 1, [colors[i % colors.length]], 34); }
+  c.save(); c.globalAlpha *= fade * 0.9; c.strokeStyle = colors[colors.length - 1]; c.lineWidth = 2.4;
+  for (const [i, k] of [1, 0.72].entries()) { c.beginPath(); c.arc(x, -6, w * k, 0.35 + i * 0.1, Math.PI - 0.35 - i * 0.1); c.stroke(); }
+  c.restore();
+};
+const quake = (front: boolean): Draw => (c, { on, fade, time }) => { if (on < 0) return; if (front) knock(30, -10)(c, { on } as Cast); else { trail(c, 'brick', 12, 78, easeOut((on + 1) / 6), Math.min(1, fade * 1.3), time, 3); for (const [i, x] of [24, 58].entries()) if (on >= i * 2) boulder(c, i, x, 14 - 32 * easeOut((on - i * 2 + 1) / 4) * fade, 15 * Math.min(1, fade + 0.3), i * 2 + 0.4); } };
+const landslide: Draw = (c, p) => { const { on, wind, time, fade } = p, k = on < 0 ? wind : fade; halo(c, VIOLET, 0, -20, 90 * k, 0.8); for (let i = 0; i < 9; i++) { const q = (time * 0.05 + i / 9) % 1; boulder(c, i, (hash(i) - 0.5) * 66, -34 - q * 120, (4 + 8 * hash(i + 4)) * (1 - q) * k, time * 0.1 + i); } plunge(GRAVITY, 0, 34, 150)(c, p); };
+const groundWire: Draw = (c, { on, fade, time }) => { if (on < 0 || fade <= 0) return; trail(c, 'volt', 8, 104, clamp01((on + 1) / 5), fade, time); for (const [i, x] of [30, 62, 94].entries()) if (on >= i * 2 && on < i * 2 + 7) { boom(c, DISCHARGE, x, -12, 30, (on - i * 2 + 1) / 8, i); fork(c, x, 0, x + 6, -44 * (1 - (on - i * 2) / 8), 7, i + on); } };
+const field: Draw = (c, { on, fade, wind, time }) => { const k = on < 0 ? wind : fade, r = 50 * k; halo(c, CYAN, 0, -32, r * 2.2, 0.8); jolts(c, 0, -32, r * 1.15, 7, time, 6 * k); if (on >= 0) for (const s of [0, 1]) sweep(c, 'volt', 0, -32, r * (0.86 + 0.14 * ((on % 6) / 6)), s * Math.PI + time * 0.2, s * Math.PI + time * 0.2 + 2.9, 12, 1, 0, time); };
+const fromTheSky: Draw = (c, { on, fade, time }) => { if (on < 0 || fade <= 0) return; const s = Math.floor(time / 5) * 5; for (let i = 0; i < 2; i++) fork(c, (hash(s + i) - 0.5) * 50, -330, 0, -8, (13 - i * 5) * fade, s + i); halo(c, CYAN, 0, -12, 110 * fade, 1); jolts(c, 0, -8, 54 * fade, 6, time, 6 * fade); };
+const tripThread: Draw = (c, { on, wind, fade, time }) => {
+  const far = on < 0 ? 24 + 10 * wind : 24 + 104 * easeOut((on + 2) / 4), a = on < 0 ? wind : fade;
+  if (a <= 0) return;
+  c.save(); c.globalAlpha *= Math.min(1, a * 1.6);
+  for (let i = 0; i < 3; i++) thread(c, 26, -40 + i * 2, far, -5 - i * 3, 14 * (on < 0 ? 1 : fade) * Math.sin(time * 0.4 + i), 2);
+  if (on >= 0) { thread(c, 24, -4, far, -4, 0, 2.6); for (const x of [40, 78, 116]) if (x < far + 6) wave(c, x, -5, 12, 2, ELEMENT.twine[1], 0.35); twinkle(c, far, -6, 24 * fade, time * 0.1, '#ffffff'); }
+  c.restore();
+};
+const swingIn = (front: boolean): Draw => (c, { on, fade, wind, time }) => { const k = on < 0 ? wind : fade; if (front) return swing('twine', 8, -36, 52, 0.4, -1.8, 20)(c, { on, time } as Cast); for (const d of [-3, 3]) thread(c, 6 + d, -78, -60 + d, -78 - 420 * k, 4 * Math.sin(time * 0.5), 1.8 * k); };
+const pins: Draw = (c, { on, fade, time }) => { if (on < -1 || fade <= 0) return; const far = 26 + 44 * easeOut((on + 2) / 4); for (const [i, a] of [-0.34, -0.1, 0.14, 0.38].entries()) { const [x, y] = [14 + Math.cos(a) * far, -36 + Math.sin(a) * far]; cut(c, x, y, a, 3.2 * fade, 1, [ELEMENT.twine[0], ELEMENT.twine[1], '#ffffff'], 24); thread(c, 12, -36, x - Math.cos(a) * 20, y - Math.sin(a) * 20, 5 * Math.sin(time * 0.6 + i), 1.2 * fade); if (on < 4) twinkle(c, x + Math.cos(a) * 22, y + Math.sin(a) * 22, 13 * fade, i, '#ffffff'); } };
+const yoyo: Draw = (c, { on, wind, fade, time }) => { const k = on < 0 ? wind : fade; for (const d of [-2, 2]) thread(c, d, -52, d * 6, -52 - 330 * k, 3 * Math.sin(time * 0.6 + d), 1.8 * k); if (on >= 0) for (const s of [0, Math.PI]) sweep(c, 'twine', 0, -26, 40, s + time * 0.5 - 2.4, s + time * 0.5, 18, 1, 1 - fade, time); };
+/** KJ does not need more than this: ink where it lands, and the air giving way. */
+const stamp = (x: number, y: number, r: number): Draw => (c, { on }) => { if (on < 0 || on > 6) return; const k = 1 - on / 7; if (on < 4) c.drawImage(SPEED[on % 3](), x - r, y - r, r * 2, r * 2); cut(c, x - r * 0.3, y, 0, r * 0.11 * k, 1, [ELEMENT.kj[0], '#ffffff'], r * 0.8); wave(c, x, y, r * (0.25 + 0.6 * easeOut(1 - k)), 5 * k, on & 2 ? ELEMENT.kj[1] : '#ffffff'); if (on < 5) flare(c, x, y, r * 0.12 * k, r * 1.1); };
+const getDown: Draw = (c, p) => { const { on, fade, time } = p; if (on < 0 || fade <= 0) return; for (const [color, k] of [[ELEMENT.kj[0], 1], ['#ffffff', 0.62], ['#12060a', 0.34]] as const) { c.fillStyle = color; c.beginPath(); c.moveTo(-24 * k, -8); for (let i = 1; i < 6; i++) c.lineTo((-24 + i * 1.5 + 9 * hash(Math.floor(time / 5) + i)) * k, -8 - i * 26 * fade); c.lineTo(8 * k, -190 * k * fade); for (let i = 5; i > 0; i--) c.lineTo((26 - i * 1.5 - 9 * hash(Math.floor(time / 5) + i + 7)) * k, -8 - i * 26 * fade); c.lineTo(30 * k, -8); c.fill(); } plunge([ELEMENT.kj[1], '#ffffff'], 6, 32)(c, p); };
+/** Jun's blade draws a line; the light on it is all that is seen. */
+const edge = (x: number, y: number, ang: number, len: number, w = 8): Draw => (c, { on }) => { if (on < -1 || on > 10) return; const k = 1 - clamp01((on - 1) / 9); cut(c, x, y, ang, w * k, 1, [BLOODY, AMBER, '#ffffff'], len * easeOut((on + 2) / 4)); if (on >= 0 && on < 6) twinkle(c, x + Math.cos(ang) * len * 0.4, y + Math.sin(ang) * len * 0.4, 26 * k, 0.3, '#ffffff'); };
+const nail: Draw = (c, p) => { const { on, fade, time } = p; if (on < 0 || fade <= 0) return; cut(c, 10, -46, -Math.PI / 2, 8 * fade, 1, [BLOODY, AMBER, '#ffffff'], 120); plunge([AMBER, '#ffffff'], 10, 22)(c, p); twinkle(c, 11, 2, 26 * fade, time * 0.08, '#ffffff'); };
+const heel: Draw = (c, p) => { const { on, fade, time } = p; if (on < 0 || fade <= 0) return; surge(c, -8, -210, 8, -2, Math.floor(time / 5), 17 * fade); cut(c, 8, -60, -Math.PI / 2, 9 * fade, 1, GLEAM, 110); plunge([COLD, '#ffffff'], 8, 28)(c, p); halo(c, HEAT, 8, -4, 60 * fade, 1); };
+const EVERYBODY: Record<string, Record<string, Power>> = {
+  ace: {
+    low: { back: (c, { on, fade, time }) => trail(c, 'ace', 10, 58, easeOut((on + 2) / 5), on < -1 ? 0 : fade, time), front: flat('ace', 46, 20) }, rush: { back: tail([], FIRE, 6, -34, Math.PI - 0.12, 96, 17), front: pop('ace', 26, -44, 40) },
+    air: { front: all(wheel('ace', 4, -34, 48, 24), pop('ace', 26, -34, 26)) }, dive: { back: tail([], FIRE, 6, -14, -Math.PI / 2 - 0.2, 130, 24), front: plunge(ELEMENT.ace, 10, 28) },
+  },
+  brick: { low: { back: quake(false), front: quake(true) }, rush: { back: (c, { on, wind, fade, time }) => orbit(c, 6, -36, 40, time * 2, false, 7, 9 * (on < 0 ? wind : fade)), front: all((c, { on, wind, fade, time }) => orbit(c, 6, -36, 40, time * 2, true, 7, 9 * (on < 0 ? wind : fade)), knock(38, -44)) }, air: { front: all(swing('brick', 2, -42, 58, -2.3, 1.1, 36), knock(26, -26)) }, dive: { back: landslide } },
+  zip: { low: { front: flat('zip', 40, 22) }, rush: { back: (c, { f, on, fade }) => { if (on >= -2) for (let i = 3; i > 0; i--) silhouette(c, ROSTER[f.char].body, DASH, -i * 22 * fade, 0, 1, ELEMENT.zip[i & 1], (0.6 - i * 0.14) * fade); }, front: all(jab('zip', -36, 58, 9), swing('zip', 2, -34, 46, -1.6, 1.2, 18, 1)) }, air: { front: all(wheel('zip', 2, -30, 44, 24, 0.7)) }, dive: { back: tail(['#3a2a7a', '#35d6b4', '#e6fff7'], GREEN, 8, -14, -Math.PI / 2 - 0.5, 110, 15), front: plunge(ELEMENT.zip, 12, 24) } },
+  volt: { low: { front: groundWire }, rush: { back: tail(JETS.charge, CYAN, -10, -18, Math.PI, 130, 15), front: (c, { on, fade, time }) => { if (on >= 0) { sweep(c, 'volt', 30, -20, 26, -1.5, 1.5, 12, 1, 1 - fade, time); jolts(c, 24, -20, 46 * fade, 5, time, 6 * fade); } } }, air: { front: field }, dive: { back: fromTheSky } },
+  comet: { low: { front: flat('comet', 42, 22) }, rush: { back: tail(JETS.light, PINK, 8, -36, Math.PI, 110, 19), front: pop('comet', 32, -38, 36) }, air: { back: (c, { on, wind, fade, time }) => { const k = on < 0 ? wind : fade; halo(c, PINK, 4, -32, 80 * k, 0.9); star(c, 4, -32, 25 * k, time * 3); }, front: wheel('comet', 4, -32, 44, 20, 0.5) }, dive: { back: tail(JETS.light, PINK, 2, -10, -Math.PI / 2, 150, 22), front: (c, p) => { const { on, wind, fade, time } = p, k = on < 0 ? wind : fade; star(c, 2, 0, 15 * k, time * 2); twinkle(c, 2, 0, 38 * k, time * 0.08, '#ffffff'); } } },
+  twine: { low: { front: tripThread }, rush: { back: swingIn(false), front: swingIn(true) }, air: { front: pins }, dive: { back: yoyo } },
+  kj: { low: { front: stamp(32, -12, 52) }, rush: { front: stamp(38, -42, 92) }, air: { front: all(stamp(34, -44, 60), stamp(-30, -44, 34)) }, dive: { back: getDown } },
+  jun: { low: { back: prints('low', [-14, 0, 0.5]), front: edge(26, -10, 0.04, 62, 7) }, rush: { back: prints('rush', [-24, 0, 0.6], [-50, 0, 0.32]), front: edge(20, -40, -0.14, 104, 10) }, air: { back: prints('air', [-10, 10, 0.4]), front: all(swing('jun', 4, -40, 60, -2.3, 1.2, 30), edge(28, -36, 0.7, 60, 6)) }, dive: { front: nail } },
+  shinji: { low: { back: echoes('low', [-18, 0, 0.6]), front: (c, { on }) => { if (on < -1 || on > 8) return; const k = 1 - clamp01(on / 9); surge(c, -14, -6, 46, -10, on >> 2, 9 * k); cut(c, 28, -10, 0.02, 7 * k, 1, GLEAM, 44); if (on < 4) twinkle(c, 36, -10, 26 * k, 0.7, '#ffffff'); } }, rush: { back: echoes('rush', [-34, 0, 0.8], [-70, 0, 0.5], [-108, 0, 0.3]), front: straight(-42, 46, 1.35) }, air: { back: echoes('air', [-12, 0, 0.6]), front: all(straight(-46, 40, 0.6), straight(-30, 44, 0.6, 3), straight(-52, 42, 0.6, 6), straight(-38, 46, 1, 8)) }, dive: { back: heel } },
+};
+
 const POWERS: Record<string, Record<string, Power>> = {
   shinji: {
     a1: { back: echoes('a1', [-22, 0, 0.8], [-44, 0, 0.45]), front: straight(-45, 43, 1) }, a2: { back: echoes('a2', [-26, 0, 0.85], [-52, 0, 0.5]), front: straight(-46, 45, 1.25) },
@@ -931,8 +995,8 @@ const POWERS: Record<string, Record<string, Power>> = {
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
 export const SPRITES: Record<string, (() => unknown)[]> = {
-  kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...FIREBALL, ...TONGUES, JETS.fire, SUN, FIRE], brick: [...CRUSH, ...FIREBALL, JETS.fire, VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
-  zip: [DUSK, GREEN], volt: [...DISCHARGE, CLOUDLET, CYAN], comet: [...STARBURST, JETS.light, STAR, PINK, GOLD], twine: [GREEN],
+  kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
+  zip: [...arcsOf('zip'), DUSK, GREEN], volt: [...arcsOf('volt'), ...DISCHARGE, CLOUDLET, CYAN], comet: [...arcsOf('comet'), ...STARBURST, ...streams(JETS.light), ...tufts(ELEMENT.comet), STAR, PINK, GOLD], twine: [...arcsOf('twine'), GREEN],
 };
 
 /** Blows that have not landed yet: a crack of light in whoever they are for, and a ring closing in on the moment. */
@@ -985,7 +1049,7 @@ export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' |
     if (f.state !== ST.ATTACK) continue;
     const ch = ROSTER[f.char];
     const mv = ch.moveList[f.move];
-    const draw = POWERS[ch.id][ch.moveKeys[f.move]]?.[layer];
+    const key = ch.moveKeys[f.move], draw = (POWERS[ch.id][key] ?? EVERYBODY[ch.id][key])?.[layer];
     if (!draw) continue;
     const on = f.moveFrame - mv.startup - 1;
     ctx.save();

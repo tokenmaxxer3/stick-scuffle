@@ -122,7 +122,6 @@ export class Brawl {
     // However hard the hit, they come down on the roof.
     const time = (Math.sqrt(vy * vy + 2 * FALL * Math.max(0, ROOF.y - fig.pts[2].y)) - vy) / FALL, x = fig.pts[2].x, edge = ROOF.w / 2 - 50;
     fig.letGo(Math.max((-edge - x) / time, Math.min((edge - x) / time, vx)), vy, (this.random() < 0.5 ? -1 : 1) * (0.06 + this.random() * 0.14));
-    fig.scarf = '#8a90a6';
     this.falling.push({ fig, color, facing, wait, age: 0, still: 0, landed: false });
   }
 
