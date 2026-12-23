@@ -56,7 +56,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [reach(42, 46, 46), reach(130, 48, 38), reach(200, 50, 42), reach(275, 50, 46), reach(350, 50, 50), reach(425, 50, 54)] },
-    ult2: cutscene('Curtain Call', 'One dance, and every thread is cut.', 56, 474, { base: 52, growth: 120, angle: 58 }),
+    ult2: cutscene('Curtain Call', 'One dance, and every thread is cut.', 56, 726, { base: 52, growth: 120, angle: 58 }),
   },
   flow: 2,
   links: { J: 'JS23', W: 'J3', S: 'W234', X: 'S3', D: 'S2', 1: 'X3', 2: '34', 3: 'S124' },

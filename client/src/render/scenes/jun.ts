@@ -8,6 +8,7 @@ import { AMBER, brushed, CREAM, EMBER, eyes, glyph, INK, PUFF, puff, RING, WASH 
 import { blob, flare, type Pt } from '../kj';
 import { canvas, hash, once, poly, TAU, type Ctx } from '../paint';
 import { junPaint, limb, open, type Paint } from '../portrait';
+import { RUN } from '../life';
 import { lerpPose } from '../motion';
 import { FANG, HELD, STANCE, type Pose } from '../poses';
 import { silhouette } from '../powers';
@@ -192,9 +193,10 @@ const words: Shot = (c, t, _f, me, from) => {
     c.restore();
   }
 };
-const RUN: Pose[] = [[34, 60, 80, -50, 70, -50, 30, 60, 70], [36, -50, 70, 60, 80, 58, 70, -48, 34]];
+/** Somebody running the way they run, `far` world pixels from where they started. */
+const sprint = (w: Who, far: number): Pose => { const g = RUN[ROSTER[w.char].id], n = g.steps.length, p = (((far / g.stride) % 1) + 1) % 1 * n, i = Math.floor(p); return lerpPose(g.steps[i], g.steps[(i + 1) % n], p - i); };
 const wide: Shot = (c, t, foe, me, from) => {
-  const u = t - from, rise = clamp(u / 0.34), go = clamp((u - 0.4) / 0.5) ** 1.6, s = 2.2, x = lerp(668, 372, go), k = 0.5 + 0.5 * Math.sin(t * 20);
+  const u = t - from, rise = clamp(u / 0.34), go = clamp((u - 0.4) / 0.5) ** 1.6, s = 2.2, x = lerp(668, 372, go), run = sprint(foe, (668 - x) / s), k = 0.5 + 0.5 * Math.sin(t * 20);
   look(c, lerp(408, 350, go), lerp(200, 226, go), lerp(1.04, 1.5, go), -0.03 * go);
   show(c, DESERT); wind(c, t, 40, 0.24);
   for (let i = 0; i < 3; i++) { c.fillStyle = `rgba(255,190,90,${0.045 + 0.02 * k})`; c.beginPath(); c.ellipse(236, GROUND, 150 - i * 26 + k * 4, 140 - i * 26 + k * 4, 0, Math.PI, 0); c.fill(); c.strokeStyle = `rgba(255,226,170,${0.35 - i * 0.08})`; c.lineWidth = 1.6; c.stroke(); } // nothing gets in here
@@ -202,8 +204,8 @@ const wide: Shot = (c, t, foe, me, from) => {
   for (let i = 0; i < 14; i++) { const q = (u * 1.4 + hash(i)) % 1; c.globalAlpha = 1 - q; c.fillStyle = i % 3 ? '#b98960' : AMBER; c.fillRect(236 + (hash(i + 3) - 0.5) * 270, GROUND - 120 * q, 3, 3); }
   c.globalAlpha = 1;
   actor(c, me, 236, on(s) + 6, s, STANCE.jun, 1);
-  if (go > 0) { dust(c, x + 80, GROUND + 4, 130, 0.4, held(t, 7), SANDS, 16); prints(c, foe, x, on(s), s, RUN[held(t, 10) % 2], -1, 20, 0, 3, paintOf(foe).color, 0.5); }
-  actor(c, foe, x, on(s) + 34 * (1 - out(rise)), s, go > 0 ? RUN[held(t, 10) % 2] : lerpPose([70, 70, 10, 90, 10, -30, 110, 70, 130], HELD, ease(rise)), -1, 0.5 * (1 - ease(rise)));
+  if (go > 0) { dust(c, x + 80, GROUND + 4, 130, 0.4, held(t, 7), SANDS, 16); prints(c, foe, x, on(s), s, run, -1, 20, 0, 3, paintOf(foe).color, 0.5); }
+  actor(c, foe, x, on(s) + 34 * (1 - out(rise)), s, go > 0 ? run : lerpPose([70, 70, 10, 90, 10, -30, 110, 70, 130], HELD, ease(rise)), -1, 0.5 * (1 - ease(rise)));
 };
 
 /** [what they try, what he does about it, where the two meet, how the camera leans]. */

@@ -1,12 +1,16 @@
 // Storm Dragon: one spark, a blow that shows what they are made of, and then the thing that lives in the clouds.
+import { DRAGON, dragonHead } from '../dragon';
+import { strolling } from '../life';
+import { melee } from './melee';
+import { joint, look } from './stage';
 import { actor, bones, clamp, closeUp, ease, fill, H, held, jolt, lerp, LIMP, net, out, paintOf, PUNCH, ramp, rays, sky, SMASHED, spark, spray, steady, still, streaks, strobe, wave, wire, W, type Ink, type Scene, type Shot } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
 import { hash, poly, TAU, type Ctx } from '../paint';
 import { limb, open } from '../portrait';
-import { HELD, type Pose } from '../poses';
+import { FLINCH, HELD, type Pose } from '../poses';
 import { DASH, ELEMENT } from '../powers';
-import { bank, boom, CYAN, DISCHARGE, FORKS, fork, HEAD, SCALES, STORM, TEMPEST, WHITE } from '../sets';
+import { bank, boom, CYAN, DISCHARGE, FORKS, fork, SCALES, STORM, TEMPEST, WHITE } from '../sets';
 
 const [BLUE, ICE] = ELEMENT.volt;
 const VOID = '#02040f';
@@ -24,17 +28,36 @@ function serpent(c: Ctx, path: (q: number) => [x: number, y: number, r: number],
     c.restore();
   }
 }
-const skull = (c: Ctx, x: number, y: number, s: number, ang: number, flip = false) => { c.save(); c.translate(x, y); c.rotate(ang); c.scale(flip ? -s : s, s); c.drawImage(HEAD(), -150, -150); c.restore(); };
+const skull = (c: Ctx, t: number, x: number, y: number, s: number, ang: number, flip = false) => { c.save(); c.translate(x, y); c.rotate(ang); c.scale(flip ? -s : s, s); dragonHead(c, t); c.restore(); };
 const storm = (c: Ctx, t: number, a = 0.95) => { for (const [i, y] of [-60, 60, 210].entries()) bank(c, STORM, -((t * (60 + i * 50)) % 640), y, 640, 230, a); };
 
-const above: Shot = (c, t) => {
-  fill(c, ramp(c, 0, 0, 0, H, '#02030c', '#0a1440', '#15307c'));
-  const lit = [0.22, 0.72].some((q) => t > q && t < q + 0.17);
-  if (lit) { fill(c, ramp(c, 0, 0, 0, H, '#2a4fb8', '#9fdcff', '#e8fbff')); glow(c, WHITE, 420, 170, 460, 0.9); }
-  serpent(c, (q) => [W + 120 - q * 1050 + t * 60, 190 + Math.sin(q * 8 - t * 2.2) * 96, 46 * Math.min(1, (1 - q) * 3)], 58, true);
-  if (lit) { c.save(); c.globalAlpha = 1; for (let i = 0; i < 3; i++) fork(c, 120 + i * 260, -20, 170 + i * 240, 420, 7, held(t, 7) + i * 3); c.restore(); }
-  storm(c, t, lit ? 0.55 : 0.94);
-  if (lit) jolt(c, t, 0.6, 8);
+/** The highest place there is to stand on. */
+const SPIRE = still((c) => {
+  const rock = (p: Pt[], a: string, b: string) => { c.fillStyle = ramp(c, 0, 200, 0, H, a, b); poly(c, ...p); };
+  for (const [x, h, w] of [[90, 270, 90], [210, 300, 70], [640, 262, 110], [760, 296, 80]]) rock([[x - w, H + 10], [x - w * 0.3, h + 40], [x, h], [x + w * 0.25, h + 26], [x + w, H + 10]], '#0f1c4a', '#040818');
+  rock([[250, H + 10], [310, 366], [330, 318], [352, 300], [366, 283], [430, 281], [452, 298], [462, 330], [500, 362], [560, H + 10]], '#1a2a63', '#03050f');
+  c.fillStyle = 'rgba(120,190,255,0.55)'; poly(c, [366, 283], [430, 281], [424, 288], [372, 290]); poly(c, [430, 281], [452, 298], [462, 330], [448, 302]);
+  c.strokeStyle = 'rgba(2,4,14,0.8)'; c.lineWidth = 2.4; for (let i = 0; i < 9; i++) { const x = 330 + i * 18; c.beginPath(); c.moveTo(x, 300 + hash(i) * 30); c.lineTo(x + 12 * (hash(i + 3) - 0.5), 336); c.lineTo(x + 34 * (hash(i + 5) - 0.5), H); c.stroke(); }
+});
+const REACH: Pose = [-6, -34, 26, 176, 4, -20, 10, 24, 14, 1, -14];
+/** He asks for it with one hand. Something up there answers. */
+const summon: Shot = (c, t, _, me) => {
+  const hit = t - 0.4, k = clamp(hit / 0.8), n = held(t, 7), z = 1.02 + 0.16 * ease(t / 1.25), charged = hit > 0;
+  c.save(); if (charged) jolt(c, t, 1 - k, 14); look(c, 400, 195 - 20 * ease(t), z);
+  sky(c, TEMPEST, 1.25);
+  if (charged && k < 0.22) fill(c, 'rgba(170,220,255,0.55)');
+  c.save(); c.globalAlpha = charged ? 0.95 - 0.35 * k : 0.16 + 0.2 * t; // it has been lying in the clouds behind him all the time
+  serpent(c, (q) => [560 + 210 * Math.sin(q * 5.2 + 0.5) - q * 60, 60 + q * 260, 58 * Math.min(1, (1.05 - q) * 3)], 34);
+  skull(c, t, 560 + 14 * Math.sin(t * 2), 96, 1.25, 0.14, true);
+  c.restore();
+  storm(c, t, charged ? 0.3 : 0.55);
+  c.drawImage(SPIRE(), 0, 0, W, H);
+  const s = 2.5, y = 282 - 30 * s, [hx, hy] = joint(me, REACH, 6, 398, y, s, 1);
+  if (charged) { glow(c, CYAN, hx, hy, 380 * (1 - k * 0.5), 1); for (let i = 0; i < 4; i++) fork(c, hx + (hash(n + i) - 0.5) * 260, -60, hx, hy, (i ? 9 : 34) * (1 - k * 0.75), n * 3 + i); for (let i = 0; i < 7; i++) fork(c, 398, 282, 398 + (hash(n + i + 9) - 0.5) * 420, 282 + 100 * hash(n + i + 4), 8 * (1 - k * 0.6), n + i * 5); }
+  actor(c, me, 398, y, s, REACH, 1);
+  if (charged) { glow(c, WHITE, hx, hy, 110 * (1 - k * 0.4), 1); wave(c, hx, hy, 460 * out(k), 13 * (1 - k), '#ffffff', 0.9); spark(c, hx, hy, 1 - k * 0.7, '109,240,255', 22); }
+  c.restore();
+  for (let i = 0; i < 70; i++) { const x = (hash(i) * 900 + t * 120) % 900, ry = (hash(i + 3) * H + t * 900 * (0.7 + hash(i + 6))) % (H + 40); c.strokeStyle = 'rgba(190,220,255,0.35)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, ry); c.lineTo(x - 7, ry - 26); c.stroke(); }
 };
 const sparkle: Shot = (c, t, _, me, from) => {
   const u = t - from, k = ease(u / 0.5), p = paintOf(me);
@@ -60,6 +83,23 @@ const streak: Shot = (c, t, _f, me, from) => {
   const [x, y] = at(k); glow(c, CYAN, x, y, 200, 1);
   actor(c, me, x, y, 2.4, DASH, 1, 0, '#ffffff');
 };
+/** Black rock with the rain standing on it. */
+const PLAIN = still((c) => {
+  c.fillStyle = ramp(c, 0, 262, 0, H, '#1c3676', '#0a1338', '#03050f'); c.fillRect(0, 266, W, H);
+  for (let i = 0; i < 90; i++) { const k = hash(i) ** 1.4, x = hash(i + 100) * W, y = 270 + k * 116, w = 14 + 80 * k * hash(i + 200); c.fillStyle = i % 3 ? `rgba(150,215,255,${0.08 + 0.22 * hash(i + 7)})` : 'rgba(2,4,14,0.5)'; c.beginPath(); c.ellipse(x, y, w, 1 + k * 4, 0, 0, TAU); c.fill(); }
+  for (const [x, h, w] of [[60, 236, 70], [170, 250, 60], [650, 226, 90], [770, 244, 60]]) { c.fillStyle = '#0b1640'; poly(c, [x - w, 270], [x - w * 0.2, h], [x + w * 0.2, h + 8], [x + w, 270]); }
+});
+const plain = (c: Ctx, t: number) => { sky(c, TEMPEST, 1.2); if (flicker(t, 0.3)) fill(c, 'rgba(150,210,255,0.28)'); storm(c, t, 0.2); c.drawImage(PLAIN(), -W * 0.1, -H * 0.1 + 16, W * 1.2, H * 1.2); };
+const rain = (c: Ctx, t: number) => { for (let i = 0; i < 90; i++) { const x = (hash(i) * 1000 + t * 160) % 1000 - 100, y = (hash(i + 3) * H + t * 1000 * (0.7 + hash(i + 6))) % (H + 60) - 20; c.strokeStyle = 'rgba(190,225,255,0.4)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 8, y - 30); c.stroke(); } };
+/** He never takes a step. He is here, and then the lightning is over there. */
+const circuits = melee([
+  { at: 0.22, move: 'a1', x: 306, way: 1, foe: 402, react: FLINCH.head },
+  { at: 0.42, move: 'a2', x: 326, way: 1, foe: 430, react: FLINCH.belly },
+  { at: 0.66, move: 'rush', x: 530, way: -1, foe: 436, react: FLINCH.head, blink: true },
+  { at: 0.9, move: 'up', x: 350, way: 1, foe: 440, lift: 66, react: FLINCH.lift, rot: -0.2, blink: true, heavy: true },
+  { at: 1.2, move: 'air', x: 540, y: 140, way: -1, foe: 446, lift: 150, react: LIMP, rot: 0.8, blink: true },
+  { at: 1.52, move: 'dive', x: 380, y: 150, way: 1, foe: 460, lift: 60, react: FLINCH.down, rot: 0.6, blink: true, heavy: true },
+], { back: plain, front: rain, end: [560, -6, 1.45], echo: ICE, dust: '#3f7ad0' });
 const palm: Shot = (c, t, foe, me, from) => {
   const u = t - from, k = clamp((u - 0.2) / 0.4);
   strobe(c, u, [446, 190], [SHOCK, BLANK, COLD], (ink) => {
@@ -113,12 +153,12 @@ const roar: Shot = (c, t, foe, _, from) => {
   const u = t - from, k = ease(u / 0.45), loud = u > 0.5;
   sky(c, TEMPEST, 1.15);
   if (flicker(t, 0.35)) fill(c, 'rgba(160,220,255,0.4)');
-  storm(c, t, 0.8);
+  storm(c, t, 0.45);
   if (loud) jolt(c, t, 1 - (u - 0.5) * 0.7, 13);
-  const [x, y] = [lerp(-260, 262, k), lerp(-90, 164, k)], s = 1.25 + 0.35 * k + (loud ? 0.12 * Math.min(1, (u - 0.5) * 4) : 0);
+  const [x, y] = [lerp(-260, 236, k), lerp(-90, 158, k)], s = 1.1 + 0.3 * k + (loud ? 0.12 * Math.min(1, (u - 0.5) * 4) : 0);
   glow(c, CYAN, x, y, 420, 0.9);
   serpent(c, (q) => [x - 60 - q * 520, y + 6 - Math.sin(q * 4.6) * 190 - q * 90, (80 + 22 * Math.sin(q * 3)) * Math.min(1, (1.05 - q) * 3)], 26);
-  skull(c, x, y, s, 0.08 + 0.03 * Math.sin(t * 40) * (loud ? 1 : 0));
+  skull(c, t, x, y, s, 0.08 + 0.03 * Math.sin(t * 40) * (loud ? 1 : 0));
   if (loud) {
     const n = held(t, 7);
     for (let i = 0; i < 4; i++) { const q = ((u - 0.5) * 2.4 + i / 4) % 1; c.globalAlpha = 1 - q; wave(c, x + 230 + q * 420, y + 40 + q * 50, 60 + 210 * q, 9 * (1 - q) + 1, i % 2 ? ICE : '#ffffff', 1.25, 0.1); }
@@ -139,7 +179,7 @@ const coils: Shot = (c, t, foe, _, from) => {
   for (let i = 0; i < 6; i++) fork(c, 400 + (hash(held(t, 7) + i) - 0.5) * 460, 60 + i * 50, 400, 210, 6, held(t, 7) * 2 + i);
   actor(c, foe, 400, 218, 2.4, HELD, -1, Math.sin(t * 30) * 0.05);
   serpent(c, (q) => (far(q) ? [0, 0, 0] : path(q)), 96);
-  const [hx, hy] = path(0); skull(c, hx, hy - 10, 0.78, Math.cos(turn) * 0.4, Math.sin(turn) > 0);
+  const [hx, hy] = path(0); skull(c, t, hx, hy - 10, 0.78, Math.cos(turn) * 0.4, Math.sin(turn) > 0);
 };
 /** The last thing they see of the sky. */
 const maw: Shot = (c, t, foe, _, from) => {
@@ -189,6 +229,27 @@ const heavens: Shot = (c, t, _f, _m, from) => {
   if (hit < 0.067) { fill(c, VOID); rays(c, x, y, hit < 0.034 ? ICE : '#ffffff', n, 700); poly(c, [x - 20, -20], [x + 20, -20], [x + 12, y], [x - 12, y]); }
 };
 
+/** What is left: glass, smoke, and somebody who only came to deliver it. */
+const CRATER = still((c) => {
+  fill(c, ramp(c, 0, 0, 0, H, '#050a24', '#173a8c', '#7fc0ee'));
+  for (let i = 0; i < 5; i++) bank(c, STORM, -hash(i) * 300, -50 + i * 40, 760, 170, 0.5);
+  c.fillStyle = '#0a1536'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 10) c.lineTo(x, 250 - 20 * hash(x) + 18 * Math.sin(x * 0.02)); c.lineTo(W, H); c.fill();
+  c.fillStyle = ramp(c, 0, 290, 0, H, '#1b3474', '#02040c'); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 8) c.lineTo(x, 306 - 30 * Math.exp(-(((x - 560) / 190) ** 2) * 0) - 26 * Math.exp(-(((x - 330) / 60) ** 2)) - 30 * Math.exp(-(((x - 790) / 60) ** 2)) - 5 * hash(x)); c.lineTo(W, H); c.fill();
+});
+const delivered: Shot = (c, t, foe, me, from) => {
+  const u = t - from, far = 8 + u * 42, s = 2.9, x = 420 - far * s, y = 314 - 30 * s, n = held(t, 7);
+  c.save(); look(c, 400, 195, 1.1 - 0.05 * ease(u));
+  c.drawImage(CRATER(), -20, -10, W + 40, H + 20);
+  c.save(); c.globalAlpha = 0.75 * clamp(1.4 - u); serpent(c, (q) => [640 + 90 * Math.sin(q * 6 + u), 40 + q * 190 - u * 190, 44 * Math.min(1, (1.05 - q) * 3) * (1 - q * 0.4)], 30); skull(c, t, 640, 24 - u * 190, 0.8, -0.9); c.restore(); // it goes home
+  glow(c, CYAN, 600, 312, 230, 0.7 + 0.3 * hash(n));
+  for (let i = 0; i < 6; i++) bank(c, STORM, 470 + i * 34 + 10 * Math.sin(t + i), 180 - ((u * 60 + i * 30) % 130), 120, 110, 0.5);
+  actor(c, foe, 616, 300, 1.9, [4, -34, 12, 150, 10, -14, 12, 16, 8], -1, -1.52, '#050a1c');
+  for (let i = 0; i < 4; i++) fork(c, 560 + hash(n + i) * 100, 310, 540 + hash(n + i + 5) * 150, 262 + 40 * hash(n + i + 9), 4, n + i);
+  actor(c, me, x, y, s, strolling('volt', far), -1);
+  for (let i = 0; i < 3; i++) if (hash(n + i * 4) > 0.45) fork(c, x + (hash(n + i) - 0.5) * 60, y - 40 + 70 * hash(n + i + 2), x + (hash(n + i + 3) - 0.5) * 100, y - 20 + 90 * hash(n + i + 6), 4, n * 2 + i);
+  c.restore(); rain(c, t * 0.8);
+};
+
 /** Torn down the middle by the same bolt, and gone in a stutter. */
 function split(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElement, k: number) {
   if (age < 0) return;
@@ -207,7 +268,7 @@ function split(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElem
 }
 
 export const VOLT: Scene = {
-  shots: [[1.05, above], [1.7, sparkle], [2.04, streak], [2.72, palm], [3.46, through], [4.1, ribs], [5.3, roar], [6.2, coils], [6.72, maw], [7.12, inside], [Infinity, heavens]],
-  parts: [TEMPEST, STORM, SEA, SCALES, HEAD, ...FORKS, ...DISCHARGE],
+  shots: [[1.25, summon], [1.9, sparkle], [2.24, streak], [4.14, circuits], [4.82, palm], [5.56, through], [6.2, ribs], [7.4, roar], [8.3, coils], [8.82, maw], [9.22, inside], [10.42, heavens], [Infinity, delivered]],
+  parts: [SPIRE, PLAIN, CRATER, TEMPEST, STORM, SEA, SCALES, DRAGON, ...FORKS, ...DISCHARGE],
   leave: split,
 };

@@ -1,12 +1,14 @@
 // Morning Star: off the planet with one kick, around the constellations, and home again with everybody's light.
+import { facePunch, melee } from './melee';
+import { joint, look } from './stage';
 import { actor, BENT, blot, clamp, closeUp, crescent, ease, fill, FLOAT, H, HEEL, held, jolt, KICK, lerp, LIMP, mix, out, paintOf, PUNCH, RAISED, ramp, rays, sky, SMASHED, spark, spray, steady, still, streaks, strobe, UPPER, wave, W, type Ink, type Scene, type Shot } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
 import { hash, TAU, type Ctx } from '../paint';
 import { open } from '../portrait';
-import { type Pose } from '../poses';
+import { FLINCH, type Pose } from '../poses';
 import { ELEMENT, flame, twinkle } from '../powers';
-import { boom, GOLD, NEBULA, ORBIT, PINK, STAR, STARBURST, WHITE } from '../sets';
+import { boom, GOLD, MOON, NEBULA, ORBIT, PINK, STAR, STARBURST, WHITE } from '../sets';
 
 const [ROSE, SUNNY] = ELEMENT.comet;
 const DARK = '#0a0320';
@@ -26,6 +28,25 @@ const stargazer: Shot = (c, t, _, me) => {
   c.restore();
   if (t > 0.55) for (const x of [495, 357]) spark(c, 400 + (x - 400) * z, 190 + 36 * z, Math.sin(clamp((t - 0.55) / 0.4) * Math.PI), '255,120,190', 9);
 };
+/** A field at the edge of town, a little after sunset. */
+const FIELD = still((c) => {
+  fill(c, ramp(c, 0, 0, 0, 280, '#160a3c', '#5a2680', '#ff7f8a', '#ffd08a'));
+  for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(255,255,255,${0.2 + 0.7 * hash(i)})`; const r = 0.7 + hash(i + 3) ** 3 * 2; c.fillRect(hash(i + 1) * W, hash(i + 7) ** 1.6 * 200, r, r); }
+  for (const [k, col] of [[0, '#5a2a78'], [1, '#341650']] as const) for (let i = 0; i < 34; i++) { const x = i * 25 - 10 + k * 9, h = 16 + 62 * hash(i * 3 + k * 50) * (0.5 + 0.5 * Math.sin(i * 0.4 + k * 2) ** 2); c.fillStyle = col; c.fillRect(x, 274 - h, 21, h + 10); if (hash(i + k) > 0.8) c.fillRect(x + 9, 262 - h, 2, 14); c.fillStyle = 'rgba(255,222,140,0.9)'; for (let j = 0; j < 12; j++) if (hash(i * 13 + j + k * 7) > 0.62) c.fillRect(x + 4 + (j % 3) * 5.4, 279 - h + Math.floor(j / 3) * 9, 2.6, 3.8); }
+  c.fillStyle = ramp(c, 0, 268, 0, H, '#5a2460', '#2a0f3e', '#0c0420'); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 8) c.lineTo(x, 270 + 4 * Math.sin(x * 0.012)); c.lineTo(W, H); c.fill();
+  for (let i = 0; i < 420; i++) { const k = hash(i) ** 1.4, x = hash(i + 500) * W, y = 272 + k * 116, l = 5 + k * 16; c.strokeStyle = ['#3c1650', '#7a3478', '#c45c86'][Math.min(2, Math.floor(hash(i + 900) ** 2 * 3))]; c.lineWidth = 0.8 + k * 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (hash(i + 700) - 0.5) * l, y - l); c.stroke(); }
+});
+const field = (c: Ctx, t: number) => { c.drawImage(FIELD(), -W * 0.1, -H * 0.1 + 14, W * 1.2, H * 1.2); for (let i = 0; i < 9; i++) twinkle(c, 40 + i * 92, 20 + 70 * hash(i), 6 + 9 * Math.abs(Math.sin(t * 3 + i)), 0.3, '#ffffff'); };
+/** Keep it off the ground: that is the whole game. */
+const keepUp = melee([
+  { at: 0.26, move: 'rush', x: 300, way: 1, foe: 396, react: FLINCH.belly },
+  { at: 0.5, move: 'up', x: 330, way: 1, foe: 410, lift: 56, react: FLINCH.lift, rot: -0.2 },
+  { at: 0.76, move: 'a2', x: 356, y: 50, way: 1, foe: 440, lift: 110, react: LIMP, rot: -0.9 },
+  { at: 1.0, move: 'air', x: 520, y: 120, way: -1, foe: 436, lift: 140, react: LIMP, rot: 1 },
+  { at: 1.24, move: 'a3', x: 350, y: 130, way: 1, foe: 436, lift: 150, react: LIMP, rot: -1.5 },
+  { at: 1.54, move: 'dive', x: 400, y: 190, way: 1, foe: 470, lift: 40, react: FLINCH.down, rot: 0.6, heavy: true },
+], { back: field, end: [500, 90, 1.1], dust: '#7a3478' });
+const kiss = facePunch({ back: (c, t) => { sky2(c, t, 1.3); streaks(c, 46, held(t, 7), [0, 0, W, H], 240, 7, 'rgba(255,200,235,0.5)', -0.05); star(c, 690, 70, 90, t); }, drawings: [NOVA, DAY], color: SUNNY, hand: (c, x, y, r, t, k) => { flame(c, x - 90, y, 62 * (1 - k * 0.7), Math.PI, t * 60, ELEMENT.comet, 4); for (let i = 0; i < 6; i++) twinkle(c, x - 40 - i * 46, y + 60 * Math.sin(i * 2 + t * 9), r * 0.34 * (1 - k * 0.5), t * 4 + i, i % 2 ? SUNNY : '#ffffff'); } });
 const punt: Shot = (c, t, foe, me, from) => {
   const u = t - from, k = clamp((u - 0.2) / 0.45);
   strobe(c, u, [446, 214], [NOVA, DAY, HONEY], (ink) => {
@@ -148,6 +169,31 @@ const dawn: Shot = (c, t, foe, _, from) => {
   for (const [i, px] of [150, 184].entries()) actor(c, { char: foe.char, color: 0 }, px, 318 + i * 2, i ? 0.62 : 0.8, i ? [-10, -20, 20, 30, 20, -8, 6, 10, 8] : [-14, -20, 30, 122, 40, -10, 8, 12, 10], 1, 0, '#05020d');
 };
 
+/** The best seat in town. */
+const MOONSEAT = still((c) => {
+  fill(c, ramp(c, 0, 0, 0, H, '#0b0628', '#2a1258', '#7c3a86', '#ff9f9a'));
+  for (let i = 0; i < 170; i++) { c.fillStyle = `rgba(255,255,255,${0.25 + 0.75 * hash(i)})`; const r = 0.7 + hash(i + 3) ** 3 * 2.4; c.fillRect(hash(i + 1) * W, hash(i + 7) * 300, r, r); }
+  glow(c, GOLD, 430, 190, 330, 0.7);
+  c.save(); c.translate(430, 176); c.rotate(0.5); // a crescent, lying on its back
+  c.beginPath(); c.arc(0, 0, 150, 0, TAU); c.arc(-10, -52, 124, 0, TAU, true); c.clip('evenodd');
+  c.drawImage(MOON(), -160, -160, 320, 320); c.fillStyle = 'rgba(255,214,130,0.42)'; c.fillRect(-200, -200, 400, 400);
+  c.restore();
+  for (let i = 0; i < 40; i++) { const x = i * 21 - 8, h = 14 + 52 * hash(i * 3) * (0.4 + 0.6 * Math.sin(i * 0.5) ** 2); c.fillStyle = '#1a0a33'; c.fillRect(x, H - h, 19, h); c.fillStyle = 'rgba(255,222,140,0.9)'; for (let j = 0; j < 9; j++) if (hash(i * 13 + j) > 0.6) c.fillRect(x + 4 + (j % 3) * 5, H - h + 5 + Math.floor(j / 3) * 9, 2.4, 3.6); }
+});
+const seat: Shot = (c, t, _, me, from) => {
+  const u = t - from, swing = Math.sin(t * 4.4), catching = ease((u - 0.5) / 0.3), s = 2.5, x = 442, y = 246;
+  c.save(); look(c, 420, 195, 1.24 - 0.16 * ease(u / 1.5), 0.02 * Math.sin(t));
+  c.drawImage(MOONSEAT(), -20, -10, W + 40, H + 20);
+  for (let i = 0; i < 26; i++) twinkle(c, hash(i) * W, hash(i + 30) * 280, 4 + 10 * Math.abs(Math.sin(t * 2.4 + i * 2.1)) * hash(i + 60), 0.3, i % 3 ? '#ffffff' : SUNNY);
+  for (let i = 0; i < 3; i++) { const q = ((t * 0.7 + i / 3) % 1), sx = 120 + i * 260 + 220 * q, sy = -10 + 150 * q; c.globalAlpha = Math.sin(q * Math.PI); c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - 64, sy - 43); c.stroke(); c.globalAlpha = 1; }
+  const pose: Pose = [-10 + 4 * swing, -46, 10, lerp(30, 118, catching), lerp(16, 60, catching), 78, 70 + 22 * swing, 84, 62 - 22 * swing, 0, -8 * catching], [hx, hy] = joint(me, pose, 6, x, y - 30 * s + 30, s, 1);
+  actor(c, me, x, y - 30 * s + 30, s, pose, 1);
+  const q = clamp((u - 0.1) / 0.62), [px, py] = q < 1 ? [lerp(820, hx + 4, q), lerp(-60, hy - 10, q)] : [hx + 4, hy - 12 + 3 * swing];
+  glow(c, PINK, px, py, 80, 1); star(c, px, py, 13 + 5 * catching, t * 2); if (q < 1) for (let i = 1; i < 9; i++) twinkle(c, px + i * 17, py - i * 13, 13 - i, t * 5 + i, i % 2 ? SUNNY : '#ffffff');
+  else spark(c, px, py, clamp(1 - (u - 0.72) / 0.35), '255,170,210', 14);
+  c.restore();
+};
+
 /** Down to a single star, which goes out with a flash. */
 function wink(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElement, k: number) {
   if (age < 0) return;
@@ -165,7 +211,7 @@ function wink(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasEleme
 }
 
 export const COMET: Scene = {
-  shots: [[0.95, stargazer], [1.6, punt], [2.55, liftoff], [2.55 + HOP * 7 + 0.42, constellation], [5.3, asking], [6.1, heavy], [6.76, toss], [7.1, arrival], [Infinity, dawn]],
-  parts: [NEBULA, ORBIT, STAR, HILL, ...STARBURST],
+  shots: [[0.95, stargazer], [2.85, keepUp], [3.5, punt], [4.45, liftoff], [4.45 + HOP * 7 + 0.42, constellation], [6.95, kiss], [7.95, asking], [8.75, heavy], [9.41, toss], [9.75, arrival], [11.05, dawn], [Infinity, seat]],
+  parts: [FIELD, MOONSEAT, NEBULA, ORBIT, STAR, HILL, ...STARBURST],
   leave: wink,
 };

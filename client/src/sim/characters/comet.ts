@@ -60,7 +60,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 88, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 14, vy: -16 }, { frame: 61, vx: 22, vy: 17 }, { frame: 78, vx: 5, vy: 4 }],
       hitboxes: [reach(18, 40, 46)] },
-    ult2: cutscene('Morning Star', 'A light for everyone to see.', 52, 504, { base: 36, growth: 104, angle: 48 }),
+    ult2: cutscene('Morning Star', 'A light for everyone to see.', 52, 753, { base: 36, growth: 104, angle: 48 }),
   },
   flow: 2,
   links: { J: 'JWS123', W: 'JX13', S: 'JW2', X: 'JXW123', D: 'JX1', 1: 'X34', 2: 'X34', 3: '14' },

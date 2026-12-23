@@ -1,4 +1,7 @@
 // Curtain Call: tonight's leading part has not been told how it ends.
+import { strolling } from '../life';
+import { facePunch, melee } from './melee';
+import { joint, shade } from './stage';
 import { actor, BENT, bleed, blot, clamp, closeUp, CROSS, cut, ease, fill, H, held, jolt, lerp, LIMP, out, ramp, rays, SMASHED, spark, steady, still, streaks, strobe, W, type Ink, type Scene, type Shot, type Who } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
@@ -6,7 +9,7 @@ import { hash, poly, TAU, type Ctx } from '../paint';
 import { solvePose } from '../figure';
 import { ROSTER } from '../../sim/characters';
 import { lerpPose } from '../motion';
-import { STANCE, type Pose } from '../poses';
+import { FLINCH, STANCE, type Pose } from '../poses';
 import { ELEMENT, thread } from '../powers';
 import { CHANDELIER, DRAPE, glove, GREEN, shears, THEATRE, WHITE } from '../sets';
 
@@ -45,7 +48,7 @@ const BOARDS = still((c) => {
 });
 
 const lights: Shot = (c, t, foe) => {
-  const on = t > 0.34, k = clamp((t - 0.34) / 0.12), look: Pose = [2, -14, 24, 20, 30, -10, 6, 12, 8];
+  const on = t > 0.2, k = clamp((t - 0.2) / 0.12), look: Pose = [2, -14, 24, 20, 30, -10, 6, 12, 8];
   fill(c, '#000000');
   if (on) {
     c.globalAlpha = hash(held(t, 7)) > 0.4 || k >= 1 ? 1 : 0.3;
@@ -100,6 +103,18 @@ const maestro: Shot = (c, t, foe, me, from) => {
   house(c, t, H - 12, 13, 1);
   if (u > 0.5) for (const x of [452, 360]) spark(c, 400 + (x - 400) * 1.06, 80, Math.sin(clamp((u - 0.5) / 0.35) * Math.PI) * 0.8, '80,255,160', 8);
 };
+const rigged = (c: Ctx) => { c.drawImage(BOARDS(), -W * 0.1, -H * 0.1 + 4, W * 1.2, H * 1.2); c.save(); c.globalAlpha = 0.95; for (const s of [-1, 1]) { c.save(); c.translate(400, -10); c.scale(s * 1.1, 1.1); c.drawImage(DRAPE(), 300, 0, 440, 430); c.restore(); } c.restore(); lamp(c, 180, 330, 336, 150, 0.9, '94,255,160'); lamp(c, 640, 490, 336, 150, 0.9, '255,90,130'); };
+/** He doesn't have to touch them for it. */
+const why = facePunch({ own: true, at: 0.24, back: (c, t) => { fill(c, ramp(c, 0, 0, W, 0, '#0a0610', VELVET, '#1a0a1c')); lamp(c, 640, 560, 420, 260, 0.9); for (let i = 0; i < 7; i++) thread(c, 60 + i * 120, -20, 40 + i * 122, H + 20, 14 * Math.sin(t * 5 + i), 1.6); }, drawings: [STAGE, PLAY], color: SILK, hand: (c, x, y, _r, t, k) => { for (const [dx, dy, tx] of [[-4, -30, 250], [-84, -34, 120], [-170, -20, -10], [-280, 4, -150]]) { thread(c, tx, -20, x + dx, y + dy, 10 * Math.sin(t * 30 + dx) * (1 - k), 3.4); glow(c, GREEN, x + dx, y + dy, 34, 1); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x + dx, y + dy, 4.5, 0, TAU); c.fill(); } } });
+/** The part of the evening he plays himself. */
+const duet = melee([
+  { at: 0.26, move: 'a1', x: 290, way: 1, foe: 400, react: FLINCH.head },
+  { at: 0.48, move: 'a2', x: 312, way: 1, foe: 424, react: FLINCH.belly },
+  { at: 0.74, move: 'low', x: 330, way: 1, foe: 440, react: FLINCH.down, rot: 0.2 },
+  { at: 1.02, move: 'rush', x: 540, way: -1, foe: 440, react: FLINCH.head },
+  { at: 1.3, move: 'up', x: 520, way: -1, foe: 430, lift: 70, react: FLINCH.lift, rot: 0.2, heavy: true },
+  { at: 1.6, move: 'dive', x: 340, y: 150, way: 1, foe: 430, lift: 30, react: FLINCH.down, rot: 0.6, heavy: true },
+], { back: rigged, front: (c, t) => house(c, t * 3, H - 8, 13, 1), end: [520, -6, 1.45], dust: '#5a3426' });
 const STEPS: [Pose, number, number, string][] = [
   [[-26, -140, 10, 60, 80, -60, 20, 60, 10], 1, -0.16, '255,80,120'], [[24, 110, 60, 150, 20, 30, 90, -40, 10], -1, 0.2, '90,255,170'],
   [[-34, -100, 90, 160, 10, 80, 100, -20, 6], 1, 0.12, '120,140,255'], [[10, 170, 10, -170, 10, -70, 6, 70, 6], -1, -0.1, '255,200,90'],
@@ -180,8 +195,24 @@ const bow: Shot = (c, t, foe, me, from) => {
   const pose = lerpPose(STANCE.twine, [64, -96, 14, 76, 88, -20, 6, 16, 14], k * (1 - up));
   actor(c, me, 386, 236, 3, pose, 1);
   for (let i = 0; i < 34; i++) { const y = ((t * (110 + hash(i) * 150) + hash(i + 4) * 500) % 460) - 30, x = hash(i + 8) * W + Math.sin(t * 3 + i) * 18, r = 3 + hash(i + 2) * 4; c.save(); c.translate(x, y); c.rotate(t * 3 + i); c.fillStyle = i % 4 ? '#e0243f' : '#ffd9df'; c.beginPath(); c.ellipse(0, 0, r * 1.5, r * Math.abs(Math.sin(t * 4 + i)) + 0.6, 0, 0, TAU); c.fill(); c.restore(); }
-  drapes(c, lerp(0.98, 0.72, ease((u - 0.4) / 0.6)));
+  drapes(c, lerp(0.98, 0.3, ease((u - 0.75) / 0.5)));
   house(c, t * 4, H - 16, 13, 1);
+};
+
+/** In front of the curtain, on his way out. The other half of the act comes along whether it can or not. */
+const exit: Shot = (c, t, foe, me, from) => {
+  const u = t - from, far = 4 + u * 46, s = 2.9, x = 330 + far * s, y = 326 - 30 * s, dx = x - 214, look2 = ease((u - 0.75) / 0.2) * (1 - ease((u - 1.25) / 0.2));
+  fill(c, BLACK); drapes(c, 0);
+  c.fillStyle = ramp(c, 0, 318, 0, H, '#6b3e2a', '#1c0d12'); c.fillRect(0, 318, W, H); c.fillStyle = 'rgba(255,200,120,0.5)'; c.fillRect(0, 317, W, 2.4);
+  fill(c, 'rgba(6,2,12,0.42)');
+  lamp(c, 400 + (x - 400) * 0.4, x - 40, 340, 170); glow(c, GREEN, x, y, 170, 0.35);
+  shade(c, x, 62, 329); shade(c, dx, 90, 336);
+  const limp: Pose = [84, 150 + 4 * Math.sin(t * 9), 10, 128, 20, -80, 14, -92, 22], held2 = joint(foe, limp, 6, dx, 296, 2.1, 1, 0), walk = strolling('twine', far), pose = walk.map((q, i) => (i === 1 ? -34 : i === 2 ? 14 : i === 10 ? q - 8 * look2 : q)) as Pose, hand = joint(me, pose, 4, x, y, s, 1);
+  actor(c, foe, dx, 296, 2.1, limp, 1);
+  for (const d of [-3, 0, 3]) thread(c, hand[0], hand[1], held2[0] + d * 2, held2[1], 8 * Math.sin(t * 11 + d), 2.4);
+  actor(c, me, x, y, s, pose, 1);
+  for (let i = 0; i < 26; i++) { const ry = ((t * (90 + hash(i) * 130) + hash(i + 4) * 500) % 460) - 30, rx = hash(i + 8) * W + Math.sin(t * 3 + i) * 18, r = 3 + hash(i + 2) * 4; c.save(); c.translate(rx, ry); c.rotate(t * 3 + i); c.fillStyle = i % 4 ? '#e0243f' : '#ffd9df'; c.beginPath(); c.ellipse(0, 0, r * 1.5, r * Math.abs(Math.sin(t * 4 + i)) + 0.6, 0, 0, TAU); c.fill(); c.restore(); }
+  house(c, t * 4, H + 6, 13, 1);
 };
 
 /** Painted on a cloth, held up by two strings. One goes, then the other. */
@@ -200,7 +231,7 @@ function drop(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasEleme
 }
 
 export const TWINE: Scene = {
-  shots: [[0.95, lights], [1.86, attach], [2.96, maestro], [2.96 + STEP * STEPS.length, dance], [5.16, tighten], [6.14, cradle], [6.72, snip], [Infinity, bow]],
+  shots: [[0.95, lights], [1.86, attach], [2.96, maestro], [3.76, why], [5.66, duet], [5.66 + STEP * STEPS.length, dance], [7.86, tighten], [8.84, cradle], [9.42, snip], [10.62, bow], [Infinity, exit]],
   parts: [THEATRE, DRAPE, CHANDELIER, BOARDS],
   leave: drop,
 };

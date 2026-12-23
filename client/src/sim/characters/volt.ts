@@ -56,7 +56,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [reach(38, 44, 42), reach(110, 44, 34), reach(170, 44, 34), reach(230, 44, 34), reach(290, 44, 34), reach(345, 44, 34)] },
-    ult2: cutscene('Storm Dragon', 'The sky opens its mouth.', 52, 498, { angle: 68 }),
+    ult2: cutscene('Storm Dragon', 'The sky opens its mouth.', 52, 714, { angle: 68 }),
   },
   flow: 2,
   links: { J: 'JS123', W: 'J34', S: 'W23', X: 'S2', D: 'J2', 1: 'X3', 2: 'S34', 3: '124' },

@@ -353,3 +353,17 @@ export function torso(c: Ctx, id: string, k: Paint, wide = 1): boolean {
   lamp.arms = false; c.save(); c.translate(322, 0); c.scale(wide, 1); c.translate(-322, 0); build(c, k, false); c.restore(); lamp.arms = true;
   return true;
 }
+/** One arm in what they wear on it, from shoulder over elbow to wrist, with a fist (or an open hand) thrown along `ang`. */
+export function dressedArm(c: Ctx, id: string, k: Paint, s: Pt, e: Pt, h: Pt, w: number, ang: number, o: { open?: boolean; curl?: number; flip?: number; bend?: number } = {}) {
+  const at = (q: number): Pt => [e[0] + (h[0] - e[0]) * q, e[1] + (h[1] - e[1]) * q], up = (q: number): Pt => [s[0] + (e[0] - s[0]) * q, s[1] + (e[1] - s[1]) * q], r = w * 0.56, flip = o.flip ?? 1;
+  const hand = (p: Paint = k) => { if (o.open) palm(c, p, h[0] + Math.cos(ang) * r * 0.7, h[1] + Math.sin(ang) * r * 0.7, r * 0.72, ang, o.curl ?? 0.3, flip); else knuckles(c, p, h[0] + Math.cos(ang) * r * 0.7, h[1] + Math.sin(ang) * r * 0.7, r, ang, flip); };
+  if (id === 'brick') { stoneLimb(c, k, s, e, w * 1.2, w, 3, 5); stoneLimb(c, k, e, h, w, w * 0.8, 3, 9); if (o.open) stoneHand(c, k, h[0] + Math.cos(ang) * r, h[1] + Math.sin(ang) * r, r * 1.1, ang, o.curl ?? 0.2, flip); else stoneFist(c, k, h[0] + Math.cos(ang) * r, h[1] + Math.sin(ang) * r, r * 1.2, ang, flip); return; }
+  arm(c, k, s, e, h, w, o.bend ?? 1);
+  const wrap = (p: Paint, a: number, b: number, n: number, wide = 1, tilt = 0.18) => bind(c, p, at(a), at(b), w * (0.86 - a * 0.36) * wide, w * (0.86 - b * 0.36) * wide, n, tilt);
+  if (id === 'ace') { for (const [p, q] of [[0.15, 0.75], [0.3, 0.55]]) { const [a, b] = [up(p), up(q)]; fissure(c, w * 0.036, ...HOT, a, [(a[0] + b[0]) / 2 + w * 0.12, (a[1] + b[1]) / 2 - w * 0.1], [(a[0] * 0.3 + b[0] * 0.7) - w * 0.06, a[1] * 0.3 + b[1] * 0.7], b); } wrap(stuff('#d9ccb2', '#fff4dc'), 0.46, 1.02, 6); hand(); bind(c, stuff('#d9ccb2', '#fff4dc'), [h[0] + Math.cos(ang) * r * 0.05, h[1] + Math.sin(ang) * r * 0.05], [h[0] + Math.cos(ang) * r * 0.62, h[1] + Math.sin(ang) * r * 0.62], r * 1.5, r * 1.86, 3, 0.05); }
+  else if (id === 'zip') { fissure(c, w * 0.03, '#1f9c88', '#7dffe2', up(0.1), up(0.6), up(0.95)); wrap(stuff('#dfe6ec', '#ffffff'), 0.14, 1.02, 9); hand(stuff('#dfe6ec', '#ffffff')); }
+  else if (id === 'volt') { for (const q of [0.1, 0.4]) { const [a, b] = [up(q), up(q + 0.45)]; fissure(c, w * 0.036, ...SPARK, a, [(a[0] + b[0]) / 2 - w * 0.12, (a[1] + b[1]) / 2 + w * 0.12], b); } wrap(stuff('#3a2a22'), 0.1, 0.94, 1, 1.02, 0.05); wrap(stuff('#c57a3a', '#ffd9a0'), 0.18, 0.86, 7, 1.12, 0.1); hand(); }
+  else if (id === 'comet') { c.save(); heavens(c, [Math.min(s[0], e[0]), Math.min(s[1], e[1]) - w * 0.2, Math.abs(e[0] - s[0]) + 10, Math.abs(e[1] - s[1]) + w * 0.4], 14, 5, w * 0.04); c.restore(); const gold = stuff('#e9b24a', '#fff3c4'); wrap(gold, 0.2, 0.92, 1, 1.12, 0.04); wrap(stuff(k.rim), 0.46, 0.64, 1, 1.2, 0.03); hand(); }
+  else if (id === 'twine') { const coat = stuff('#2b2536', '#8f82b8'); bind(c, coat, up(-0.1), up(0.94), w * 1.16, w * 1.02, 1, 0.05); for (const [col, m] of [[DEEP, 0.36], [k.shade, 0.32], [k.color, 0.27], [k.light, 0.13], [DEEP, 0.06]] as const) { c.fillStyle = col; c.beginPath(); c.arc(e[0], e[1], w * m, 0, TAU); c.fill(); } wrap(stuff('#e9dfc6', '#ffffff'), 0.7, 0.98, 1, 1.3, 0.05); hand(); }
+  else hand();
+}

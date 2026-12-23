@@ -1,9 +1,12 @@
 // Midnight: nobody sees him do it. They only see that it is done.
-import { actor, bleed, blot, clamp, closeUp, cut, ease, fill, H, held, jolt, KICK, lerp, out, PUNCH, ramp, rays, show, sky, spark, spray, steady, still, streaks, strobe, W, type Ink, type Scene, type Shot } from '../cinema';
+import { strolling } from '../life';
+import { lerpPose } from '../motion';
+import { facePunch, melee } from './melee';
+import { actor, bleed, blot, clamp, closeUp, cut, ease, fill, H, held, jolt, KICK, lerp, LIMP, out, PUNCH, ramp, rays, show, sky, spark, spray, steady, still, streaks, strobe, W, type Ink, type Scene, type Shot } from '../cinema';
 import { glow } from '../downpour';
 import { type Pt } from '../kj';
 import { hash, poly, TAU, type Ctx } from '../paint';
-import { CROUCH, DIVE, HELD, KNEEL, STANCE, type Pose } from '../poses';
+import { CROUCH, DIVE, FLINCH, HELD, KNEEL, STANCE, type Pose } from '../poses';
 import { DASH, ELEMENT } from '../powers';
 import { bank, CYAN, MIDNIGHT, MOON, NIGHT } from '../sets';
 
@@ -66,6 +69,25 @@ const line: Shot = (c, t, _f, _m, from) => {
   c.fillStyle = '#ffffff'; poly(c, [-10, 190], [lerp(0, W + 400, k), 194], [-10, 197]);
   if (k > 0.75) fill(c, '#ffffff');
 };
+/** The hill under the gate. By day it is only grass. */
+const MEADOW = still((c) => {
+  c.fillStyle = ramp(c, 0, 250, 0, H, '#123a44', '#0a1f30', '#040a16'); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 8) c.lineTo(x, 268 - 12 * Math.sin(x * 0.006 + 0.6)); c.lineTo(W, H); c.fill();
+  c.lineCap = 'round';
+  for (let i = 0; i < 900; i++) { const k = hash(i) ** 1.4, x = hash(i + 1000) * W, y = 266 + k * 122, l = 7 + k * 26, b = (hash(i + 2000) - 0.7) * l * 0.9; c.strokeStyle = ['#0b2a34', '#164a50', '#2a7a70', '#6fd8bd'][Math.min(3, Math.floor(hash(i + 3000) ** 2 * 4))]; c.lineWidth = 0.8 + k * 1.7; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + b * 0.2, y - l * 0.6, x + b, y - l); c.stroke(); }
+});
+const meadow = (c: Ctx, t: number) => { sky(c, MIDNIGHT, 1.2); moon(c, 566, 96, 128); for (let i = 0; i < 2; i++) bank(c, NIGHT, -400 + t * (40 + i * 30), 60 + i * 80, 560, 130, 0.5); c.drawImage(MEADOW(), -W * 0.1, -H * 0.1 + 14, W * 1.2, H * 1.2); };
+/** Wherever they turn, he has just been there. */
+const hunt = melee([
+  { at: 0.24, move: 'rush', x: 306, way: 1, foe: 396, react: FLINCH.head },
+  { at: 0.44, move: 'a2', x: 492, way: -1, foe: 400, react: FLINCH.belly, blink: true },
+  { at: 0.62, move: 'low', x: 306, way: 1, foe: 392, react: FLINCH.down, blink: true, rot: 0.2 },
+  { at: 0.84, move: 'up', x: 480, way: -1, foe: 398, lift: 62, react: FLINCH.lift, blink: true, heavy: true },
+  { at: 1.08, move: 'air', x: 318, y: 124, way: 1, foe: 402, lift: 132, react: LIMP, rot: -0.5, blink: true },
+  { at: 1.24, move: 'a3', x: 492, y: 140, way: -1, foe: 400, lift: 146, react: LIMP, rot: 0.7, blink: true },
+  { at: 1.4, move: 'air', x: 318, y: 156, way: 1, foe: 404, lift: 160, react: FLINCH.head, rot: -0.9, blink: true },
+  { at: 1.68, move: 'dive', x: 468, y: 176, way: -1, foe: 396, lift: 70, react: FLINCH.down, rot: 0.8, blink: true, heavy: true },
+], { back: meadow, front: (c, t) => leaves(c, t, 34, 1.7), end: [350, -6, 1.5], echo: TEAL, dust: '#2a7a70' });
+const elbow = facePunch({ up: true, back: (c, t) => { fill(c, ramp(c, 0, 0, W, H, '#03040c', '#14205c', '#0c4a4c')); moon(c, 640, 90, 150); streaks(c, 46, held(t, 7), [0, 0, W, H], 240, 6, 'rgba(120,250,220,0.45)', -1.1); leaves(c, t, 20, 2); }, drawings: [SHADE, MIST], color: MINT });
 /** A black room with nothing in it but the lines of its floor. */
 function empty(c: Ctx, t: number, color = 'rgba(53,214,180,0.4)') {
   fill(c, INKY);
@@ -87,11 +109,12 @@ const theVoid: Shot = (c, t, foe, me, from) => {
   jolt(c, t, clamp(1 - v / 0.12), 9);
   if (flash) rays(c, x, y, TEAL, n, 640);
   glow(c, CYAN, 400, 200, 210, 0.35);
-  actor(c, foe, 400, 206, 3.1, POSES[n % 5], n % 2 ? 1 : -1, (hash(n) - 0.5) * 0.7, '#ffffff');
+  actor(c, foe, 400, 206, 3.1, POSES[n % 5], n % 2 ? 1 : -1, (hash(n) - 0.5) * 0.7);
   for (let i = Math.max(0, n - 7); i < n; i++) { const g = u - CUTS[i], k = clamp(1 - g / 0.34); if (k > 0) cut(c, 400 + (hash(i + 4) - 0.5) * 60, 190 + (hash(i + 6) - 0.5) * 70, hash((i + 1) * 7) * Math.PI, 15, k, LIGHT); }
   if (n && v < 0.1) { // there he was
     const q = v / 0.1, [ca, sa] = [Math.cos(a), Math.sin(a)], d = lerp(-120, 330, q);
-    c.globalAlpha = 1 - q; actor(c, me, x + ca * d, y + sa * d, 1.9, DASH, ca > 0 ? 1 : -1, ca > 0 ? a : a + Math.PI, TEAL); c.globalAlpha = 1;
+    c.globalAlpha = 1 - q; actor(c, me, x + ca * d, y + sa * d, 1.9, DASH, ca > 0 ? 1 : -1, ca > 0 ? a : a + Math.PI, q < 0.4 ? undefined : TEAL); c.globalAlpha = 1;
+    bleed(c, x, y, a, q, n, 0.5);
     spray(c, x, y, a, 0.7, 260, 14, n * 5, q, '#ffffff', 5);
   }
 };
@@ -121,17 +144,19 @@ const closing: Shot = (c, t, foe, me, from) => {
 };
 /** He is already walking away. Nothing has happened yet. */
 const silence: Shot = (c, t, foe, me, from) => {
-  const u = t - from, z = 1 + 0.05 * u;
+  const u = t - from, z = 1 + 0.045 * u, up = ease((u - 0.3) / 0.45), far = Math.max(0, u - 0.62) * 40, done = clamp((u - 1.95) / 0.08);
   c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-W / 2, -H / 2);
-  fill(c, ramp(c, 0, 0, 0, H, '#c8d4e6', '#eef4fb', '#ffffff'));
-  c.globalAlpha = 0.4; c.drawImage(MOON(), 270, 0, 260, 260); c.globalAlpha = 1;
-  c.fillStyle = '#0a0d18'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 5) c.lineTo(x, 338 - hash(x) * 20); c.lineTo(W, H); c.fill();
-  actor(c, foe, 610, 250, 2.5, [6, -14, 14, 20, 16, -10, 8, 12, 10], -1, 0, '#1b2136');
-  const up = ease((u - 0.25) / 0.45), pose = KNEEL.map((q, i) => lerp(q, [2, -16, 24, 20, 30, -10, 6, 12, 8][i], up));
-  scarf(c, 202, 170 - 12 * up, 1.5, 2 + u * 0.25, 1, TEAL, 120);
-  actor(c, me, 200, 232, 3.3, pose, -1, 0, '#05070f');
+  fill(c, ramp(c, 0, 0, 0, H, '#9fb2d6', '#d8e4f2', '#ffffff'));
+  c.globalAlpha = 0.5; c.drawImage(MOON(), 250, -6, 290, 290); c.globalAlpha = 1;
+  for (let i = 0; i < 3; i++) { c.fillStyle = ['rgba(120,144,190,0.5)', 'rgba(74,94,146,0.6)', 'rgba(30,40,78,0.8)'][i]; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 10) c.lineTo(x, 262 + i * 24 - 22 * Math.sin(x * 0.009 * (1 + i * 0.4) + i * 2)); c.lineTo(W, H); c.fill(); }
+  c.fillStyle = '#0a0d18'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 4) c.lineTo(x, 340 - hash(x) * 22 - (x % 3 ? 0 : 8)); c.lineTo(W, H); c.fill();
+  actor(c, foe, 612, 250, 2.7, [6, -14, 14, 20, 16, -10, 8, 12, 10], -1, 0, '#1b2136');
+  const x = 372 - far * 3.3, walk = strolling('zip', far), pose = lerpPose(KNEEL, walk, up);
+  scarf(c, x + 2, 170 - 10 * up, 1.5, 2 + u * 0.5, 1, TEAL, 130);
+  actor(c, me, x, 232, 3.3, pose, -1, 0, '#05070f');
+  for (let i = 0; i < 14; i++) { const lx = 800 - ((t * (46 + 60 * hash(i)) + hash(i + 5) * 900) % 860), ly = hash(i + 9) * 300 + 14 * Math.sin(t * 2 + i); c.save(); c.translate(lx, ly); c.rotate(t + i); c.fillStyle = i % 3 ? '#1b2136' : TEAL; poly(c, [-7, 0], [0, -4 * Math.cos(t * 3 + i)], [7, 0], [0, 4 * Math.cos(t * 3 + i)]); c.restore(); }
   c.restore();
-  if (u > 0.8) { const k = clamp((u - 0.8) / 0.08); cut(c, 610, 224, -0.5, 2.4, k, ['#ffffff']); cut(c, 610, 224, -0.5, 1.2, k, [INKY]); }
+  if (done > 0) { cut(c, 616, 224, -0.5, 2.4, done, ['#ffffff']); cut(c, 616, 224, -0.5, 1.2, done, [INKY]); }
 };
 /** And now it has. */
 const OPEN_AT: [number, number, number][] = Array.from({ length: 13 }, (_, i) => [430 + (hash(i) - 0.5) * 70, 190 + (hash(i + 20) - 0.5) * 150, i * 0.86 + hash(i + 40) * 0.5]);
@@ -140,7 +165,7 @@ const opened: Shot = (c, t, foe, _, from) => {
   const wounds = (cols: readonly string[], w: number, q: number) => { for (const [x, y, a] of OPEN_AT) cut(c, x, y, a, w, q, cols, 560); };
   strobe(c, u, [430, 196], [WOUND, SHADE, WOUND], (ink) => {
     if (ink) { actor(c, foe, 430, 214, 3.8, POSES[3], -1, -0.1, ink === SHADE ? '#ffffff' : '#ffffff'); wounds([ink === SHADE ? TEAL : INKY], 7, 1); return; }
-    actor(c, foe, 430, 214 - 20 * k, 3.8, POSES[3], -1, -0.1 - 0.2 * k, '#ffffff');
+    actor(c, foe, 430, 214 - 20 * k, 3.8, POSES[3], -1, -0.1 - 0.2 * k);
     wounds(LIGHT, 13, clamp(1 - k * 1.5));
     for (const [i, [x, y, a]] of OPEN_AT.entries()) if (i % 2 === 0) bleed(c, x, y, a - (Math.sin(a) > 0 ? Math.PI : 0), clamp(k * 1.05 - i * 0.012), i * 7, 0.95);
   }, () => { fill(c, ramp(c, 0, 0, 0, H, '#5c0514', '#c3142a', '#ef4a4a')); rays(c, 430, 196, '#2a0209', held(t, 12), 760); }, 9);
@@ -179,7 +204,7 @@ function sliced(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasEle
 }
 
 export const ZIP: Scene = {
-  shots: [[0.95, waiting], [1.55, glint], [1.78, line], [3.62, theVoid], [4.62, circle], [5.02, closing], [5.96, silence], [6.92, opened], [Infinity, halves]],
-  parts: [MIDNIGHT, MOON, NIGHT, ROOF],
+  shots: [[0.95, waiting], [1.55, glint], [1.78, line], [3.88, hunt], [4.63, elbow], [6.47, theVoid], [7.47, circle], [7.87, closing], [10.01, silence], [10.97, opened], [Infinity, halves]],
+  parts: [MEADOW, MIDNIGHT, MOON, NIGHT, ROOF],
   leave: sliced,
 };

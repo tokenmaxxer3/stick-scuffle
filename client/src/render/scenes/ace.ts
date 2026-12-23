@@ -3,9 +3,12 @@ import { actor, bleed, BENT, clamp, closeUp, crescent, ease, FLOAT, fill, H, HEE
 import { canvas, glow } from '../downpour';
 import { hash, once, poly, TAU, type Ctx } from '../paint';
 import { open } from '../portrait';
-import { STANCE, type Pose } from '../poses';
+import { strolling } from '../life';
+import { FLINCH, STANCE, type Pose } from '../poses';
 import { ELEMENT, flame } from '../powers';
-import { bank, birdOfPrey, boom, FIRE, FIREBALL, firebird, FIRES, GOLD, INFERNO, pyre, SMOKE, SUN, WHITE, wing } from '../sets';
+import { bank, birdOfPrey, boom, FIRE, FIREBALL, firebird, FIRES, GOLD, INFERNO, lick, pyre, SMOKE, SUN, WHITE, wing } from '../sets';
+import { facePunch, melee } from './melee';
+import { joint } from './stage';
 
 const [EMBER, FLAME, BRIGHT] = ELEMENT.ace;
 const SOOT = '#140304';
@@ -44,6 +47,24 @@ const eyes: Shot = (c, t, _, me, from) => {
   if (u > 0.5) { const f = Math.sin(clamp((u - 0.5) / 0.32) * Math.PI); for (const [x, y] of [[452, 218], [366, 220]]) spark(c, x, y, f, '255,150,40', 9); }
   embers(c, t, 40);
 };
+/** The ring he picked: a floor of coals, and nobody outside the ropes but fire. */
+const RING = still((c) => {
+  c.save(); c.drawImage(INFERNO(), 0, -60, W, 450); c.restore(); fill(c, 'rgba(40,4,8,0.45)');
+  c.fillStyle = ramp(c, 0, 262, 0, H, '#5a1a0e', '#2c0a0a', '#0e0304'); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 10) c.lineTo(x, 264 + 5 * Math.sin(x * 0.02) + 3 * hash(x)); c.lineTo(W, H); c.fill();
+  for (let i = 0; i < 120; i++) { const k = hash(i) ** 1.5, x = hash(i + 200) * W, y = 268 + k * 116, l = 8 + k * 46; c.strokeStyle = i % 3 ? `rgba(255,120,30,${0.25 + 0.6 * hash(i + 7)})` : 'rgba(8,2,3,0.8)'; c.lineWidth = 0.7 + k * 2.4; c.beginPath(); c.moveTo(x - l, y + 3 * hash(i + 3)); c.lineTo(x - l * 0.2, y - 3 * k); c.lineTo(x + l * 0.4, y + 3 * k); c.lineTo(x + l, y - 2 * k); c.stroke(); }
+});
+const ring = (c: Ctx, t: number) => { c.drawImage(RING(), -W * 0.1, -H * 0.1 + 6, W * 1.2, H * 1.2); pyre(c, 276, 170, t, 0.8, 40, -80, 880); c.fillStyle = 'rgba(20,3,4,0.35)'; c.fillRect(-100, 268, 1000, 160); embers(c, t, 24); };
+/** Six rounds in two seconds. */
+const rounds = melee([
+  { at: 0.26, move: 'a1', x: 330, way: 1, foe: 424, react: FLINCH.head },
+  { at: 0.5, move: 'a1', x: 352, way: 1, foe: 446, react: FLINCH.belly },
+  { at: 0.76, move: 'a2', x: 372, way: 1, foe: 480, react: FLINCH.head, rot: -0.1 },
+  { at: 1.04, move: 'low', x: 420, way: 1, foe: 500, react: FLINCH.down, rot: 0.2 },
+  { at: 1.34, move: 'up', x: 450, way: 1, foe: 500, lift: 46, react: FLINCH.lift, rot: -0.2, heavy: true },
+  { at: 1.72, move: 'air', x: 470, y: 118, way: 1, foe: 540, lift: 120, react: LIMP, rot: -0.7 },
+  { at: 2.06, move: 'dive', x: 560, y: 128, way: 1, foe: 600, lift: 60, react: FLINCH.down, rot: 0.6, heavy: true },
+], { back: ring, front: (c, t) => pyre(c, H + 34, 92, t, 1, 90), from: 470, end: [640, -4, 1.45], dust: '#ff9a3a' });
+const cross = facePunch({ back: (c, t) => { fill(c, ramp(c, 0, 0, W, 0, '#2a0406', '#8f1e08', '#ff8a24')); pyre(c, H + 30, 330, t, 0.75, 20); streaks(c, 40, held(t, 7), [0, 0, W, H], 260, 7, 'rgba(255,220,140,0.45)', -0.06); }, drawings: [HEAT, ASH], color: BRIGHT, hand: (c, x, y, r, t, k) => { for (const [dx, dy, q, a] of [[-10, -40, 0.62, -2.2], [-60, -34, 0.5, -2.5], [-110, -26, 0.4, -2.6], [10, 34, 0.46, 2.5], [-40, 40, 0.4, 2.7]]) lick(c, x + dx, y + dy, r * q * (1 - k * 0.5), a, t * 60 + dx, 2.6); } });
 /** Down to the bones of it: his fist goes in, and the fire comes out of the other side. */
 const gut: Shot = (c, t, foe, me, from) => {
   const u = t - from, fly = clamp((u - 0.2) / 0.5);
@@ -168,24 +189,24 @@ const strike: Shot = (c, t, _foe, _me, from) => {
 };
 /** He doesn't look back at it. */
 const leaving: Shot = (c, t, _foe, me, from) => {
-  const u = t - from, shut = clamp((u - 0.62) / 0.12);
-  if (u > 0.92) { // out
+  const u = t - from, shut = clamp((u - 1.5) / 0.12);
+  if (u > 1.7) { // out
     fill(c, '#000000');
     c.fillStyle = '#ffffff'; poly(c, [-20, 214], [400, 210], [W + 20, 214], [400, 218]);
-    glow(c, GOLD, 330, 214, 500, 1); spark(c, 330, 214, 1, '255,150,50', 22);
-    actor(c, me, 270, 236, 3.5, STANCE.ace, -1, 0, SOOT);
+    glow(c, GOLD, 330, 214, 500, 1); spark(c, 330, 214, clamp(1.6 - (u - 1.7) * 1.6), '255,150,50', 22);
+    actor(c, me, 226, 246, 3.3, STANCE.ace, -1, 0, SOOT);
     return;
   }
   fill(c, ramp(c, 0, 0, 0, H, '#1a0306', '#8f1e08', '#ff8f22', '#ffe08a'));
   glow(c, GOLD, 560, 330, 520, 1);
   bank(c, SMOKE, 300, -30, 700, 300, 0.9); bank(c, SMOKE, -200, 0, 640, 260, 0.6);
-  boom(c, FIREBALL, 600, 300, 330, 0.3 + u * 0.35, 0.4); boom(c, FIREBALL, 720, 340, 240, 0.4 + u * 0.35, 2);
+  boom(c, FIREBALL, 600, 290, 330, 0.3 + u * 0.2, 0.4); boom(c, FIREBALL, 720, 330, 240, 0.4 + u * 0.2, 2);
   pyre(c, H + 6, 330, t, 0.95);
   wave(c, 560, 330, 170 + u * 260, 6, 'rgba(255,240,200,0.6)', 0.5);
-  const pose: Pose = [2, -26, 34, lerp(66, 74, shut), lerp(74, 80, shut), -12, 10, 18, 14];
-  actor(c, me, 270 - u * 14, 236, 3.5, pose, -1, 0, SOOT);
-  const [hx, hy] = [186 - u * 14, 176];
-  if (shut < 1) { glow(c, GOLD, hx, hy - 16, 70 * (1 - shut), 1); flame(c, hx, hy, 17 * (1 - shut), -Math.PI / 2, t * 60, ELEMENT.ace, 2.8); }
+  const s = 3.3, far = 6 + u * 46, x = 520 - far * s, y = 246; // he doesn't look back at it, and he doesn't hurry
+  glow(c, GOLD, x + 60, y, 200, 0.4);
+  actor(c, me, x, y, s, strolling('ace', far), -1, 0, SOOT);
+  const p = joint(me, strolling('ace', far), 6, x, y, s, -1); if (shut < 1) lick(c, p[0], p[1], 11 * (1 - shut), -1.2, t * 60, 2.6);
   pyre(c, H + 26, 120, t, 1, 90);
   embers(c, t, 60, 1.3);
 };
@@ -213,8 +234,9 @@ function burn(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasEleme
   ctx.drawImage(cv, 0, 0, w, h);
 }
 
+const ROUNDS = 2.5, MORE = ROUNDS + 0.85;
 export const ACE: Scene = {
-  shots: [[0.95, ember], [1.75, eyes], [2.45, gut], [3.25, rise], [3.25 + BEAT * BEATS.length, flurry], [5.25, wings], [5.97, dive], [6.37, swallowed], [7.21, strike], [Infinity, leaving]],
-  parts: [INFERNO, SMOKE, SUN, LAND, ...FIREBALL, ...FIRES],
+  shots: [[0.95, ember], [1.75, eyes], [1.75 + ROUNDS, rounds], [1.75 + MORE, cross], ...([[2.45, gut], [3.25, rise], [3.25 + BEAT * BEATS.length, flurry], [5.25, wings], [5.97, dive], [6.37, swallowed], [7.21, strike]] as [number, Shot][]).map(([at, shot]): [number, Shot] => [at + MORE, shot]), [Infinity, leaving]],
+  parts: [RING, INFERNO, SMOKE, SUN, LAND, ...FIREBALL, ...FIRES],
   leave: burn,
 };

@@ -65,7 +65,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }], teleport: { at: [52], dist: 360, behind: true },
       hitboxes: [reach(12, 40, 48)] },
-    ult2: cutscene('Midnight', 'Twelve shadows, one breath.', 58, 462, { base: 32, growth: 96, angle: 38 }),
+    ult2: cutscene('Midnight', 'Twelve shadows, one breath.', 58, 705, { base: 32, growth: 96, angle: 38 }),
   },
   flow: 3,
   links: { J: 'JWS23', W: 'JX12', S: 'J23', X: 'JXS12', D: 'JS2', 1: 'X24', 2: 'JW123', 3: '24' },

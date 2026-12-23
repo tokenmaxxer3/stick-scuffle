@@ -24,7 +24,7 @@ export const clouds = (dark: Rgb, lit: Rgb) => once(() => {
     return [mix(dark[0], lit[0], k), mix(dark[1], lit[1], k), mix(dark[2], lit[2], k), clamp((here - 0.36) / 0.16) * clamp(Math.sin((y / h) * Math.PI) * 1.8) * 255];
   });
 });
-export const SMOKE = clouds([26, 6, 10], [255, 128, 34]), DUST = clouds([34, 18, 44], [226, 138, 96]), NIGHT = clouds([5, 8, 24], [92, 122, 190]), STORM = clouds([6, 9, 30], [96, 150, 255]), ASH = clouds([9, 10, 14], [132, 118, 104]);
+export const SMOKE = clouds([26, 6, 10], [255, 128, 34]), DUST = clouds([34, 18, 44], [226, 138, 96]), NIGHT = clouds([5, 8, 24], [92, 122, 190]), ASH = clouds([9, 10, 14], [132, 118, 104]);
 
 export const SW = 1280, SH = 720;
 /** A still 1280x720 picture: sky, then whatever `paint` adds. */
@@ -111,12 +111,34 @@ export const MIDNIGHT = picture(['#02030a', '#060a20', '#101a40', '#24346e'], (c
   }
   grain(c, 0.25);
 });
-export const TEMPEST = picture(['#03040f', '#0a1236', '#1d2f74', '#4a6fc4'], (c) => {
-  for (const [x, y, r, a] of [[640, 210, 560, 0.55], [260, 380, 300, 0.3], [1050, 330, 340, 0.35]]) glow(c, CYAN, x, y, r, a);
-  bank(c, STORM, -100, 200, 700, 260, 0.8);
-  ridge(c, 8, 610, 120, ['#111c48', '#080d24'], 'rgba(120,190,255,0.5)', 9);
-  ridge(c, 15, 690, 90, ['#080d24', '#02040c'], 'rgba(80,140,255,0.4)', 9);
-  grain(c, 0.3);
+/** One swelling of a thundercloud: dark at heart, with whatever light there is along its top. */
+const swell = (dark: Rgb, mid: Rgb, rim: Rgb, seed = 0) => once(() => {
+  const w = 160, d = field(w, w, 6, 1, true);
+  return texture(w, w, (x, y) => {
+    const n = d[y * w + ((x + seed * 37) % w)], [dx, dy] = [(x - 80) / 74, (y - 80) / 74], r = Math.hypot(dx, dy) * (0.86 + 0.34 * n), z = Math.sqrt(Math.max(0, 1 - r * r));
+    const up = clamp((-dy * 0.86 + dx * 0.24) * 0.62 + z * 0.3 + (n - 0.45) * 0.42), k = clamp(up * 1.6), e = clamp((up - 0.56) * 2.6);
+    return [mix(mix(dark[0], mid[0], k), rim[0], e), mix(mix(dark[1], mid[1], k), rim[1], e), mix(mix(dark[2], mid[2], k), rim[2], e), clamp((1 - r) / 0.16) * 255];
+  });
+});
+const FAR = [0, 1, 2].map((i) => swell([34, 62, 138], [78, 122, 206], [206, 236, 255], i)), NEAR = [0, 1, 2].map((i) => swell([7, 11, 34], [24, 38, 92], [92, 140, 226], i)), LID = [0, 1, 2].map((i) => swell([4, 6, 20], [15, 24, 62], [70, 112, 200], i));
+/** A thunderhead: swelling over swelling, `n` of them, from the back to the front. `hang` turns it over, for a ceiling. */
+function heap(c: Ctx, kind: (() => HTMLCanvasElement)[], seed: number, x: number, base: number, wide: number, tall: number, n: number, hang = false) {
+  for (let i = 0; i < n; i++) {
+    const q = i / n, side = hash(seed + i * 3) * 2 - 1, top = (1 - Math.abs(side) ** 1.7) * (0.75 + 0.35 * hash(seed + i * 5)), up = top * (1 - q) * tall, r = tall * (0.15 + 0.13 * hash(seed + i * 7)) * (0.8 + 0.5 * q), px = x + side * wide * (0.62 + 0.38 * q), py = hang ? base + up : base - up;
+    c.save(); c.translate(px, py); if (hang) c.scale(1, -1); c.rotate((hash(seed + i * 11) - 0.5) * 0.7); c.drawImage(kind[i % 3](), -r * 1.15, -r, r * 2.3, r * 2); c.restore();
+  }
+}
+/** Thunderclouds in one long strip that has no beginning. */
+export const STORM = once(() => { const [cv, c] = canvas(900, 330); for (let i = 0; i < 74; i++) { const q = i / 74, x = hash(i * 3) * 900, y = 96 + q * 150 + 30 * Math.sin(x * 0.021), r = 42 + 40 * hash(i * 7); for (const d of [-900, 0, 900]) { c.save(); c.translate(x + d, y); c.rotate((hash(i) - 0.5) * 0.6); c.drawImage(NEAR[i % 3](), -r * 1.25, -r, r * 2.5, r * 2); c.restore(); } } c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, 330); [[0, 0.95], [0.6, 1], [0.86, 0.5], [1, 0]].forEach(([k, a]) => g.addColorStop(k, `rgba(0,0,0,${a})`)); c.fillStyle = g; c.fillRect(0, 0, 900, 330); return cv; });
+export const TEMPEST = picture(['#060d2c', '#14307c', '#3f7fd0', '#a8dcff'], (c) => {
+  for (const [x, y, r, a] of [[700, 430, 620, 0.7], [220, 500, 340, 0.4]]) glow(c, CYAN, x, y, r, a);
+  heap(c, FAR, 3, 1010, 610, 330, 420, 90); heap(c, FAR, 40, 250, 620, 300, 300, 80); heap(c, FAR, 77, 640, 640, 360, 150, 50);
+  heap(c, NEAR, 9, 60, 690, 330, 260, 60); heap(c, NEAR, 120, 1230, 700, 260, 300, 60);
+  for (const [x, y, r, a] of [[960, 330, 210, 0.55], [320, 440, 150, 0.4]]) glow(c, CYAN, x, y, r, a); // one of them is lit from the inside
+  for (let i = 0; i < 90; i++) { const q = 1 - i / 90, x = hash(i * 3 + 7) * 1400 - 60, y = -30 + q * (90 + 60 * Math.sin(x * 0.006 + 1)), r = 60 + 50 * hash(i * 5); c.save(); c.translate(x, y); c.scale(1, -1); c.rotate((hash(i) - 0.5) * 0.6); c.drawImage(LID[i % 3](), -r * 1.4, -r * 0.8, r * 2.8, r * 1.6); c.restore(); }
+  ridge(c, 8, 650, 90, ['#152a68', '#0a1230'], 'rgba(150,214,255,0.6)', 9);
+  ridge(c, 15, 706, 70, ['#080d24', '#02040c'], 'rgba(80,140,255,0.4)', 9);
+  grain(c, 0.18);
 });
 
 /** Broken towers, row behind row: [how many, where they stand, stone, the light on it, how tall, seed]. */
@@ -578,58 +600,6 @@ export const SCALES = once(() => {
   poly(c, [38, 25], [28, 6], [76, 22]);
   return cv;
 });
-/** The head, looking along +x, mouth wide open. */
-export const HEAD = once(() => {
-  const [cv, c] = canvas(420, 300);
-  c.translate(150, 150);
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  const fill = (g: string[], y0: number, y1: number, ...pts: Pt[]) => {
-    const l = c.createLinearGradient(0, y0, 0, y1);
-    g.forEach((s, i) => l.addColorStop(i / (g.length - 1), s));
-    c.fillStyle = l;
-    c.strokeStyle = '#060d33';
-    c.lineWidth = 5;
-    poly(c, ...pts);
-    c.stroke();
-  };
-  for (let i = 0; i < 9; i++) { // mane
-    const a = Math.PI - 1.25 + i * 0.31, l = 92 + (i % 2) * 40;
-    fill(['#e6fbff', '#58a8ff', '#1c3fae'], -90, 90, [-20 + Math.cos(a - 0.16) * 40, Math.sin(a - 0.16) * 46], [-20 + Math.cos(a) * l, Math.sin(a) * l], [-20 + Math.cos(a + 0.2) * 40, Math.sin(a + 0.2) * 46]);
-  }
-  for (const [dx, dy] of [[0, 0], [22, 8]]) { // antlers
-    c.strokeStyle = '#060d33';
-    for (const [w, col] of [[15, '#060d33'], [9, '#ffe9b0']] as const) {
-      c.lineWidth = w;
-      c.strokeStyle = col;
-      c.beginPath();
-      c.moveTo(-6 + dx, -44 + dy); c.quadraticCurveTo(-46 + dx, -84 + dy, -112 + dx, -98 + dy);
-      c.moveTo(-50 + dx, -80 + dy); c.lineTo(-62 + dx, -122 + dy);
-      c.stroke();
-    }
-  }
-  fill(['#2a56c8', '#0f1f66'], 10, 90, [-30, 30], [24, 26], [96, 62], [168, 60], [150, 82], [84, 92], [10, 76]); // jaw
-  fill(['#c01e4a', '#5a0a2c'], 0, 70, [10, 24], [120, 10], [156, 58], [90, 62], [30, 44]); // mouth
-  fill(['#d8f8ff', '#4f9dff', '#1b3fb8'], -66, 26, [-60, -6], [-34, -50], [22, -64], [70, -48], [128, -40], [172, -48], [196, -26], [190, 4], [120, 14], [60, 22], [0, 34], [-44, 30]); // skull and snout
-  c.fillStyle = '#ffffff';
-  for (let i = 0; i < 7; i++) { poly(c, [74 + i * 17, 14 - i * 1.5], [90 + i * 17, 13 - i * 1.5], [80 + i * 17, 34 + (i % 3) * 7 - i]); if (i < 5) poly(c, [92 + i * 15, 64], [104 + i * 15, 63], [100 + i * 15, 44 + (i % 2) * 6]); }
-  c.strokeStyle = 'rgba(214,246,255,0.75)';
-  c.lineWidth = 3;
-  for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(-26 + i * 24, -22 + (i % 2) * 12, 12, -1.4, 1.2); c.stroke(); }
-  fill(['#7fc4ff', '#2450c0'], -60, -20, [30, -56], [86, -52], [76, -34], [48, -30]); // brow
-  c.shadowColor = '#fff6a0';
-  c.shadowBlur = 24;
-  c.fillStyle = '#fffbe0';
-  poly(c, [44, -34], [80, -36], [66, -22]);
-  c.shadowBlur = 0;
-  c.fillStyle = '#081040';
-  c.fillRect(63, -35, 4, 12);
-  c.beginPath();
-  c.arc(176, -30, 5, 0, TAU);
-  c.fill();
-  return cv;
-});
-
 // ---------- the puppeteer ----------
 
 /** A hand as big as a house, and dead for a long time: bones, tendons, black nails, sewn on at the wrist. Returns where its fingers end. */

@@ -10,7 +10,7 @@ import { FONT } from './lettering';
 import { hash, poly, TAU, type Ctx } from './paint';
 import { SCENES } from './cutscene';
 import { crescent, cut, rays, wave } from './cinema';
-import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, HEAD, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WASTES, WHITE } from './sets';
+import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WASTES, WHITE } from './sets';
 import { EMBER, glyph, INK, puff, RAGGED, RING } from './jun';
 import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED, type Pt } from './kj';
 import { kindling } from './fire';
@@ -162,7 +162,7 @@ const WORLDS: Record<string, World> = {
     },
   },
   volt: {
-    still: TEMPEST, parts: [STORM, () => { SCALES(); HEAD(); FORKS.forEach((k) => k()); }], tint: '3,6,26',
+    still: TEMPEST, parts: [STORM, () => { SCALES(); FORKS.forEach((k) => k()); }], tint: '3,6,26',
     live: (c, hw, { fr }, time, low) => {
       const flicker = hash(Math.floor(time / 4)) > 0.72 ? 1 : 0;
       if (flicker) glow(c, CYAN, (hash(Math.floor(time / 4) + 3) - 0.5) * hw * 1.6, 130, 420, 0.8);
