@@ -2,7 +2,7 @@
 import {
   MARKS, ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
   COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, CLONE, CLONE_SIGHT, CLONE_STAY, LATE, LATE_GAP, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
-  BREAKOUT, BURST, CLASH, COUNTER_MULT, GUTS_DEALT, GUTS_MAX, GUTS_PARRY, GUTS_TAKEN, LIGHT_START, STAGGER_FRAMES, STEER, IN_DOWN, IN_LEFT, IN_RIGHT, IN_UP,
+  BREAKOUT, BURST, CLASH, COUNTER_MULT, GUTS_DEALT, GUTS_MAX, GUTS_PARRY, GUTS_TAKEN, LIGHT_START, STAGGER_FRAMES, STEER, RETURNED, IN_DOWN, IN_LEFT, IN_RIGHT, IN_UP,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
@@ -491,7 +491,7 @@ export function updateProjectiles(s: GameState, emit: Emit) {
         if (p.kind === CLONE || p.kind === WEB) p.life = 0;
         else {
           p.owner = v.slot;
-          p.move = 60; // stale-move slot shared by everything sent back
+          p.move = RETURNED;
           p.vx *= -1.25;
           p.vy = p.kind === BULLET ? -p.vy : -Math.abs(p.vy) * 0.5;
           p.life = Math.max(p.life, 60);

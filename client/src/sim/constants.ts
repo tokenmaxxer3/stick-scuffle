@@ -78,6 +78,7 @@ export const GUTS_TAKEN = 1 / 42; // per % taken
 export const GUTS_DEALT = 1 / 95; // per % dealt
 export const GUTS_PARRY = 0.35;
 export const GUTS_SLIP = 0.25;
+export const RETURNED = 60; // `move` of every shot a parry has sent back: it is nobody's move any more
 export const STOP_SHORT = 26; // how far in front of somebody a dash attack comes to a halt
 export const BURST_AFTER = 2; // hits before anybody can break out
 export const BURST = { at: 5, frames: 36, invuln: 15, r: 96, dmg: 3, base: 66, angle: 38 };
