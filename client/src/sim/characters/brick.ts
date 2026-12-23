@@ -78,5 +78,9 @@ export default defineCharacter({
     { name: 'Ground up', keys: 'S+J 1 4', from: 0, to: 100, hits: 3 },
     { name: 'Rockfall', keys: 'J W+J S+J 2 4', from: 0, to: 100, hits: 5 },
   ],
+  ezCombos: [
+    { name: 'Demolition', keys: 'J J J 4', from: 0, to: 100, hits: 4 },
+    { name: 'Rocket ride', keys: 'J J W+J J J J 2 1 3 4', from: 0, to: 100, hits: 10 },
+  ],
   sound: 'brick',
 });

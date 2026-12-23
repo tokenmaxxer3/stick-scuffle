@@ -102,7 +102,7 @@ export class Brawl {
     const { fighters } = this.state;
     const free = COLORS.map((_, i) => i).filter((c) => !fighters.some((f, i) => i !== slot && f.color === c));
     const side = this.random() < 0.5 ? -1 : 1;
-    const f = newFighter(slot, this.pick(ROSTER.length), free[this.pick(free.length)], 0, 0, 0);
+    const f = newFighter(slot, this.pick(ROSTER.length), free[this.pick(free.length)], 0, 0, 0, 0);
     const from = this.random() < 0.5
       ? { x: (this.random() - 0.35) * ROOF.w * 0.7, y: -560, vx: 0, vy: 9 }
       : { x: side * (ROOF.w / 2 + 70), y: 120, vx: -side * 6, vy: -19 };

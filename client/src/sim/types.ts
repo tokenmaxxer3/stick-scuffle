@@ -32,7 +32,7 @@ export interface Fighter {
   posture: number; // what blocking can still take
   parry: number; // frames left in which a block parries
   parryCd: number;
-  guts: number; // 0..GUTS_MAX: a way out of a combo, or one more number in your own
+  guts: number; // 0..breakouts: a way out of a combo, or one more number in your own
   slipLock: boolean; // tried to slip this finisher too early
   percent: number;
   stocks: number;
@@ -128,6 +128,10 @@ export interface GameState {
   stocks: number;
   timer: boolean;
   weapons: boolean;
+  /** EZ Mode: any move goes on into any other, and there are no parries, clashes, counter hits, wind-ups or steering out of a combo. */
+  ez: boolean;
+  /** Guts everybody has at most, and on every new life: that many ways out of a combo. */
+  breakouts: number;
   timeLeft: number; // frames, only used with timer
   winner: number; // slot, -1 = draw / none
   endFrame: number;
@@ -306,6 +310,8 @@ export interface CharacterDef {
   cpu: CpuProfile;
   /** Verified combos (see combos.test.ts), measured from up close on Ace. */
   combos: ComboDef[];
+  /** The same for EZ Mode, where everything goes into everything. */
+  ezCombos: ComboDef[];
   sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji';
 }
 

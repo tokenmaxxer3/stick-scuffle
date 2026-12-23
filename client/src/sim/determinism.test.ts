@@ -52,7 +52,7 @@ function recordInputs(players: number, frames: number, seed: number, cfg: MatchC
 
 function cfgFor(chars: number[], seed: number): MatchConfig {
   // Endless stocks so the match never ends early and every frame is simulated.
-  return { stage: seed % STAGES.length, stocks: 0, timer: false, weapons: true, seed, players: chars.map((c, i) => ({ char: c, color: i })) };
+  return { stage: seed % STAGES.length, stocks: 0, timer: false, weapons: true, ez: seed % 2 === 1, breakouts: seed % 6, seed, players: chars.map((c, i) => ({ char: c, color: i })) };
 }
 
 /** Plain run: checksums after frames CHECK_EVERY, 2*CHECK_EVERY, ... (same points the session checks). */

@@ -21,7 +21,8 @@ const text = ROSTER.map((ch) => {
     const keys = e.id === 'ult' ? '5 with the orb' : e.keys.join(', ').replaceAll('+', ' + ').replace('dash, ', 'Dash, then ').replace('jump, ', 'In the air: ');
     out.push(`| ${keys} | ${e.name} | ${percent(e.damage)} | ${e.cooldown || '–'} | ${e.into.join(', ') || '–'} | ${ch.moves[e.id].desc} |`);
   }
-  out.push('', 'Combos:', '', ...ch.combos.map((c, i) => `- **${c.name}** (${combos.entries[i].notes.split('.')[0]}): ${c.keys}`), '');
+  out.push('', 'Combos:', '', ...ch.combos.map((c, i) => `- **${c.name}** (${combos.entries[i].notes.split('.')[0]}): ${c.keys}`),
+    `- In EZ Mode: ${ch.ezCombos.map((c) => `**${c.name}** (${c.hits} hits) ${c.keys}`).join('; ')}`, '');
   return out.join('\n');
 }).join('\n');
 

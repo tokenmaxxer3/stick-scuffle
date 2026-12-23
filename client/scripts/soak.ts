@@ -26,7 +26,7 @@ function mulberry(seed: number) {
 let failed = false;
 for (let c = 0; c < ROSTER.length; c++) {
   const opp = (c + 1) % ROSTER.length;
-  const cfg: MatchConfig = { stage: c % STAGES.length, stocks: 0, timer: false, weapons: true, seed: 900 + c, players: [{ char: c, color: 0 }, { char: opp, color: 1 }] };
+  const cfg: MatchConfig = { stage: c % STAGES.length, stocks: 0, timer: false, weapons: true, ez: c % 2 === 1, breakouts: c % 6, seed: 900 + c, players: [{ char: c, color: 0 }, { char: opp, color: 1 }] };
   const r = mulberry(77 + c);
   const queue: { at: number; to: number; from: number; msg: NetMsg }[] = [];
   const lastAt = [0, 0];

@@ -1,16 +1,17 @@
 // What makes a fight more than who hits first: clashes, parries, ways out of a combo, and what the plain attacks are good for.
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { BURST, DELAY, GUTS_MAX, IN_ATTACK, IN_BLOCK, IN_DODGE, IN_DOWN, IN_GRAB, IN_JUMP, IN_LEFT, IN_MOVES, IN_RIGHT, PARRY_FRAMES, PHASE, SLIP_WINDOW, ST, WINDUP } from './constants';
+import { BURST, DELAY, IN_ATTACK, IN_BLOCK, IN_DODGE, IN_DOWN, IN_GRAB, IN_JUMP, IN_LEFT, IN_MOVES, IN_RIGHT, PARRY_FRAMES, PHASE, SLIP_WINDOW, ST, WINDUP } from './constants';
 import { ROSTER } from './characters';
 import type { GameState, SimEvent } from './types';
 
 const by = (id: string) => ROSTER.findIndex((c) => c.id === id);
-function duel(char = 0, other = 0, gap = 30) {
-  const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char, color: 0 }, { char: other, color: 1 }] });
+function duel(char = 0, other = 0, gap = 30, rules: { ez?: boolean; breakouts?: number } = {}) {
+  const s = createGame({ stage: 1, stocks: 0, timer: false, weapons: false, ...rules, seed: 1, players: [{ char, color: 0 }, { char: other, color: 1 }] });
   s.phase = PHASE.PLAY;
   const [a, v] = s.fighters;
   a.x = -100; v.x = a.x + gap; a.facing = 1; v.facing = -1;
+  if (rules.breakouts === undefined) a.guts = v.guts = 1; // half of what there is
   return { s, a, v };
 }
 type Press = (t: number, s: GameState) => number;
@@ -218,12 +219,57 @@ describe('plain attacks', () => {
 
 it('guts come from hitting and from being hit, and never go past the top', () => {
   const d = duel();
-  d.v.guts = GUTS_MAX - 0.05;
+  d.v.guts = d.s.breakouts - 0.05;
   const { a, v } = play(d, (t) => (t % 20 ? 0 : IN_ATTACK));
-  expect(v.guts).toBe(GUTS_MAX);
+  expect(v.guts).toBe(d.s.breakouts);
   expect(a.guts).toBeGreaterThan(1.05);
 });
 it('holding a direction bends a launch', () => {
   const far = (held: number) => play(duel(), at(5, IN_MOVES[3]), () => held, 60).v.x;
   expect(far(IN_LEFT)).toBeLessThan(far(IN_RIGHT) - 30);
+});
+
+describe('the number of breakouts', () => {
+  /** How often somebody who is hit forever gets out, when nothing is earned back. */
+  const out = (breakouts: number, ez = false) => {
+    const { s, a, v } = duel(0, 0, 30, { ez, breakouts });
+    let n = 0;
+    expect(v.guts).toBe(breakouts);
+    for (let t = 0; t < 4000; t++) {
+      if (v.state !== ST.HITSTUN && v.state !== ST.BURST) Object.assign(v, { x: a.x + 30, y: a.y, percent: 0, state: ST.IDLE, vx: 0, vy: 0, invuln: 0 });
+      const ev: SimEvent[] = [], had = v.guts;
+      step(s, [t % 6 ? 0 : IN_ATTACK, t % 9 ? 0 : IN_DODGE], ev);
+      if (ev.some((e) => e.kind === 'burst')) n++;
+      else v.guts = had;
+    }
+    return n;
+  };
+  it.each([0, 1, 2, 3, 5])('%i means that many ways out of a combo', (n) => { expect(out(n)).toBe(n); });
+  it('counts in EZ Mode, too', () => { expect([out(0, true), out(3, true)]).toEqual([0, 3]); });
+  it('every life starts with all of them', () => {
+    const s = createGame({ stage: 1, stocks: 3, timer: false, weapons: false, breakouts: 4, seed: 1, players: [{ char: 0, color: 0 }, { char: 0, color: 1 }] });
+    s.phase = PHASE.PLAY;
+    Object.assign(s.fighters[1], { guts: 0, y: 5000, grounded: false, ground: -1, state: ST.AIR });
+    for (let t = 0; t < 400 && s.fighters[1].stocks === 3; t++) step(s, [0, 0], null);
+    for (let t = 0; t < 400 && s.fighters[1].guts === 0; t++) step(s, [0, 0], null);
+    expect([s.fighters[1].stocks, s.fighters[1].guts]).toEqual([2, 4]);
+  });
+});
+
+describe('EZ Mode', () => {
+  const ez = { ez: true, breakouts: 0 };
+  it('has no clashes, no parries, no counter hits and no wind-up before a finisher', () => {
+    expect(play(duel(0, 0, 30, ez), at(5, IN_ATTACK), at(5, IN_ATTACK), 40).kinds).not.toContain('clash');
+    expect(play(duel(0, 0, 30, ez), at(20, IN_ATTACK), at(23, IN_BLOCK, 30), 40).kinds).not.toContain('parry');
+    expect(play(duel(0, by('brick'), 30, ez), at(8, IN_ATTACK), at(4, IN_MOVES[3])).hits[0].counter).toBeFalsy();
+    const { kinds, v } = play(duel(0, 0, 30, ez), (t, s) => (t === 5 ? IN_ATTACK : s.fighters[0].moveHit && moveOf(s, 0) === 'a1' ? IN_MOVES[3] : 0));
+    expect(kinds).not.toContain('windup');
+    expect(v.percent).toBeGreaterThan(10);
+  });
+  it('keeps the low hit, the dash attack, the air attack and the dive', () => {
+    const d = duel(0, 0, 30, ez), seen = new Set<string>();
+    const press = [[IN_DOWN | IN_ATTACK, 1], [IN_JUMP, 60], [IN_JUMP, 61], [IN_JUMP, 62], [IN_DOWN | IN_ATTACK, 74], [IN_JUMP, 160], [IN_JUMP, 161], [IN_ATTACK, 172], [IN_RIGHT, 260], [IN_RIGHT, 263], [IN_RIGHT | IN_ATTACK, 268]];
+    for (let t = 0; t < 330; t++) { step(d.s, [press.find(([, f]) => f === t)?.[0] ?? 0, 0], null); seen.add(moveOf(d.s, 0)); }
+    for (const k of ['low', 'dive', 'air', 'rush']) expect(seen, k).toContain(k);
+  });
 });

@@ -27,7 +27,8 @@ export interface Seat {
   ready?: boolean;
   away?: boolean;
 }
-export interface Rule { label: string; value: unknown; options: unknown[]; show: (v: never) => string; set?: (v: never) => void }
+/** Without `set` you may only look. `note` says more, under it. */
+export interface Rule { label: string; value: unknown; options: unknown[]; show: (v: never) => string; set?: (v: never) => void; note?: string }
 export interface Model {
   title: string;
   /** What friends type in to join. */
@@ -182,9 +183,9 @@ export class Select {
       if (m.setStage) { el.navLeft = () => turn(-1); el.navRight = () => turn(1); }
       return [el];
     });
-    this.when('rules', m.rules.map((r) => [r.label, r.value, !!r.set]), this.rules, () => m.rules.map((r, i) => (r.set
+    this.when('rules', m.rules.map((r) => [r.label, r.value, !!r.set, r.note]), this.rules, () => m.rules.flatMap((r, i) => [(r.set
       ? key(stepper(r.label, r.options, r.value, r.show as (v: unknown) => string, (v) => this.act(() => this.m.rules[i].set!(v as never))), `rule-${r.label}`)
-      : h('div', { class: 'stepper fixed' }, h('span', { class: 'stepper-label' }, r.label), h('span', { class: 'stepper-arrows' }, r.show(r.value as never))))));
+      : h('div', { class: 'stepper fixed' }, h('span', { class: 'stepper-label' }, r.label), h('span', { class: 'stepper-arrows' }, r.show(r.value as never)))), r.note ? h('p', { class: 'rule-note' }, r.note) : null]));
 
     this.updateSeats();
     this.when('foot', [m.hint, m.buttons.map((b) => [b.label, b.disabled, b.fight])], this.foot, () => [

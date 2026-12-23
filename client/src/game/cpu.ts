@@ -146,7 +146,7 @@ export class Cpu {
     if (me.state === ST.ATTACK && me.moveHit) {
       this.plan = [];
       if (me.queue.length || this.rand() > 0.02 + 0.2 * this.skill * this.skill) return 0;
-      const prey = s.fighters[me.target], cost = (n: number) => (ready(n) ? linkOf(me, prey, slotOf(n)) : 0);
+      const prey = s.fighters[me.target], cost = (n: number) => (ready(n) ? linkOf(s, me, prey, slotOf(n)) : 0);
       // They may be about to break out: the smart ones stop now and then, and block.
       if (prey.guts >= 1 && prey.comboCount >= BURST_AFTER && me.grounded && this.rand() < 0.12 * this.skill) return this.queue([0, 0, ...Array(16).fill(IN_BLOCK)]);
       if (ch.moveList[me.move].next && cost(0) && this.rand() < 0.6) return press(0);

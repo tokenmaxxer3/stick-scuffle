@@ -50,9 +50,9 @@ export function fightersScreen(first: number, color: number, back: () => void, h
       lettering(ch.name, 'fx-name'), h('p', { class: 'fx-title' }, ch.title), h('p', {}, ch.playstyle),
       ch.mark ? h('p', {}, h('b', {}, ch.mark.name), ` ${markNote(ch)}`) : '',
       h('div', { class: 'stats' }, bar('Speed', ch.bars.speed), bar('Power', ch.bars.power), bar('Weight', ch.bars.weight), bar('Range', ch.bars.range)));
-    list.replaceChildren(...groups.map((g) => h('section', { class: `fx-group ${g.title.toLowerCase()}` }, h('h3', {}, g.title), h('div', {}, ...g.entries.map((e) => {
+    list.replaceChildren(...groups.map((g) => h('section', { class: `fx-group ${g.entries[0].act.ez ? 'combos ez' : g.title.toLowerCase()}` }, h('h3', {}, g.title), h('div', {}, ...g.entries.map((e) => {
       const b = h('button', { class: 'nav fx-move', 'data-id': e.id, 'aria-label': `${e.name}: ${e.keys.join(', then ')}`, onclick: () => show(e), onfocus: () => show(e), onpointerenter: () => show(e) });
-      if (g.title === 'Combos') b.append(h('b', {}, e.name), keycaps(e.keys));
+      if (e.act.ez !== undefined) b.append(h('b', {}, e.name), keycaps(e.keys));
       else { const pic = moveIcon({ char: i, color }, e.icon, 112), cv = h('canvas', { width: 112, height: 112 }); cv.getContext('2d')!.drawImage(pic, 0, 0, 112, 112); b.append(cv, keycaps(e.id === 'string' ? ['J'] : e.keys)); }
       return b;
     })))));

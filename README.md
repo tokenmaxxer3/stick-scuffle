@@ -182,6 +182,7 @@ Combos:
 - **Bread and butter** (5 hits): J J J 2 4
 - **From the ashes** (7 hits): S+J W+J J J J 1 4
 - **Everything burns** (5 hits): 3 W+J S+J 2 4
+- In EZ Mode: **Bread and butter** (5 hits) J J J 2 4; **Everything** (10 hits) J J W+J J J J 1 3 2 4
 
 ### Brick
 
@@ -210,6 +211,7 @@ Combos:
 - **Demolition** (4 hits): J J J 4
 - **Ground up** (3 hits): S+J 1 4
 - **Rockfall** (5 hits): J W+J S+J 2 4
+- In EZ Mode: **Demolition** (4 hits) J J J 4; **Rocket ride** (10 hits) J J W+J J J J 2 1 3 4
 
 ### Zip
 
@@ -239,6 +241,7 @@ Combos:
 - **Pinball** (16 hits): J J J J 2 3 4
 - **Kite strings** (13 hits): 2 2 W+J S+J 2 1 4
 - **Hurricane** (19 hits): J J W+J J J J J 2 3 4
+- In EZ Mode: **Pinball** (15 hits) J J J J 2 1 4; **Hurricane** (23 hits) J J W+J J J J J 2 1 3 4
 
 ### Volt
 
@@ -267,6 +270,7 @@ Combos:
 - **Short circuit** (5 hits): J J J 3 4
 - **Grounded** (8 hits): 2 S+J W+J 3 4
 - **Overload** (11 hits): S+J W+J J J J 3 2 4
+- In EZ Mode: **Short circuit** (8 hits) J J J 2 4; **Overload** (13 hits) J J W+J J J J 1 3 2 4
 
 ### Comet
 
@@ -296,6 +300,7 @@ Combos:
 - **Light show** (8 hits): J J J J 1 4
 - **Skipping stone** (6 hits): W+J S+J S+J S+J 1 4
 - **Encore** (11 hits): 2 S+J S+J S+J 3 4
+- In EZ Mode: **Light show** (9 hits) J J J J 2 4; **Seven wishes** (17 hits) J J W+J J J J J 1 3 2 4
 
 ### Twine
 
@@ -324,6 +329,7 @@ Combos:
 - **Come closer** (6 hits): S+J 3 2 4
 - **Opening act** (8 hits): J J J 3 2 4
 - **Tangled up** (10 hits): 3 S+J W+J J J J 2 4
+- In EZ Mode: **Opening act** (7 hits) J J J 2 4; **Tangled up** (12 hits) J J W+J J J J 1 3 2 4
 
 ### KJ
 
@@ -351,6 +357,7 @@ Combos:
 - **Bored already** (9 hits): J J J J 2 4
 - **All the seasons** (9 hits): S+J W+J 3 4
 - **Stay down** (9 hits): J J W+J S+J 2 4
+- In EZ Mode: **Bored already** (9 hits) J J J J 2 4; **All the seasons** (18 hits) J J W+J J J J J 1 3 2 4
 
 ### Jun
 
@@ -380,6 +387,7 @@ Combos:
 - **Surrounded** (12 hits): J J J J 3 4
 - **Every bone** (14 hits): 1 S+J J J J J 2 4
 - **The whole pack** (19 hits): S+J W+J J J J J 3 2 4
+- In EZ Mode: **Surrounded** (12 hits) J J J J 3 4; **Every bone** (21 hits) J J W+J J J J J 1 3 2 4
 
 ### Shinji
 
@@ -409,6 +417,7 @@ Combos:
 - **Already gone** (13 hits): J J J J 2 4
 - **Under your fist** (21 hits): S+J 3 J J J J 2 4
 - **All of it** (24 hits): 3 J J W+J J J J J 2 4
+- In EZ Mode: **Already gone** (15 hits) J J J J 3 4; **All of it** (24 hits) J J W+J J J J J 1 3 2 4
 
 <!-- end of fighters -->
 

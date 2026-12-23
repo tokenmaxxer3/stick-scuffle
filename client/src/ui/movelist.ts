@@ -41,7 +41,7 @@ export const intoOf = (ch: Character, key: string): string[] => {
 /** What the player has put the keys J, W, S and 1 to 5 on. */
 export const KEYS: Record<string, string> = {};
 
-/** Everything a fighter can press, in groups. */
+/** Everything a fighter can press, in groups. The combos of EZ Mode come last. */
 export function moveGroups(ch: Character): { title: string; entries: Entry[] }[] {
   const entry = (key: string, keys: string[], act: Act, more: Partial<Entry> = {}): Entry => {
     const mv = ch.moves[key];
@@ -67,10 +67,10 @@ export function moveGroups(ch: Character): { title: string; entries: Entry[] }[]
       entry('w2', ['hammer', '5'], { keys: ['5'], weapon: 2 }),
       entry('w3', ['gun', '5'], { keys: ['5'], weapon: 3 }),
     ] },
-    { title: 'Combos', entries: ch.combos.map((c, i) => ({
-      id: `combo${i}`, name: c.name, keys: c.keys.split(' '), icon: 'm4', damage: '', cooldown: '', into: [],
-      notes: `${c.hits} hits${c.from > 0 || c.to < 100 ? `, from ${c.from} to ${c.to}%` : ''}. Press each key as the one before it lands.`, act: { keys: c.keys.split(' ') },
-    })) },
+    ...([['Combos', ch.combos], ['EZ Mode', ch.ezCombos]] as const).map(([title, combos]) => ({ title, entries: combos.map((c, i) => ({
+      id: `${title}${i}`, name: c.name, keys: c.keys.split(' '), icon: 'm4', damage: '', cooldown: '', into: [],
+      notes: `${c.hits} hits${c.from > 0 || c.to < 100 ? `, from ${c.from} to ${c.to}%` : ''}. Press each key as the one before it lands.`, act: { keys: c.keys.split(' '), ez: title === 'EZ Mode' },
+    })) })),
   ];
 }
 

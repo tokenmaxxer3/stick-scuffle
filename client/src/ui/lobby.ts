@@ -1,8 +1,16 @@
-import { STAGE_IDS, MIN_STOCKS, MAX_STOCKS, type ClientMsg, type ServerMsg, type MatchSettings, type CharacterId } from '@stick/shared';
+import { STAGE_IDS, MIN_STOCKS, MAX_STOCKS, MAX_BREAKOUTS, DEFAULT_BREAKOUTS, type ClientMsg, type ServerMsg, type MatchSettings, type CharacterId } from '@stick/shared';
 import { ROSTER, charIndex } from '../sim/characters';
 import type { Model, Rule } from './select';
 
 export type LobbyState = Extract<ServerMsg, { t: 'lobby' }>;
+
+type Combat = Pick<MatchSettings, 'ez' | 'breakouts'>;
+/** How combos work, on every screen that sets up a fight. Without `set` you can only look. */
+export const combatRules = (now: Combat, set?: (c: Combat) => void): Rule[] => [
+  // EZ Mode is the game from before there were ways out, so it starts without any.
+  { label: 'EZ Mode', value: now.ez, options: [false, true], show: (v) => (v ? 'On' : 'Off'), set: set && ((v) => set({ ez: v, breakouts: v ? 0 : DEFAULT_BREAKOUTS })), note: now.ez ? 'Land a hit, then press 1, 2, 3 and 4 in any order.' : undefined },
+  { label: 'Breakouts', value: now.breakouts, options: Array.from({ length: MAX_BREAKOUTS + 1 }, (_, i) => i), show: (v) => (v ? `${v} per life` : 'None'), set: set && ((v) => set({ ...now, breakouts: v })) },
+];
 
 /** What the character select shows in a room. Null when you have no seat in it. */
 export function lobbyModel(L: LobbyState, mySlot: number, send: (m: ClientMsg) => void, actions: { copyLink: () => void; leave: () => void }): Model | null {
@@ -34,6 +42,7 @@ export function lobbyModel(L: LobbyState, mySlot: number, send: (m: ClientMsg) =
       rule('Stocks', s.stocks, Array.from({ length: MAX_STOCKS - MIN_STOCKS + 1 }, (_, i) => MIN_STOCKS + i), String, (v) => set({ stocks: v })),
       rule('Timer', s.timer, [false, true], (v) => (v ? '3 minutes' : 'Off'), (v) => set({ timer: v })),
       rule('Weapons and orbs', s.weapons, [true, false], (v) => (v ? 'On' : 'Off'), (v) => set({ weapons: v })),
+      ...combatRules(s, isHost ? set : undefined),
     ],
     buttons: [
       { label: 'Leave room', run: actions.leave },

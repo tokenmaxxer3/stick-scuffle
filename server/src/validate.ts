@@ -1,7 +1,7 @@
 // Every client message is checked here and rebuilt from known fields only, so nothing extra is ever relayed.
 import {
   CHARACTER_IDS, STAGE_IDS, COLORS, MAX_PLAYERS, MAX_NAME_LENGTH, MAX_INPUTS_PER_MESSAGE,
-  MIN_STOCKS, MAX_STOCKS, MAX_INPUT, ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET, type ClientMsg, type CharacterPick, type MatchSettings,
+  MIN_STOCKS, MAX_STOCKS, MAX_BREAKOUTS, MAX_INPUT, ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET, type ClientMsg, type CharacterPick, type MatchSettings,
 } from '@stick/shared';
 
 const MAX_FRAME = 10_000_000;
@@ -25,8 +25,8 @@ export function cleanCode(c: unknown): string | null {
 function settings(v: unknown): MatchSettings | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
-  if (!STAGE_IDS.includes(o.stage as never) || !int(o.stocks, MIN_STOCKS, MAX_STOCKS) || typeof o.timer !== 'boolean' || typeof o.weapons !== 'boolean') return null;
-  return { stage: o.stage as MatchSettings['stage'], stocks: o.stocks, timer: o.timer, weapons: o.weapons };
+  if (!STAGE_IDS.includes(o.stage as never) || !int(o.stocks, MIN_STOCKS, MAX_STOCKS) || typeof o.timer !== 'boolean' || typeof o.weapons !== 'boolean' || typeof o.ez !== 'boolean' || !int(o.breakouts, 0, MAX_BREAKOUTS)) return null;
+  return { stage: o.stage as MatchSettings['stage'], stocks: o.stocks, timer: o.timer, weapons: o.weapons, ez: o.ez, breakouts: o.breakouts };
 }
 
 export function parseMessage(raw: string): ClientMsg | null {

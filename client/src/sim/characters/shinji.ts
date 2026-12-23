@@ -91,5 +91,9 @@ export default defineCharacter({
     { name: 'Under your fist', keys: 'S+J 3 J J J J 2 4', from: 0, to: 100, hits: 21 },
     { name: 'All of it', keys: '3 J J W+J J J J J 2 4', from: 0, to: 100, hits: 24 },
   ],
+  ezCombos: [
+    { name: 'Already gone', keys: 'J J J J 3 4', from: 0, to: 100, hits: 15 },
+    { name: 'All of it', keys: 'J J W+J J J J J 1 3 2 4', from: 0, to: 100, hits: 24 },
+  ],
   sound: 'shinji',
 });

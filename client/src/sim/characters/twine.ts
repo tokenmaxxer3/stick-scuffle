@@ -76,5 +76,9 @@ export default defineCharacter({
     { name: 'Opening act', keys: 'J J J 3 2 4', from: 0, to: 100, hits: 8 },
     { name: 'Tangled up', keys: '3 S+J W+J J J J 2 4', from: 0, to: 100, hits: 10 },
   ],
+  ezCombos: [
+    { name: 'Opening act', keys: 'J J J 2 4', from: 0, to: 100, hits: 7 },
+    { name: 'Tangled up', keys: 'J J W+J J J J 1 3 2 4', from: 0, to: 100, hits: 12 },
+  ],
   sound: 'twine',
 });

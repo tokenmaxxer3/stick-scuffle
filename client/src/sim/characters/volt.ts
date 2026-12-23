@@ -77,5 +77,9 @@ export default defineCharacter({
     { name: 'Grounded', keys: '2 S+J W+J 3 4', from: 0, to: 100, hits: 8 },
     { name: 'Overload', keys: 'S+J W+J J J J 3 2 4', from: 0, to: 100, hits: 11 },
   ],
+  ezCombos: [
+    { name: 'Short circuit', keys: 'J J J 2 4', from: 0, to: 100, hits: 8 },
+    { name: 'Overload', keys: 'J J W+J J J J 1 3 2 4', from: 0, to: 100, hits: 13 },
+  ],
   sound: 'volt',
 });

@@ -1,6 +1,6 @@
 import { COLORS, DEFAULT_SETTINGS, STAGE_IDS, ROOM_CODE_LENGTH, type ClientMsg, type ServerMsg, type StartPlayer } from '@stick/shared';
 import { createGame, step, type MatchConfig } from './sim/sim';
-import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO, COUNTDOWN_FRAMES, INTRO_FRAMES, READY_FRAMES, GUTS_MAX } from './sim/constants';
+import { PHASE, ST, IN_JUMP, IN_BLOCK, AMMO, COUNTDOWN_FRAMES, INTRO_FRAMES, READY_FRAMES } from './sim/constants';
 import { ROSTER, charIndex } from './sim/characters';
 import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
@@ -26,7 +26,7 @@ import { RollbackSession } from './net/rollback';
 import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
 import { Connection, type Status } from './net/socket';
-import { lobbyModel, type LobbyState } from './ui/lobby';
+import { combatRules, lobbyModel, type LobbyState } from './ui/lobby';
 import { performer } from './ui/pictures';
 import { resultsScreen } from './ui/results';
 import { GROUPS, Sound, type Group } from './audio/sound';
@@ -81,7 +81,7 @@ type DummyMode = 'stand' | 'jump' | 'block' | 'fight back';
 /** char -1 = random */
 const DEFAULT_STAGE = STAGE_IDS.indexOf(DEFAULT_SETTINGS.stage);
 
-interface PracticeSetup { me: number; cpus: { char: number; level: number }[]; stage: number; stocks: number; timer: boolean; weapons: boolean }
+interface PracticeSetup { me: number; cpus: { char: number; level: number }[]; stage: number; stocks: number; timer: boolean; weapons: boolean; ez: boolean; breakouts: number }
 type Capture = { kind: 'keys'; done: (code: string) => void; cancel: () => void } | { kind: 'pad'; done: (button: number) => void; cancel: () => void };
 
 export class App {
@@ -110,7 +110,8 @@ export class App {
   private padPrevButtons: boolean[] = [];
   /** Waiting for a key or button to bind on the Controls screen. */
   private capture: Capture | null = null;
-  practice: PracticeSetup = { me: 0, cpus: [{ char: -1, level: 1 }], stage: DEFAULT_STAGE, stocks: 3, timer: false, weapons: true };
+  practice: PracticeSetup = { me: 0, cpus: [{ char: -1, level: 1 }], stage: DEFAULT_STAGE, stocks: 3, timer: false, weapons: true, ez: false, breakouts: DEFAULT_SETTINGS.breakouts };
+  private sparring = { ez: false, breakouts: DEFAULT_SETTINGS.breakouts }; // how combos work in training
   private practicing = false;
   /** Sim frames left at one-third speed (offline, match-winning KO). */
   private slowmo = 0;
@@ -433,7 +434,7 @@ export class App {
     const resume = () => { this.paused = false; this.ui.hide(); };
     const again = () => { this.ui.hide(); this.pause(); };
     this.ui.show({
-      el: pauseScreen(this.match.state.fighters[this.match.localSlot], [
+      el: pauseScreen(this.match.state.fighters[this.match.localSlot], this.match.state.ez, [
         ['Resume', resume],
         ['Move list', () => this.moveList(ch.id, again)],
         ['Sound', () => this.soundScreen(again)],
@@ -619,6 +620,8 @@ export class App {
       stocks: m.settings.stocks,
       timer: m.settings.timer,
       weapons: m.settings.weapons,
+      ez: m.settings.ez,
+      breakouts: m.settings.breakouts,
       seed: m.seed,
       players: players.map((p) => ({ char: charIndex(p.char), color: p.color })),
     };
@@ -712,6 +715,7 @@ export class App {
           { label: 'Stocks', value: p.stocks, options: [1, 2, 3, 4, 5], show: String, set: (v) => { p.stocks = v; } },
           { label: 'Timer', value: p.timer, options: [false, true], show: (v) => (v ? '3 minutes' : 'Off'), set: (v) => { p.timer = v; } },
           { label: 'Weapons and orbs', value: p.weapons, options: [true, false], show: (v) => (v ? 'On' : 'Off'), set: (v) => { p.weapons = v; } },
+          ...combatRules(p, (c) => Object.assign(p, c)),
         ],
         buttons: [{ label: 'Back', run: back }, { label: 'Fight!', fight: true, run: () => this.startPractice() }],
       })).el,
@@ -724,7 +728,7 @@ export class App {
     const pick = (c: number) => (c < 0 ? Math.floor(Math.random() * ROSTER.length) : c);
     const seed = (Math.random() * 2 ** 31) | 0;
     const cfg: MatchConfig = {
-      stage: p.stage, stocks: p.stocks, timer: p.timer, weapons: p.weapons, seed,
+      stage: p.stage, stocks: p.stocks, timer: p.timer, weapons: p.weapons, ez: p.ez, breakouts: p.breakouts, seed,
       players: [p.me, ...p.cpus.map((c) => c.char)].map((c, i) => ({ char: pick(c), color: i })),
     };
     const sources: InputSource[] = [() => this.input.read(), ...p.cpus.map((c, k) => new Cpu(k + 1, c.level, seed + k + 1).input)];
@@ -766,7 +770,7 @@ export class App {
         choose: (i) => { active = i; },
         stage,
         setStage: (i) => { stage = i; },
-        rules: [],
+        rules: combatRules(this.sparring, (c) => { this.sparring = c; }),
         buttons: [{ label: 'Back', run: back }, { label: 'Train!', fight: true, run: () => this.startTraining(...([me, dummy].map((c) => (c < 0 ? Math.floor(Math.random() * ROSTER.length) : c)) as [number, number]), stage) }],
       })).el,
       back,
@@ -779,7 +783,7 @@ export class App {
       () => this.input.read(),
       (s) => (this.training?.mode === 'block' ? IN_BLOCK : this.training?.mode === 'fight back' ? sparring.input(s) : this.training?.mode === 'jump' && s.frame % 70 === 0 ? IN_JUMP : 0),
     ];
-    const lm = new LocalMatch({ stage, stocks: 0, timer: false, weapons: false, seed: 7, players: [{ char: me, color: 0 }, { char: dummy, color: 1 }] }, sources);
+    const lm = new LocalMatch({ stage, stocks: 0, timer: false, weapons: false, ...this.sparring, seed: 7, players: [{ char: me, color: 0 }, { char: dummy, color: 1 }] }, sources);
     lm.state.phase = PHASE.PLAY;
     this.startMatch(new OfflineController(lm, [this.settings.name || 'You', 'Dummy']));
     this.openTraining();
@@ -814,6 +818,28 @@ export class App {
       f.ammo = AMMO;
       weaponBtn.blur();
     });
+    const tips = h('div', {}), ezBtn = h('button', {});
+    const explain = () => {
+      const ez = this.match!.state.ez;
+      ezBtn.textContent = `EZ Mode: ${ez ? 'on' : 'off'}`;
+      tips.replaceChildren(
+        h('p', { class: 'hint' }, ez ? 'Every hit goes into every move. Land one, then press 1, 2, 3 and 4 in any order.' : 'After a hit, the moves that light up in the corner can follow. Everybody has routes of their own; a gold frame costs guts.'),
+        h('dl', { class: 'keys' }, ...([
+          [[`${key('up')}+${key('attack')}`], 'launch them'], [[`${key('down')}+${key('attack')}`], 'low hit, or a dive in the air'], [[key('left'), key('left'), key('attack')], 'attack out of a dash'],
+          ...(ez ? [] : [[[key('m4')], 'finisher; hold it to land later'], [[key('block')], 'tapped just before a hit: parry'], [[key('dodge')], 'slips a finisher when the ring turns green'], [[key('dodge')], 'after two hits: break out, for guts']]),
+          [['R'], 'reset positions'], [['F1'], 'show hitboxes'], [['Esc'], 'every move and combo'],
+        ] as [string[], string][]).flatMap(([k, what]) => [h('dt', {}, keycaps(k, true)), h('dd', {}, what)])),
+      );
+    };
+    ezBtn.addEventListener('click', () => {
+      const m = this.match as OfflineController;
+      this.sparring = { ez: !m.state.ez, breakouts: m.state.ez ? DEFAULT_SETTINGS.breakouts : 0 };
+      Object.assign(m.match.cfg, this.sparring);
+      Object.assign(m.state, this.sparring);
+      for (const f of m.state.fighters) f.guts = m.state.breakouts;
+      explain();
+      ezBtn.blur();
+    });
     const tiny = (label: string, fn: () => void) => h('button', { onclick: (e: Event) => { fn(); (e.currentTarget as HTMLElement).blur(); } }, label);
     t.panel = h('div', { class: 'side-panel' },
       h('h3', {}, 'Training'),
@@ -821,17 +847,13 @@ export class App {
       h('div', { class: 'row' }, tiny('Reset %', () => setPct(0)), tiny('Reset positions', () => this.trainingReset())),
       h('div', { class: 'row' }, modeBtn, weaponBtn),
       h('div', { class: 'row' }, ultBtn),
-      h('p', { class: 'hint' }, 'After a hit, the moves that light up in the corner can follow. Everybody has routes of their own; a gold frame costs guts.'),
-      h('dl', { class: 'keys' }, ...([
-        [[`${key('up')}+${key('attack')}`], 'launch them'], [[`${key('down')}+${key('attack')}`], 'low hit, or a dive in the air'], [[key('left'), key('left'), key('attack')], 'attack out of a dash'],
-        [[key('m4')], 'finisher; hold it to land later'], [[key('block')], 'tapped just before a hit: parry'], [[key('dodge')], 'slips a finisher when the ring turns green'], [[key('dodge')], 'after two hits: break out, for guts'],
-        [['R'], 'reset positions'], [['F1'], 'show hitboxes'], [['Esc'], 'every move and combo'],
-      ] as [string[], string][]).flatMap(([k, what]) => [h('dt', {}, keycaps(k, true)), h('dd', {}, what)])),
+      h('div', { class: 'row' }, ezBtn),
+      tips,
     );
+    explain();
     side.replaceChildren(t.panel);
     this.training = t;
   }
-
   private closeTraining() {
     document.getElementById('side')!.replaceChildren();
     this.training = null;
@@ -856,7 +878,7 @@ export class App {
     // After a KO the dummy comes back at the chosen %.
     if (d.state === ST.RESPAWN && t.lastState !== ST.RESPAWN) d.percent = t.percent;
     t.lastState = d.state;
-    if (s.fighters.every((f) => f.state !== ST.HITSTUN && f.state !== ST.ATTACK)) s.fighters[0].guts = GUTS_MAX; // nobody has to earn it here
+    if (s.fighters.every((f) => f.state !== ST.HITSTUN && f.state !== ST.ATTACK)) s.fighters[0].guts = s.breakouts; // nobody has to earn it here
     const weapon = `Weapon: ${['none', 'sword', 'hammer', 'gun'][s.fighters[0].weapon]}`;
     if (t.weaponBtn.textContent !== weapon) t.weaponBtn.textContent = weapon; // it can be thrown or lost
     const ult = `Ultimate: ${s.fighters[0].ult ? 'ready, press 5' : 'not ready'}`;

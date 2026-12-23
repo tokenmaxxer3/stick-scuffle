@@ -81,5 +81,9 @@ export default defineCharacter({
     { name: 'Skipping stone', keys: 'W+J S+J S+J S+J 1 4', from: 0, to: 100, hits: 6 },
     { name: 'Encore', keys: '2 S+J S+J S+J 3 4', from: 0, to: 100, hits: 11 },
   ],
+  ezCombos: [
+    { name: 'Light show', keys: 'J J J J 2 4', from: 0, to: 100, hits: 9 },
+    { name: 'Seven wishes', keys: 'J J W+J J J J J 1 3 2 4', from: 0, to: 100, hits: 17 },
+  ],
   sound: 'comet',
 });

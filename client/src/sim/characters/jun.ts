@@ -89,5 +89,9 @@ export default defineCharacter({
     { name: 'Every bone', keys: '1 S+J J J J J 2 4', from: 0, to: 100, hits: 14 },
     { name: 'The whole pack', keys: 'S+J W+J J J J J 3 2 4', from: 0, to: 100, hits: 19 },
   ],
+  ezCombos: [
+    { name: 'Surrounded', keys: 'J J J J 3 4', from: 0, to: 100, hits: 12 },
+    { name: 'Every bone', keys: 'J J W+J J J J J 1 3 2 4', from: 0, to: 100, hits: 21 },
+  ],
   sound: 'jun',
 });

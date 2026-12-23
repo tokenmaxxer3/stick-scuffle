@@ -1,6 +1,6 @@
 // The fight screen's display: a plate for every fighter, your moves, combos, the score, the clock and the big words.
 import { COLORS } from '@stick/shared';
-import { ST, PHASE, FPS, GUN, AMMO, BASIC, BURST_AFTER, GUTS_MAX, LOW, READY_FRAMES, SLIP_WINDOW, UPTILT } from '../sim/constants';
+import { ST, PHASE, FPS, GUN, AMMO, BASIC, BURST_AFTER, LOW, READY_FRAMES, SLIP_WINDOW, UPTILT } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import { doomedBy, linkOf, untilBlow } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
@@ -89,6 +89,11 @@ export function drawHud(ctx: Ctx, r: Renderer, s: GameState, info: HudInfo, fx: 
   s.fighters.forEach((f, i) => drawPlate(ctx, r, s, f, st.plates[i], r.W / 2 + (i - n / 2) * w - 6 * u, w - 20 * u, arrival(s, 4 * i), info, fx, i));
   drawMoves(ctx, r, s, s.fighters[info.me], st.plates[info.me], info.keys, info.plain);
   if (info.plain && s.phase === PHASE.PLAY) drawWayOut(ctx, r, s, s.fighters[info.me], info.plain[3]);
+  if (s.ez) {
+    const w = letterWidth(ctx, 'EZ Mode', 17 * u) + 26 * u, x = 12 * u - (1 - arrival(s, 18)) * 200 * u, y = r.H - 92 * u;
+    slab(ctx, x, y, w, 25 * u); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 6 * u; ctx.stroke(); ctx.fillStyle = '#3ee07a'; ctx.fill();
+    placard(ctx, 'EZ Mode', x + 14 * u, y - 6 * u, 17 * u, { fill: INK, depth: 0 });
+  }
   if (s.stocks > 0 && n > 1 && s.phase === PHASE.PLAY) drawScore(ctx, r, s, CHEER_FRAMES - fx.cheer, st);
   if (s.timer) drawTimer(ctx, r, s);
   if (s.phase === PHASE.COUNTDOWN) drawCountdown(ctx, r, s.phaseTimer);
@@ -186,10 +191,10 @@ function drawPlate(ctx: Ctx, r: Renderer, s: GameState, f: Fighter, p: Plate, x:
     c.fillStyle = dead ? '#8d8aa6' : color; c.fill();
     placard(c, info.names[i] ?? `P${i + 1}`, m + 14 * u, m + strip - 6 * u, 15.5 * u, { fill: dead ? '#a5a2c0' : '#ffffff', depth: 0, max: w * 0.4 });
   }), x - 9 * u - m, base + 16 * u - strip - m);
-  if (!dead) { // guts: full halves can be spent
+  if (!dead && s.breakouts) { // guts: every full part is a way out
     placard(ctx, 'Guts', x - 13 * u, base + 29.5 * u, 11 * u, { fill: f.guts >= 1 ? '#ffd23f' : '#a5a2c0', depth: 0 });
-    for (let k = 0; k < GUTS_MAX; k++) {
-      const part = Math.max(0, Math.min(1, f.guts - k)), gw = (w - 40 * u) / GUTS_MAX, gx = x + 17 * u + k * gw;
+    for (let k = 0; k < s.breakouts; k++) {
+      const part = Math.max(0, Math.min(1, f.guts - k)), gw = (w - 40 * u) / s.breakouts, gx = x + 17 * u + k * gw;
       slab(ctx, gx, base + 29 * u, gw - 5 * u, 8 * u); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 4 * u; ctx.stroke(); ctx.fillStyle = '#33294a'; ctx.fill();
       if (part > 0) { slab(ctx, gx, base + 29 * u, (gw - 5 * u) * part, 8 * u); ctx.fillStyle = part < 1 ? '#a87f2a' : '#ffd23f'; ctx.fill(); }
       if (part === 1) { slab(ctx, gx + 2 * u, base + 23.5 * u, gw - 10 * u, 2 * u); ctx.fillStyle = '#fff3b8'; ctx.fill(); }
@@ -290,7 +295,7 @@ function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, 
   const shown = f.weapon || f.ult ? keys : keys.slice(0, 4);
   shown.forEach((key, i) => {
     const ult = i === 4 && f.ult, id = i < 4 ? `m${i + 1}` : ult ? 'ult' : `w${f.weapon}`, mv = ch.moves[id];
-    const y = r.H - 132 * u - (shown.length - 1 - i) * (size + gap), left = f.cds[i], using = f.state === ST.ATTACK && ch.moveKeys[f.move]?.startsWith(id), link = prey && !using ? linkOf(f, prey, i) : -1, open = link > 0 && !left;
+    const y = r.H - 132 * u - (shown.length - 1 - i) * (size + gap), left = f.cds[i], using = f.state === ST.ATTACK && ch.moveKeys[f.move]?.startsWith(id), link = prey && !using ? linkOf(s, f, prey, i) : -1, open = link > 0 && !left;
     const ready = Math.max(0, 1 - (now - p.readyAt[i]) / 16), here = arrival(s, 4 * i);
     ctx.save();
     ctx.translate(14 * u + (shown.length - 1 - i) * 3 * u - (1 - here) * 240 * u + (using ? 9 * u : open ? 6 * u : 0), y);
@@ -330,7 +335,7 @@ function drawMoves(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined, 
   // The same for the plain attacks, in a row on top.
   const y = r.H - 132 * u - shown.length * (size + gap) - 12 * u;
   [[BASIC, plain[0]], [UPTILT, `${plain[1]}+${plain[0]}`], [LOW, `${plain[2]}+${plain[0]}`]].reduce((x, [slot, key]) => {
-    const on = linkOf(f, prey, slot as number) > 0, w = (13 + 9 * (key as string).length) * u;
+    const on = linkOf(s, f, prey, slot as number) > 0, w = (13 + 9 * (key as string).length) * u;
     keycap(ctx, key as string, x, y, w, 21 * u, on ? '#ffffff' : '#4a4066', on ? INK : '#b5b0cc');
     return x + w + 9 * u;
   }, 26 * u + shown.length * 3 * u);

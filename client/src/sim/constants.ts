@@ -47,6 +47,7 @@ export const TIMER_FRAMES = 3 * 60 * FPS;
 
 export const BUFFER_FRAMES = 6;
 export const MOVE_BUFFER_FRAMES = 10; // longer, so combos don't need exact timing
+export const EZ_QUEUE = 8; // and in EZ Mode: type it, mash it, it all counts
 export const MOVE_QUEUE = 3; // presses remembered in order while a combo lands: enough to stay ahead, too few to type a whole combo blindly
 export const STRING_FRAMES = 24; // attacking this long after a hit of the string ended still continues it
 export const CHASE_RANGE = 170; // a target farther away than this has to be reached on foot
@@ -71,9 +72,7 @@ export const PARRY_FRAMES = 7; // how long a fresh block parries
 export const PARRY_AGAIN = 40; // so that tapping block over and over does not work
 export const STAGGER_FRAMES = 30;
 
-// Guts: earned by hitting and by being hit. One buys a way out of a combo, or one more number in your own.
-export const GUTS_MAX = 2;
-export const GUTS_START = 1;
+// Guts: earned by hitting and by being hit. One buys a way out of a combo, or one more number in your own. The match decides how many there are (`breakouts`).
 export const GUTS_TAKEN = 1 / 42; // per % taken
 export const GUTS_DEALT = 1 / 95; // per % dealt
 export const GUTS_PARRY = 0.35;

@@ -16,6 +16,8 @@ export const ROOM_IDLE_MS = 30 * 60 * 1000;
 export const RECONNECT_GRACE_MS = 10_000;
 export const MIN_STOCKS = 1;
 export const MAX_STOCKS = 5;
+export const MAX_BREAKOUTS = 5;
+export const DEFAULT_BREAKOUTS = 2;
 export const MAX_INPUTS_PER_MESSAGE = 16;
 export const MAX_INPUT = 262143; // 18 input bits, see client/src/sim/constants.ts
 
@@ -27,9 +29,11 @@ export interface MatchSettings {
   stocks: number;
   timer: boolean; // 3-minute timer
   weapons: boolean;
+  ez: boolean; // every hit goes into every move, and nobody can stop a combo
+  breakouts: number; // how many ways out of a combo everybody has on each life
 }
 
-export const DEFAULT_SETTINGS: MatchSettings = { stage: 'downpour', stocks: 3, timer: false, weapons: true };
+export const DEFAULT_SETTINGS: MatchSettings = { stage: 'downpour', stocks: 3, timer: false, weapons: true, ez: false, breakouts: DEFAULT_BREAKOUTS };
 
 export interface LobbyPlayer {
   slot: number;

@@ -62,7 +62,10 @@ describe('validation', () => {
     expect(parseMessage('{"t":"in","f":0,"b":[],"fr":0,"d":[]}')).toBeNull();
     expect(parseMessage(JSON.stringify({ t: 'in', f: 0, b: new Array(17).fill(1), fr: 0, d: [] }))).toBeNull();
     expect(parseMessage('{"t":"char","char":"nobody"}')).toBeNull();
-    expect(parseMessage('{"t":"settings","settings":{"stage":"plateau","stocks":9,"timer":false,"weapons":true}}')).toBeNull();
+    expect(parseMessage('{"t":"settings","settings":{"stage":"plateau","stocks":9,"timer":false,"weapons":true,"ez":false,"breakouts":2}}')).toBeNull();
+    const settings = { stage: 'plateau', stocks: 3, timer: false, weapons: true, ez: true, breakouts: 5 };
+    expect(parseMessage(JSON.stringify({ t: 'settings', settings: { ...settings, evil: 1 } }))).toEqual({ t: 'settings', settings });
+    for (const bad of [{ ez: 1 }, { breakouts: 6 }, { breakouts: -1 }, { breakouts: 1.5 }]) expect(parseMessage(JSON.stringify({ t: 'settings', settings: { ...settings, ...bad } }))).toBeNull();
     expect(parseMessage('{"t":"join","code":"AAAAI","name":"x"}')).toBeNull(); // I is not in the alphabet
     expect(parseMessage('{"t":"in","f":3,"b":[1],"fr":2,"d":[0],"evil":1}')).toEqual({ t: 'in', f: 3, b: [1], fr: 2, d: [0] });
     expect(cleanName('<b>hi</b> there and a very long tail')).toBe('bhib there and a');

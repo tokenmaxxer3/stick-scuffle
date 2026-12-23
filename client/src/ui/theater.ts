@@ -14,7 +14,7 @@ import { colorsOf } from '../render/portrait';
 import { Renderer } from '../render/renderer';
 
 /** What to show. `keys` are pressed one after the other, each as soon as the one before has landed. */
-export interface Act { keys: string[]; weapon?: number }
+export interface Act { keys: string[]; weapon?: number; ez?: boolean }
 const KEYS: Record<string, number> = { J: IN_ATTACK, 'W+J': IN_UP | IN_ATTACK, 'S+J': IN_DOWN | IN_ATTACK, 1: IN_MOVES[0], 2: IN_MOVES[1], 3: IN_MOVES[2], 4: IN_MOVES[3], 5: IN_MOVES[4] };
 const FLAT = STAGES.findIndex((s) => s.id === 'flatline');
 
@@ -76,7 +76,7 @@ export class Theater {
 
   /** Both on their marks, `gap` apart. */
   private set(gap: number) {
-    const s = createGame({ stage: FLAT, stocks: 0, timer: false, weapons: false, seed: 1, players: [{ char: this.char, color: this.color }, { char: this.foe, color: (this.color + 1) % 4 }] });
+    const s = createGame({ stage: FLAT, stocks: 0, timer: false, weapons: false, ez: this.act.ez, seed: 1, players: [{ char: this.char, color: this.color }, { char: this.foe, color: (this.color + 1) % 4 }] });
     s.phase = PHASE.PLAY;
     const [a, v] = s.fighters;
     Object.assign(a, { x: -gap / 2, facing: 1, guts: 2, weapon: this.act.weapon ?? 0, ammo: 6, ult: this.act.keys[0] === '5' && !this.act.weapon });

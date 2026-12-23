@@ -90,5 +90,9 @@ export default defineCharacter({
     { name: 'Kite strings', keys: '2 2 W+J S+J 2 1 4', from: 0, to: 100, hits: 13 },
     { name: 'Hurricane', keys: 'J J W+J J J J J 2 3 4', from: 0, to: 100, hits: 19 },
   ],
+  ezCombos: [
+    { name: 'Pinball', keys: 'J J J J 2 1 4', from: 0, to: 100, hits: 15 },
+    { name: 'Hurricane', keys: 'J J W+J J J J J 2 1 3 4', from: 0, to: 100, hits: 23 },
+  ],
   sound: 'zip',
 });

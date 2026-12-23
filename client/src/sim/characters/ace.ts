@@ -80,5 +80,9 @@ export default defineCharacter({
     { name: 'From the ashes', keys: 'S+J W+J J J J 1 4', from: 0, to: 100, hits: 7 },
     { name: 'Everything burns', keys: '3 W+J S+J 2 4', from: 0, to: 100, hits: 5 },
   ],
+  ezCombos: [
+    { name: 'Bread and butter', keys: 'J J J 2 4', from: 0, to: 100, hits: 5 },
+    { name: 'Everything', keys: 'J J W+J J J J 1 3 2 4', from: 0, to: 100, hits: 10 },
+  ],
   sound: 'ace',
 });

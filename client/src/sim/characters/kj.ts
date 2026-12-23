@@ -85,5 +85,9 @@ export default defineCharacter({
     { name: 'All the seasons', keys: 'S+J W+J 3 4', from: 0, to: 100, hits: 9 },
     { name: 'Stay down', keys: 'J J W+J S+J 2 4', from: 0, to: 100, hits: 9 },
   ],
+  ezCombos: [
+    { name: 'Bored already', keys: 'J J J J 2 4', from: 0, to: 100, hits: 9 },
+    { name: 'All the seasons', keys: 'J J W+J J J J J 1 3 2 4', from: 0, to: 100, hits: 18 },
+  ],
   sound: 'kj',
 });

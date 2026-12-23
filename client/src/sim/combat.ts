@@ -2,7 +2,7 @@
 import {
   MARKS, ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
   COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, CLONE, CLONE_SIGHT, CLONE_STAY, LATE, LATE_GAP, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
-  BREAKOUT, BURST, CLASH, COUNTER_MULT, GUTS_DEALT, GUTS_MAX, GUTS_PARRY, GUTS_TAKEN, LIGHT_START, STAGGER_FRAMES, STEER, RETURNED, IN_DOWN, IN_LEFT, IN_RIGHT, IN_UP,
+  BREAKOUT, BURST, CLASH, COUNTER_MULT, GUTS_DEALT, GUTS_PARRY, GUTS_TAKEN, LIGHT_START, STAGGER_FRAMES, STEER, RETURNED, IN_DOWN, IN_LEFT, IN_RIGHT, IN_UP,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
@@ -106,8 +106,10 @@ function swat(s: GameState, a: Fighter, emit: Emit) {
 }
 
 export function resolveCombat(s: GameState, emit: Emit) {
-  clash(s, emit);
-  for (const a of s.fighters) swat(s, a, emit);
+  if (!s.ez) {
+    clash(s, emit);
+    for (const a of s.fighters) swat(s, a, emit);
+  }
   const hits: { a: Fighter; v: Fighter; p: HitParams }[] = [];
   for (const a of s.fighters) {
     if (a.state !== ST.ATTACK || a.hitstop > 0) continue;
@@ -189,7 +191,7 @@ function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emi
 /** The moves that leave a mark: 1 to 3, their throws and a counter strike. */
 const MARKING = /^(m[123]t?|counterStrike)$/;
 
-export const earn = (f: Fighter, guts: number) => { f.guts = Math.min(GUTS_MAX, f.guts + guts); };
+export const earn = (s: GameState, f: Fighter, guts: number) => { f.guts = Math.min(s.breakouts, f.guts + guts); };
 
 function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit) {
   const vm = moveOf(v);
@@ -204,7 +206,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   }
 
   if (v.state === ST.BLOCK && !p.ult) {
-    if (v.parry > 0 && p.weapon !== LATE) return parry(a, v, p, emit);
+    if (v.parry > 0 && p.weapon !== LATE) return parry(s, a, v, p, emit);
     const dmg = p.dmg * p.mult;
     v.posture = p.breaks ? 0 : v.posture - dmg;
     v.hitstop = Math.floor(3 + dmg * 0.4);
@@ -225,10 +227,10 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   const plain = ROSTER[a.char].groups[p.moveId % 64] === 0;
   const comboing = v.state === ST.HITSTUN || v.state === ST.GRABBED;
   // Caught in the middle of something, or right after a breakout that touched nobody.
-  const counter = !comboing && !p.ult && p.weapon !== LATE && ((v.state === ST.ATTACK && !v.moveHit) || v.state === ST.BURST);
+  const counter = !s.ez && !comboing && !p.ult && p.weapon !== LATE && ((v.state === ST.ATTACK && !v.moveHit) || v.state === ST.BURST);
   if (!comboing) {
     endCombo(v);
-    v.comboMult = counter || v.state === ST.BREAK ? 1.1 : plain ? LIGHT_START : 1;
+    v.comboMult = s.ez ? 1 : counter || v.state === ST.BREAK ? 1.1 : plain ? LIGHT_START : 1;
   }
   const n = Math.min(v.comboCount, 63); // hits before this one
   const tired = p.ult ? 0 : n;
@@ -243,8 +245,8 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   v.lastHitFrame = s.frame;
   a.damageDealt += dmg;
   if (!p.ult) {
-    earn(v, dmg * GUTS_TAKEN);
-    earn(a, dmg * GUTS_DEALT);
+    earn(s, v, dmg * GUTS_TAKEN);
+    earn(s, a, dmg * GUTS_DEALT);
   }
   // A projectile counts as its move landing while its owner is still in that move.
   if (p.melee || (a.state === ST.ATTACK && a.move === p.moveId % 64)) {
@@ -281,7 +283,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   v.lvx = dx * p.dirX * speed;
   // Someone already in the air is lifted less, or a long combo would carry them out through the top.
   v.lvy = -dy * speed * (comboing && !v.grounded && !p.ult ? JUGGLE_LIFT : 1);
-  if (!p.carry && !p.ult && p.push >= 1) { // the launched bend their flight a little
+  if (!s.ez && !p.carry && !p.ult && p.push >= 1) { // the launched bend their flight a little
     const held = v.prevInput;
     v.lvx += ((held & IN_RIGHT ? 1 : 0) - (held & IN_LEFT ? 1 : 0)) * speed * STEER;
     v.lvy += ((held & IN_DOWN ? 1 : 0) - (held & IN_UP ? 1 : 0)) * speed * STEER * 0.6;
@@ -357,12 +359,12 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
 }
 
 /** Blocked at the last moment: whoever swung staggers, and whatever was shot flies back. */
-function parry(a: Fighter, v: Fighter, p: Pick<HitParams, 'x' | 'y' | 'dirX' | 'moveId' | 'melee'>, emit: Emit) {
+function parry(s: GameState, a: Fighter, v: Fighter, p: Pick<HitParams, 'x' | 'y' | 'dirX' | 'moveId' | 'melee'>, emit: Emit) {
   setState(v, ST.IDLE); // free at once, and still blocking if block is held
   v.hitstop = 9;
   v.invuln = 3;
   v.parryCd = 0;
-  earn(v, GUTS_PARRY);
+  earn(s, v, GUTS_PARRY);
   if (p.melee) {
     a.move = -1;
     a.chase = a.doom = -1;
@@ -487,7 +489,7 @@ export function updateProjectiles(s: GameState, emit: Emit) {
       if (v.slot === p.owner || !canBeHit(v) || !touches(p.x, p.y, p.r, v)) continue;
       const a = s.fighters[p.owner];
       if (v.state === ST.BLOCK && v.parry > 0) { // sent back, faster, and it is theirs now
-        parry(a, v, { x: p.x, y: p.y, dirX: p.vx >= 0 ? 1 : -1, moveId: p.owner * 64 + p.move, melee: false }, emit);
+        parry(s, a, v, { x: p.x, y: p.y, dirX: p.vx >= 0 ? 1 : -1, moveId: p.owner * 64 + p.move, melee: false }, emit);
         if (p.kind === CLONE || p.kind === WEB) p.life = 0;
         else {
           p.owner = v.slot;
