@@ -85,8 +85,9 @@ What is different there:
 |---|---|
 | Graphics card | None, so Chrome draws slowly. Pictures are right, but **frames per second mean nothing**, and key presses can arrive some frames late; see [WORKFLOW.md](WORKFLOW.md#traps) |
 | `npm run balance -w client -- 400` | About 95 s instead of 30 |
-| The live page and the server | Blocked, unless the session's environment allows `tokenmaxxer3.github.io` and `stick-scuffle-server.onrender.com`. Without them, `--live` and `/health` don't work |
+| The live page and the server | Allowed in the owner's Default environment since 2026-12-23. In another environment, `--live` and `/health` need the hosts `tokenmaxxer3.github.io` and `stick-scuffle-server.onrender.com`; ask the owner to allow them |
 | `gh` | Only `gh api`. Deploys: `gh api 'repos/tokenmaxxer3/stick-scuffle/actions/runs?per_page=3'`. The repository's variables can't be read |
+| Push refused (403) | Claude has no write access to the repo. The owner connects GitHub at https://claude.ai/connect-github |
 | Branch | The session gets a branch of its own, `claude/...`, and may push only there unless the owner allows more. Look for unreleased work in these branches too |
 | Files | The computer is deleted afterwards. What isn't pushed is gone |
 
