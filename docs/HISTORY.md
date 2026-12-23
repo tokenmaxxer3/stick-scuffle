@@ -70,6 +70,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Asked:** study eight videos on impact frames and stick figure animation and write down what they teach. Then, because the cloud session can't open YouTube: get everything ready for a new chat.
 - **Done:** only the handover, in [The next job](#the-next-job-the-animation-guide). No change to the game.
 - **Not done:** none of the videos were watched, and the guide isn't written.
+- **Also:** the owner is on a new PC and asked for a prompt to start with. Part 1 of [SETUP.md](SETUP.md) is shorter now: the owner gets Git, the Claude app and the repo, and Claude installs the rest. This way was not tried on a real new PC.
 
 ### 2026-12-23: a cloud session gets ready
 

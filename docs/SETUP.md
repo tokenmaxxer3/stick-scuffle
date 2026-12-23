@@ -4,39 +4,38 @@ The game itself doesn't run on anybody's PC. The page is on GitHub Pages and the
 
 ## Part 1: for the owner
 
-About 15 minutes. Run the commands in PowerShell.
+A few minutes, for Windows. Claude does the rest in part 2.
 
-1. Install the tools:
+1. Open PowerShell and install Git and the Claude app:
 
    ```powershell
    winget install -e --id Git.Git
-   winget install -e --id OpenJS.NodeJS.LTS
-   winget install -e --id GitHub.cli
-   winget install -e --id Google.Chrome
    winget install -e --id Anthropic.Claude
    ```
 
-2. Close PowerShell and open it again, so that it finds the new programs.
-
-3. Sign in to GitHub. Choose GitHub.com, HTTPS, yes, and "Login with a web browser":
+2. Close PowerShell and open it again, so that it finds Git. Then get the game. This needs no sign-in, and puts it into `Documents\stick-scuffle`:
 
    ```powershell
-   gh auth login
+   git clone https://github.com/tokenmaxxer3/stick-scuffle "$HOME\Documents\stick-scuffle"
    ```
 
-4. Get the game. This puts it into `Documents\stick-scuffle`:
+3. Open the Claude app, sign in with the same account as before, and start a session in the Code tab: on this computer (Local, not the cloud), in the folder `Documents\stick-scuffle`.
 
-   ```powershell
-   gh repo clone tokenmaxxer3/stick-scuffle "$HOME\Documents\stick-scuffle"
-   ```
+4. Send this as the first message:
 
-5. Open the Claude app, sign in with the same account as before, and open the folder `Documents\stick-scuffle` in the Code tab.
-
-6. Send this as the first message:
-
-   > Read CLAUDE.md and docs/HISTORY.md, then finish part 2 of docs/SETUP.md.
+   > This is a new PC. Read CLAUDE.md and docs/HISTORY.md, then do part 2 of docs/SETUP.md. You may install Node.js, the GitHub CLI and Google Chrome with winget. Tell me when I have to sign in to something. When everything works, do the next step in docs/HISTORY.md.
 
 ## Part 2: for Claude
+
+0. Install what is missing (check with `node -v`, `gh --version`), if the owner has allowed it:
+
+   ```powershell
+   winget install -e --id OpenJS.NodeJS.LTS
+   winget install -e --id GitHub.cli
+   winget install -e --id Google.Chrome
+   ```
+
+   A shell that was already open doesn't find new programs. Read `PATH` again, or ask the owner to restart the Claude app. Then ask the owner to run `gh auth login` in PowerShell: GitHub.com, HTTPS, yes, "Login with a web browser". Without it you can't push.
 
 1. Set the git identity for this repo only, the same one as in the earlier commits:
 
