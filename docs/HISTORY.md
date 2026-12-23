@@ -39,7 +39,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
   - **Sound:** every fighter but KJ, whose sounds the owner likes, got new ones, each made of a material of their own; new ones for powers, weapons, steps, the new fight events and the menus.
   - **Weapons:** painted sword, two-handed war hammer and revolver, with swings, trails, tracers, sounds, and crates on parachutes.
   - **Menus:** the main menu is a scaffold of neon signs across from the roof with the endless fight. A Fighters screen performs every move and combo. Character select has the fighters' worlds behind it and slabs their heads stick out of. A pause menu with your combos.
-- **Problems found and repaired on the way:** dash attacks ran through anybody who stood close; the balance had two pairings past the limit (the worst is 64 to 36 now); the move list showed the default keys even if you had changed them; the text on the results screen was dimmed.
+- **Problems found and repaired on the way:** dash attacks ran through anybody who stood close; the balance had two pairings past the limit (the worst is 64 to 36 now); the move list showed the default keys even if you had changed them; the text on the results screen was dimmed; the training panel covered a part of every cutscene.
 - **Checked:** all 355 tests, the build, balance at 400 fights per pairing, the soak test, Jun against Brick online (no desync), steady pictures with four fighters in high and low detail, every attack mirrored left and right, all menus in three window sizes, and `--calm`.
 - **Not checked:** all sound by ear, how the new fighting feels to a person, a real gamepad, two real PCs, Firefox. In low detail only three cutscenes and a finisher were looked at.
 

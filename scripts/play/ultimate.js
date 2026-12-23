@@ -9,7 +9,7 @@ await button('Train!');
 await wait(4500);
 await button('Ultimate:');
 await wait(200);
-await press('KeyD', 700); // they start 560 apart, and not every ultimate reaches that far
+await press('KeyD', who === 'Brick' ? 1200 : 700); // they start 560 apart, and not every ultimate reaches that far; Brick's the least
 await wait(300);
 await press('Digit5', 80);
 const t0 = performance.now(), late = [];

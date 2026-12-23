@@ -9,7 +9,7 @@ import { Renderer } from './render/renderer';
 import { beats, LEAVE } from './render/intro';
 import { Effects } from './render/effects';
 import { LIGHTNING_EVERY } from './render/downpour';
-import { prepareMenus, ultOf } from './render/ultimates';
+import { filming, prepareMenus, ultOf } from './render/ultimates';
 import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { Brawl, VIEW } from './render/brawl';
@@ -861,6 +861,7 @@ export class App {
     if (t.weaponBtn.textContent !== weapon) t.weaponBtn.textContent = weapon; // it can be thrown or lost
     const ult = `Ultimate: ${s.fighters[0].ult ? 'ready, press 5' : 'not ready'}`;
     if (t.ultBtn.textContent !== ult) t.ultBtn.textContent = ult;
+    t.panel.classList.toggle('quiet', filming(s)); // a cutscene has the whole picture
   }
 
   controls(waiting: { action: Action; kind: 'keys' | 'pad' } | null = null) {

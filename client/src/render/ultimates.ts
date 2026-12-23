@@ -69,6 +69,12 @@ export function ultOf(s: GameState): Ult | null {
   return best;
 }
 
+/** True while a cutscene fills the whole picture. */
+export function filming(s: GameState): boolean {
+  const u = ultOf(s);
+  return !!u?.mv.cutscene && u.fr > u.mv.lead! && u.fr <= u.mv.cutscene;
+}
+
 /** Paints what the fighters in this match will need ahead of time, one piece at a time. */
 export function prepare(s: GameState, more: Record<string, (() => unknown)[]>) {
   const todo = [...new Set(s.fighters.map((f) => ROSTER[f.char].id))].flatMap((id) => [WORLDS[id].still, ...WORLDS[id].parts, ...SCENES[id].parts, ...RUSH, ...SPRITES[id], ...(more[id] ?? [])]);

@@ -5,7 +5,7 @@ import { IN_ATTACK, IN_DOWN, IN_JUMP, IN_MOVES, IN_RIGHT, IN_UP, PHASE, ST } fro
 import { createGame, step } from '../sim/sim';
 import { STAGES } from '../sim/stages';
 import type { GameState, SimEvent } from '../sim/types';
-import { ultOf } from '../render/ultimates';
+import { filming, ultOf } from '../render/ultimates';
 import { backdrop } from '../render/backdrops';
 import { apart } from '../render/background';
 import { Effects } from '../render/effects';
@@ -53,7 +53,7 @@ export class Theater {
   }
 
   /** True while an ultimate's cutscene fills the whole picture. */
-  get scene() { const u = this.state && ultOf(this.state); return !!u?.mv.cutscene && u.fr > u.mv.lead! && u.fr <= u.mv.cutscene; }
+  get scene() { return !!this.state && filming(this.state); }
 
   private next() {
     this.runs++;
