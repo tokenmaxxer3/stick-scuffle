@@ -3,6 +3,7 @@ name: Deploy client to GitHub Pages
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**'] # instructions alone change nothing on the page
   workflow_dispatch:
 
 permissions:

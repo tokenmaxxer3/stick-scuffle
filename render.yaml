@@ -9,6 +9,10 @@ services:
     startCommand: npm start -w server
     healthCheckPath: /health
     autoDeploy: true
+    buildFilter: # a restart ends running matches, so not for instructions alone
+      ignoredPaths:
+        - '*.md'
+        - docs/**
     envVars:
       - key: NODE_VERSION
         value: "24"
