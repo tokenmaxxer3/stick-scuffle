@@ -37,11 +37,12 @@ A few minutes, for Windows. Claude does the rest in part 2.
 
    A shell that was already open doesn't find new programs. Read `PATH` again, or ask the owner to restart the Claude app. Then ask the owner to run `gh auth login` in PowerShell: GitHub.com, HTTPS, yes, "Login with a web browser". Without it you can't push.
 
-1. Set the git identity for this repo only, the same one as in the earlier commits:
+1. Set the git identity for this repo only: the owner's GitHub account, with the private address that GitHub gives everybody. Never use a real email address, this repo is public:
 
    ```powershell
-   git config user.name "$(git log -1 --format=%an main)"
-   git config user.email "$(git log -1 --format=%ae main)"
+   $u = gh api user | ConvertFrom-Json
+   git config user.name $u.login
+   git config user.email "$($u.id)+$($u.login)@users.noreply.github.com"
    ```
 
 2. Install the packages and check that everything works:
