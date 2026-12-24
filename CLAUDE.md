@@ -22,7 +22,7 @@ You are taking over a finished, live game. This file has the rules and the daily
 
 ## What it is
 
-An online platform fighter in the browser, with stick figures, for 2 to 4 players who each sit at their own PC. Nine fighters, seven maps, weapons, ultimates with cutscenes. TypeScript and Canvas 2D without a game engine. Every client runs the same deterministic simulation (rollback netcode); the server only passes on key presses.
+An online platform fighter in the browser, with stick figures, for 2 to 4 players who each sit at their own PC. Ten fighters, seven maps, weapons, ultimates with cutscenes. TypeScript and Canvas 2D without a game engine. Every client runs the same deterministic simulation (rollback netcode); the server only passes on key presses.
 
 ## The owner's standing rules
 
@@ -31,7 +31,7 @@ An online platform fighter in the browser, with stick figures, for 2 to 4 player
 1. **Update these instructions after every prompt.** The owner asked for this. Before you finish a turn, add what you did to the log in `docs/HISTORY.md`, correct every guide your change made wrong, commit, and push. See [Keeping the instructions current](#keeping-the-instructions-current).
 2. **Changes to the game go live only when the owner says "Put it live".** A push to `main` *is* going live. Until then, keep the work on the branch `next`.
 3. **Just make the change.** No test screens, no lists of design options to choose from, unless the owner asks to see something first.
-4. **Everything is drawn and synthesized in code.** No image or audio files; the only exceptions, by the owner's request, are `client/src/audio/kj21.mp3` and the sound of the clips that Jun's and Shinji's cutscenes follow (`jun.mp3` and `shinji.mp3` next to it). For sound effects the owner also allows free ones from the internet; ask before downloading (rule 6). Don't take names, art or sounds from other games. When the owner points to a video, take inspiration from it rather than copying it one to one.
+4. **Everything is drawn and synthesized in code.** No image or audio files; the only exceptions, by the owner's request, are `client/src/audio/kj21.mp3` and the sound of the clips that Jun's, Shinji's and Arsen's cutscenes follow (`jun.mp3`, `shinji.mp3`, `arsen.mp3` next to it) and of Arsen's attacks (`arsen-moves.mp3`). For sound effects the owner also allows free ones from the internet; ask before downloading (rule 6). Don't take names, art or sounds from other games. When the owner points to a video, take inspiration from it rather than copying it one to one.
 5. **Fighters stay who they are.** Don't invent powers or symbols that don't fit them. **KJ, Jun and Shinji are the quality bar** for every fighter, move and cutscene: cinematic, never bland. See [the quality bar](docs/DESIGN.md#the-quality-bar).
 6. **Ask before you download a file**, and never ask for, write down or commit passwords, tokens or keys. The owner signs in to things personally. This repo is public: no email addresses, real names or private paths in it.
 7. **Say what changed in plain words**, by what a player notices. Say what you could not check. You can't hear, so sound is always one of those things.

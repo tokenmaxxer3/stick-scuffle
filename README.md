@@ -6,7 +6,7 @@ A stick-figure platform fighter for 2–4 players, each on their own computer, i
 
 Working on the code? Start with [CLAUDE.md](CLAUDE.md). It leads to guides for [setting up a PC](docs/SETUP.md), [the code](docs/CODE.md), [testing and going live](docs/WORKFLOW.md), [the style of the game](docs/DESIGN.md) and [what has been done so far](docs/HISTORY.md).
 
-The art is drawn in code and the sounds are synthesized in code, except for the recordings in the cutscenes of KJ, Jun and Shinji. Everything is original except KJ, who comes from an animation, and Jun and Shinji, who are modeled on some (see [Credits](#credits)).
+The art is drawn in code and the sounds are synthesized in code, except for the recordings in the cutscenes of KJ, Jun, Shinji and Arsen and in Arsen's attacks. Everything is original except KJ, who comes from an animation, and Jun, Shinji and Arsen, who are modeled on some (see [Credits](#credits)).
 
 The fights are bloody, and so are the cutscenes.
 
@@ -22,13 +22,13 @@ If your connection drops during a match, the game reconnects by itself for up to
 
 Every fight opens with a versus screen that introduces the fighters. Against the CPU you can skip it with **J** or **Enter** (A on a gamepad).
 
-No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all nine and performs every move, combo and ultimate for you on a little stage.
+No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all ten and performs every move, combo and ultimate for you on a little stage.
 
 Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound**, in Settings and in the pause menu, has a master volume and one each for attacks, hits, movement, pickups, the sea, rain and thunder, and the menu.
 
 ## Controls
 
-Every fighter has six plain attacks and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has six plain attacks and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji, a different weapon every time for Arsen. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -59,7 +59,7 @@ A dash covers about two body lengths in a sixth of a second. You can go straight
 
 ### Combos
 
-There is no one combo that everybody does. Each fighter has routes of their own: what goes into what is different for all nine.
+There is no one combo that everybody does. Each fighter has routes of their own: what goes into what is different for all ten.
 
 1. **Get in.** A jab, a low hit, a dash attack, a dive or a well-placed 1, 2 or 3: they all start something else.
 2. **Go on.** Whatever can follow lights up in the lower left corner the moment you hit. Press it while the last hit lands, and the next one glides you to the opponent. Keys are remembered for a moment, so you can press them early.
@@ -110,6 +110,7 @@ Everyone but KJ leaves something on the people they hit. The first hit of each *
 | Twine | Stitches | Keep them on his thread for Puppet Show |
 | Jun | Pressure Points | Nothing yet, until One Inch wakes them all up |
 | Shinji | Late Blows | Land by themselves half a second after the hit, unless they are blocked or dodged |
+| Arsen | Left Behind | The weapon that hit you stays in the air around you. His plain attacks leave them too, but only a weapon that isn't there yet |
 
 ### Blocking and grabs
 
@@ -146,6 +147,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | KJ | Unlimited Flex Works | A dash that grabs the first person in his way | The 21 Series, ending in one punch. |
 | Jun | No More Games | He and his clones run low; he grabs the first person in his way | He wins the fight for your hands, throws you and breaks your neck. No more games: he stops everything you have left, presses where it hurts, tears at you faster than the eye can follow, and puts everything he knows into two open hands. |
 | Shinji | Too Late | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, on a plain where nothing is left standing, puts everything into one fist, and turns his back. Then every punch he threw lands once more. |
+| Arsen | Choose Your Weapon | Weapons rain down around him; he hurls the trident straight ahead | In a field of snow full of weapons he shows you a longsword, daggers, chain sticks, a motorbike, a gun, a scythe and a katana, one after the other, and then the greatsword. Which one does he choose? All of them. |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
 
@@ -429,6 +431,36 @@ Combos:
 - **All of it** (24 hits): 3 J J W+J J J J J 2 4
 - In EZ Mode: **Already gone** (15 hits) J J J J 3 4; **All of it** (24 hits) J J W+J J J J J 1 3 2 4
 
+### Arsen
+
+*The Weapon Master.* Thirteen weapons, one for every move. Whatever hits you stays in the air around you, until the greatsword drives it all home. Weight 1.05, 2 air jumps.
+
+**Left Behind:** Every different weapon that hits them, the plain attacks too, stays in the air around them, three at most. Greatsword drives them all home.
+
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Katana | 3% | – | J, 1, 3, 4, S+J, W+J | Drawn and through them in one breath. Keep pressing for the next weapon. |
+| J, J | Twin Daggers | 2×1.6% | – |  | Both hands, one cross. |
+| J, J, J | Trident | 3.7% | – |  | A long thrust with all three points. |
+| J, J, J, J | Scythe | 5.8% | 1 s |  | Hooks them from below and tears them off the ground. |
+| W + J | Claws | 4% | 1.5 s | 3 | Two iron claws, straight up. Takes both of you into the air. |
+| S + J | Half-Moon Shield | 4.8% | 1.2 s | J, 1 | Slides in low behind a shield like half a moon and takes their feet away. |
+| Dash, then J | Motorbike | 6.6% | 0.9 s | 4, S+J | Out of a dash: a motorbike out of nowhere, straight through them, front wheel first. |
+| In the air: J | Twin Pistols | 3×1.1 + 2.3% | – | 4, S+J | Head over heels, firing in every direction. |
+| In the air: S + J | Black Longsword | 7% | 1 s | 3, W+J | Throws it into the ground below him and comes down with it. Blades of light burst out where it lands. |
+| 1 | Fire Staff | 3×1.6 + 4% | 2.3 s | 4 | Whirls a staff that burns at both ends over his head until it lifts him off the ground, hitting all the way up. Gets him back to the stage. |
+| 2 | Chain Sticks | 11.4% | 4 s | 4, S+J, W+J | Grab. Throws the chain around them, whirls them overhead and brings them down with everything it carries. Goes through blocks. |
+| 3 | Long Gun | 8% | 4.2 s | 4 | A gun longer than he is. It hums, everything goes quiet, and a blue shot is across the stage. The kick pushes him back. |
+| 4 | Greatsword | 15.5% | 5.8 s | – | Finisher. As broad as he is, and it catches fire on the way down. Every weapon left in the air strikes with it. Hold 4 to charge: stronger, and full it breaks a block. |
+| 5 with the orb | Choose Your Weapon | 100% | – | – | Ultimate. Throws a trident straight ahead. Whoever it pins sees what else he brought. If he misses, that was it. If he hits, it is over, whatever their %. |
+
+Combos:
+
+- **One of each** (6 hits): J J J J 4
+- **Take your pick** (6 hits): 2 S+J J 4
+- **The whole rack** (8 hits): S+J J J J W+J 3 4
+- In EZ Mode: **One of each** (9 hits) J J J J 2 4; **The whole rack** (14 hits) S+J W+J J J J J 1 3 2 4
+
 <!-- end of fighters -->
 
 ## Run it locally
@@ -458,7 +490,7 @@ To see rollback at work, open http://localhost:5173/?fakeLag=120&jitter=30 and p
 - `client/src/net` is the rollback netcode. Players exchange only inputs; checksums are compared every second to detect desyncs.
 - `server` relays messages between the players in a room and never runs the game.
 - `shared` holds the message types both sides use.
-- `client/src/render/scenes` holds the ultimates' cutscenes, and `client/src/audio/scores.ts` the music under them. All of them are drawn in code and all music is synthesized, except for the recordings in those of KJ, Jun and Shinji.
+- `client/src/render/scenes` holds the ultimates' cutscenes, and `client/src/audio/scores.ts` the music under them. All of them are drawn in code and all music is synthesized, except for the recordings in those of KJ, Jun, Shinji and Arsen. `client/src/audio/arsen-moves.mp3` holds the recorded pieces for Arsen's attacks.
 
 ## Deployment
 
@@ -479,6 +511,8 @@ Jun and his moves follow the fighter of the same name in the *Combat Gods II* st
 
 Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch?v=d_qGO4GrbQM), [Combat gods REMAKE](https://www.youtube.com/watch?v=X2Cv8DbygpA) and [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou. The cutscene of his ultimate is redrawn in code after a scene in the remake (`client/src/render/scenes/shinji.ts`), with its own ending. Its sound up to that ending (`client/src/audio/shinji.mp3`) is taken from the remake; his moves are new ones in the same spirit.
 
+Arsen follows the white fighter in [Weapon Master 5](https://www.youtube.com/watch?v=7Vr5-AlNF8w) by YeonAnims. His weapons, his moves and the cutscene of his ultimate are redrawn in code after that animation (`client/src/render/armory.ts`, `client/src/render/scenes/arsen.ts`). The sounds of his cutscene (`client/src/audio/arsen.mp3`) and of his attacks (`client/src/audio/arsen-moves.mp3`) are cut from it.
+
 ## License
 
-[MIT](LICENSE), except KJ, Jun and Shinji as characters and the recordings `kj21.mp3`, `jun.mp3` and `shinji.mp3` in `client/src/audio`, which belong to the people named above.
+[MIT](LICENSE), except KJ, Jun, Shinji and Arsen as characters and the recordings `kj21.mp3`, `jun.mp3`, `shinji.mp3`, `arsen.mp3` and `arsen-moves.mp3` in `client/src/audio`, which belong to the people named above.

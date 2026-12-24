@@ -44,6 +44,8 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - Keep to who the fighter is. Shinji once made the sun rise and said "GOOD MORNING."; the owner had it removed as weird. No invented powers, symbols or lines that don't come from the character.
 - KJ, Jun and Shinji set the bar, see [the quality bar](#the-quality-bar).
 - **Draw a cutscene from scratch; don't pose the model from the fights.** The owner, on 2026-12-24: the cutscenes "show the characters basic character model usually, which typically offers very mild animations. In KJ's cutscene, the moves are clear, the effects are beautiful and the most important part, the animation is actually animated like from scratch", "you see how his mouth moves, he has more emotions and the cutscene actually looks like it was animated not just put together lazily." So: clear moves with poses of their own, close-ups with a face that moves, emotions on both sides, and effects made for that one picture. Shinji's was the first one done that way, and the owner followed with "do the same with jun", so this is what they want for everybody. The other six (Ace, Brick, Zip, Volt, Comet, Twine) aren't done yet.
+- **Slow enough to see what happens.** The owner, on 2026-12-24, about Arsen: "I want to be able to see that hes actually using different weapons. Especially during the ultimate, as most of the ultimates have been too quick to be able to see whats happening." So: one idea per shot, shown before it is used, held long enough to be recognized, with its name on the screen if it is a thing. Arsen's film gives every weapon about three seconds and is 27 s long.
+- **Effects must not hide what makes them.** A burning staff has to be seen as a staff. Keep the thing itself clean and in front, and put its fire and light behind it or at its ends.
 
 ## Sound
 
@@ -52,7 +54,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - **Rain, wind and whooshes stay very quiet.** The owner asked to turn them down "ALOT".
 - **The knockout must not be loud.**
 - Every ultimate has its own synthesized music, cut to its shots. Shinji's plays the sound of the clip it follows, up to our own ending: the owner asked for it on 2026-12-24, knowing that repo and page are public, and sent the file. That is settled, like KJ's.
-- KJ's cutscene plays the sound of the clip the owner supplied. That is settled; leave it as it is and don't bring it up again. If it ever has to go, replace `client/src/audio/kj21.mp3`; the cutscene then stays silent until its synthesized ending. Jun's and Shinji's play the sound of the clips they follow, which the owner sent as well (2026-12-24).
+- KJ's cutscene plays the sound of the clip the owner supplied. That is settled; leave it as it is and don't bring it up again. If it ever has to go, replace `client/src/audio/kj21.mp3`; the cutscene then stays silent until its synthesized ending. Jun's and Shinji's play the sound of the clips they follow, which the owner sent as well (2026-12-24). So does Arsen's, and his attacks use pieces of the same clip: the owner sent *Weapon Master 5* and asked for its sound effects.
 
 ## Controls (settled)
 
@@ -87,7 +89,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - Weapons: each one adds an ability on 5, and sword and hammer change the plain attacks into swings. The gun has 6 bullets.
 - KJ is meant as "the staple of the game". Don't rework him unless asked.
 
-## The nine fighters
+## The ten fighters
 
 | # | Fighter | Idea | Mechanic | Ultimate |
 |---|---|---|---|---|
@@ -100,8 +102,9 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 | 6 | KJ | Bare fists, from the animation *KJ's Final Ride* | No marks, heavy hits | Unlimited Flex Works (the 21 Series) |
 | 7 | Jun | Dagger, open hands, clones, the red fighter from *Combat Gods II* | Clones that rush from all sides | No More Games |
 | 8 | Shinji | Sheer speed, the yellow fighter from *Combat Gods* | Every hit lands a second time half a second later | Too Late |
+| 9 | Arsen | Every weapon there is, the white fighter from *Weapon Master 5* | Another weapon for every move, thirteen in all; what hits you stays in the air around you until the greatsword drives it home | Choose Your Weapon |
 
-The number is the index in `ROSTER`. Only the ultimates of KJ, Jun and Shinji knock out at any percentage.
+The number is the index in `ROSTER`. Only the ultimates of KJ, Jun, Shinji and Arsen knock out at any percentage. Arsen's name, his title and that his ultimate always knocks out were our choice; the owner has been told and may want them different.
 
 ## Videos the owner sent
 
@@ -117,6 +120,7 @@ Watch the part that matters when you work on these things. How to watch a video 
 | https://www.youtube.com/watch?v=d_qGO4GrbQM | *Combat gods*, from 4:00: the same |
 | https://www.youtube.com/watch?v=sEaOdUkNUBw | *Jun No More Games*: Jun's ultimate |
 | https://www.youtube.com/watch?v=XEtHpGSSTOU | *Combat gods II*: Jun's moves (the red fighter) |
+| https://www.youtube.com/watch?v=7Vr5-AlNF8w | *Weapon Master 5* by YeonAnims: everything about Arsen. "Take huge inspiration (pretty much copy) and then also use the sound effects". The owner sent the whole file |
 
 KJ's cutscene follows a clip the owner cut from *KJ's Final Ride* (6:17 to 6:38).
 
@@ -124,11 +128,10 @@ On 2026-12-23 the owner sent eight more, to learn animation from: impact frames,
 
 ## Ideas for new fighters
 
-The owner wants every new fighter to have **videos to work from**, the way KJ, Jun and Shinji do. No video, no fighter. These were watched in overview (about 36 pictures each, more where it got interesting) and suggested on 2026-12-24. The owner hasn't chosen yet, and nothing is built. Credit the animator in the README, and ask the owner for the file if the clip's sound is wanted.
+The owner wants every new fighter to have **videos to work from**, the way KJ, Jun and Shinji do. No video, no fighter. These were watched in overview (about 36 pictures each, more where it got interesting) and suggested on 2026-12-24. The owner chose the Weapon Master ("I really like this one"), who is now Arsen; the other three are still ideas. Credit the animator in the README, and ask the owner for the file if the clip's sound is wanted.
 
 | Idea | Videos | What to look at | New in the game | Mind this |
 |---|---|---|---|---|
-| **Weapon Master** (suggested first) | *Weapon Master* by YeonAnims, [part 1](https://www.youtube.com/watch?v=IrVZW3gTxMs) and [part 5](https://www.youtube.com/watch?v=7Vr5-AlNF8w); parts [2](https://www.youtube.com/watch?v=20a4iQucxWM), [3](https://www.youtube.com/watch?v=loYPZ06XPo4) and [4](https://www.youtube.com/watch?v=My0EgNZn_6U) not watched yet | Part 5, 0:20 to 1:05: a new glowing weapon every two or three seconds. For an ultimate: part 5, 2:45 to 3:08 (a wave of fire, then everything freezes and shatters), or part 1, 2:27 to 2:35 | Another weapon for every attack, out of thin air | Weapons also lie around on the maps; the fighter's own must look different |
 | **A time fighter** | [Time Fight](https://www.youtube.com/watch?v=74d8SrJohU0) by Terkoiz | 1:16 to 1:26: fighters next to their own doubles. For an ultimate: 1:30 to 1:57, a burning figure climbs out of a turquoise portal | Going back to where you were two seconds ago | Jun already has clones: here it must be the past self |
 | **King** | [KJ's Final Ride](https://www.youtube.com/watch?v=YpPsaXARlXQ), the same video as KJ's cutscene | 3:28 and 4:22 to 4:30: gold with a dark scarf. For an ultimate: 5:08 to 5:20, charging up in purple | A rival for KJ | Volt and Shinji have lightning already |
 | **One** | *One vs Many* by Hyun: [Prelude](https://www.youtube.com/watch?v=PvR3_9MCkGw), [the short one](https://www.youtube.com/watch?v=34NfuVCrfok) (not watched yet), [One vs Skid](https://www.youtube.com/watch?v=bgTdqbJMooY) | Prelude, 0:40 and 1:21: the blade that glows green. One vs Skid, 3:20 to 4:40: the fight | A swordsman who waits and answers with one cut | Zip has fast cuts; this one has to be slow and exact |

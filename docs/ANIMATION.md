@@ -281,6 +281,7 @@ Black and white pictures in quick succession can trigger seizures in people with
 | KJ | 30 % | 12 % | 13 % | 20 % | 61 % | 58 % | 55 % | 58 % |
 | Jun | 22 % | 12 % | 13 % | 18 % | 66 % | 37 % | 40 % | 38 %, redrawn 31 % |
 | Shinji | 33 % | 26 % | 25 % | 29 % | 100 % | 62 % | 63 % | 66 %, redrawn 55 % |
+| Arsen | – | – | – | 20 % | – | – | – | 33 % |
 
 The finishers went up again with the cartoon look, because ink lines, blood and flames in flat tones have harder edges. That is counted on the brightest map; on Singularity the same finisher of Volt's has 3 %. What brought it down a little: scenery outlined in its own colors instead of black.
 
@@ -421,7 +422,7 @@ What the animations between the hits are built on (`life.ts`, 2026-12-23). The o
 
 ### What our moves do (measured)
 
-Lowest / middle / highest of all nine fighters, in f:
+Lowest / middle / highest of the first nine fighters (without Arsen), in f:
 
 | | Startup | Can hit | Recovery | Last stretch to contact | Limb stays out, without the pause | Hit pause |
 |---|---|---|---|---|---|---|

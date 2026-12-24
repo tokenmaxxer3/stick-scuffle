@@ -110,6 +110,10 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `effects.ts` | Everything events leave behind: sparks, blood, craters, impact frames, shake. Drops that land near a stain run into it and make it grow; `tread` leaves footprints when somebody walks through one |
 | `gore.ts` | Blood, smoke and torn bits as stamps. `GUSH`: four sprays of eight drawings each, `gush` steps through them; `POOL` and `SPLASH` for the ground |
 | `kj.ts`, `jun.ts`, `shinji.ts` | How these three look; their moves, portrait and cutscene share it |
+| `armory.ts` | Arsen's thirteen weapons (`Arm`): how each is painted, its colors (`HUE`, `LIGHT`), size and tip. Painted once and stamped (`drawArm`); `flatArm` is the same as a silhouette |
+| `arsen.ts` | Arsen's hands: which weapon each move holds and where it points (`HOLDS`), what he drops, what stays in the air around a victim (`Rack`), and the pictures on his buttons (`emblem`) |
+| `arsenal.ts` | What his weapons do beyond being swung: fire, chain lightning, blades of light, the blue shot |
+| `field.ts` | The field of snow full of weapons, for his ultimate and portrait; `planted` puts any weapon into the ground |
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
 | `cutscene.ts` | Plays a cutscene, and leaves it |
@@ -119,6 +123,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `scenes/drawn.ts`, `keys.ts` | For scenes drawn from scratch: bodies, faces and flames; and their key poses |
 | `scenes/near.ts`, `grips.ts` | The same from closer: figures with hands and fingers, holds in which arms cross, Jun's face; and their key poses |
 | `scenes/land.ts` | The battlefield under Jun's and Shinji's scenes, sharp or out of focus, painted once and pushed sideways |
+| `scenes/rack.ts` | Arsen's cutscene: him with anything in his hands, his scarf, his face up close, the name of a weapon on the screen (`title`), a weapon shown in its own light (`stage`) |
 | `scenes/film.ts`, `fist.ts` | The X-ray: skull, elbow, ribs, cracks; Shinji's fist up close and the blows that break the picture at the end |
 | `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |
@@ -146,6 +151,8 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `kj21.mp3` | The recording for KJ's cutscene |
 | `jun.mp3` | The recording for Jun's, from the clip it follows. Covers everything from second 0.2 on and fades out while the picture tears apart, which has our own sound on top |
 | `shinji.mp3` | The recording for Shinji's, from the clip it follows. Covers the first 17 seconds; the ending is synthesized |
+| `arsen.mp3` | The recording for Arsen's, put together from *Weapon Master 5*: nine pieces, one per weapon and two for the quiet parts |
+| `arsen-moves.mp3`, `cuts.ts` | 21 short pieces for his attacks, one after the other in one file, and where each of them starts. Both are written by `scripts/arsen_sound.py`; don't edit `cuts.ts` by hand |
 
 ### `client/src/ui`
 
@@ -232,7 +239,7 @@ What belongs to one fighter and can't be data goes into its `hooks.onHit`. Never
 
 A fighter goes through these steps: state → `motion.ts` picks a pose from `poses.ts` → `figure.ts` turns it into joints (`solvePose`) and lets floppy points chase them → `flesh.ts` draws the body.
 
-A **pose** is nine angles in degrees: torso lean, back shoulder, back elbow, front shoulder, front elbow, back hip, back knee, front hip, front knee. Limb angles count from straight down, positive toward where the fighter looks.
+A **pose** is nine angles in degrees: torso lean, back shoulder, back elbow, front shoulder, front elbow, back hip, back knee, front hip, front knee. It can have three more (a test wants 9 or 12 numbers, nothing in between). Limb angles count from straight down, positive toward where the fighter looks.
 
 How a good move is timed, what an impact frame looks like and how powers burst and fade is in [ANIMATION.md](ANIMATION.md).
 
@@ -274,7 +281,7 @@ A scene is a list of shots `[until, draw]` in seconds. Each `draw(c, t, foe, me,
 
 ### Drawing a cutscene from scratch
 
-The owner wants this for every cutscene, see [DESIGN.md](DESIGN.md#ultimates-and-cutscenes). `scenes/shinji.ts` and `scenes/jun.ts` are the examples: one is about poses and flames, the other about hands.
+The owner wants this for every cutscene, see [DESIGN.md](DESIGN.md#ultimates-and-cutscenes). `scenes/shinji.ts`, `scenes/jun.ts` and `scenes/arsen.ts` are the examples: poses and flames, hands, and things held in hands.
 
 - **Watch the source frame by frame and write a list of shots with times first**: who does what, how long each drawing is held, where the light comes from.
 - **A body** is a `Draw`: 18 numbers for neck, hip, bend, hands and feet, for somebody 100 tall who looks right. `D(...)` makes one, `keys.ts` keeps them (`ME` for who hits, `YOU` for who gets hit). `play(t, [time, pose], ...)` goes from pose to pose and holds a pose that is listed twice; `between` mixes two.
@@ -283,6 +290,8 @@ The owner wants this for every cutscene, see [DESIGN.md](DESIGN.md#ultimates-and
 - **Faces up close:** `mug` for Shinji, `snarl` for Jun, `dread` for any opponent. `mimic(face, t, [time, change], ...)` moves eyes, mouth and head; that is how somebody speaks a line or gets scared.
 - **Order:** ground, blood, whoever gets hit, whoever hits, light.
 - **Give every shot something that nobody else has**, and put all big still pictures into `parts`, or the first showing stutters. The same goes for new kinds of gradients: more than three colors, or one in the mode `lighter`, cost 70 to 140 ms the first time. A `halo` and a glowing arm count, too: put the halo and `WARM` into `parts`.
+- **Silhouettes, titles and impact frames are painted when they are first drawn.** List the seconds at which that happens in the scene's `ahead`: those pictures are drawn once, out of sight, before the fight (`rehearsal` in `cutscene.ts`). The first and the last picture always are.
+- **`leave` must draw nothing while `age` is below 0.** The hit on the stage is still going on then, and the last picture would cover it. A test checks that.
 
 These lengths must agree, and tests check them: `SCENE` in the fighter's file (or the length given to `cutscene(...)`), the last shot in the scene, and the score in `audio/scores.ts`.
 
@@ -295,6 +304,8 @@ Each sound is built from the parts in `tools.ts`: `air` (filtered noise), `struc
 A score in `scores.ts` is a list of cues `[second, sound, loudness, semitones, cut off after]`. Notes are the same recordings played at another pitch. The seconds count from the start of the cutscene; the hit moment before it has its own list.
 
 A fighter in `RECORDED` plays a recording instead. The numbers there are the second it starts, the second our own cues take over again, and, if it rings on under them, the second it ends. Our cues before the start are cut off when it begins. To add one, import the file in `sound.ts`, add it to `RECORDINGS`, and `scoreOf` leaves out what it covers. Until it has loaded the score plays, so keep both in step with the picture. How to cut one is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
+
+**Recorded pieces for moves:** `CUTS` in `cuts.ts` lists them by when they play (`hit a1`, `attack m4`, `shoot`, `grab m2t`). Where there is one, it plays, and the synthesized sound stays under it at 40 %, so the blow keeps its weight and nothing is silent before the file has loaded. Only Arsen has them.
 
 Tests check that every recipe can be heard, never clips and ends silent.
 
@@ -327,7 +338,7 @@ Page addresses for testing: `?room=ABCDE` joins a room, `?fakeLag=120&jitter=30&
 
 ### A fighter
 
-Copy the way Shinji was built (`git show 5f67c97 68a058a 488091c --stat` and later). Read [the quality bar](DESIGN.md#the-quality-bar) first: KJ, Jun and Shinji are the standard. Searching for `shinji` shows every place. In order:
+Copy the way Arsen was built (`git show 0c6a952 --stat` and the three commits after it). Read [the quality bar](DESIGN.md#the-quality-bar) first: KJ, Jun and Shinji are the standard. Searching for `arsen` and `shinji` shows every place. In order:
 
 1. `shared/src/index.ts`: add the id to `CHARACTER_IDS`, at the end. **This changes the server too**, so it has to redeploy.
 2. `client/src/sim/characters/<id>.ts`: stats, body, moves (also `low`, `rush`, `air`, `dive`), `links` and `flow` unlike anybody else's, mark, hooks, CPU profile, three combos. Register it in `characters/index.ts` in the same position. Add the id to the types of `accessory` and `sound` in `sim/types.ts`.
@@ -338,7 +349,8 @@ Copy the way Shinji was built (`git show 5f67c97 68a058a 488091c --stat` and lat
 7. Ultimate: `SETS`, `WORLDS` and `GLOWS` in `ultimates.ts`; a hit moment in `CATCHES`; a scene in `scenes/`, registered in `cutscene.ts`.
 8. Sound: a voice in `voices.ts`, powers in `feats.ts`; `HITS`, `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`.
 9. Balance at 400 fights per pairing, the soak test, and the README (`npx tsx scripts/readme.ts` in `client`, and the tables on marks and ultimates by hand).
-10. The character select lays out its tiles for the number of fighters; look at it with one more.
+10. The character select has two rows of six; Random takes up two places. An eleventh fighter fits if Random becomes one wide, a twelfth needs a new layout. The Fighters page has one row for all faces next to "Back"; look at both.
+11. `scripts/play/`: the lists of names in `strip.js`, `flashes.js` and `life.js`.
 
 ### A move
 

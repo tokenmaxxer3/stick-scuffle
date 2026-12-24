@@ -60,7 +60,7 @@ A move is over in a third of a second, so pictures taken by the clock miss the i
 npm run play -- strip Jun 4 10 1 100
 ```
 
-The numbers are: fighter, key (`1` to `4`, `J`, or `5` for the ultimate), first frame, every how many frames, percent of the other fighter. Two more are optional: how much of the stage to show (300 is close, 420 normal, 1100 shows a whole flight) and the distance between the two (50). Use it before and after every change to a move.
+The numbers are: fighter, key (`1` to `4`, `J`, or `5` for the ultimate; also `W+J`, `S+J`, `rush` for J out of a dash, `air` and `dive` for J and S+J in the air, `JJJJ` for the whole string and `JJJJ4` for the string and the finisher), first frame, every how many frames, percent of the other fighter. Two more are optional: how much of the stage to show (300 is close, 420 normal, 1100 shows a whole flight) and the distance between the two (50; below 0 the other one stands on the left, which is how you see a move facing left). Use it before and after every change to a move.
 
 `npm run play -- flashes 4` counts how much of the picture flashes more than three times in a second, for the finishers; `5` for the ultimates (25 s), `none` for a run without any move. Why that matters is in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
 
@@ -69,6 +69,8 @@ A whole cutscene on one page, at even distances: fighter, from second, to second
 ```powershell
 npm run play -- scene Brick 0 18 24 6 Jun
 ```
+
+More pictures than fit into the window are cut off. For 32 of them in four columns add `--size=1600,1560`.
 
 `npm run play -- life idle,run ace,jun 150` puts single frames of what somebody does between the hits side by side (idle, run, fidget, jump, guard, cheer, stop, land; add `"" -1` to face left). `npm run play -- faces Ace,Jun angry,hurt` shows portraits in several moods.
 
@@ -202,6 +204,14 @@ ffmpeg -t 19.7 -i <file> -vn -map_metadata -1 -af "volume=-7.2dB,afade=t=in:d=0.
 - Put the start and the end into `RECORDED` in `scores.ts`; see [CODE.md](CODE.md#sound).
 - Then play `npm run play -- ultimate <Name>`, name the source in the README's credits and license, and let the owner listen.
 
+**Arsen's** is put together from nine places of *Weapon Master 5*, and his attacks from 21 more, so a script does it. It needs the whole clip, `ffmpeg`, and Python with `numpy` and `scipy`, and writes `arsen.mp3`, `arsen-moves.mp3` and `cuts.ts`:
+
+```
+python scripts/arsen_sound.py "<the clip>.mp4"
+```
+
+The lists at its top say which second of the clip goes where. It turns the music under the short pieces down and makes them all equally loud. If you move a piece of the film, move the shots in `scenes/arsen.ts` with it.
+
 ## Traps
 
 - `press` holds a key for a moment in real time. If a slow picture swallows it on a version without the repair of 2026-12-23, the move is missing although the rules are fine. To tell the two apart, play the same keys through `step` in a small `tsx` script.
@@ -216,7 +226,7 @@ ffmpeg -t 19.7 -i <file> -vn -map_metadata -1 -af "volume=-7.2dB,afade=t=in:d=0.
 - The owner may be playing something else on this PC while you measure. Then every time is several times too long. Draw what you compare in turn, picture by picture, so it slows all of them alike, and look at the differences only.
 - A canvas that isn't attached to the page may have no real size. Times measured on it mean nothing.
 - On a computer without a graphics card (a cloud session), many game frames pass between two pictures, so a script's key presses arrive late and the same keys can do different damage. That is not a desync. To compare numbers, use low detail, or run `step` in Node as the tests do.
-- Heavy scripts running next to `npm test` can make the audio test time out.
+- Heavy scripts running next to `npm test` (the balance check, for one) can make the audio test time out after 30 s. Run it again on its own before you look for a bug; alone, everything takes 9 s.
 - Don't start more than three `npm run play` at the same moment. With four, one got stuck and never ended.
 - Downpour's lightning brightens the whole picture every 840 frames. Compare brightness and colors on another map.
 - `gh run list` shows a deploy only a few seconds after the push.
@@ -225,5 +235,8 @@ ffmpeg -t 19.7 -i <file> -vn -map_metadata -1 -af "volume=-7.2dB,afade=t=in:d=0.
 - Stop only programs you started yourself.
 - An impact frame that looks fine alone can flicker in a row of blows. Count with `flashes 5 <Fighter>` after every change to a cutscene, and with `flashes 4` after every change to the scenery: hard black lines on a bright map count too, because they sweep over the picture when the camera follows somebody who flies.
 - Before you call a move broken or fine, try it with real key presses at several distances. Dash attacks ran through anybody closer than two steps for a while; the test had only tried two distances.
+- `jolt` in `cinema.ts` with a strength below 0 zooms in, more and more. When the strength fades out by a formula, clamp it at 0.
+- Look at the first two seconds of an ultimate in the real game (`ultimate <Name>`), not only at the sheet of its cutscene. Arsen's last picture covered the whole hit before the film, and only the real game shows that.
+- A script that waits for the game can hang if you save a file while it runs, because the page then loads again.
 - In the invisible Chrome the page has no window focus, so focus events don't fire there. `document.activeElement` still works.
 - **After many edits the dev server hands out two copies of a file**, one of them with `?t=...` behind its name. A script that prepares something in one copy and measures the other finds hitches that don't exist. Restart the dev server before you measure first-time hitches.

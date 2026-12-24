@@ -7,9 +7,9 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `0da9a3c` (2026-12-24): the tropical look with the new map Lagoon, and Jun's ultimate drawn from scratch with the sound of its clip. Earlier the same day: Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
-- **Nothing is waiting.** There is no branch `next`; make it again for the next change to the game.
+- **Waiting on the branch `next`:** Arsen, the Weapon Master, the tenth fighter. Finished and tested; it goes live when the owner says "Put it live". The server has to redeploy with it, because it checks the fighters' ids.
 - **Next step:** the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
-- **Waiting for the owner:** which new fighter to build, if any. Four ideas with videos are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
+- **Waiting for the owner:** whether Arsen goes live, and whether they like his name and title and that his ultimate always knocks out; all three were our choice. Three more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -20,14 +20,28 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | Very quick taps on a gamepad can get lost | Browsers only tell which buttons are down right now, so a tap shorter than one slow picture is never seen. On the keyboard this is repaired |
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
-| Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 58 % (KJ) of the picture, the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 58 % (KJ) of the picture (Arsen: 33 %), the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
 | The Lagoon moves a lot of light and dark past you | When the camera follows somebody who was launched, the finishers count 33 to 46 % in our flash counter there, against 14 to 30 % on the castle hill. The impact frames are the same; it is sand, palms and sea sliding by. Numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
-| First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second |
+| First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second. The big "KO!" (115 ms) and everything in Arsen's ultimate are painted before the fight since he came; for the other ultimates, `ahead` in their scenes would do the same (Ace has two late pictures of about 70 ms, Jun one) |
 
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: Arsen, the Weapon Master (on `next`)
+
+- **Asked:** "start with weapon master. Remember to make it extremely high erffort", "make sure there is a emphasis on the different weapons. I want to be able to see that hes actually using different weapons. Especially during the ultimate, as most of the ultimates have been too quick to be able to see whats happening", "take huge inspiration (pretty much copy) and then also use the sound effects". The owner sent the whole of *Weapon Master 5* by YeonAnims.
+- **Done:**
+  - **A tenth fighter:** a white stickman with a red scarf, whose eyes take the color of what he holds. Thirteen weapons, another one for every move: katana, two daggers, trident and scythe in the string; claws upward, a half-moon shield low, a motorbike out of a dash, two pistols in the air, a black longsword down; fire staff, chain sticks, long gun and greatsword on 1 to 4.
+  - **Left Behind:** every weapon that hits you stays in the air around you, up to three, his plain attacks included. The greatsword drives them all home.
+  - **Choose Your Weapon,** his ultimate: weapons rain down, he hurls the trident, and then a film of 27 s in a field of snow full of weapons. Seven of them come one after the other, each shown up close with its name, used and left standing, and then the greatsword. It knocks out at any percentage.
+  - **Sound:** his film plays nine pieces of the clip put together, his attacks 21 short ones with our own sounds quietly under them. A script cuts them; see [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
+  - **Menus:** the character select has two rows of six, and his buttons show the weapon of each move.
+  - **For everybody:** the first "KO!" of a fight no longer holds up the picture for a tenth of a second.
+- **Found on the way:** the last picture of his film covered the whole hit before it, so nobody would have seen the weapons rain down; repaired, and a test checks it for all ten. His staff vanished in its own fire, his chain sticks under pink coils, and the longsword was too thin for a dark map; all three are drawn bigger and in front now.
+- **Checked:** 479 tests, the build, 400 fights per pairing (he wins 50 %; worst pairing of all 64 to 36), five minutes per fighter over a bad connection, online matches against Twine and Jun without a desync, every move in film strips, also facing left and in the air, the film against eight opponents, in low detail and with `--calm`, the ultimate in the real game (199 pictures per second, none late), flashing (finisher 20 %, ultimate 33 %), the menus in three window sizes.
+- **Not checked:** how anything sounds, above all the seams between the nine pieces and how loud the attacks are; how he feels to play for a person; a real gamepad, Firefox.
 
 ### 2026-12-24: Ideas for new fighters
 
