@@ -70,6 +70,7 @@ export interface Fighter {
   marks: number; // left on them by `markBy`'s moves, gone after `markLeft` frames
   markBy: number;
   markLeft: number;
+  breath: number; // rises while he stands still, for those who have a `CharacterDef.breath`. Full, his next hit counts as a counter hit; being hit takes it away
   kos: number;
   falls: number;
   damageDealt: number;
@@ -147,7 +148,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop' | 'puff' | 'clash' | 'parry' | 'burst' | 'windup' | 'slip' | 'tech' | 'guts';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'breath' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop' | 'puff' | 'clash' | 'parry' | 'burst' | 'windup' | 'slip' | 'tech' | 'guts';
   frame: number;
   slot: number;
   x: number;
@@ -283,6 +284,7 @@ export interface Mark {
   refresh?: number; // frames taken off all cooldowns per mark
   leash?: boolean; // keeps them on his thread
   all?: boolean; // plain attacks leave them too
+  breath?: number; // what each gives back of his breath
   fuse?: number; // this many frames after the last one was left they go off by themselves, one after another, as hits that nobody has to be there for; armor that shrugs off a hit gets three of them
 }
 
@@ -303,6 +305,8 @@ export interface CharacterDef {
   /** m1..m4 are the moves, a1.. the basic string, `up` W + attack, `low` S + attack, `dive` the same in the air, `rush` an attack out of a dash, `air` one in the air, ult the ultimate; other keys are throws and counter strikes. */
   moves: Record<string, MoveDef>;
   mark?: Mark;
+  /** Frames he has to stand still until he holds his breath (see Fighter.breath). */
+  breath?: number;
   /** How many of 1-3 fit into one combo. Every one after that costs guts. */
   flow: number;
   /** What a landed move can go straight on into: J the string, W and S those plus attack, X the dive, D the attack out of a dash or in the air, 1-4. This is what makes everybody's combos their own. */
@@ -313,7 +317,7 @@ export interface CharacterDef {
   combos: ComboDef[];
   /** The same for EZ Mode, where everything goes into everything. */
   ezCombos: ComboDef[];
-  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji' | 'arsen';
+  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji' | 'arsen' | 'sen';
 }
 
 export interface ComboDef {

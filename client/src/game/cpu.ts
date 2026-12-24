@@ -269,6 +269,7 @@ export class Cpu {
     }
 
     // ----- movement -----
+    if (ch.breath && me.breath < ch.breath && me.grounded && adx > 190 && !ROSTER[s.fighters[target].char].cpu.shoots) return 0; // nobody near: stand still and hold his breath
     if (dy > 90 && me.grounded && this.rand() < 0.08) return this.queue([IN_JUMP, IN_JUMP, IN_JUMP, IN_JUMP, toward, toward]);
     if (dy < -60 && !me.grounded && me.vy > 0) return IN_DOWN; // drop toward them (fast fall)
     if (adx > p.preferredDist + 25) {

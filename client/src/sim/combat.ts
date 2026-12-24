@@ -227,7 +227,9 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   const plain = ROSTER[a.char].groups[p.moveId % 64] === 0;
   const comboing = v.state === ST.HITSTUN || v.state === ST.GRABBED;
   // Caught in the middle of something, or right after a breakout that touched nobody.
-  const counter = !s.ez && !comboing && !p.ult && p.weapon !== LATE && ((v.state === ST.ATTACK && !v.moveHit) || v.state === ST.BURST);
+  const caught = !s.ez && !comboing && !p.ult && p.weapon !== LATE && ((v.state === ST.ATTACK && !v.moveHit) || v.state === ST.BURST);
+  // He held his breath for this one (in EZ Mode too: it is his own doing, not their mistake).
+  const full = ROSTER[a.char].breath, breath = !!full && a.breath >= full && !comboing && !p.ult && p.melee, counter = caught || breath;
   if (!comboing) {
     endCombo(v);
     v.comboMult = s.ez ? 1 : counter || v.state === ST.BREAK ? 1.1 : plain ? LIGHT_START : 1;
@@ -241,6 +243,11 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   const dmg = (p.dmg + (pop && pop * mark!.dmg)) * p.mult * COMBO_DMG[tired] * (tired ? v.comboMult : 1) * (counter ? COUNTER_MULT : 1);
   const before = v.percent;
   v.percent = Math.min(MAX_PERCENT, v.percent + dmg);
+  v.breath = 0;
+  if (breath) {
+    a.breath = 0;
+    emit({ kind: 'breath', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dx: p.dirX, tag: 'h' });
+  }
   v.lastHitBy = a.slot;
   v.lastHitFrame = s.frame;
   a.damageDealt += dmg;
@@ -337,6 +344,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   if (pop) {
     v.marks = 0;
     for (let i = 0; i < 4; i++) a.cds[i] = Math.max(0, a.cds[i] - pop * (mark!.refresh ?? 0));
+    if (mark!.breath) a.breath = Math.min(full!, a.breath + pop * mark!.breath);
     emit({ kind: 'pop', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, marks: pop, dx: p.dirX, tag: `${v.slot}` });
   } else if (mark && (mark.all ? key !== 'm4' : MARKING.test(key)) && !v.comboMoves.includes(p.moveId)) {
     v.marks = v.markBy === a.slot ? Math.min(MARKS.max, v.marks + 1) : 1;
@@ -349,7 +357,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   ROSTER[a.char].hooks.onHit?.(a, v, s, key);
   emit({
     kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, move: key, dmg, kb,
-    dx: v.lvx, dy: v.lvy, heavy: kb > 90, counter: counter || undefined, weapon: p.weapon, tag: `${p.moveId}-${v.slot}`,
+    dx: v.lvx, dy: v.lvy, heavy: kb > 90, counter: caught || undefined, weapon: p.weapon, tag: `${p.moveId}-${v.slot}`,
   });
   if (pop && mark!.chain && p.melee) for (const o of s.fighters) {
     const [cx, cy] = [o.x - v.x, o.y - v.y];

@@ -315,6 +315,39 @@ describe("Shinji's steps", () => {
   });
 });
 
+describe('Sen holds his breath', () => {
+  const SEN = ROSTER.findIndex((c) => c.id === 'sen'), full = ROSTER[SEN].breath!;
+  const after = (wait: number, press = IN_ATTACK, ez = false) => {
+    const { s, a, v } = duel(SEN, 34), ev: SimEvent[] = [];
+    s.ez = ez;
+    for (let t = 0; t < wait + 14; t++) step(s, [t >= wait && t < wait + 2 ? press : 0, 0], ev);
+    return { s, a, v, ev };
+  };
+  it('while he stands still, and the next hit lands as if they had walked into it', () => {
+    const calm = after(full + 2), rash = after(4);
+    expect(calm.v.percent).toBeCloseTo(rash.v.percent * 1.25);
+    expect(calm.v.comboMult).toBeGreaterThan(rash.v.comboMult);
+    expect(calm.a.breath).toBeLessThan(full);
+    expect(calm.ev.filter((e) => e.kind === 'breath').map((e) => e.victim)).toEqual([undefined, 1]);
+    expect(after(full + 2, IN_ATTACK, true).v.percent).toBeGreaterThan(after(4, IN_ATTACK, true).v.percent);
+  });
+  it('keeps it when he walks, loses it when he is hit, and nobody else has any', () => {
+    const { s, a, v } = duel(SEN, 200);
+    for (let t = 0; t < full + 2; t++) step(s, [0, 0], null);
+    expect([a.breath, v.breath]).toEqual([full, 0]);
+    for (let t = 0; t < 20; t++) step(s, [IN_LEFT, 0], null);
+    expect(a.breath).toBe(full);
+    v.x = a.x + 30;
+    for (let t = 0; t < 12; t++) step(s, [0, t < 2 ? IN_ATTACK : 0], null);
+    expect([a.percent > 0, a.breath < full]).toEqual([true, true]);
+  });
+  it('steps out of the way of a blow before he cuts', () => {
+    const { s, a, v } = duel(SEN, 34);
+    for (let t = 0; t < 40; t++) step(s, [t === 0 ? IN_MOVES[1] : 0, t === 0 ? IN_ATTACK : 0], null);
+    expect([a.percent, v.percent > 5]).toEqual([0, true]);
+  });
+});
+
 describe('weapon abilities', () => {
   it('5 does nothing without a weapon', () => expect(play(0, IN_MOVES[4], 0).kinds).not.toContain('attack'));
 

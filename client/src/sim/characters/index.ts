@@ -11,8 +11,8 @@ import arsen from './arsen';
 import sen from './sen';
 import type { Character } from '../types';
 
-/** Registered characters, in the same order as CHARACTER_IDS in shared. Whoever isn't finished comes last and is only there on the dev server and in the tests: the page people play leaves them out. */
-export const ROSTER: Character[] = [ace, brick, zip, volt, comet, twine, kj, jun, shinji, arsen, ...(import.meta.env?.DEV ? [sen] : [])];
+/** Registered characters, in the same order as CHARACTER_IDS in shared. */
+export const ROSTER: Character[] = [ace, brick, zip, volt, comet, twine, kj, jun, shinji, arsen, sen];
 
 export function charIndex(id: string): number {
   const i = ROSTER.findIndex((c) => c.id === id);

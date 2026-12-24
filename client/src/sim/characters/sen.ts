@@ -1,24 +1,95 @@
-import { cutscene, defineCharacter, reach } from './define';
-import kj from './kj';
+import { cutscene, defineCharacter, hurt, reach } from './define';
 
 /** Frames the One Breath cutscene lasts. render/scenes/sen.ts and its score are cut to this length. */
 export const SCENE = 1260;
 
-// Sen: stands still until it is over, and it is over in one cut. So far only his ultimate is his own.
-// shortcut: every other move is borrowed from KJ, until the owner has seen the ultimate; that is why ROSTER only has him while developing.
+// Sen: one cut at a time, each longer than it looks, and the sword is back in its sheath before anybody falls. Slow on his feet.
+// Mechanics: standing still fills his breath (see CharacterDef.breath). A full one is kept until he hits or is hit, and makes that
+// hit a counter hit. His mark gives some of it back. So he wants to stand where others want to run, and wait for them.
 export default defineCharacter({
-  ...kj,
   id: 'sen',
   name: 'Sen',
   title: 'The held breath',
-  playstyle: 'Not finished: only the ultimate is his. Everything else is borrowed from KJ.',
+  playstyle: 'Waits, and cuts once. Stand still for a moment to hold your breath: the next hit lands as if they had run right into it. Long reach, slow feet.',
+  bars: { speed: 2, power: 4, weight: 3, range: 5 },
+  stats: {
+    weight: 1, runSpeed: 5.8, runAccel: 0.86, dashSpeed: 16, friction: 0.8,
+    airSpeed: 4.6, airAccel: 0.4, airFriction: 0.08,
+    jumpVel: 14.1, shortHopVel: 9.2, airJumpVel: 12.8,
+    gravity: 0.62, maxFall: 11.4, fastFall: 17, airJumps: 2,
+    width: 27, height: 67,
+  },
   body: { headR: 9.8, neck: 3, torso: 26, upperArm: 13.5, foreArm: 13.5, thigh: 16.5, shin: 15.5, line: 4.3, accessory: 'sen' },
   moves: {
-    ...kj.moves,
+    a1: { name: 'Pommel', desc: 'The end of the grip, into the stomach. The sword stays where it is. Keep pressing for the next one.', startup: 3, active: 2, recovery: 9, next: 'a2',
+      hitboxes: [{ x: 27, y: 38, r: 16, dmg: 2.8, base: 40, growth: 3, angle: 20, push: 0.14 }] },
+    a2: { name: 'Scabbard', desc: 'Swings the sheath up under the chin, with the sword still in it.', startup: 4, active: 3, recovery: 10, next: 'a3',
+      lunge: [{ frame: 1, vx: 3, vy: 0 }],
+      hitboxes: [{ x: 34, y: 46, r: 20, dmg: 3, base: 42, growth: 3, angle: 24, push: 0.14 }] },
+    a3: { name: 'Only Now', desc: 'He draws. One flat cut, longer than an arm and a sword.', startup: 6, active: 3, recovery: 12, next: 'a4',
+      lunge: [{ frame: 2, vx: 3, vy: 0 }],
+      hitboxes: [{ x: 30, y: 42, r: 20, dmg: 4, base: 45, growth: 3, angle: 24, push: 0.12 }, { x: 66, y: 42, r: 22, dmg: 4, base: 45, growth: 3, angle: 24, push: 0.12 }] },
+    a4: { name: 'Click', desc: 'Turns his back on them and puts the sword away. With the click, the last cut opens and throws them up.', startup: 8, active: 2, recovery: 18, cd: 60,
+      hitboxes: [{ x: 48, y: 42, r: 36, dmg: 6, base: 51, growth: 17, angle: 84 }] },
+    up: { name: 'Upstream', desc: 'From the hip to the sky, and the water goes with it. Takes both of you into the air.', startup: 6, active: 4, recovery: 17, cd: 95,
+      hitboxes: [{ x: 27, y: 54, r: 29, dmg: 4.8, base: 51, growth: 8, angle: 86, pull: true }] },
+    low: { name: 'Ankle Deep', desc: 'Down on one knee: a cut a hand above the ground, as far as the water splashes.', startup: 8, active: 4, recovery: 17, cd: 70, duck: 0.55,
+      hitboxes: [{ x: 30, y: 12, r: 20, dmg: 5.6, base: 49, growth: 9, angle: 77 }, { x: 68, y: 10, r: 18, dmg: 5.6, base: 49, growth: 9, angle: 77 }] },
+    rush: { name: 'In Passing', desc: 'Out of a dash: walks straight past them. The cut is behind him, and so are they.', startup: 7, active: 9, recovery: 20, cd: 56,
+      gravity: 0.35, noDrift: true, lunge: [{ frame: 1, vx: 5, vy: 0 }, { frame: 6, vx: 21, vy: 0 }, { frame: 16, vx: 6, vy: 0 }],
+      hitboxes: [{ x: 18, y: 38, r: 28, dmg: 7.4, base: 51, growth: 22, angle: 74 }] },
+    air: { name: 'Eddy', desc: 'One slow turn with the blade held flat, all the way around him.', startup: 6, active: 8, recovery: 13,
+      hitboxes: [{ x: 0, y: 36, r: 47, dmg: 6.4, base: 48, growth: 16, angle: 58 }] },
+    dive: { name: 'Drop', desc: 'Straight down, point first, without a sound. Rings run out from where he lands.', startup: 10, active: 20, recovery: 17, cd: 60,
+      noDrift: true, lunge: [{ frame: 1, vx: 0, vy: -4.2 }, { frame: 10, vx: 1.6, vy: 20 }],
+      hitboxes: [{ x: 4, y: 2, r: 23, dmg: 8, base: 54, growth: 17, angle: 278 }] },
+    m1: { name: 'Wellspring', desc: 'Cuts the ground open under him, and the water below carries him up, with everyone who is standing in it. Gets him back to the stage.', startup: 7, active: 13, recovery: 17, heavy: true, cd: 140,
+      recoveryMove: true, gravity: 0.5, lunge: [{ frame: 7, vx: 2.6, vy: -15.6 }],
+      hitboxes: [
+        { x: 20, y: 24, r: 34, dmg: 4.2, base: 30, growth: 0, angle: 88, end: 9, hits: 1, every: 9 },
+        { x: 2, y: 12, r: 38, dmg: 1.2, base: 24, growth: 0, angle: 88, start: 11, end: 16, hits: 2, every: 3 },
+        { x: 2, y: 28, r: 44, dmg: 3.6, base: 50, growth: 18, angle: 84, start: 18 },
+      ] },
+    m2: { name: 'Not There', desc: 'Whoever stood there was only water. He is already a step back, and coming.', startup: 14, active: 4, recovery: 20, heavy: true, cd: 215,
+      gravity: 0.3, noDrift: true, invulnFrom: 2, invulnTo: 9, lunge: [{ frame: 1, vx: -9.5, vy: 0 }, { frame: 9, vx: 12.5, vy: 0 }, { frame: 16, vx: 5, vy: 0 }],
+      hitboxes: [{ x: 46, y: 40, r: 30, dmg: 8, base: 51, growth: 24, angle: 66 }, { x: 88, y: 40, r: 24, dmg: 8, base: 51, growth: 24, angle: 66 }] },
+    m3: { name: 'Reflection', desc: 'Grab. Hooks them with the sheath and holds them over still water. Then he cuts what he sees in it. Goes through blocks.', startup: 8, active: 5, recovery: 23, heavy: true, cd: 250,
+      gravity: 0.3, lunge: [{ frame: 1, vx: 6.5, vy: 0 }], grab: 'm3t', hitboxes: [reach(28, 34, 22), reach(56, 34, 17)] },
+    m3t: { name: 'Reflection', desc: 'It bleeds first.', startup: 36, active: 2, recovery: 17, heavy: true,
+      gravity: 0.05, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hold: [[1, 46, 8], [7, 50, 20], [12, 54, 4], [30, 54, 4], [34, 54, 9], [37, 54, 12]],
+      hitboxes: [hurt(12, 2.4), { ...hurt(37, 9), base: 54, growth: 28, angle: 80 }] },
+    m4: { name: 'Horizon', desc: 'Finisher. One flat cut, as far as you can see, and everything above it slips. It stills every ripple left under them.', startup: 17, active: 4, recovery: 30, heavy: true, cd: 365,
+      gravity: 0.12, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
+      hitboxes: [{ x: 50, y: 42, r: 34, dmg: 16, base: 36, growth: 144, angle: 32 }, { x: 106, y: 42, r: 27, dmg: 14.5, base: 36, growth: 134, angle: 32 }, { x: 154, y: 42, r: 22, dmg: 12.5, base: 35, growth: 122, angle: 34 }] },
     ult: { name: 'One Breath', desc: 'Ultimate. One cut from where he stands, longer than any sword. If it misses, that was it. Whoever it touches has as long as he can hold his breath.', startup: 52, active: 4, recovery: 38, heavy: true,
       ult: true, invulnFrom: 1, invulnTo: 72, gravity: 0, noDrift: true, grab: 'ult2', lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [30, 74, 118, 162, 206, 250, 294, 338].map((x) => reach(x, 40, 28)) },
+    // As final as KJ's: see ultimates.test.ts.
     ult2: cutscene('One Breath', 'It was over before the sword was back where it belongs.', 58, SCENE, { dmg: 100, base: 460, growth: 0, angle: 20 }),
   },
-  cpu: { ...kj.cpu, ult: 340 },
+  breath: 55,
+  flow: 2,
+  links: { J: 'JWS13', W: 'X2', S: 'J13', X: 'J2', D: 'S2', 1: 'X24', 2: 'S34', 3: 'W124' },
+  mark: { name: 'Ripples', desc: 'Every move but the finisher leaves a ripple under them. Horizon stills them all, and each gives him back a third of a breath.', dmg: 1.8, kb: 0.045, breath: 19 },
+  hooks: {},
+  cpu: {
+    ult: 340,
+    preferredDist: 95,
+    aggression: 0.55,
+    dodgeChance: 0.35,
+    favorites: [
+      { move: 0, range: 46 }, { move: 1, range: 42, height: 95 }, { move: 2, range: 105 }, { move: 3, range: 70 }, { move: 4, range: 118 },
+    ],
+  },
+  combos: [
+    { name: 'Say nothing', keys: 'J J J J 3 4', from: 0, to: 100, hits: 7 },
+    { name: 'Look down', keys: '3 W+J 2 4', from: 0, to: 100, hits: 5 },
+    { name: 'Upstream', keys: 'S+J J J J J 3 W+J 2 4', from: 0, to: 100, hits: 10 },
+  ],
+  ezCombos: [
+    { name: 'Say nothing', keys: 'J J J J 2 4', from: 0, to: 100, hits: 6 },
+    { name: 'High water', keys: 'S+J W+J J J J J 1 3 2 4', from: 0, to: 100, hits: 13 },
+  ],
+  sound: 'sen',
 });

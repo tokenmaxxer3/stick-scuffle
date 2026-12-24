@@ -70,7 +70,7 @@ export function newFighter(slot: number, char: number, color: number, x: number,
     jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, airDashUsed: false, recoveryUsed: false, wallJumpUsed: false,
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, dashCd: 0, tap: 0, invuln: 0, hitstun: 0, hitstop: 0,
     prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0, bufDash: 0,
-    comboCount: 0, comboDmg: 0, comboBy: -1, comboMult: 1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000, marks: 0, markBy: -1, markLeft: 0,
+    comboCount: 0, comboDmg: 0, comboBy: -1, comboMult: 1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000, marks: 0, markBy: -1, markLeft: 0, breath: 0,
     kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO, ult: false,
   };
 }
@@ -222,6 +222,7 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
       if (tryActions(s, f, hx, down, emit)) break;
       if (input & IN_BLOCK) startBlock(s, f);
       else groundMove(s, f, hx, down, emit);
+      if (ch.breath && f.state === ST.IDLE && f.vx === 0 && f.breath < ch.breath && ++f.breath === ch.breath) emit({ kind: 'breath', slot: f.slot, x: f.x, y: f.y, char: f.char, tag: 'b' });
       break;
     case ST.AIR:
       if (!tryActions(s, f, hx, down, emit)) airMove(f, hx, pressed, st.airAccel);

@@ -157,7 +157,7 @@ describe('the numbers in a combo', () => {
     expect(paid.a.guts).toBeLessThan(1);
   });
   it('lead somewhere else for everybody', () => {
-    const maps = ROSTER.filter((c) => c.id !== 'sen').map((c) => JSON.stringify(c.links)); // Sen's are KJ's until he has moves of his own
+    const maps = ROSTER.map((c) => JSON.stringify(c.links));
     expect(new Set(maps).size).toBe(maps.length);
     for (const c of ROSTER) expect(Object.keys(c.links).sort().join('')).toBe('123DJSWX');
   });

@@ -73,6 +73,12 @@ describe('marks', () => {
     }
   });
 
+  it('of Sen give him back his breath, a third each', () => {
+    const full = ROSTER[by('sen')].breath!;
+    expect(finish(by('sen'), 1).s.fighters[0].breath).toBeLessThan(full);
+    expect(finish(by('sen'), 3).s.fighters[0].breath).toBe(full);
+  });
+
   describe('of Shinji go off by themselves', () => {
     const late = (press: (t: number) => number, frames = 90) => {
       const s = game(by('shinji')), [a, v] = s.fighters, ev: SimEvent[] = [];
