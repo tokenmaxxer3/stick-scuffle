@@ -165,10 +165,10 @@ const PAINT: Record<Arm, (c: Ctx) => void> = {
   longsword(c) {
     grip(c, -27, 4, 2.3, '#15161f', '#6f8a3a', 4.2);
     outline(c, () => { c.moveTo(-33, 0); c.lineTo(-28, -4); c.lineTo(-24.4, 0); c.lineTo(-28, 4); }, '#b6ff2e', 2);
-    const blade = () => { c.moveTo(6, -4.4); c.lineTo(92, -3.4); c.lineTo(106, 0); c.lineTo(92, 3.4); c.lineTo(6, 4.4); };
-    outline(c, blade, down(c, -4.4, 4.4, '#4c5166', '#1c1e2b', '#0d0e16', '#2a2d3e'), 2.8);
-    lit(c, '#b6ff2e', 2.6, () => line(c, '#b6ff2e', 1.5, [12, 0], [90, 0])); line(c, '#fbffe8', 0.6, [14, 0], [88, 0]);
-    line(c, '#e8ecf8', 0.9, [8, 4], [92, 3], [104.6, 0.2]); line(c, '#aeb6cc', 0.8, [8, -4], [92, -3], [104.6, -0.2]);
+    const blade = () => { c.moveTo(6, -6.4); c.lineTo(20, -7.4); c.lineTo(88, -6); c.lineTo(108, 0); c.lineTo(88, 6); c.lineTo(20, 7.4); c.lineTo(6, 6.4); };
+    outline(c, blade, down(c, -7.4, 7.4, '#5a6078', '#23263a', '#0d0e16', '#33374c'), 2.8);
+    lit(c, '#b6ff2e', 4, () => { c.fillStyle = '#b6ff2e'; poly(c, [12, -2.3], [84, -1.7], [94, 0], [84, 1.7], [12, 2.3]); }); line(c, '#fbffe8', 1.2, [15, 0], [84, 0]);
+    line(c, '#f2f5ff', 1.5, [8, 6], [20, 6.8], [88, 5.4], [106, 0.2]); line(c, '#b4bcd4', 1.2, [8, -6], [20, -6.8], [88, -5.4], [106, -0.2]);
     const star = () => { for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, r = i % 2 ? 4 : i % 4 ? 14.6 : 9.4; c.lineTo(5 + r * Math.cos(a), r * Math.sin(a)); } };
     outline(c, star, down(c, -14, 14, '#ffffff', '#9aa5c0', '#ffffff'), 2.4); line(c, '#5a6686', 0.9, [5, -12], [5, 12]); bolt(c, 5, 0, 2.3, '#b6ff2e');
   },
@@ -279,7 +279,7 @@ export interface Held {
 export interface Turned { rot: number; turn: number }
 const RAD = Math.PI / 180;
 /** How big they are in a fight. */
-export const SIZE: Record<Arm, number> = { katana: 0.86, dagger: 1.05, trident: 0.84, scythe: 0.92, claws: 1, moon: 0.94, bike: 0.94, pistol: 0.9, longsword: 0.8, staff: 0.86, stick: 0.9, gun: 0.84, greatsword: 0.96, hat: 1 };
+export const SIZE: Record<Arm, number> = { katana: 0.86, dagger: 1.05, trident: 0.84, scythe: 0.92, claws: 1, moon: 0.94, bike: 0.94, pistol: 0.9, longsword: 0.88, staff: 0.86, stick: 0.9, gun: 0.84, greatsword: 0.96, hat: 1 };
 
 /** Moves the canvas to where it is held: the hand at 0,0, along +x. */
 function into(c: Ctx, h: Held, p: { x: number; y: number }, way: number, t: Turned) {

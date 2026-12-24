@@ -3,7 +3,7 @@
 import type { Projectile } from '../sim/types';
 import { sweep } from './arcs';
 import { muzzle, tracer } from './arms';
-import { HUE, LIGHT, type Arm } from './armory';
+import { drawArm, HUE, LIGHT, type Arm } from './armory';
 import { claws, crescent, cut, wave } from './cinema';
 import { glow } from './downpour';
 import { blaze, burn } from './fire';
@@ -87,30 +87,40 @@ const plunge: Draw = (c, p) => {
     LEAF.forEach((color, j) => { c.fillStyle = color; const m = w * (1 - j * 0.33); poly(c, [x - m, 2], [x - m * 0.8 + (tip[0] - x) * 0.5, tip[1] * 0.5], [tip[0], tip[1] * (1 - j * 0.06)], [x + m * 0.8 + (tip[0] - x) * 0.5, tip[1] * 0.5], [x + m, 2]); });
   }
 };
-/** The staff goes round so fast that the fire on its ends is a ring. */
-const wheel = (front: boolean): Draw => (c, { on, wind, fade, time }) => {
-  const k = on < 0 ? wind : fade, r = 72 * k, y = -72;
-  if (on < -1 || k < 0.3) return;
-  if (!front) glow(c, FIRE, 0, y, 110 * k, 0.8);
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * TAU + time * 0.42, s = Math.sin(a);
-    if (s > 0 !== front) continue;
-    burn(c, Math.cos(a) * r, y + s * r * 0.36, (front ? 4 : 8) + 4 * hash(i), Math.atan2(-Math.cos(a) * 0.36, Math.sin(a)), time + i * 5, front ? 2.4 : 3.2);
+/** Both ends of the staff burn, and each drags its fire after it. What is between them stays clear: it is the staff that has to be seen. */
+const wheel = (front: boolean): Draw => (c, p) => {
+  const { on, wind, fade, time } = p, k = on < 0 ? wind : fade, [x, y] = spot(p, 0);
+  if (on < -2 || k < 0.2) return;
+  if (!front) glow(c, FIRE, x, y, 110 * k, 0.8);
+  for (const end of [-70, 70]) {
+    const [u, v] = spot(p, end), r = Math.hypot(u - x, (v - y) / TILT), a = Math.atan2((v - y) / TILT, u - x);
+    if (!front) light(c, 'staff', u, v, 46 * k);
+    for (let i = 0; i < 9; i++) {
+      const b = a + i * 0.19, s = Math.sin(b);
+      if (s > 0 === front) burn(c, x + Math.cos(b) * r, y + s * r * TILT, (front ? 7.5 - 0.7 * i : 14 - i) * k, Math.atan2(Math.cos(b) * TILT, -s), time + i * 5 + end, 2.6);
+    }
   }
 };
+const TILT = 0.28; // the slant he whirls it at, as in arsen.ts
+const stick = (c: Ctx, x: number, y: number, ang: number, size = 1.5) => { c.save(); c.translate(x, y); c.rotate(ang); c.scale(size, size); c.translate(-12, 0); drawArm(c, 'stick'); c.restore(); };
 /** What holds the two sticks together is lightning. */
 const chain: Draw = (c, p) => {
-  const { time, held, f, mv, fr } = p, [x, y] = spot(p, 26), [u, v] = spot(p, 26, true), n = Math.floor(time / 2);
-  const dip = Math.min(30, Math.hypot(x - u, y - v) * 0.3), [m, o] = [(x + u) / 2, (y + v) / 2 + dip];
-  light(c, 'stick', x, y, 24, 0.8); light(c, 'stick', u, v, 24, 0.8);
-  if (held) { // around whoever is in it, and back
-    const [hx, hy] = [(held.x - f.x) * f.facing, held.y - f.y - 36];
-    surge(c, x, y, hx - 12, hy - 8, n, 7, CHAIN); surge(c, u, v, hx + 12, hy + 8, n + 5, 7, CHAIN);
+  const { time, held, f, mv, fr, fade } = p, [x, y] = spot(p, 32), n = Math.floor(time / 2);
+  if (mv.grab) { // thrown out, from one hand to the other
+    const [u, v] = spot(p, 32, true), [m, o] = [(x + u) / 2, (y + v) / 2 + Math.min(30, Math.hypot(x - u, y - v) * 0.3)];
+    surge(c, x, y, m, o, n, 8, CHAIN); surge(c, m, o, u, v, n + 3, 8, CHAIN);
+  } else if (held) { // around whoever is in it, with the second stick across them
+    const [hx, hy] = [(held.x - f.x) * f.facing, held.y - f.y - 36], a = Math.atan2(hy - y, hx - x);
+    surge(c, x, y, hx - 12 * Math.cos(a), hy - 12 * Math.sin(a), n, 9, CHAIN);
     c.save(); c.translate(hx, hy); c.rotate(-0.25);
-    for (const d of [-12, 0, 12]) { wave(c, 0, d, 22, 5, CHAIN[0], 0.3); wave(c, 0, d, 22, 2.4, CHAIN[1], 0.3); }
+    for (const d of [-14, 14]) { wave(c, 0, d, 24, 5, CHAIN[0], 0.3); wave(c, 0, d, 24, 2.4, CHAIN[1], 0.3); }
     c.restore();
-    if (fr > 14 && fr < mv.startup) for (let i = 0; i < 5; i++) { const a = -Math.PI * (0.08 + 0.84 * hash(n + i)), d = 40 + 50 * hash(n + i * 3); surge(c, hx, hy, hx + Math.cos(a) * d, hy + Math.sin(a) * d, n + i, 5, CHAIN); } // a crown of it
-  } else { surge(c, x, y, m, o, n, 8, CHAIN); surge(c, m, o, u, v, n + 3, 8, CHAIN); }
+    if (fr > 14 && fr < mv.startup) for (let i = 0; i < 5; i++) { const b = -Math.PI * (0.08 + 0.84 * hash(n + i)), d = 40 + 50 * hash(n + i * 3); surge(c, hx, hy, hx + Math.cos(b) * d, hy + Math.sin(b) * d, n + i, 5, CHAIN); } // a crown of it
+    stick(c, hx, hy, a + 1.15);
+  } else if (fade > 0) { // and what is left lies in the crater
+    surge(c, x, y, 78, -10, n, 8 * fade, CHAIN);
+    c.save(); c.globalAlpha *= Math.min(1, fade * 2); stick(c, 86, -12, 0.42); c.restore();
+  }
 };
 /** Both come down, and everything the chain carried goes into the ground and out again. */
 const thunder: Draw = (c, p) => {

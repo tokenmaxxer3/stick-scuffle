@@ -5,7 +5,7 @@ import { ROSTER } from '../sim/characters';
 import { doomedBy, linkOf, untilBlow } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
 import type { Effects } from './effects';
-import { heldIn } from './arsen';
+import { emblem } from './arsen';
 import { drawFace, Figure } from './figure';
 import { SPLASH } from './gore';
 import { burst, count, FONT, SOOT, INK, land, LEAN, placard, slab, sprite, swift } from './lettering';
@@ -267,17 +267,17 @@ export const moveIcon = (f: { char: number; color: number }, move: string, size:
   c.fillStyle = mid; c.globalAlpha = 0.5;
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; poly(c, [46, 54], [46 + Math.cos(a - 0.13) * 120, 54 + Math.sin(a - 0.13) * 120], [46 + Math.cos(a + 0.13) * 120, 54 + Math.sin(a + 0.13) * 120]); }
   c.globalAlpha = 1;
-  if (move[0] === 'w') {
+  const weapon = ch.id === 'arsen' && emblem(c, move); // with him you want to know what you are about to be holding
+  if (!weapon && move[0] === 'w') {
     c.translate(48, 50); c.rotate(-Math.PI / 4);
     weaponIcon(c, Number(move[1]), 92);
   } else if (move === 'ult') c.drawImage(portrait(f.char, f.color), 74, 60, 500, 500, -4, 4, 100, 100);
-  else {
+  else if (!weapon) {
     const anim = animOf(ch.id, move), rest = STANCE[ch.id];
     c.drawImage(SOOT(), 0, 30, 110, 70);
     c.translate(44, 90); c.scale(1.02, 1.02);
     for (const [at, a] of [[0.62, 0.2], [0.8, 0.35], [1.02, 1]]) {
       const { pose, rot, turn } = sample(anim, at, rest), fig = new Figure(ch.body);
-      if (ch.id === 'arsen') fig.held = heldIn(move, at);
       for (let i = 0; i < 6; i++) fig.update(0, 0, 1, { pose, rot, turn, limp: 0, strike: -1 }, true);
       const tip = fig.pts[anim.limb] ?? fig.pts[6];
       if (a === 1) { c.fillStyle = hot; burst(c, tip.x, tip.y, 24, move.charCodeAt(1), 9, 0.4); c.fillStyle = mid; burst(c, tip.x, tip.y, 13, move.charCodeAt(1), 9, 0.4); }
@@ -286,7 +286,7 @@ export const moveIcon = (f: { char: number; color: number }, move: string, size:
   }
   c.restore();
   slab(c, 4, 96, 74, 92);
-  c.strokeStyle = move === 'ult' ? '#ffffff' : hot; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = move === 'ult' ? '#ffffff' : weapon || hot; c.lineWidth = 3; c.stroke();
 });
 
 /** The local player's moves in the lower left corner, plus the weapon's while holding one, or the ultimate; a cooling-down one fills up from below. */

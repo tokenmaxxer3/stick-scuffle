@@ -4,7 +4,7 @@ import { ST } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import { platformX, STAGES } from '../sim/stages';
 import type { Fighter, GameState } from '../sim/types';
-import { along, drawHeld, HUE, LIGHT, SIZE, TIP, type Arm, type Held } from './armory';
+import { along, drawArm, drawHeld, flatArm, HUE, LIGHT, SIZE, TIP, type Arm, type Held } from './armory';
 import { cut } from './cinema';
 import type { Figure } from './figure';
 import { fidgeting } from './life';
@@ -40,9 +40,9 @@ export const HOLDS: Record<string, Hold[]> = {
   rush: [{ arm: 'bike', at: 2, keys: [[0, 0]], from: 0.42, till: 2.3 }],
   air: [{ arm: 'pistol', keys: [[0, 0]] }, { arm: 'pistol', at: 4, keys: [[0, 180]], flip: true }],
   dive: [{ arm: 'longsword', keys: [[0, 60], [0.35, 100], [0.62, 96], [0.95, -92], [2, -90], [3, -90]], both: 9 }],
-  m1: [{ arm: 'staff', keys: [[0, 0], [0.6, 10], [1, 200], [2, 1640], [2.6, 1810], [3, 1800]], tilt: 0.36 }],
-  m2: [{ arm: 'stick', keys: [[0, 60], [0.55, 150], [1, 0], [2.2, -4], [3, 40]] }, { arm: 'stick', at: 4, keys: [[0, -120], [3, -120]] }],
-  m2t: [{ arm: 'stick', keys: [[0, 0], [0.2, 30], [0.43, 90], [0.56, 140], [0.7, 96], [0.82, 80], [1, -40], [3, -30]] }, { arm: 'stick', at: 4, keys: [[0, -20], [0.2, 30], [0.43, 84], [0.56, 130], [0.7, 90], [0.82, 74], [1, -46], [3, -30]] }],
+  m1: [{ arm: 'staff', keys: [[0, 0], [0.6, 10], [1, 120], [2, 760], [2.6, 880], [3, 900]], tilt: 0.28, size: 1.16 }], // any faster, and it would seem to stand still or go backwards
+  m2: [{ arm: 'stick', keys: [[0, 60], [0.55, 150], [1, 0], [2.2, -4], [3, 40]], size: 1.4 }, { arm: 'stick', at: 4, keys: [[0, -120], [3, -120]], size: 1.4 }],
+  m2t: [{ arm: 'stick', keys: [[0, 0], [0.2, 30], [0.43, 90], [0.56, 140], [0.7, 96], [0.82, 80], [1, -40], [3, -30]], both: 10, size: 1.5 }], // the other one is where the chain ends: across whoever is in it
   m3: [{ arm: 'gun', keys: [[0, 60], [0.3, 18], [0.6, 0], [1, 0], [1.1, 24], [1.6, 30], [2.3, 4], [3, 10]], both: 26 }],
   m4: [{ arm: 'greatsword', keys: [[0, 200], [0.18, 192], [0.4, 170], [0.62, 128], [0.94, 142], [1, 4], [1.5, -14], [2.2, -14], [2.7, 10], [3, 40]], both: -9 }],
   ult: [{ arm: 'trident', keys: [[0, 90], [0.4, 90], [0.5, 90], [0.62, 76], [0.78, 12], [0.95, 8], [1, 0]], from: 0.36, till: 0.999 }],
@@ -55,6 +55,27 @@ export function heldIn(move: string, at: number): Held[] {
     const K = h.keys, i = Math.max(0, K.findIndex(([t]) => t > at) - 1 + (K[K.length - 1][0] <= at ? K.length + 1 : 0)), a = K[Math.min(i, K.length - 1)], b = K[Math.min(i + 1, K.length - 1)], q = b[0] > a[0] ? Math.max(0, Math.min(1, (at - a[0]) / (b[0] - a[0]))) : 0, k = b[0] === 1 ? q * q : h.tilt ? q : smooth(q);
     return { arm: h.arm, at: h.at ?? 6, ang: a[1] + (b[1] - a[1]) * k, slide: (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * k, both: h.both, flip: h.flip, tilt: h.tilt, size: h.size };
   });
+}
+
+/** How each lies in the picture of its move: [turned by, how big, where its middle is, and whether there are two of them, crossed]. */
+const LIES: Partial<Record<Arm, [turn: number, size: number, x: number, y: number, two?: boolean]>> = {
+  katana: [-52, 1.02, 27, -5], dagger: [-56, 1.7, 10, 0, true], trident: [-52, 0.9, 34, 0], scythe: [-58, 0.9, 20, 12], claws: [-62, 1.36, 12, 0, true], moon: [-24, 1.12, 0, 0], bike: [-10, 0.78, 0, -26],
+  pistol: [-46, 1.5, 11, 3, true], longsword: [-52, 0.86, 36, 0], staff: [-50, 0.76, 0, 0], stick: [-52, 1.6, 13, 0, true], gun: [-44, 0.8, 34, 0], greatsword: [-50, 0.8, 34, 0],
+};
+/** The weapon that belongs to a move, for the picture on its button: 100 by 100, over the color of its light. */
+export function emblem(c: Ctx, move: string): string | undefined {
+  const arm = HOLDS[move]?.[0].arm, lies = arm && LIES[arm];
+  if (!lies) return;
+  const [turn, size, x, y, two] = lies, [deep, mid] = HUE[arm];
+  c.fillStyle = '#17102a'; c.fillRect(0, 0, 110, 110);
+  c.fillStyle = deep; for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.2; c.beginPath(); c.moveTo(46, 54); c.lineTo(46 + Math.cos(a - 0.17) * 120, 54 + Math.sin(a - 0.17) * 120); c.lineTo(46 + Math.cos(a + 0.17) * 120, 54 + Math.sin(a + 0.17) * 120); c.fill(); }
+  glow(c, LIGHT[arm], 47, 52, 62, 0.75);
+  for (const way of two ? [-1, 1] : [1]) for (const back of [true, false]) {
+    c.save(); c.translate(47 + (back ? 3 : 0), 51 + (back ? 4 : 0)); c.scale(way, 1); c.rotate((turn * Math.PI) / 180); c.scale(size, size); c.translate(-x, -y);
+    if (back) flatArm(c, arm, 'rgba(8,4,20,0.7)'); else drawArm(c, arm);
+    c.restore();
+  }
+  return mid;
 }
 
 /** How far each reaches back from the hand, for those he can lean on, and whether it is the point that goes into the ground. */
