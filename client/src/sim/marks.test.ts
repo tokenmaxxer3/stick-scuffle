@@ -74,9 +74,13 @@ describe('marks', () => {
   });
 
   it('of Sen give him back his breath, a third each', () => {
-    const full = ROSTER[by('sen')].breath!;
-    expect(finish(by('sen'), 1).s.fighters[0].breath).toBeLessThan(full);
-    expect(finish(by('sen'), 3).s.fighters[0].breath).toBe(full);
+    const left = (marks: number) => { // the moment the finisher lands: afterwards he stands still again
+      const s = game(by('sen')), [a, v] = s.fighters;
+      Object.assign(v, { x: a.x + 50, marks, markBy: 0, markLeft: MARKS.life });
+      for (let t = 0; t < 40 && !v.percent; t++) step(s, [t < 2 ? IN_MOVES[3] : 0, 0], null);
+      return a.breath;
+    };
+    expect([0, 1, 3].map(left)).toEqual([0, ROSTER[by('sen')].mark!.breath, ROSTER[by('sen')].breath]);
   });
 
   describe('of Shinji go off by themselves', () => {

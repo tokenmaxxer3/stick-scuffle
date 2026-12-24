@@ -547,7 +547,7 @@ export class Effects {
       }
       case 'breath':
         if (e.victim === undefined) { this.add({ x: e.x + s.fighters[e.slot].facing * 6, y: e.y - 32, life: 16, max: 16, kind: 'glint', color: '#ffffff', size: 36, ang: 0.2, eff: id }); break; } // he has enough
-        this.word('Exhale', e.x, e.y - 62, ELEMENT.sen[1], id);
+        this.word('Exhale', s.fighters[e.slot].x - s.fighters[e.slot].facing * 46, s.fighters[e.slot].y - 104, ELEMENT.sen[1], id); // over him: the count of hits is over them
         this.add({ x: e.x, y: e.y, life: 10, max: 10, kind: 'cut', color: 'sen', size: 6, x2: 150, ang: -0.1 * Math.sign(e.dx || 1), eff: id });
         for (const k of [1, 1.6]) this.add({ x: e.x, y: e.y, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? WET[1] : '#ffffff', size: 66 * k, eff: id });
         this.drops(14, id, e.x, e.y, 0, 7, 11);
