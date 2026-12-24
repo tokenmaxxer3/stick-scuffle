@@ -29,11 +29,18 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
+### 2026-12-24: How sure we are about a new fighter
+
+- **Asked:** "are you confident that you would be able to pull this off to the standards of kJ JUN AND SHINJI AND ARSEN?"
+- **Answered:** not equally for all. Surest with One, because his footage is a whole stick figure fight of that quality; he is suggested first now, instead of Blot. The reasons for all nine are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters). No change to the game.
+- **Corrected:** a good clip for Swap exists. It had been taken for a loop, because the script that makes the grids showed pictures from the start of the video; see [WORKFLOW.md](WORKFLOW.md#studying-a-video).
+- **Not checked:** the time fighter's video (same trouble), and sound.
+
 ### 2026-12-24: Six more ideas for fighters
 
 - **Asked:** "Give suggestions for new characters. Take inspiration (basically copy) of existing characters on youtube and different media".
-- **Done:** six ideas, each with a video, the seconds that matter, what would be new in the game and what to watch out for: Blot (portals, suggested first), Toll (reaper), Lucky (gambler), Swap (wrestler who changes places), Slugger (batter) and Tipsy (drunken master). They are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters), next to the three from before. Nothing was built.
-- **Not checked:** the videos were seen as 25 still pictures each, without sound. For Swap, a clip that shows more of the swapping has to be found.
+- **Done:** six ideas, each with a video, the seconds that matter, what would be new in the game and what to watch out for: Blot (portals), Toll (reaper), Lucky (gambler), Swap (wrestler who changes places), Slugger (batter) and Tipsy (drunken master). They are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters), next to the three from before. Nothing was built.
+- **Not checked:** the videos were seen as 25 still pictures each, without sound.
 
 ### 2026-12-24: A new session gets ready
 
