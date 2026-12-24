@@ -198,13 +198,13 @@ const games: Shot = (c, t, _f, _m, from) => {
   if (came > 0) { // his hand comes up, too bright to look at
     const hx = lerp(120, 196, came), hy = lerp(520, 318, came) + 2 * Math.sin(u * 9), R = 50, over = c.createLinearGradient(hx, hy, hx - 60, 480); over.addColorStop(0, 'rgba(255,130,90,0.95)'); over.addColorStop(0.5, 'rgba(230,44,34,0.6)'); over.addColorStop(1, 'rgba(180,20,20,0)');
     glow(c, LIGHT, hx + 4, hy - 80, 150 * hot, 0.6 * hot);
-    hand(c, hx, hy, -1.42, R, claw(0.02 * Math.sin(u * 40), -1), RED, [2, -4], 8, undefined, Math.min(1, hot * 1.3));
+    hand(c, hx, hy, -1.42, R, [0.02 * Math.sin(u * 40), -0.46, 0.1, 0.4, 1.25, 0], RED, [2, -4], 8, undefined, Math.min(1, hot * 1.3));
     piece(c, tube([[hx - 70, 520, 92], [hx - 34, 420, 88], [hx - 2, hy + 4, 58]], 7), RED, [2, -5], 8, undefined, over, hot);
     for (let i = 0; i < 12; i++) { const q = (u * 1.5 + i / 12) % 1, f = i % 4; if (u < 1.32) continue; smoke(c, 'steam', hx - 34 + f * 24 + 14 * Math.sin(q * 5 + i), hy - 92 - Math.abs(f - 1.5) * -8 - 110 * q, 7 + 20 * q, 0.42 * Math.sin(Math.PI * q) * (0.4 + hot), i); }
   }
-  for (const [i, [at, wx, wy]] of [[0.52, 640, 92], [0.74, 646, 156], [0.97, 632, 222]].entries()) {
+  for (const [i, [at, wx, wy]] of [[0.52, 628, 96], [0.74, 634, 154], [0.97, 618, 214]].entries()) {
     const q = clamp((u - at) / 0.09); if (!q) continue;
-    c.save(); c.translate(wx + (hash(n + i) - 0.5) * 3, wy + (hash(n + i + 5) - 0.5) * 3); c.rotate(-0.09); c.scale(1.6 - 0.6 * out(q), 1.6 - 0.6 * out(q)); c.globalAlpha = q; c.drawImage(WORDS[i](), -200, -60, 400, 120); c.restore();
+    c.save(); c.translate(wx + (hash(n + i) - 0.5) * 3, wy + (hash(n + i + 5) - 0.5) * 3); c.rotate(-0.09); c.scale(1.46 - 0.6 * out(q), 1.46 - 0.6 * out(q)); c.globalAlpha = q; c.drawImage(WORDS[i](), -200, -60, 400, 120); c.restore();
   }
 };
 /** He gets down, and the ground knows it. */
@@ -368,16 +368,15 @@ const skid: Shot = (c, t, foe, me, from) => {
 const maul: Shot = (c, t, foe, me, from) => {
   const u = t - from, n = held(t, 10), k = out(u / 0.1), heat = track(u, [0, 1], [0.06, 1], [0.24, 0.35], [0.28, 0.35])[0];
   if (u < 0.27) { // so close that there is nothing else
-    const s = 7.8, at: Pt = [362 - 16 * k, 206], j = play(t, ...DRIVEN), f = play(t, ...DOUBLED), [hx, hy] = where(j, 'h1', 0, 0, s, -1), [mx, my] = where(f, 'mid', 0, 0, s, 1), jx = at[0] - hx, jy = at[1] - 36 - hy, fx = at[0] - 58 - mx, fy = at[1] - my;
+    const s = 7.8, at: Pt = [352 - 16 * k, 236], j = play(t, ...DRIVEN), f = play(t, ...DOUBLED), [hx, hy] = where(j, 'h1', 0, 0, s, -1), [mx, my] = where(f, 'mid', 0, 0, s, 1), jx = at[0] - hx, jy = at[1] - 36 - hy, fx = at[0] - 58 - mx, fy = at[1] - my;
     look(c, 408, 200, 1.0 + 0.1 * u, 0); jolt(c, t, clamp(1 - u / 0.2), 20); plain(c, NEAR, 1400 - 50 * k);
-    c.fillStyle = `rgba(255,230,206,${0.75 * clamp(1 - u / 0.12)})`; ink(c, [[-60, 206], [at[0], 206], [W + 260, 200]], 190 * (1 - 0.5 * u), 0.7);
-    glow(c, LIGHT, at[0] - 10, at[1], 330 * heat, 0.9 * heat);
+    c.fillStyle = `rgba(255,230,206,${0.75 * clamp(1 - u / 0.12)})`; ink(c, [[-60, at[1]], [at[0], at[1]], [W + 260, at[1] - 6]], 190 * (1 - 0.5 * u), 0.7);
+    glow(c, LIGHT, at[0] - 10, at[1], 330 * heat, 0.9 * heat); bleed(c, at[0] - 120, at[1] + 6, Math.PI + 0.12, clamp(0.1 + u * 2.4), 14, 0.8);
     man(c, f, fx, fy, s, 1, prey(foe, { eye: [1.2, -0.9], mouth: [0, 0.48, 0.44, 0.62, 0.02], teeth: 0.2, pitch: -4 }, n, 1), { only: 'back' }); man(c, f, fx, fy, s, 1, prey(foe, { eye: [1.2, -0.9], mouth: [0, 0.48, 0.44, 0.62, 0.02], teeth: 0.2, pitch: -4 }, n, 1), { only: 'middle' });
     if (u < 0.1) smear(c, 5, 260, 0, 0.3, () => man(c, j, jx, jy, s, -1, cutout(me, '#c2404a')));
     man(c, j, jx, jy, s, -1, wolf({ open: 1.1, wake: 1.2, star: 0.6 * clamp(1 - u / 0.12), streak: 3.4, crease: 1, mouth: [0, 0.54, 0.8, 0.24, 0.12], fangs: 1, under: 0.5 * heat }, n), { hot: [heat, heat] });
     man(c, f, fx, fy, s, 1, prey(foe, {}), { only: 'front' });
     glow(c, LIGHT, at[0] - 8, at[1], 150 * heat, 0.95 * heat); crown(c, at[0] - 4, at[1], 150, u / 0.22, 51, '#fff4e6', 0.6);
-    bleed(c, fx + 34 * s, fy - 78 * s, -0.3, clamp(0.1 + u * 2.4), 14, 0.7);
     if (u < 0.034) fill(c, 'rgba(255,240,226,0.75)'); return;
   }
   const v = u - 0.27, s = 2.5, y = 326, q = out(v / 0.16), fx = lerp(330, -180, clamp(v / 0.14)), jx = 486;
@@ -406,29 +405,15 @@ const kata: Shot = (c, t, _f, _m, from) => {
   for (const j of ['p1', 'p2'] as const) glow(c, HEAT, ...P(0, j), 58, 0.7);
   if (u < 0.05) fill(c, `rgba(90,64,50,${1 - u / 0.05})`);
 };
-/** A wolf, as a brush would have it, looking along +x. `gape` is how far its mouth is open. */
-function brushWolf(c: Ctx, x: number, y: number, s: number, color: string, gape: number, seed: number, eye = AMBER) {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = color;
-  torn(c, [[8, 10], [40, -4], [88, -2], [121, -4], [126, -18], [112, -29], [66, -40], [34, -58], [24, -72], [16, -118], [-8, -72], [-26, -112], [-44, -62], [-96, -66], [-168, -30], [-190, 40], [-150, 84], [-60, 70], [-16, 42]], 16, seed, [-1, 0.25], 6);
-  poly(c, [94, -6], [102, 32], [111, -6]); poly(c, [74, -6], [79, 14], [86, -6]); poly(c, [54, -6], [58, 10], [64, -6]);
-  c.save(); c.translate(2, 18); c.rotate(gape);
-  torn(c, [[-30, 6], [0, -6], [44, 4], [92, 6], [102, 14], [90, 26], [44, 34], [-10, 44], [-46, 50]], 9, seed + 3, [-0.6, 0.6], 6);
-  poly(c, [80, 8], [89, -26], [95, 10]); poly(c, [62, 8], [67, -9], [73, 8]); poly(c, [44, 6], [48, -7], [54, 6]);
-  c.restore();
-  c.fillStyle = eye; poly(c, [30, -44], [54, -34], [44, -28], [32, -33]);
-  c.restore();
-}
 /** Two hands make a mouth. */
 const jaws: Shot = (c, t, _f, _m, from) => {
-  const u = t - from, k = out(u / 0.12), n = held(t, 16), shut = 0.5 - 0.12 * k;
+  const u = t - from, k = out(u / 0.12), n = held(t, 16);
   look(c, 400, 200, 1 + 0.5 * u, -0.02); jolt(c, t, 0.35, 8); plain(c, NEAR, 1640); c.fillStyle = 'rgba(10,3,8,0.45)'; c.fillRect(-100, -100, 1000, 700);
   streaks(c, 20, n, [420, 40, 420, 320], 150, 4, 'rgba(255,220,180,0.2)'); front(c, 300, 128 + 8 * (1 - k), 128, 0.55, 0.1, 0.5, n);
-  glow(c, HEAT, 612, 226, 260, 0.75); glow(c, FIRE, 612, 226, 130, 0.8);
-  c.save(); c.globalAlpha = 0.9; brushWolf(c, 604, 230, 0.86 + 0.1 * k, '#ffd36a', shut, n, '#ffffff'); c.restore();
+  glow(c, HEAT, 632, 226, 250, 0.75); glow(c, FIRE, 632, 226, 150, 0.85); rays(c, 632, 226, 'rgba(255,214,90,0.3)', n, 210); // what is held between them
   snarl(c, 306, 128 + 8 * (1 - k), 124, { ...SNARL, yaw: 30, pitch: 8, open: 1.1, mean: 1, wake: 1.2, star: 0.7 * k, streak: 1.6, crease: 1, under: 0.5, mouth: [0, 0.54, 0.76, 0.22, 0.12], fangs: 1 }, n);
   const paw = (hx: number, hy: number, a: number, side: number, ax: number, ay: number) => { const over = c.createLinearGradient(hx, hy, lerp(hx, ax, 0.7), lerp(hy, ay, 0.7)); over.addColorStop(0, 'rgba(255,140,96,0.95)'); over.addColorStop(1, 'rgba(190,20,20,0)'); piece(c, tube([[ax, ay, 104], [lerp(ax, hx, 0.55) + 14, lerp(ay, hy, 0.55), 94], [hx, hy, 58]], 7), RED, [2, -6], 9, undefined, over, 1); hand(c, hx, hy, a, 52, claw(0.02 * (n % 2), side), RED, [2, -5], 8, undefined, 1); };
-  paw(708 - 16 * k, 112 + 22 * k, 2.7, -1, 900, -20); paw(700 - 14 * k, 344 - 26 * k, -2.72, 1, 880, 520);
+  paw(716 - 16 * k, 88 + 28 * k, 2.62, -1, 900, -40); paw(712 - 14 * k, 366 - 32 * k, -2.62, 1, 890, 540); glow(c, LIGHT, 628, 226, 66 + 14 * k, 0.95);
 };
 
 // ---------- what is behind the ribs ----------
@@ -465,26 +450,26 @@ const blotches = (c: Ctx, seed: number, color: string, a: number) => { c.save();
 
 const FROZEN = { s: 3.0, y: 338, fx: 246, jx: 566 };
 /** The two of them the way they hang there. */
-const tableau = (c: Ctx, foe: Who, me: Who, n: number, a?: string, b?: string, M: Partial<Snarl> = {}, o: Way = {}) => { const { s, y, fx, jx } = FROZEN; man(c, HUNG, fx, y - 30, s, 1, a ? cutout(foe, a) : prey(foe, { eye: [1.15, -0.9], mouth: [0, 0.48, 0.42, 0.6, 0.02], teeth: 0.2 }, n, 1)); man(c, ROOTED, jx, y, s, -1, b ? cutout(me, b) : wolf({ open: 0.8, streak: 3.4, mouth: [0, 0.54, 0.5, 0, 0.06], ...M }, n), o); };
+const tableau = (c: Ctx, foe: Who, me: Who, n: number, a?: string, b?: string, M: Partial<Snarl> = {}, o: Way = {}) => { const { s, y, fx, jx } = FROZEN; man(c, HUNG, fx, y - 6, s, 1, a ? cutout(foe, a) : prey(foe, { eye: [1.15, -0.9], mouth: [0, 0.48, 0.42, 0.6, 0.02], teeth: 0.2 }, n, 1)); man(c, ROOTED, jx, y, s, -1, b ? cutout(me, b) : wolf({ open: 0.8, streak: 3.4, mouth: [0, 0.54, 0.5, 0, 0.06], ...M }, n), o); };
 const frozen: Shot = (c, t, foe, me, from) => {
   const u = t - from, { y, fx, jx } = FROZEN, ring = Math.exp(-u * 11), glint = 0.5 + 0.5 * Math.sin(u * 7), n = 3;
-  look(c, 404, lerp(214, 208, u / 1.9), 1.04 + 0.075 * ease(u / 1.9), 0); if (u < 0.24) jolt(c, t, ring, 20); plain(c, NEAR, 1900 - 80 * ring); c.fillStyle = `rgba(8,3,10,${0.18 + 0.2 * ease(u / 1.4)})`; c.fillRect(-200, -200, 1300, 900);
+  look(c, 404, lerp(206, 200, u / 1.9), 1.04 + 0.075 * ease(u / 1.9), 0); if (u < 0.24) jolt(c, t, ring, 20); plain(c, NEAR, 1900 - 80 * ring); c.fillStyle = `rgba(8,3,10,${0.18 + 0.2 * ease(u / 1.4)})`; c.fillRect(-200, -200, 1300, 900);
   if (u < 0.3) { c.save(); c.globalAlpha = 1 - u / 0.3; glow(c, LIGHT, 380, 160, 300, 0.9); cut(c, 380, 160, 0, 20 * (1 - u / 0.3), 1, ['#ffcf9a', '#ffffff'], 900); c.restore(); }
   under(c, fx, 80, y + 4, 0.34); under(c, jx, 130, y + 2, 0.4);
   fringe(c, 16 * ring, ring > 0.08 ? 0.7 * Math.min(1, ring * 1.6) : 0, (flat) => tableau(c, foe, me, n, flat, flat, { wake: 0.9 + 0.25 * glint, streak: 3 + 0.8 * glint }, { hot: [0.55 + 0.2 * ring, 0.55 + 0.2 * ring] }));
   // Nothing moves but what is already in the air, and that hardly.
   for (let i = 0; i < 60; i++) { const a = hash(i) * W, b = 40 + hash(i + 80) * 300, d = 6 * u * (hash(i + 9) - 0.5); c.fillStyle = i % 5 ? 'rgba(232,206,180,0.42)' : BLOOD[i % 3]; const q = 1 + 3.4 * hash(i + 50) ** 3; if (i % 5) c.fillRect(a + d, b + d * 0.6, q, q); else { c.beginPath(); c.ellipse(170 + a * 0.18 + d, 60 + b * 0.5, q * 1.3, q, hash(i) * 3, 0, TAU); c.fill(); } }
-  for (let i = 0; i < 7; i++) smoke(c, 'earth', 90 + i * 110 + 5 * u, y + 14 - 14 * hash(i), 30 + 26 * hash(i + 4), 0.3, i);
+  for (let i = 0; i < 18; i++) { const q = hash(i + 500), b = hash(i + 520); smoke(c, 'earth', 300 + 560 * q + (4 + 9 * b) * u, y + 22 - 34 * b * q, 26 + 44 * hash(i + 540) * (0.4 + q), 0.42, i); }
   if (u > 1.84 && !calm) { c.fillStyle = 'rgba(255,120,20,0.2)'; c.fillRect(-200, -200, 1300, 900); glow(c, FIRE, 300, 170, 340, 0.8); tableau(c, foe, me, n, '#ffb02a', undefined); }
 };
 /** And then it does. */
 const release: Shot = (c, t, foe, me, from) => {
   const u = t - from, i = calm ? 4 : Math.min(9, Math.floor(u / 0.04)), dark = '#0a0a2a', { y, jx } = FROZEN, at: Pt = [300, 172];
-  const cam = () => look(c, 404, 208, 1.115 + 0.04 * u, 0), sky = () => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); glow(c, BLUE, 20, 380, 420, 0.9); glow(c, BLUE, 790, 20, 380, 0.7); };
+  const cam = () => look(c, 404, 200, 1.115 + 0.04 * u, 0), sky = () => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); glow(c, BLUE, 20, 380, 420, 0.9); glow(c, BLUE, 790, 20, 380, 0.7); };
   void y; void jx;
   if (i < 2) { sky(); cam(); tableau(c, foe, me, 3, i ? dark : undefined, i ? dark : undefined); c.fillStyle = '#ffd400'; c.fillRect(-60, 170, 920, 3.4); return; }
   if (i === 2) { sky(); cam(); tableau(c, foe, me, 3, '#8fb8f0', '#7ea0ea'); for (const [w, color] of [[44, '#ffd400'], [17, '#fffbd0']] as const) { c.fillStyle = color; ink(c, [[at[0], -260], at, [at[0], 660]], w * 1.7, 0.5); ink(c, [[-260, at[1]], at, [1060, at[1]]], w, 0.4); } glow(c, LIGHT, ...at, 210, 1); return; }
-  if (i < 6) { sky(); cam(); tableau(c, foe, me, 3, dark, dark); c.save(); c.globalCompositeOperation = 'source-atop'; c.restore(); for (let q = 0; q < 11 + (i - 3) * 5; q++) { const side = q % 3 === 0, x = side ? jx - 40 + 90 * (hash(q) - 0.3) : at[0] - 50 + 100 * hash(q + 4), yy = side ? 130 + 190 * hash(q + 8) : 110 + 150 * hash(q + 12), a = hash(q + 20) * 3, l = 12 + 40 * hash(q + 25) + (i - 3) * 9; c.fillStyle = q % 2 ? '#ffd400' : '#ff9a12'; ink(c, [[x - Math.cos(a) * l, yy - Math.sin(a) * l], [x, yy], [x + Math.cos(a) * l, yy + Math.sin(a) * l]], 6 + 8 * hash(q + 30), 0.4); } return; } // it comes out of them
+  if (i < 6) { sky(); cam(); tableau(c, foe, me, 3, dark, dark); c.save(); c.globalCompositeOperation = 'source-atop'; c.restore(); for (let q = 0; q < 11 + (i - 3) * 5; q++) { const side = q % 3 === 0, x = side ? jx - 40 + 90 * (hash(q) - 0.3) : at[0] - 50 + 100 * hash(q + 4), yy = side ? 130 + 190 * hash(q + 8) : 110 + 150 * hash(q + 12), a = hash(q + 20) * 3, l = 24 + 64 * hash(q + 25) + (i - 3) * 16, k = 5 + 7 * hash(q + 40); c.fillStyle = q % 2 ? '#ffd400' : '#ff8a0a'; poly(c, [x - Math.cos(a) * l, yy - Math.sin(a) * l], [x - Math.sin(a) * k * 0.5, yy + Math.cos(a) * k * 0.5], [x + Math.cos(a) * l * 0.7, yy + Math.sin(a) * l * 0.7], [x + Math.sin(a) * k * 0.5, yy - Math.cos(a) * k * 0.5]); } return; } // it comes out of them
   if (i < 8) { const k = (u - 0.24) / 0.08; fill(c, '#5a0d0a'); glow(c, HEAT, at[0], at[1], 460, 1); streaks(c, 24, 5, [0, 0, W, H], 300, 9, 'rgba(20,0,0,0.35)'); cam(); for (const [w, a] of [[26, 0.35], [12, 0.9]] as const) { c.fillStyle = `rgba(255,${a > 0.5 ? 250 : 150},${a > 0.5 ? 226 : 60},${a})`; for (let q = 0; q < 5; q++) ink(c, [[at[0] - 260 * k - 60, 120 + q * 34], [at[0] + 40, 122 + q * 32], [at[0] + 420 * k, 120 + q * 34]], w * (0.5 + 0.6 * hash(q)), 0.4); } glow(c, FIRE, at[0], at[1], 190, 0.9); tableau(c, foe, me, 3, '#fffdf2', '#fffdf2'); return; }
   fill(c, '#ffffff');
 };
