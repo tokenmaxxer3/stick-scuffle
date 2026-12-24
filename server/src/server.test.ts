@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { WebSocket } from 'ws';
-import type { ServerMsg } from '@stick/shared';
+import { CHARACTER_IDS, type ServerMsg } from '@stick/shared';
 import { createServer } from './server';
 import { parseMessage, cleanName } from './validate';
 
@@ -119,7 +119,7 @@ describe('server', () => {
     const sa = await a.next('start');
     const sb = await b.next('start');
     expect(sa).toEqual(sb);
-    expect(['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji', 'arsen']).toContain(sa.players[1].char);
+    expect(CHARACTER_IDS).toContain(sa.players[1].char);
     a.send({ t: 'in', f: 0, b: [1, 2], fr: 0, d: [0, 0] });
     b.send({ t: 'ck', f: 60, h: 123 });
     expect(await b.next('in')).toEqual({ t: 'in', p: 0, f: 0, b: [1, 2], fr: 0, d: [0, 0] });
