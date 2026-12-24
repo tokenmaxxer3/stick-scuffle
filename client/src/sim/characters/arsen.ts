@@ -11,7 +11,7 @@ export default defineCharacter({
   id: 'arsen',
   name: 'Arsen',
   title: 'The Weapon Master',
-  playstyle: 'Thirteen weapons, and a different one for every single move. Whatever he hits you with stays in the air around you, until the greatsword drives it all home. Long reach, but every weapon takes a moment to draw.',
+  playstyle: 'Thirteen weapons, one for every move. Whatever hits you stays in the air around you, until the greatsword drives it all home.',
   bars: { speed: 3, power: 4, weight: 3, range: 5 },
   stats: {
     weight: 1.05, runSpeed: 6.2, runAccel: 1.05, dashSpeed: 15.4, friction: 0.79,
