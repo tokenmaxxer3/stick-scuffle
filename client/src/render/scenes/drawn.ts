@@ -32,7 +32,7 @@ export function play(t: number, ...keys: [number, Draw][]): Draw {
 
 const ARM = 17.5, LEG = 23.5;
 /** The joint between `a` and `b`, both limbs `l` long. Out of reach they simply stretch. */
-function bent([ax, ay]: Pt, [bx, by]: Pt, l: number, way: number): Pt {
+export function bent([ax, ay]: Pt, [bx, by]: Pt, l: number, way: number): Pt {
   const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1, h = Math.sqrt(Math.max(0, l * l - (d * d) / 4)) * way;
   return [(ax + bx) / 2 - (dy / d) * h, (ay + by) / 2 + (dx / d) * h];
 }

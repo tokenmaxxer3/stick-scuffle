@@ -177,7 +177,7 @@ export function gib(c: Ctx, x: number, y: number, r: number, ang: number, seed: 
 }
 
 /** Smoke in a cartoon: heaps of balls with one light on them. [in the shade, itself, where the light is]. 128x128 each, three shapes. */
-const TONES = { soot: ['#120e13', '#352d38', '#5c5160'], dust: ['#5a4433', '#a98a68', '#dcc39c'], ash: ['#3b3a48', '#8d8b9c', '#cfcddb'], steam: ['#8fa3b8', '#dbe6f0', '#ffffff'] } as const;
+const TONES = { soot: ['#120e13', '#352d38', '#5c5160'], dust: ['#5a4433', '#a98a68', '#dcc39c'], ash: ['#3b3a48', '#8d8b9c', '#cfcddb'], steam: ['#8fa3b8', '#dbe6f0', '#ffffff'], earth: ['#33231b', '#6a4e3d', '#9c7a5e'] } as const;
 export type Smoke = keyof typeof TONES;
 const clouds = new Map<string, HTMLCanvasElement>();
 export function cloud(kind: Smoke, n: number): HTMLCanvasElement {

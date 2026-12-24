@@ -15,6 +15,7 @@ import { ARM, ARM_K, ARM_W, cracked, FILM, GREEN, place, SKULL, SKULL_C, SKULL_K
 import { FIST, fist, GHOST, ghost, GHOST_C, pummel } from './fist';
 import { ME, YOU } from './keys';
 import { knuckles } from '../bust';
+import { GROUND, land, slide, under } from './land';
 import { burst, look, smoke } from './stage';
 
 const INKY = '#150d22', EMBER = halo('255,140,40');
@@ -23,36 +24,10 @@ const LAST = 17;
 
 // ---------- the place ----------
 
-const WIDE = 1600;
-/** A plain that goes on forever, 1600 wide, with the horizon at y = `edge`. */
-const land = (edge: number, sky: string[], ruins: string, ground: string[], light: number, seed: number) => once(() => {
-  const [cv, c] = canvas(WIDE * 1.25, H * 1.25), h = (n: number) => hash(seed + n);
-  c.scale(1.25, 1.25);
-  c.fillStyle = ramp(c, 0, 0, 0, edge, ...sky); c.fillRect(0, 0, WIDE, H);
-  // Everything here is laid down with a wide dry brush, from one side to the other.
-  const brush = (n: number, y0: number, y1: number, color: string, a: number, thick: number, s: number) => { for (let i = 0; i < n; i++) { const y = lerp(y0, y1, h(i + s)), x = h(i + s + 99) * WIDE, l = 120 + 460 * h(i + s + 199), w = thick * (0.3 + h(i + s + 299) ** 2); c.globalAlpha = a * (0.4 + 0.6 * h(i + s + 399)); c.fillStyle = color; for (const dx of [-WIDE, 0, WIDE]) if (x + dx + l > 0 && x + dx - l < WIDE) ink(c, [[x + dx - l, y], [x + dx - l * 0.2, y + (h(i + s + 5) - 0.5) * 7], [x + dx + l * 0.4, y + (h(i + s + 7) - 0.5) * 7], [x + dx + l, y]], w, 0.4); } c.globalAlpha = 1; };
-  brush(70, 0, edge - 20, '#000000', 0.2, 16, 0); brush(50, 10, edge, '#b9a9a6', 0.05 + 0.05 * light, 12, 1000);
-  // Whatever stood here before: teeth on the horizon, three rows of them, each paler and further away.
-  for (const [row, tall, a] of [[0, 34, 0.4], [1, 24, 0.7], [2, 13, 1]]) {
-    c.globalAlpha = a; c.fillStyle = ruins; c.beginPath(); c.moveTo(0, edge + 2);
-    for (let i = 0; i <= 200; i++) { const x = (i / 200) * WIDE, j = i % 200, big = h(Math.floor(j / 9) + row * 50) ** 1.4, up = tall * (0.16 + 0.55 * big + 0.42 * h(j + row * 300) ** 2) + (h(j + row * 90) > 0.93 ? tall * 0.7 : 0); c.lineTo(x, edge - up); c.lineTo(x + 3 + 4 * h(j + 700), edge - up * (0.7 + 0.3 * h(j + 40))); }
-    c.lineTo(WIDE, edge + 2); c.fill();
-  }
-  c.globalAlpha = 1;
-  c.fillStyle = ramp(c, 0, edge, 0, H, ...ground); c.fillRect(0, edge, WIDE, H - edge);
-  brush(90, edge + 2, H, '#1a0d08', 0.22, 9, 2000); brush(80, edge + 2, H, '#e6b78e', 0.12 + 0.06 * light, 6, 3000);
-  c.fillStyle = 'rgba(255,220,190,0.22)'; c.fillRect(0, edge, WIDE, 1.3);
-  for (let i = 0; i < 90; i++) { const k = h(i + 4000) ** 1.5, x = h(i + 4100) * WIDE, y = edge + 6 + k * (H - edge - 6), r = 0.8 + 4.5 * k * h(i + 4200); c.fillStyle = '#24140d'; poly(c, [x - r, y], [x - r * 0.4, y - r * 0.9], [x + r * 0.6, y - r * 0.5], [x + r, y]); }
-  for (let i = 0; i < 7; i++) { const k = 0.2 + 0.8 * h(i + 5000), y = edge + 14 + k * (H - edge - 30), w = 60 + 150 * k; c.globalAlpha = 0.75; c.drawImage(POOL[i % 5](), 0, 0, 160, 34, h(i + 5100) * (WIDE - w), y, w, w * 0.12); c.globalAlpha = 1; } // this has been going on for a while
-  return cv;
-});
 const DAY = land(196, ['#262126', '#4a4144', '#75686a'], '#3a3135', ['#78594a', '#5b4335', '#3c2b22'], 1, 3), DARK = land(196, ['#131118', '#1f1c24', '#332d34'], '#7b7473', ['#5d4538', '#44322a', '#2a1e19'], 0, 9);
 const LOW = land(316, ['#121017', '#1d1a22', '#3a3339'], '#80797a', ['#5a4236', '#33251e'], 0, 17); // from the ground
-/** The plain sliding by: `x` how far, seen `z` times as big around (cx, cy). */
-const plain = (c: Ctx, img: () => HTMLCanvasElement, x = 0) => { const at = ((x % WIDE) + WIDE) % WIDE; for (const dx of [-WIDE, 0, WIDE]) if (dx - at < W + 260 && dx - at + WIDE > -260) c.drawImage(img(), 0, 0, WIDE * 1.25, H * 1.25, dx - at, 0, WIDE + 1, H); c.fillStyle = '#18100c'; c.fillRect(-300, H - 1, W + 600, 200); c.fillStyle = img === DAY ? '#262126' : '#131118'; c.fillRect(-300, -200, W + 600, 201); };
-const GROUND = 306;
-/** The shadow under somebody, `up` pixels below them. */
-const under = (c: Ctx, x: number, w: number, y = GROUND + 2, a = 0.36) => { c.fillStyle = `rgba(20,8,4,${a})`; c.beginPath(); c.ellipse(x, y, w, w * 0.13, 0, 0, TAU); c.fill(); };
+/** The plain sliding by, `x` how far. */
+const plain = (c: Ctx, img: () => HTMLCanvasElement, x = 0) => slide(c, img, x, img === DAY ? '#262126' : undefined);
 
 // ---------- light ----------
 

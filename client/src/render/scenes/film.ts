@@ -2,7 +2,7 @@
 import { mass } from '../bust';
 import { clamp, fill, H, lerp, still, streaks, W } from '../cinema';
 import { halo } from '../downpour';
-import { blob, ink, type Pt } from '../kj';
+import { blob, ink, tube, type Pt } from '../kj';
 import { canvas, hash, once, TAU, type Ctx } from '../paint';
 import { shadowOf, type Paint } from '../portrait';
 
@@ -50,9 +50,50 @@ export const ARM = layer((c) => {
   bone([352, 192], [396, 208], 7); bone([404, 208], [440, 200], 6);
 });
 const inkOfLayer = (img: () => HTMLCanvasElement, color: string) => once(() => shadowOf(img(), color));
-export const SKULL_K = inkOfLayer(SKULL, '#050308'), SKULL_W = inkOfLayer(SKULL, '#ffffff'), SKULL_R = inkOfLayer(SKULL, '#ff2430'), SKULL_C = inkOfLayer(SKULL, '#2affd0'), ARM_K = inkOfLayer(ARM, '#050308'), ARM_W = inkOfLayer(ARM, '#ffffff');
+export const SKULL_K = inkOfLayer(SKULL, '#050308'), SKULL_W = inkOfLayer(SKULL, '#ffffff'), SKULL_R = inkOfLayer(SKULL, '#ff2430'), SKULL_C = inkOfLayer(SKULL, '#2affd0'), SKULL_A = inkOfLayer(SKULL, '#ff9a2a'), ARM_K = inkOfLayer(ARM, '#050308'), ARM_W = inkOfLayer(ARM, '#ffffff');
 export const FILM = still((c) => { fill(c, '#020a06'); const g = c.createRadialGradient(430, 190, 40, 420, 200, 520); g.addColorStop(0, '#1f6a3e'); g.addColorStop(0.5, '#0d3420'); g.addColorStop(1, '#020805'); fill(c, g); for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(160,255,190,0.09)' : 'rgba(0,0,0,0.28)'; const r = 0.6 + 3 * hash(i + 5) ** 5; c.fillRect(hash(i) * W, hash(i + 1000) * H, r, r * (1 + 6 * hash(i + 9) ** 6)); } streaks(c, 40, 4, [0, 0, W, H], 260, 3, 'rgba(0,0,0,0.35)'); streaks(c, 26, 60, [0, 0, W, H], 300, 1.4, 'rgba(150,255,190,0.12)'); });
 /** Everything in its place: `push` is how far the arm is in, 0..1. */
 export const place = (c: Ctx, img: () => HTMLCanvasElement, skull: boolean, push: number, dx = 0) => (skull ? c.drawImage(img(), 330 + push * 6 + dx, -8, 500, 390) : c.drawImage(img(), -36 + push * 20 + dx, 12, 500, 390));
 export const cracked = (c: Ctx, k: number, w: number, color: string, push: number) => { c.save(); c.translate(330 + push * 6, -8); c.strokeStyle = color; c.lineCap = c.lineJoin = 'round'; for (const [i, line] of CRACKS.entries()) { const n = Math.floor(clamp(k * 1.3 - i * 0.03) * line.length); if (n < 2) continue; c.lineWidth = w * (1 - (i % 3) * 0.24); c.beginPath(); line.slice(0, n).forEach(([x, y]) => c.lineTo(x, y)); c.stroke(); } c.restore(); };
 export const GREEN = halo('80,255,150');
+
+// ---------- Jun's ----------
+
+/** Cracks that run out from (x, y) toward `ang`, `cone` wide to each side: `k` 0..1 how far they have come. */
+export function fissures(c: Ctx, x: number, y: number, ang: number, cone: number, n: number, far: number, seed: number, k: number, w: number, color: string) {
+  c.strokeStyle = color; c.lineCap = c.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const a = ang + cone * (((i + 0.5) / n) * 2 - 1), m = 7, reach = clamp(k * 1.4 - hash(seed + i) * 0.4) * m;
+    let [px, py] = [x, y]; c.lineWidth = w * (0.5 + 0.6 * hash(seed + i + 9)); c.beginPath(); c.moveTo(px, py);
+    for (let j = 0; j < reach; j++) { const q = Math.min(1, reach - j), b = a + (hash(seed + i * 11 + j) - 0.5) * 1.1, l = (far / m) * (0.6 + 0.8 * hash(seed + i * 7 + j)) * q; px += Math.cos(b) * l; py += Math.sin(b) * l; c.lineTo(px, py); if (j === 2 && i % 2 && q === 1) { const e = b + 0.8; c.lineTo(px + Math.cos(e) * l, py + Math.sin(e) * l); c.moveTo(px, py); } }
+    c.stroke();
+  }
+}
+/** His arm bent double, and the point of the elbow at (446, 214): seen through, in one kind of light. */
+const elbowIn = (line: string, flesh: string, lit: string) => still((c) => {
+  const skin = blob([[418, 214], [432, 166], [486, 122], [620, 66], [860, -10], [860, 176], [700, 196], [610, 214], [700, 268], [860, 366], [860, 470], [760, 470], [640, 372], [520, 296], [440, 262]], 6);
+  c.fillStyle = flesh; c.fill(skin);
+  c.save(); c.clip(skin); c.strokeStyle = lit; c.globalAlpha = 0.16; c.lineWidth = 2; for (let i = 0; i < 26; i++) { const y = -10 + i * 17; c.beginPath(); c.moveTo(430, 214); c.quadraticCurveTo(600, lerp(214, y, 0.7) + 10 * hash(i), 860, y); c.stroke(); } c.restore();
+  c.strokeStyle = line; c.lineWidth = 2; c.globalAlpha = 0.75; c.stroke(skin); c.globalAlpha = 1;
+  const bone = (p: Path2D) => { c.fillStyle = lit; c.globalAlpha = 0.34; c.fill(p); c.globalAlpha = 0.24; for (const w of [12, 7]) { c.strokeStyle = lit; c.lineWidth = w; c.stroke(p); } c.globalAlpha = 1; c.strokeStyle = line; c.lineWidth = 2.6; c.stroke(p); };
+  bone(blob([[470, 176], [448, 192], [452, 216], [478, 224], [506, 214], [520, 194], [560, 168], [690, 116], [860, 62], [860, 28], [690, 84], [560, 134], [510, 146], [486, 154]], 6)); // above
+  bone(blob([[456, 206], [430, 196], [420, 220], [430, 250], [462, 262], [560, 318], [760, 440], [790, 420], [580, 300], [494, 238], [488, 214], [474, 220]], 6)); // the hook of it
+  bone(blob([[492, 226], [476, 244], [492, 262], [518, 264], [620, 318], [800, 422], [820, 402], [630, 300], [530, 244], [516, 226]], 6));
+});
+export const ELBOW_A = elbowIn('#ffe89a', 'rgba(196,96,28,0.62)', '#ffc24a'), ELBOW_R = elbowIn('#ff9a86', 'rgba(176,6,14,0.86)', '#ff3a30'), ELBOW_G = elbowIn('#dcffe2', 'rgba(104,186,122,0.55)', '#9affb4');
+/** The side of a chest, looking right: a spine, and every rib on it. With `gone` the ones in the middle have given way. */
+const cage = (gone: boolean) => still((c) => {
+  const pale: Paint = { color: '#efe3b8', shade: '#7a3a1c', light: '#ffffff', rim: '#ffb03a' }, dark: Paint = { color: '#b04a1a', shade: '#4a0d08', light: '#ff8a2a', rim: '#ff5a1a' }, part = (p: Path2D, k: Paint, box: number[]) => mass(c, p, k, box, 1.5, 2), sx = (y: number) => 72 - 40 * Math.sin((y + 60) * 0.0072);
+  const rib = (i: number, k: Paint, low: number, w: number) => {
+    const y = -78 + i * 45 + low, x = sx(y) + 20, end = 344 - Math.max(0, i - 6) * 74 - low * 0.3, pts = [[x, y, w * 0.8], [x + (end - x) * 0.24, y + 46, w * 1.1], [x + (end - x) * 0.58, y + 66, w * 1.05], [x + (end - x) * 0.86, y + 50, w * 0.9], [end, y + 26, w * 0.7]], box = [x, y + 90, x + 20, y + 20];
+    if (!gone || i < 3 || i > 7) { part(tube(pts, 7), k, box); return; }
+    const at = 0.5 + 0.22 * hash(i + 3), px = lerp(x, end, at), py = y + 62, half = (a: number[][], dx: number, dy: number, turn: number) => { c.save(); c.translate(px + dx, py + dy); c.rotate(turn); c.translate(-px, -py); part(tube(a, 6), k, box); c.restore(); };
+    half([pts[0], pts[1], [px - 14, py + 2, w], [px - 4, py - 5, w * 0.3]], -8, 8 * hash(i), 0.12); half([[px + 4, py + 6, w * 0.3], [px + 16, py, w], pts[3], pts[4]], -34 - 20 * hash(i + 5), (hash(i + 9) - 0.5) * 34, (hash(i + 7) - 0.5) * 0.9);
+    for (let j = 0; j < 4; j++) { const q = 5 + 9 * hash(i * 4 + j), a = px - 60 + 110 * hash(i * 9 + j), b = py - 34 + 70 * hash(i * 5 + j); part(blob([[a - q, b], [a, b - q * 0.6], [a + q * 1.4, b + q * 0.2], [a + q * 0.2, b + q * 0.7]], 3), k, [a, b + q, a, b - q]); }
+  };
+  for (let i = 9; i >= 0; i--) rib(i, dark, 22, 13); // the other side
+  for (let i = 0; i < 11; i++) { const y = -66 + i * 43, x = sx(y); c.save(); c.translate(x, y); c.rotate(0.26 * Math.cos((y + 60) * 0.0072)); part(blob([[-6, -14], [-42, -4], [-54, 12], [-40, 16], [-8, 10]], 5), pale, [-20, 14, -20, -10]); part(blob([[-14, -17], [18, -19], [22, 0], [18, 17], [-14, 17], [-18, 0]], 5), pale, [0, 18, 0, -18]); c.restore(); }
+  for (let i = 0; i < 10; i++) rib(i, pale, 0, 17);
+  if (!gone) part(tube([[348, -40, 20], [356, 80, 24], [346, 190, 20], [330, 236, 9]], 7), pale, [330, 100, 366, 90]);
+});
+export const RIBS = cage(false), RIBS_OUT = cage(true), RIBS_K = once(() => shadowOf(RIBS(), '#050308'));

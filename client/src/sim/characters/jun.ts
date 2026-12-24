@@ -1,7 +1,7 @@
 import { cutscene, defineCharacter, hurt, reach } from './define';
 
 /** Frames the No More Games cutscene lasts. render/scenes/jun.ts and his score are cut to this length. */
-export const SCENE = 1032;
+export const SCENE = 1194;
 
 // Jun: open hands, one dagger, and more of himself than there should be. Quick, close and precise.
 // Mechanics: move 1 goes to wherever his dagger flies, twice; move 3 is copies of him that attack from every side at once.
