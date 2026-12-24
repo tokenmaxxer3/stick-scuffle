@@ -281,7 +281,7 @@ Black and white pictures in quick succession can trigger seizures in people with
 | KJ | 30 % | 12 % | 13 % | 20 % | 61 % | 58 % | 55 % | 58 % |
 | Jun | 22 % | 12 % | 13 % | 18 % | 66 % | 37 % | 40 % | 38 %, redrawn 31 % |
 | Shinji | 33 % | 26 % | 25 % | 29 % | 100 % | 62 % | 63 % | 66 %, redrawn 55 % |
-| Arsen | – | – | – | 20 % | – | – | – | 33 % |
+| Arsen | – | – | – | 20 % | – | – | – | 33 %, without cuts between weapons 28 % |
 | Sen (2026-12-24) | – | – | – | 19 % | – | – | – | 20 % |
 
 The finishers went up again with the cartoon look, because ink lines, blood and flames in flat tones have harder edges. That is counted on the brightest map; on Singularity the same finisher of Volt's has 3 %. What brought it down a little: scenery outlined in its own colors instead of black.
@@ -326,6 +326,8 @@ When nothing happens it is 0 %. What is left: for Volt it is mostly the dragon's
 | Push-through of the last blow | Moves closer over about 34 f, while the pose holds | V8 4:07 |
 | After the last blow | Turns slowly around the held pose for a second | V3 3:53 |
 | Just before the hit | Jumps to a close-up: an eye, a fist, a grin | V3, V5 |
+
+**Between two weapons or powers: no cut** (**ours**, asked for by the owner). The camera goes in while he changes, shows the new thing with its name, and goes out again before the first blow. To find cuts that are left, compare neighboring pictures: in Arsen's old changes one picture in each differed from the one before by 40 to 127 of 255, now none by more than 46, and the seams between shots don't stand out.
 
 In a fight with up to four players the camera belongs to everybody. There, only knock and shake it; the rest is for hit moments and cutscenes (**ours**).
 

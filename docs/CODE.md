@@ -54,7 +54,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 |---|---|
 | `main.ts` | Creates the `App`. In development it is `window.app` |
 | `app.ts` | The loop, every screen's logic, starting and ending matches |
-| `settings.ts` | Name, input delay, volumes, low detail; kept in the browser's `localStorage` |
+| `settings.ts` | Name, input delay, volumes, low detail, where combos are counted (`combos`); kept in the browser's `localStorage` |
 | `input/input.ts` | Keyboard and gamepad to input bits; rebinding. A quick tap waits until the fight has looked at it once |
 | `style.css`, `ui/ui.css` | Page and menu styles |
 
@@ -127,7 +127,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `scenes/drawn.ts`, `keys.ts` | For scenes drawn from scratch: bodies, faces and flames; and their key poses |
 | `scenes/near.ts`, `grips.ts` | The same from closer: figures with hands and fingers, holds in which arms cross, Jun's face; and their key poses |
 | `scenes/land.ts` | The battlefield under Jun's and Shinji's scenes, sharp or out of focus, painted once and pushed sideways |
-| `scenes/rack.ts` | Arsen's cutscene: him with anything in his hands, his scarf, his face up close, the name of a weapon on the screen (`title`), a weapon shown in its own light (`stage`) |
+| `scenes/rack.ts` | Arsen's cutscene: him with anything in his hands, his scarf, his face up close, the name of a weapon on the screen (`title`), a weapon without him (`grasped`), the night in a weapon's color (`wash`) |
 | `scenes/sheath.ts` | Sen in his cutscene (`scenes/sen.ts`): his poses, and him with the sword in, half out or drawn |
 | `scenes/film.ts`, `fist.ts` | The X-ray: skull, elbow, ribs, cracks; Shinji's fist up close and the blows that break the picture at the end |
 | `dragon.ts` | The head of Volt's dragon |
@@ -136,7 +136,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `downpour.ts`, `undertow.ts`, `singularity.ts`, `lagoon.ts` | One map each. `downpour.ts` also has the noise and glow helpers everybody uses |
 | `brawl.ts` | The endless fight behind the main menu, on the Lagoon |
 | `intro.ts` | The versus screen |
-| `hud.ts` | Plates with damage and guts, cooldowns, what can follow a hit, the way out of a combo, combo counter, clock |
+| `hud.ts` | Plates with damage and guts, cooldowns, what can follow a hit, the way out of a combo, combo counter (at the side, over the victim, or none: `HudInfo.combos`), clock |
 | `knockout.ts` | Column of light, broken glass, "KO!" |
 | `lettering.ts` | The heavy slanted lettering |
 | `paint.ts` | Small helpers: `canvas`, `once`, `gradient`, `hash`, `calm`; and the outlines: `INK`, `inked`, `rimmed` |
@@ -295,6 +295,7 @@ The owner wants this for every cutscene, see [DESIGN.md](DESIGN.md#ultimates-and
 - **When hands matter** (holds, blocks, claws, palms) use `near.ts` instead: `N(...)` is a `Draw` with two hands in it, made by `fist`, `open`, `claw`, `grab`, `press` and so on. `man(...)` draws it, `prey(who, face)` is any opponent, `wolf(face)` Jun. `where(pose, 'p1', ...)` is the middle of a palm, `locked` lets the arms of two people cross. Two people stand 58 units apart, so a hand at x reaches the other one's body at 58 - x. **The head leans with the trunk:** somebody deep in a lunge needs a `tip` below 0, or they look at the floor.
 - **Faces up close:** `mug` for Shinji, `snarl` for Jun, `dread` for any opponent. `mimic(face, t, [time, change], ...)` moves eyes, mouth and head; that is how somebody speaks a line or gets scared.
 - **Order:** ground, blood, whoever gets hit, whoever hits, light.
+- **One movement across several things** (Arsen changing weapons, `scenes/arsen.ts`): `track` stops at every key, `flow` runs through them, so use `flow` for where somebody is and for the camera. `act` draws him along a list of stances, `holding` says where his hand is at any moment, so that a weapon that is thrown or caught leaves and arrives exactly there. Let the shot run on until the first blow with the next thing and start the next shot in the same pose, place and camera; then the change of shot can't be seen.
 - **Give every shot something that nobody else has**, and put all big still pictures into `parts`, or the first showing stutters. The same goes for new kinds of gradients: more than three colors, or one in the mode `lighter`, cost 70 to 140 ms the first time. A `halo` and a glowing arm count, too: put the halo and `WARM` into `parts`.
 - **Silhouettes, titles and impact frames are painted when they are first drawn.** List the seconds at which that happens in the scene's `ahead`: those pictures are drawn once, out of sight, before the fight (`rehearsal` in `cutscene.ts`). The first and the last picture always are.
 - **`leave` must draw nothing while `age` is below 0.** The hit on the stage is still going on then, and the last picture would cover it. A test checks that.

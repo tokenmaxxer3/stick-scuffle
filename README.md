@@ -22,7 +22,9 @@ If your connection drops during a match, the game reconnects by itself for up to
 
 Every fight opens with a versus screen that introduces the fighters. Against the CPU you can skip it with **J** or **Enter** (A on a gamepad).
 
-No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all ten and performs every move, combo and ultimate for you on a little stage.
+No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all eleven and performs every move, combo and ultimate for you on a little stage.
+
+The combo counter sits at the left edge of the screen. **Combo counter** in Settings puts it over whoever is being hit, or turns it off.
 
 Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound**, in Settings and in the pause menu, has a master volume and one each for attacks, hits, movement, pickups, the sea, rain and thunder, and the menu.
 
