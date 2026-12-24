@@ -5,7 +5,7 @@ import type { GameState, SimEvent } from '../sim/types';
 import type { Renderer } from './renderer';
 import { ROSTER } from '../sim/characters';
 import { STAGES, platformX } from '../sim/stages';
-import { BLOOD, cloud, EDGE, gib, gush, POOL, SPLASH, WET, type Smoke } from './gore';
+import { BLOOD, cloud, gib, gush, POOL, SPLASH, type Smoke } from './gore';
 import { INK, puff } from './jun';
 import { SPEED } from './kj';
 import { calm, CHEER_FRAMES, darken } from './paint';
@@ -147,7 +147,7 @@ export class Effects {
 
   bleed(x: number, y: number, ang: number, cone: number, n: number, speed: number, eff: string) {
     if (n > 8) this.add({ x, y, vx: Math.cos(ang) * speed * 0.22, vy: Math.sin(ang) * speed * 0.22, ang, life: 26, max: 26, kind: 'gush', size: 48 + n * 4.5 + speed * 4, eff });
-    this.spray(n, eff, x, y, ang, cone, speed, (i) => ({ kind: 'blood', life: 90, max: 90, color: BLOOD[i % 3], size: 0.9 + Math.random() ** 2 * 3 }));
+    this.spray(n, eff, x, y, ang, cone, speed, (i) => ({ kind: 'blood', life: 90, max: 90, color: BLOOD[i % 7 ? i % 2 : 2], size: 0.8 + Math.random() ** 3 * 3 }));
   }
   /** It hits the glass between you and them. */
   private spatter(r: Renderer, n: number, eff: string) {
@@ -839,10 +839,8 @@ export class Effects {
       } else if (p.kind === 'print') {
         // Where a foot came down after it had been in somebody.
         ctx.globalAlpha = Math.min(1, p.life / 60);
-        for (const [color, k] of [[EDGE, 1.3], [BLOOD[1], 0]] as const) {
-          ctx.fillStyle = color;
-          ctx.beginPath(); ctx.ellipse(left + p.x + p.facing * p.size * 0.5, p.y + 0.6, p.size + k, p.size * 0.3 + k, 0, 0, 6.3); ctx.ellipse(left + p.x - p.facing * p.size * 0.9, p.y + 0.6, p.size * 0.45 + k, p.size * 0.26 + k, 0, 0, 6.3); ctx.fill();
-        }
+        ctx.fillStyle = BLOOD[0];
+        ctx.beginPath(); ctx.ellipse(left + p.x + p.facing * p.size * 0.5, p.y + 0.6, p.size, p.size * 0.3, 0, 0, 6.3); ctx.ellipse(left + p.x - p.facing * p.size * 0.9, p.y + 0.6, p.size * 0.45, p.size * 0.26, 0, 0, 6.3); ctx.fill();
       } else if (p.kind === 'crack') {
         // Splits running outward along the top and down the front, glowing until they cool.
         const grow = Math.min(1, (age + 2) / 6), heat = Math.max(0, 1 - age / 45);
@@ -912,14 +910,11 @@ export class Effects {
           break;
         }
         case 'blood': {
-          // A heavy drop, drawn out along the way it flies: ink, and the blood in it.
-          const v = Math.hypot(p.vx, p.vy) || 1, r = p.size * 0.95, l = r * 1.6 + p.size * v * 0.5, [ux, uy] = [p.vx / v, p.vy / v], a = Math.atan2(uy, ux);
+          // Round when it hangs, a dash when it is fast.
+          const v = Math.hypot(p.vx, p.vy);
           ctx.globalAlpha = 1;
-          for (const [color, k] of [[EDGE, 0.9], [p.color, 0]] as const) {
-            ctx.fillStyle = color;
-            ctx.beginPath(); ctx.moveTo(p.x - ux * (l + k * 2), p.y - uy * (l + k * 2)); ctx.lineTo(p.x + Math.cos(a - 1.35) * (r + k), p.y + Math.sin(a - 1.35) * (r + k)); ctx.arc(p.x, p.y, r + k, a - 1.35, a + 1.35); ctx.closePath(); ctx.fill();
-          }
-          if (p.size > 2.2) { ctx.fillStyle = WET; ctx.beginPath(); ctx.arc(p.x - r * 0.25, p.y - r * 0.3, r * 0.3, 0, 6.3); ctx.fill(); }
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size * (0.85 + Math.min(1.5, v * 0.13)), p.size * 0.85, Math.atan2(p.vy, p.vx), 0, 6.3); ctx.fill();
           break;
         }
         case 'gush':

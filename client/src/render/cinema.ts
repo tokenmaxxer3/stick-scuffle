@@ -4,7 +4,7 @@ import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
 import { glow, halo } from './downpour';
 import { Figure, solvePose } from './figure';
-import { gush } from './gore';
+import { BLOOD as DROPS, gush } from './gore';
 import { curve, flare, SPEED, type Pt } from './kj';
 import { calm, canvas, darken, hash, once, poly, rgbOf, TAU, type Ctx } from './paint';
 import { colorsOf, head, paintFor, shadowOf, type Face, type Paint } from './portrait';
@@ -195,14 +195,14 @@ export function spray(c: Ctx, x: number, y: number, ang: number, cone: number, f
   }
 }
 export const RED = '#c3142a', DRY = '#7d0a1c';
-/** Blood: a mist that hangs, and the drops that fly. */
+/** Blood: a mist that hangs, loops that tear, and the drops that fly on. */
 export function bleed(c: Ctx, x: number, y: number, ang: number, k: number, seed: number, s = 1) {
   c.save();
   c.globalAlpha *= clamp((1 - k) * 2.4);
-  glow(c, BLOOD, x + Math.cos(ang) * 60 * s * k, y + Math.sin(ang) * 60 * s * k, (56 + 74 * k) * s, 0.62);
-  spray(c, x, y, ang, 0.75, 215 * s, 22, seed, k, DRY, 7.5 * s);
+  glow(c, BLOOD, x + Math.cos(ang) * 60 * s * k, y + Math.sin(ang) * 60 * s * k, (56 + 74 * k) * s, 0.4);
+  spray(c, x, y, ang, 0.85, 215 * s, 22, seed, k, DROPS[0], 4.5 * s);
   for (const [i, d] of [0, -0.34, 0.3].entries()) gush(c, x, y, ang + d, (i ? 200 : 300) * s, k, seed + i);
-  spray(c, x, y, ang, 0.5, 280 * s, 18, seed + 7, k, RED, 6 * s);
+  spray(c, x, y, ang, 0.6, 300 * s, 18, seed + 7, k, DROPS[1], 4 * s);
   c.restore();
 }
 /** A crescent of light, as a blade or a foot leaves it: `k` 0..1 how much of it is there, `gone` 0..1 how much has gone again. */
