@@ -30,7 +30,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 
 ### 2026-12-24: "Put it live": the tropical look and Jun
 
-- **Done:** `next` merged into `main` (`0da9a3c`) and deleted. The page was new after 39 seconds, the server within three and a half minutes.
+- **Done:** `next` merged into `main` (`0da9a3c`) and deleted. The page was new after 39 seconds, the server within five minutes (first looked at after four and a half).
 - **Checked on the public page:** main menu, Settings, character select and a training fight on the Lagoon, without an error; about 200 pictures per second in the menu and in the fight; Jun's whole ultimate at 200, without a hitch; his recording and the surf really start; a new room starts on the Lagoon, which only the new server does; an online match, Jun against Twine, without a desync.
 - **Found:** a script outside the browser can't ask the live server anything, because it only lets the game's own page in. See the traps in [WORKFLOW.md](WORKFLOW.md#traps).
 
