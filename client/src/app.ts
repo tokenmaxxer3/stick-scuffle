@@ -27,13 +27,13 @@ import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
 import { Connection, type Status } from './net/socket';
 import { combatRules, lobbyModel, type LobbyState } from './ui/lobby';
-import { board, lamps, plate } from './ui/board';
+import { board, shells, small } from './ui/board';
 import { animate, performer } from './ui/pictures';
-import { NEON } from './render/neon';
+import { PAINT } from './render/tropics';
 import { resultsScreen } from './ui/results';
 import { GROUPS, Sound, type Group } from './audio/sound';
 
-const { red, teal, amber, cream, violet } = NEON;
+const { coral, sea, sun, orchid, leaf, ocean } = PAINT;
 
 const STEP = 1000 / 60;
 
@@ -139,7 +139,7 @@ export class App {
     this.applyDetail();
     document.getElementById('ui')!.addEventListener('click', (e) => {
       const on = (e.target as HTMLElement).closest('button, .stepper');
-      if (on) this.sound.menu(on.matches('.neon, .fight, .primary') ? 'confirm' : on.textContent === 'Back' ? 'back' : 'click');
+      if (on) this.sound.menu(on.matches('.plank, .fight, .primary') ? 'confirm' : on.textContent === 'Back' ? 'back' : 'click');
     });
     document.getElementById('ui')!.addEventListener('focusin', () => { if (performance.now() - this.ui.shownAt > 80) this.sound.menu('hover'); });
     this.ui.onBack = () => this.sound.menu('back');
@@ -147,7 +147,7 @@ export class App {
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.showBrawl();
     prepareMenus();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.sound.rain(false); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.sound.ambience(null); });
     this.renderer.onStep = (char, x, y, slot) => {
       if (this.match) this.sound.step(char, this.pan(x, y));
       const s = this.match?.state ?? this.brawl?.state;
@@ -205,7 +205,7 @@ export class App {
     const shown = m ? null : this.theater?.music;
     if (shown) this.sound.scene(...shown);
     else this.sound.scene(u?.mv.cutscene && u.fr <= u.mv.cutscene ? (u.fr - 1 - u.mv.lead!) / 60 : null, u?.id); // below 0 while they are being caught
-    if (!m && this.ui.current?.el.matches('.cs, .fx')) return; // nobody sees the roof from here
+    if (!m && this.ui.current?.el.matches('.cs, .fx')) return; // nobody sees the beach from here
     if (!m) {
       const events = this.brawl.update(this.renderer, this.fx);
       if (this.ui.current === this.main) this.hear(events, 0.2); // quietly, and not while you set the volume or wait in a room
@@ -252,11 +252,11 @@ export class App {
     for (const e of events) this.sound.play(e, this.pan(e.x, e.y), gain);
   }
 
-  /** Rain on Downpour, and thunder a moment after each flash of lightning. */
+  /** Surf at the Lagoon; rain on Downpour, and thunder a moment after each flash of lightning. */
   private weather(s: GameState, events: SimEvent[]) {
-    const rainy = STAGES[s.stage].id === 'downpour';
-    this.sound.rain(rainy && !document.hidden);
-    if (!rainy) return;
+    const where = STAGES[s.stage].id;
+    this.sound.ambience(document.hidden ? null : where === 'downpour' ? 'rain' : where === 'lagoon' ? 'sea' : null);
+    if (where !== 'downpour') return;
     if (events.some((e) => e.kind === 'ko')) this.sound.thunder(0.16, 0.5); // a KO brings lightning too
     else if (this.renderer.time % LIGHTNING_EVERY === 0 && !this.fx.cheer) this.sound.thunder(0.25, 0.5 + Math.random() * 0.8);
   }
@@ -511,16 +511,16 @@ export class App {
       this.connect({ t: 'join', code: c, name: s.name || 'Player' });
     };
     codeIn.addEventListener('keydown', (e) => { if (e.code === 'Enter') join(); });
-    const make = plate({ label: 'Create room', run: () => this.connect({ t: 'create', name: s.name || 'Player' }) }, 0, red), enter = plate({ label: 'Join room', run: join, color: teal }, 1, red);
+    const make = small({ label: 'Create room', run: () => this.connect({ t: 'create', name: s.name || 'Player' }) }, 0, coral), enter = small({ label: 'Join room', run: join, color: sea }, 1, coral);
     const el = board({
-      picture: 'online', title: 'Play online', color: red, wide: 560,
+      picture: 'online', title: 'Play online', color: coral, wide: 560,
       rows: [
         h('label', { class: 'field' }, 'Your name', name),
         h('div', { class: 'board-pair' }, h('p', {}, 'Start a room and send your friends its code.'), make.el),
         h('div', { class: 'board-pair' }, h('label', { class: 'field' }, 'Or type the code a friend sent you', codeIn), enter.el),
         msg,
       ],
-      actions: [{ label: 'Back', run: () => this.mainMenu(), color: cream }],
+      actions: [{ label: 'Back', run: () => this.mainMenu(), color: ocean }],
     });
     let start = -1;
     animate(el, (t) => { if (start < 0) start = t; make.draw(t, start); enter.draw(t, start); });
@@ -538,9 +538,9 @@ export class App {
 
   private showConnecting(title: string, detail = '') {
     const el = board({
-      picture: 'wait', title, word: title.split(' server')[0].replace('…', ''), color: amber,
+      picture: 'wait', title, word: title.split(' server')[0].replace('…', ''), color: sun,
       rows: [performer(this.waiting, 2, 'performer wide'), h('p', {}, detail || 'Getting a line to the server.')],
-      actions: [{ label: 'Cancel', run: () => this.leaveOnline(true), color: red }],
+      actions: [{ label: 'Cancel', run: () => this.leaveOnline(true), color: coral }],
     });
     el.dataset.view = 'connecting';
     this.ui.show({
@@ -937,13 +937,13 @@ export class App {
     const half = Math.ceil(ACTIONS.length / 2), list = (some: readonly Action[]) => h('div', { class: 'binds' }, h('b', {}), h('b', {}, 'Keyboard'), h('b', {}, 'Gamepad'), ...some.flatMap((a) => [h('span', {}, ...ACTION_LABELS[a].split(/ \((?=[^(]*\)$)/).map((part, k) => (k ? h('small', {}, part.slice(0, -1)) : part))), cell(a, 'keys'), cell(a, 'pad')]));
     this.ui.show({
       el: board({
-        picture: 'controls', title: 'Controls', color: cream, wide: 1010,
+        picture: 'controls', title: 'Controls', color: ocean, wide: 1010,
         rows: [
           h('p', {}, 'Pick a key, then press the new one. Esc cancels.'),
           h('div', { class: 'binds-all' }, list(ACTIONS.slice(0, half)), list(ACTIONS.slice(half))),
           h('p', {}, 'The left stick always moves and the right stick always aims the gun. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. Hitting the glowing orb, or grabbing it, turns 5 into your ultimate. F1 shows hitboxes and frame data.'),
         ],
-        actions: [{ label: 'Back', run: back }, { label: 'Reset to defaults', color: red, run: () => {
+        actions: [{ label: 'Back', run: back }, { label: 'Reset to defaults', color: coral, run: () => {
           this.input.bindings = structuredClone(DEFAULT_BINDINGS);
           saveBindings(this.input.bindings);
           this.capture = null;
@@ -960,13 +960,13 @@ export class App {
     name.addEventListener('input', () => { s.name = cleanName(name.value); saveSettings(s); });
     this.ui.show({
       el: board({
-        picture: 'settings', title: 'Settings', color: teal,
+        picture: 'settings', title: 'Settings', color: leaf,
         rows: [
           h('label', { class: 'field' }, 'Name shown to other players', name),
-          lamps('Detail', [false, true], s.lowDetail, (v) => (v ? 'Low' : 'High'), (v) => { s.lowDetail = v; saveSettings(s); this.applyDetail(); }, 'Low draws a still background, fewer particles and a less sharp picture. Use it if the game stutters.'),
-          lamps('Input delay online', [0, 1, 2, 3, 4], s.inputDelay, String, (v) => { s.inputDelay = v; saveSettings(s); }, 'In frames. More means fewer corrections online, but controls that feel slower. 2 suits most connections.'),
+          shells('Detail', [false, true], s.lowDetail, (v) => (v ? 'Low' : 'High'), (v) => { s.lowDetail = v; saveSettings(s); this.applyDetail(); }, 'Low draws a still background, fewer particles and a less sharp picture. Use it if the game stutters.'),
+          shells('Input delay online', [0, 1, 2, 3, 4], s.inputDelay, String, (v) => { s.inputDelay = v; saveSettings(s); }, 'In frames. More means fewer corrections online, but controls that feel slower. 2 suits most connections.'),
         ],
-        actions: [{ label: 'Back', run: () => this.mainMenu() }, { label: 'Sound', color: violet, run: () => this.soundScreen(() => this.settingsScreen()) }],
+        actions: [{ label: 'Back', run: () => this.mainMenu() }, { label: 'Sound', color: orchid, run: () => this.soundScreen(() => this.settingsScreen()) }],
       }),
       back: () => this.mainMenu(),
     });
@@ -978,13 +978,13 @@ export class App {
       slider(label, value, max, (v) => { set(v); this.sound.setVolumes(s.volume, s.mix); }, () => { saveSettings(s); this.sound.sample(sample); });
     this.ui.show({
       el: board({
-        picture: 'sound', title: 'Sound', color: violet, wide: 600,
+        picture: 'sound', title: 'Sound', color: orchid, wide: 600,
         rows: [
           row('Everything', s.volume, 1, (v) => { s.volume = v; }, 'hits'),
           h('p', {}, 'Each kind of sound on top of that. 100% is normal, 200% is a boost.'),
           ...(Object.keys(GROUPS) as Group[]).map((g) => row(GROUPS[g].label, s.mix[g], 2, (v) => { s.mix[g] = v; }, g)),
         ],
-        actions: [{ label: 'Back', run: back }, { label: 'Reset', color: red, run: () => { for (const g of Object.keys(GROUPS) as Group[]) s.mix[g] = 1; saveSettings(s); this.sound.setVolumes(s.volume, s.mix); this.soundScreen(back); } }],
+        actions: [{ label: 'Back', run: back }, { label: 'Reset', color: coral, run: () => { for (const g of Object.keys(GROUPS) as Group[]) s.mix[g] = 1; saveSettings(s); this.sound.setVolumes(s.volume, s.mix); this.soundScreen(back); } }],
       }),
       back,
     });

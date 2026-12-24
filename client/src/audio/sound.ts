@@ -11,7 +11,9 @@ import { everySound, RATE, TAKES, type SoundName, type Wave } from './synth';
 /** The recordings for cutscenes, by fighter. */
 const RECORDINGS = { jun, kj: kj21, shinji };
 
-const RAIN = 0.022;
+/** What goes on all the time around a place, and how loud: just enough to be there. */
+const AROUND = { rain: 0.022, sea: 0.014 };
+type Around = keyof typeof AROUND;
 
 /** What each power sounds like, how loud, and how fast it plays. Everything else is a swing. */
 export const POWERS: Record<string, [SoundName, number, number?]> = {
@@ -88,7 +90,7 @@ export const GROUPS = {
   hits: { label: 'Hits and knockouts', sample: ['aceHeavy', 0.5] },
   movement: { label: 'Jumps and dashes', sample: ['dash', 0.1] },
   items: { label: 'Pickups and orbs', sample: ['bladePickup', 0.4] },
-  ambience: { label: 'Rain and thunder', sample: ['rumble', 0.25] },
+  ambience: { label: 'Sea, rain and thunder', sample: ['rumble', 0.25] },
   menu: { label: 'Menu and countdown', sample: ['ready', 0.5] },
 } as const satisfies Record<string, { label: string; sample: readonly [SoundName, number] }>;
 export type Group = keyof typeof GROUPS;
@@ -109,8 +111,8 @@ export class Sound {
   private mix: Mix | null = null;
   private groups = {} as Record<Group, GainNode>;
   private sampling: AudioBufferSourceNode | undefined;
-  private rainGain: GainNode | null = null;
-  private raining = false;
+  private around: Partial<Record<Around, GainNode>> = {};
+  private heard: Around | null = null;
   private clips = new Map<string, AudioBuffer>(); // recordings for cutscenes, by fighter
   private rows = new Map<number, [n: number, frame: number]>(); // how many hits in a row each fighter has landed
   private scenes: { from: number; srcs: AudioBufferSourceNode[]; out: GainNode } | null = null;
@@ -228,24 +230,25 @@ export class Sound {
     this.scenes = { from: c.currentTime - at, srcs, out };
   }
 
-  /** Rain fades in and out with the stage it falls on. */
-  rain(on: boolean) {
+  /** Surf and rain fade in and out with the place they belong to. */
+  ambience(what: Around | null) {
     const c = this.ctx;
-    const ears = [0, 1].map((ear) => this.takes.get(`rain${ear}`)); // a different one in each, so it surrounds you
-    if (!c || on === this.raining || !ears[0] || !ears[1]) return;
-    this.raining = on;
-    if (!this.rainGain) {
-      const buf = c.createBuffer(2, ears[0].length, RATE);
-      ears.forEach((rain, side) => buf.copyToChannel(rain!.getChannelData(0), side));
-      const src = c.createBufferSource();
+    if (!c || what === this.heard) return;
+    const ears = what && [0, 1].map((ear) => this.takes.get(what + ear)); // a different one in each, so it surrounds you
+    if (ears && !(ears[0] && ears[1])) return;
+    if (what && ears && !this.around[what]) {
+      const buf = c.createBuffer(2, ears[0]!.length, RATE);
+      ears.forEach((take, side) => buf.copyToChannel(take!.getChannelData(0), side));
+      const src = c.createBufferSource(), gain = c.createGain();
       src.buffer = buf;
       src.loop = true;
-      this.rainGain = c.createGain();
-      this.rainGain.gain.value = 0;
-      src.connect(this.rainGain).connect(this.groups.ambience);
+      gain.gain.value = 0;
+      src.connect(gain).connect(this.groups.ambience);
       src.start();
+      this.around[what] = gain;
     }
-    this.rainGain.gain.setTargetAtTime(on ? RAIN : 0, c.currentTime, 0.5);
+    this.heard = what;
+    for (const [name, gain] of Object.entries(this.around)) gain.gain.setTargetAtTime(name === what ? AROUND[what] : 0, c.currentTime, 0.5);
   }
 
   /** The sound of lightning reaches you a moment after the flash. */

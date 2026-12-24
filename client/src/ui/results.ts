@@ -7,6 +7,7 @@ import { calm } from '../render/paint';
 import { drawTile, type Face } from '../render/portrait';
 import { btn, h, lettering } from './dom';
 import { animate, fit } from './pictures';
+import { shore } from './shore';
 
 const PLACES = ['1st', '2nd', '3rd', '4th'];
 
@@ -28,7 +29,7 @@ export function resultsScreen(s: GameState, names: string[], actions: [string, (
     return h('div', {}, h('dt', {}, label), el);
   };
   const el = h('div', { class: 'rs', 'data-view': 'results', style: accent(order[0]) },
-    h('div', { class: 'cs-back', 'aria-hidden': 'true' }),
+    shore(),
     h('div', { class: 'champs' }, ...(won ? [s.winner] : order.slice(0, 2)).map((i) => h('div', { class: 'champ', style: accent(i) }, picture(i, won ? 'angry' : 'hurt', 1)))),
     h('h1', { class: 'rs-title', style: `--len:${title.length}` }, lettering(title)),
     h('p', { class: 'rs-who' }, won ? `${ROSTER[s.fighters[s.winner].char].name}, ${ROSTER[s.fighters[s.winner].char].title.toLowerCase()}` : 'Nobody was left standing.'),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../sim/characters';
 import { HITS, POWERS } from './sound';
 import { RECORDED, scoreOf, SCORES } from './scores';
-import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
+import { RATE, rainLoop, RECIPES, seaLoop, type SoundName } from './synth';
 import { loudness } from './tools';
 
 describe('sounds', () => {
@@ -16,10 +16,10 @@ describe('sounds', () => {
     }
   }, 30000);
 
-  it('the rain never stops or clicks where it loops', () => {
-    const w = rainLoop(2);
+  it.each([['rain', () => rainLoop(2), 0.01], ['sea', () => seaLoop(8), 0.004]] as const)('the %s never stops or clicks where it loops', (_, loop, least) => {
+    const w = loop();
     const loud = (from: number) => Math.sqrt(w.slice(from, from + 2000).reduce((s, v) => s + v * v, 0) / 2000);
-    for (let i = 0; i < w.length - 2000; i += 2000) expect(loud(i)).toBeGreaterThan(0.01);
+    for (let i = 0; i < w.length - 2000; i += 2000) expect(loud(i)).toBeGreaterThan(least);
     const steps = w.slice(1).map((v, i) => Math.abs(v - w[i]));
     expect(Math.abs(w[0] - w[w.length - 1])).toBeLessThanOrEqual(steps.reduce((m, v) => Math.max(m, v), 0));
   });

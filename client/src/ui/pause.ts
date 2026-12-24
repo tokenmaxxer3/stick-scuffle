@@ -7,10 +7,11 @@ import { btn, h, lettering } from './dom';
 import { keycaps } from './fighters';
 import { moveGroups } from './movelist';
 import { animate, fit } from './pictures';
+import { shore } from './shore';
 
 export function pauseScreen(me: { char: number; color: number }, ez: boolean, items: [label: string, run: () => void][]): HTMLElement {
   const ch = ROSTER[me.char], art = h('canvas', {});
-  const el = h('div', { class: 'pz', style: `--accent:${colorsOf(me.char)[1]}` },
+  const el = h('div', { class: 'pz', style: `--accent:${colorsOf(me.char)[1]}` }, shore(true),
     h('div', { class: 'pz-art' }, h('span', { class: 'slant' }, art), lettering(ch.name, 'fx-name')),
     h('nav', { class: 'pz-menu', 'aria-label': 'Paused' }, h('h1', {}, lettering('Paused')), ...items.map(([label, run], i) => btn(label, run, { class: i ? 'plain' : 'plain main' }))),
     h('section', { class: 'pz-combos' }, h('h2', {}, `${ch.name}’s ${ez ? 'EZ Mode ' : ''}combos`),

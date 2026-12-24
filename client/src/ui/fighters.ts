@@ -8,6 +8,7 @@ import { colorsOf, drawTile } from '../render/portrait';
 import { h, lettering } from './dom';
 import { KEYS, markNote, moveGroups, type Entry } from './movelist';
 import { animate, fit, sizeOf } from './pictures';
+import { shore } from './shore';
 import { Theater } from './theater';
 
 const cap = (k: string, name = (x: string) => KEYS[x] ?? x) => (/^[a-z]{2}/.test(k) ? h('i', { class: 'how' }, k) : k.includes('+') ? h('span', { class: 'chord' }, ...k.split('+').flatMap((x, i) => (i ? ['+', h('kbd', {}, name(x))] : [h('kbd', {}, name(x))]))) : h('kbd', {}, name(k)));
@@ -23,7 +24,7 @@ export function fightersScreen(first: number, color: number, back: () => void, h
     const cv = h('canvas', {});
     return { cv, still: '', el: h('button', { class: 'nav fx-face', style: `--n:${i}`, 'aria-label': ch.name, onclick: () => meet(i) }, h('span', { class: 'slant' }, cv)) };
   });
-  const el = h('div', { class: 'fx', 'data-view': 'fighters' },
+  const el = h('div', { class: 'fx', 'data-view': 'fighters' }, shore(),
     h('div', { class: 'fx-strip', role: 'group', 'aria-label': 'Fighters' }, ...faces.map((f) => f.el)),
     h('button', { class: 'nav plain fx-back', onclick: back }, 'Back'),
     h('section', { class: 'fx-card' }, h('span', { class: 'slant' }, art), who),
@@ -77,7 +78,7 @@ export function fightersScreen(first: number, color: number, back: () => void, h
       if (!on) continue;
       f.still = key;
       drawTile(...on, i, color, live ? t : 90 + i * 37, { zoom: 1.5, n: 0.3, y: 0.5 });
-      if (!live) { on[0].fillStyle = 'rgba(9,5,17,0.45)'; on[0].fillRect(0, 0, on[1], on[2]); }
+      if (!live) { on[0].fillStyle = 'rgba(4,60,104,0.3)'; on[0].fillRect(0, 0, on[1], on[2]); }
     }
     const big = fit(art);
     if (big) {

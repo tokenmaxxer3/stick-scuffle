@@ -583,7 +583,7 @@ export const RECIPES = { ...COMMON, ...leveled(FEATS), ...leveled(VOICES) };
 
 export type SoundName = keyof typeof RECIPES;
 
-/** Steady rain on a rooftop: a soft hiss, and drops pattering on stone, tin and puddles. Its end runs on into its start. */
+/** Steady rain on a rooftop: a soft hiss, and drops pattering on stone, tin and puddles. */
 export function rainLoop(seconds = 7): Wave {
   const lap = 0.4;
   const w = blank(seconds + lap);
@@ -595,6 +595,20 @@ export function rainLoop(seconds = 7): Wave {
     if (k % 13) add(w, at, thump((t) => f * (1 + 14 * t), fade(g, rnd(0.002, 0.006))), 0.03);
     else add(w, at, struck([[f * 0.32, g * 0.5, 0.03], [f * 0.53, g * 0.35, 0.02], [f * 0.91, g * 0.2, 0.012]]), 0.12); // on tin
   }
+  return looped(w, seconds);
+}
+/** Surf on a beach far enough away to talk over: two waves come in, break and run out over the sand, over a calm sea. */
+export function seaLoop(seconds = 13): Wave {
+  const w = blank(seconds + 0.4), round = (t: number) => ((t % seconds) + seconds) % seconds;
+  const wave = (at: number, size: number): Curve => (t) => { const d = round(t - at); return size * (d < 2.4 ? Math.sin((d / 2.4) * (Math.PI / 2)) ** 3 : Math.exp(-(d - 2.4) / 1.5)); };
+  const [one, two] = [wave(0.6, 1), wave(7.4, 0.76)], foam = (t: number) => { const d = one(t - 0.7) + two(t - 0.7); return d * d; };
+  add(w, 0, air('low', (t) => 260 + 520 * (one(t) + two(t)), 0.6, (t) => 0.2 + 0.7 * (one(t) + two(t))));
+  add(w, 0, air('band', (t) => 1500 + 900 * foam(t), 0.5, (t) => 0.02 + 0.2 * foam(t)));
+  for (let k = 0; k < seconds * 60; k++) { const at = rnd(0, seconds + 0.4), f = rnd(1800, 5200), g = 0.3 * foam(at) * Math.random() ** 3; if (g > 0.003) add(w, at, thump((t) => f * (1 + 9 * t), fade(g, 0.004)), 0.03); } // bubbles
+  return looped(w, seconds);
+}
+/** The end of `w` runs on into its start, `seconds` later; as loud as it can be. */
+function looped(w: Wave, seconds: number): Wave {
   const n = Math.floor(seconds * RATE), fadeIn = w.length - n;
   const out = w.slice(0, n);
   for (let i = 0; i < fadeIn; i++) out[i] = w[i] * Math.sqrt(i / fadeIn) + w[n + i] * Math.sqrt(1 - i / fadeIn);
@@ -606,11 +620,11 @@ export const TAKES = 3; // recordings of each sound, so repeats aren't identical
 const LONG = 1.2 * RATE; // but one is enough of what goes on for longer than this
 const FIRST: SoundName[] = ['click', 'hover', 'confirm', 'back', 'panel', 'versus', 'open', 'ready', 'fight']; // heard in the menu, or right after it
 
-/** Every sound there is, named `ko0`, `ko1`...: the menu, the rain for each ear, one take of all the others, then the spare takes. */
+/** Every sound there is, named `ko0`, `ko1`...: the menu, the surf and the rain for each ear, one take of all the others, then the spare takes. */
 export function* everySound(): Generator<[id: string, wave: Wave]> {
   const rest = new Set(Object.keys(RECIPES) as SoundName[]);
   const make = (name: SoundName, take: number): [string, Wave] => { const wave = RECIPES[name](); if (wave.length > LONG) rest.delete(name); return [name + take, wave]; };
   for (const name of FIRST) yield make(name, 0);
-  for (const ear of [0, 1]) yield [`rain${ear}`, rainLoop()];
+  for (const [name, loop] of [['sea', seaLoop], ['rain', rainLoop]] as const) for (const ear of [0, 1]) yield [name + ear, loop()];
   for (let take = 0; take < TAKES; take++) for (const name of take ? [...rest] : (Object.keys(RECIPES) as SoundName[])) if (take || !FIRST.includes(name)) yield make(name, take);
 }

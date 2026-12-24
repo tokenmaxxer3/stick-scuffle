@@ -1,7 +1,5 @@
-// Bent glass and painted steel: letters, stick figures and boxes for everything that glows in this city, on the roofs and in the menu.
-import { canvas, hash, once, TAU, type Ctx } from './paint';
-
-export const NEON = { red: '#ff4a33', teal: '#46e8c6', amber: '#ffb046', cream: '#fff0c8', violet: '#b98cff' };
+// Bent glass tubes: the letters and stick figures of neon signs. The painted signs of the main menu follow the same lines.
+import { canvas, once, TAU, type Ctx } from './paint';
 
 /** A glass tube: a wide halo, the colored glass, then a white-hot core. */
 export function tube(c: Ctx, color: string, path: () => void, width = 3.4) {
@@ -15,17 +13,6 @@ export function tube(c: Ctx, color: string, path: () => void, width = 3.4) {
     path();
     c.stroke();
   }
-}
-
-/** The same tube with the power off: smoky glass, one thin reflection. */
-export function glass(c: Ctx, color: string, path: () => void, width = 3.4, a = 0.34) {
-  c.lineCap = c.lineJoin = 'round';
-  c.shadowBlur = 0;
-  for (const [w, stroke, alpha] of [[width * 1.5, '#05090a', 0.85], [width, color, a], [width * 0.22, '#ffffff', a * 0.7]] as const) {
-    c.strokeStyle = stroke; c.lineWidth = w; c.globalAlpha = alpha;
-    c.beginPath(); path(); c.stroke();
-  }
-  c.globalAlpha = 1;
 }
 
 /** Letters bent out of tube, on a 10 by 14 grid. */
@@ -81,34 +68,3 @@ export const sign = (w: number, h: number, draw: (c: Ctx) => void, k = 2) => onc
   draw(c);
   return cv;
 });
-
-/** The steel box behind the tubes: ribbed, riveted, rusty where the water runs. */
-export function box(c: Ctx, x: number, y: number, w: number, h: number, seed: number) {
-  c.save();
-  c.lineWidth = 7; c.strokeStyle = '#05080b'; c.beginPath(); c.roundRect(x, y, w, h, 5); c.stroke();
-  c.shadowColor = 'rgba(0,4,6,0.8)'; c.shadowBlur = 16; c.shadowOffsetY = 6;
-  c.fillStyle = '#0c1416';
-  c.beginPath(); c.roundRect(x, y, w, h, 5); c.fill();
-  c.restore();
-  c.save();
-  c.beginPath(); c.roundRect(x, y, w, h, 5); c.clip();
-  const g = c.createLinearGradient(x, y, x + w * 0.25, y + h);
-  g.addColorStop(0, '#1b292b'); g.addColorStop(0.45, '#111a1c'); g.addColorStop(1, '#090f11');
-  c.fillStyle = g; c.fillRect(x, y, w, h);
-  for (let i = x + 12; i < x + w; i += 12) { c.fillStyle = 'rgba(0,0,0,0.26)'; c.fillRect(i, y, 1.5, h); c.fillStyle = 'rgba(190,230,220,0.045)'; c.fillRect(i + 1.5, y, 1, h); }
-  for (let i = 0; i < w / 14; i++) { // rust runs down from the rivets and the top edge
-    const rx = x + hash(seed + i * 3.1) * w, l = h * (0.12 + 0.55 * hash(seed + i * 5.3) ** 2), rw = 1 + 4 * hash(seed + i * 7.7);
-    const r = c.createLinearGradient(0, y, 0, y + l);
-    r.addColorStop(0, `rgba(148,74,34,${0.16 + 0.2 * hash(seed + i)})`); r.addColorStop(1, 'rgba(120,58,28,0)');
-    c.fillStyle = r; c.fillRect(rx, y, rw, l);
-  }
-  for (let i = 0; i < w * h / 260; i++) { c.fillStyle = hash(seed + i * 1.7) < 0.5 ? 'rgba(0,0,0,0.2)' : 'rgba(200,235,225,0.06)'; c.fillRect(x + hash(seed + i * 2.3) * w, y + hash(seed + i * 4.9) * h, 1 + 2 * hash(i + seed), 1); }
-  c.restore();
-  c.lineWidth = 3.4; c.strokeStyle = '#2b3d3c'; c.beginPath(); c.roundRect(x + 1.7, y + 1.7, w - 3.4, h - 3.4, 4); c.stroke();
-  c.lineWidth = 1.1; c.strokeStyle = 'rgba(176,214,204,0.62)'; c.beginPath(); c.moveTo(x + 3, y + h - 4); c.lineTo(x + 3, y + 4); c.lineTo(x + 5, y + 1); c.lineTo(x + w - 5, y + 1); c.stroke();
-  for (const [px, py] of [[8, 8], [w - 8, 8], [8, h - 8], [w - 8, h - 8]]) {
-    c.fillStyle = '#05090a'; c.beginPath(); c.arc(x + px + 0.6, y + py + 0.9, 2.7, 0, TAU); c.fill();
-    c.fillStyle = '#6f8781'; c.beginPath(); c.arc(x + px, y + py, 2.1, 0, TAU); c.fill();
-    c.fillStyle = '#c6dcd5'; c.beginPath(); c.arc(x + px - 0.6, y + py - 0.7, 0.8, 0, TAU); c.fill();
-  }
-}

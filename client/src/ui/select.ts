@@ -11,11 +11,11 @@ import { apart } from '../render/background';
 import { Effects } from '../render/effects';
 import { burst, land, letter, swift } from '../render/lettering';
 import { calm } from '../render/paint';
-import { backdrop } from '../render/backdrops';
 import { colorsOf, drawSlab, drawTile } from '../render/portrait';
 import { Renderer } from '../render/renderer';
 import { h, lettering, stepper, type NavEl } from './dom';
 import { animate, drawRandom, fit, sizeOf } from './pictures';
+import { shore } from './shore';
 import { Theater } from './theater';
 
 export interface Seat {
@@ -84,7 +84,6 @@ export class Select {
   private chairs: Chair[] = [];
   private theater: Theater;
   private playing = '';
-  private world = h('canvas', { class: 'cs-world', width: 480, height: 270, 'aria-hidden': 'true' });
   private time = 0;
   private head = h('header', { class: 'cs-head' });
   private roster = h('div', { class: 'cs-roster', role: 'group', 'aria-label': 'Fighters' });
@@ -99,7 +98,7 @@ export class Select {
   constructor(private read: () => Model) {
     this.info.append(this.demoArt, this.infoText);
     this.theater = new Theater(this.demoArt, 430);
-    this.el = h('div', { class: 'cs', 'data-view': 'select' }, this.world, h('div', { class: 'cs-back', 'aria-hidden': 'true' }), this.head, this.roster, this.info, h('div', { class: 'cs-side' }, this.stage, this.rules), this.seats, this.foot);
+    this.el = h('div', { class: 'cs', 'data-view': 'select' }, shore(), this.head, this.roster, this.info, h('div', { class: 'cs-side' }, this.stage, this.rules), this.seats, this.foot);
     this.update();
     animate(this.el, (t, steps) => { this.time = t; this.draw(steps); });
   }
@@ -246,7 +245,7 @@ export class Select {
       const [c, w, hh] = on, zoom = 1.12 + (live ? 0.1 : 0);
       if (tile.char < 0) drawRandom(c, w, hh, live ? t : 30, COLORS[mine.color], zoom);
       else drawTile(c, w, hh, tile.char, mine.color, live ? t : 90 + tile.char * 37, { zoom, n: 0.5, y: 0.45 });
-      if (!live) { c.fillStyle = 'rgba(11,7,20,0.3)'; c.fillRect(0, 0, w, hh); }
+      if (!live) { c.fillStyle = 'rgba(4,60,104,0.22)'; c.fillRect(0, 0, w, hh); }
     }
     m.seats.forEach((s, i) => {
       const chair = this.chairs[i], on = s && fit(chair.art);
@@ -264,28 +263,11 @@ export class Select {
     });
     const vs = this.seats.querySelector<HTMLCanvasElement>('.versus canvas');
     if (vs && !vs.dataset.done) { vs.dataset.done = '1'; const c = vs.getContext('2d')!; c.translate(110, 110); c.fillStyle = '#0b0714'; burst(c, 0, 0, 106, 3, 14, 0.62); c.fillStyle = '#e2182c'; burst(c, 0, 0, 92, 3, 14, 0.62); c.fillStyle = '#ff7a2a'; burst(c, 0, 0, 62, 5, 12, 0.6); c.rotate(-0.1); letter(c, 'VS', -2, 30, 84, { align: 'center', fill: ['#ffffff', '#ffe08a'] }); }
-    this.drawWorlds(t);
     const at = this.shown(m.active), size = sizeOf(this.demoArt);
     if (!size) return;
     if (at < 0) { this.playing = ''; const on = fit(this.demoArt)!; drawRandom(...on, t, COLORS[mine.color], 0.9); return; }
     const who = `${at} ${mine.color}`;
     if (who !== this.playing) { this.playing = who; this.theater.tour(at, mine.color, m.seats.find((x, i) => x && i !== m.active && x.char >= 0)?.char ?? (at + 4) % ROSTER.length); }
     this.theater.draw(steps, ...size);
-  }
-
-  /** Behind everything: the places they come from, side by side, the brightest being yours. */
-  private drawWorlds(t: number) {
-    const c = this.world.getContext('2d')!, { width: w, height: hh } = this.world, on = this.m.seats.flatMap((s, i) => (s ? [[this.shown(i), s.color, i]] : []));
-    on.forEach(([char, color, i], n) => {
-      const x = (k: number, y: number) => (k <= 0 ? -60 : k >= on.length ? w + 60 : (w * k) / on.length + (0.5 - y / hh) * 60);
-      c.save();
-      c.beginPath(); c.moveTo(x(n, 0), 0); c.lineTo(x(n + 1, 0), 0); c.lineTo(x(n + 1, hh), hh); c.lineTo(x(n, hh), hh); c.closePath(); c.clip();
-      const mid = (x(n, hh / 2) + x(n + 1, hh / 2)) / 2;
-      c.translate(mid - w / 2, 0);
-      if (char < 0 || !backdrop(c, ROSTER[char].id, w, hh, t + n * 90)) { const [deep, hot] = char < 0 ? ['#0b0714', COLORS[color]] : colorsOf(char), g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, '#0b0714'); g.addColorStop(0.6, deep); g.addColorStop(1, hot); c.fillStyle = g; c.fillRect(-w, 0, w * 3, hh); }
-      c.fillStyle = `rgba(9,5,17,${i === this.m.active ? 0.52 : 0.72})`; c.fillRect(-w, 0, w * 3, hh);
-      c.restore();
-      if (n) { c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x(n, 0), 0); c.lineTo(x(n, hh), hh); c.stroke(); }
-    });
   }
 }

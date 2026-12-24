@@ -106,11 +106,15 @@ export const FEATS = {
 
   // ---------- the menu ----------
 
-  hover: () => build(0.05, (w) => { add(w, 0, air('band', (t) => 1500 + 26000 * t, 3, swell(1, 0.045, 0.4))); }),
-  confirm: () => build(0.9, (w) => { add(w, 0, knock([[82, 1, 0.08], [141, 0.8, 0.05], [330, 0.5, 0.03]], 0.004, 0.6, 1, 1.8)); add(w, 0, knock(ANVIL, 0.0007, 0.4, 1.2, 0.4)); add(w, 0.01, air('band', glide(5200, 700, 0.08), 1, swell(0.9, 0.4, 0.08))); drive(w, 1.3); room(w, 0.7, 0.16, 0.3); }),
-  back: () => build(0.24, (w) => { add(w, 0, air('band', glide(3600, 500, 0.05), 1.6, swell(1.2, 0.2, 0.15))); add(w, 0.02, knock([[210, 1, 0.02]], 0.004, 0.4, 1, 0.6)); }),
+  hover: () => build(0.16, (w) => add(w, 0, bar(1047, 0.7, 0.03))),
+  confirm: () => build(0.9, (w) => { [[0, 523], [0.055, 784], [0.11, 1047]].forEach(([at, f]) => add(w, at, bar(f, 1, 0.13))); add(w, 0, knock([[190, 1, 0.03], [420, 0.5, 0.014]], 0.003, 0.5, 1, 1)); room(w, 0.5, 0.12, 0.3); }),
+  back: () => build(0.4, (w) => { add(w, 0, bar(659, 0.8, 0.05)); add(w, 0.06, bar(440, 1, 0.07)); }),
 } satisfies Record<string, () => Wave>;
 
+/** One bar of a wooden xylophone, `f` high, that rings for `tau` seconds. */
+function bar(f: number, gain: number, tau: number): Curve {
+  return struck([[f, gain, tau], [f * 3.93, gain * 0.24, tau * 0.22], [f * 9.2, gain * 0.1, 0.006], [f * 0.5, gain * 0.2, tau * 0.4]]);
+}
 /** Stone against stone under a great weight: `rate` catches a second. */
 function grind(len: number, rate: number): Curve {
   const g = swell(0.9, len, 0.3);

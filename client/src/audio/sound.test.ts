@@ -31,7 +31,7 @@ describe('sounds', () => {
     const s = new Sound();
     s.unlock();
     s.menu('click');
-    s.rain(true);
+    s.ambience('rain');
     vi.advanceTimersByTime(20000);
     expect(made).toEqual([]);
     expect(played).toEqual([]); // not there yet: better silent than late
@@ -48,13 +48,13 @@ describe('sounds', () => {
   it('let the rain in once there is a side for each ear', () => {
     const s = new Sound();
     s.unlock();
-    s.rain(true);
+    s.ambience('rain');
     deliver('rain0');
-    s.rain(true);
+    s.ambience('rain');
     expect(played.length).toBe(0);
     deliver('rain1');
-    s.rain(true);
-    s.rain(true);
+    s.ambience('rain');
+    s.ambience('rain');
     expect(played.length).toBe(1);
   });
 
