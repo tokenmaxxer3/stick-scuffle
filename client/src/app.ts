@@ -6,6 +6,7 @@ import { STAGES } from './sim/stages';
 import type { GameState, SimEvent } from './sim/types';
 import { InputReader, ACTIONS, ACTION_LABELS, MOVE_ACTIONS, DEFAULT_BINDINGS, keyLabel, padLabel, saveBindings, type Action } from './input/input';
 import { Renderer } from './render/renderer';
+import { Finish } from './render/finish';
 import { beats, LEAVE } from './render/intro';
 import { Effects } from './render/effects';
 import { LIGHTNING_EVERY } from './render/downpour';
@@ -14,6 +15,7 @@ import { FrameAdvTracker, type NetDebug } from './render/debug';
 import { LocalMatch, type InputSource } from './game/local';
 import { Brawl, VIEW } from './render/brawl';
 import { UI, type Screen, h, btn, slider } from './ui/dom';
+import { finishScreen, finishSize } from './ui/finish';
 import { titleScreen } from './ui/title';
 import { Select } from './ui/select';
 import { Cpu } from './game/cpu';
@@ -202,10 +204,10 @@ export class App {
 
   private tick() {
     const m = this.match, u = m && !(this.paused && m.pausable) ? ultOf(m.state) : null;
-    const shown = m ? null : this.theater?.music;
+    const shown = m ? null : this.ui.current?.el.matches('.finish') ? this.cheer : this.theater?.music;
     if (shown) this.sound.scene(...shown);
     else this.sound.scene(u?.mv.cutscene && u.fr <= u.mv.cutscene ? (u.fr - 1 - u.mv.lead!) / 60 : null, u?.id); // below 0 while they are being caught
-    if (!m && this.ui.current?.el.matches('.cs, .fx')) return; // nobody sees the beach from here
+    if (!m && this.ui.current?.el.matches('.cs, .fx, .finish')) return; // nobody sees the beach from here
     if (!m) {
       const events = this.brawl.update(this.renderer, this.fx);
       if (this.ui.current === this.main) this.hear(events, 0.2); // quietly, and not while you set the volume or wait in a room
@@ -231,6 +233,7 @@ export class App {
     this.fx.update(m.state);
     this.weather(m.state, events);
     const o = this.online;
+    if ((o || this.practicing) && m.state.phase === PHASE.OVER) this.prepareFinish(m);
     // The ending is final once every player's inputs past it are known.
     if (o && m.state.phase === PHASE.OVER && o.session.confirmed >= m.state.endFrame + 90) this.finishOnline();
     else if (this.practicing && m.state.phase === PHASE.OVER && m.state.frame >= m.state.endFrame + 90) this.finishPractice();
@@ -303,7 +306,7 @@ export class App {
 
   private draw() {
     const m = this.match;
-    if (!m && this.ui.current?.el.matches('.cs, .fx')) return;
+    if (!m && this.ui.current?.el.matches('.cs, .fx, .finish')) return;
     const s = m ? m.state : this.brawl.state;
     const keys = MOVE_ACTIONS.map((a) => keyLabel(this.input.bindings.keys[a][0] ?? ''));
     const plain = (['attack', 'up', 'down', 'dodge'] as const).map((a) => keyLabel(this.input.bindings.keys[a][0] ?? '')) as [string, string, string, string];
@@ -399,6 +402,7 @@ export class App {
 
   startMatch(c: Controller) {
     this.match?.dispose?.();
+    this.finish = null;
     this.match = c;
     this.paused = false;
     this.fx.clear();
@@ -644,14 +648,36 @@ export class App {
     this.startMatch(new RollbackController(session, players.map((p) => p.name), local, () => this.input.read(), pings));
   }
 
+  private finish: Finish | null = null;
+  /** How far the winner's sound is, and whose it is. */
+  private cheer: [number, string] | null = null;
+  /** Paints the victory screen a piece per frame while the last blow still hangs in the air. */
+  private prepareFinish(m: Controller) {
+    const { winner, fighters } = m.state, who = ({ char, color }: { char: number; color: number }) => ({ char, color });
+    if (winner < 0) return;
+    this.finish ??= new Finish(who(fighters[winner]), fighters.filter((_, i) => i !== winner).map(who), m.names[winner]);
+    this.finish.warm(...finishSize(this.settings.lowDetail));
+  }
+
+  /** Everybody watches the winner for a moment; then come the `results`. */
+  private celebrate(results: Screen) {
+    const f = this.finish, id = f && ROSTER[f.won.char].id;
+    this.finish = null;
+    if (!f) { this.endMatch(); return this.ui.show(results); } // a draw
+    const game = document.getElementById('game') as HTMLCanvasElement, still = h('canvas', { width: game.width, height: game.height });
+    still.getContext('2d')!.drawImage(game, 0, 0);
+    this.cheer = [0, `win ${id}`];
+    this.endMatch();
+    this.ui.show(finishScreen(f, still, this.settings.lowDetail, (s) => { this.cheer![0] = s; }, () => this.ui.show(results)));
+  }
+
   private finishOnline() {
     const m = this.match!;
     const state = structuredClone(m.state);
     const names = m.names;
     this.conn.send({ t: 'over' });
     this.online = null;
-    this.endMatch();
-    this.ui.show({ el: resultsScreen(state, names, [['Back to lobby', () => this.showLobby()]]), sudden: true });
+    this.celebrate({ el: resultsScreen(state, names, [['Back to lobby', () => this.showLobby()]]), sudden: true });
   }
 
   private endOnline(msg: string) {
@@ -754,8 +780,7 @@ export class App {
     const m = this.match!;
     const state = structuredClone(m.state);
     const names = m.names;
-    this.endMatch();
-    this.ui.show({
+    this.celebrate({
       el: resultsScreen(state, names, [
         ['Play again', () => this.startPractice()],
         ['Change setup', () => this.practiceSetup()],
