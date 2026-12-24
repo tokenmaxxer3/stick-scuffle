@@ -94,6 +94,21 @@ export const STAGES: StageDef[] = [
     crateMin: -290,
     crateMax: 290,
   },
+  {
+    id: 'lagoon',
+    name: 'Lagoon',
+    // Not the same on both sides: the roof of a beach bar on the left, a lookout with two floors on the right.
+    platforms: [
+      { x: -450, y: 0, w: 900, h: 230, soft: false },
+      { x: -365, y: -125, w: 225, h: 12, soft: true },
+      { x: 150, y: -108, w: 190, h: 12, soft: true },
+      { x: 195, y: -232, w: 124, h: 12, soft: true },
+    ],
+    blast: { l: -1270, r: 1270, t: -800, b: 750 },
+    spawns: [[-270, 0], [270, 0], [-95, 0], [95, 0]],
+    crateMin: -410,
+    crateMax: 410,
+  },
 ];
 
 /** Horizontal offset of a moving platform at a frame: eased back-and-forth, no trig. */

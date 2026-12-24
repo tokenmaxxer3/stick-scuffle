@@ -15,6 +15,7 @@ import type { Ink, Who } from './cinema';
 import { drawCutscene, drawLeave } from './cutscene';
 import { blot, glare, rays, skeleton } from './cinema';
 import { drawFrontRain, drawRooftop } from './downpour';
+import { drawFrontPetals, drawIsle } from './lagoon';
 import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects, Impact } from './effects';
@@ -56,6 +57,7 @@ const PLACES: Record<string, { stage: typeof drawRooftop; front: typeof drawFron
   downpour: { stage: drawRooftop, front: drawFrontRain },
   undertow: { stage: drawWreck, front: drawFrontWater },
   singularity: { stage: drawHulk, front: drawFrontDebris },
+  lagoon: { stage: drawIsle, front: drawFrontPetals },
 };
 const LOOKS = [
   { body: ['#d99a63', '#8a5540'], seam: 'rgba(80,40,30,0.28)', trim: '#54c95a', shine: '#b9f58a', outline: INK },

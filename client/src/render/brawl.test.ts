@@ -10,7 +10,7 @@ it('the menu brawl never runs out of fighters, and the pile grows up to its limi
   let seed = 7;
   const random = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff);
   const b = new Brawl(random);
-  const roof = STAGES.find((s) => s.id === 'downpour')!.platforms[0];
+  const rock = STAGES.find((s) => s.id === 'lagoon')!.platforms[0];
   const high = () => Math.max(...b.pile.h);
   const [start, deaths] = [high(), [] as number[]];
   const r = {
@@ -35,5 +35,5 @@ it('the menu brawl never runs out of fighters, and the pile grows up to its limi
   deaths.reduce((was, now) => { expect(now - was).toBeGreaterThan(15); return now; }, 0);
   expect(high()).toBeGreaterThan(150);
   expect(high()).toBeLessThan(240);
-  expect(b.pile.floor(roof.x - 5)).toBe(Infinity);
+  expect(b.pile.floor(rock.x - 5)).toBe(Infinity);
 });

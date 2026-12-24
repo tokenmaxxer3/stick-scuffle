@@ -1,4 +1,4 @@
-// The main menu's endless brawl on the rooftop. Fighters die for good here: the body goes limp, lands on the pile
+// The main menu's endless brawl on the beach. Fighters die for good here: the body goes limp, lands on the pile
 // behind the fight and stays there, and somebody new comes in. Visual only; matches never touch any of this.
 import { COLORS } from '@stick/shared';
 import { Cpu } from '../game/cpu';
@@ -12,7 +12,7 @@ import { BONES, Figure } from './figure';
 import { STANCE } from './poses';
 import type { Renderer } from './renderer';
 
-/** Room for the signs on the left, and the roof low enough for the pile to grow. */
+/** Room for the signs on the left, and the rock low enough for the pile to grow. */
 export const VIEW = { x: -232, y: -150, zoom: 0.98 };
 const FALL = 0.55; // gravity
 const FIGHTERS = 5;
@@ -20,28 +20,28 @@ const BIN = 6; // world units per step of the pile's outline
 const SLOPE = 0.7; // steeper than this and bodies slide down
 const THICK = 16; // the most one body adds to the pile
 const TOP = 215; // higher than this and the pile sinks under its own weight
-const STAGE = STAGES.findIndex((s) => s.id === 'downpour');
-const ROOF = STAGES[STAGE].platforms[0];
-/** What the picture of the pile covers, around the roof. */
-const BOX = { x: ROOF.x - 90, y: -TOP - 110, w: ROOF.w + 180, h: TOP + 200 };
+const STAGE = STAGES.findIndex((s) => s.id === 'lagoon');
+const ISLE = STAGES[STAGE].platforms[0];
+/** What the picture of the pile covers, around the rock. */
+const BOX = { x: ISLE.x - 90, y: -TOP - 110, w: ISLE.w + 180, h: TOP + 200 };
 
-/** The outline of everybody lying on the roof. */
+/** The outline of everybody lying on the rock. */
 export class Pile {
-  readonly h = new Float64Array(Math.floor(ROOF.w / BIN) + 1);
+  readonly h = new Float64Array(Math.floor(ISLE.w / BIN) + 1);
 
-  /** Where a falling body comes to rest at `x`; nothing beside the roof. */
+  /** Where a falling body comes to rest at `x`; nothing beside the rock. */
   floor = (x: number) => {
-    const at = (x - ROOF.x) / BIN, i = Math.floor(at);
+    const at = (x - ISLE.x) / BIN, i = Math.floor(at);
     if (at < 0 || i >= this.h.length - 1) return Infinity;
-    return ROOF.y - this.h[i] - (this.h[i + 1] - this.h[i]) * (at - i);
+    return ISLE.y - this.h[i] - (this.h[i + 1] - this.h[i]) * (at - i);
   };
 
   /** A body has come to rest: whoever falls next lands on top of it. */
   add(fig: Figure) {
     const { h } = this, was = h.slice();
     for (const [x, y] of fig.along(BIN / 2)) {
-      const i = Math.round((x - ROOF.x) / BIN);
-      if (i >= 0 && i < h.length) h[i] = Math.max(h[i], Math.min(was[i] + THICK, ROOF.y - y + 5));
+      const i = Math.round((x - ISLE.x) / BIN);
+      if (i >= 0 && i < h.length) h[i] = Math.max(h[i], Math.min(was[i] + THICK, ISLE.y - y + 5));
     }
     const step = SLOPE * BIN;
     h[0] = Math.min(h[0], step);
@@ -64,7 +64,7 @@ interface Body { fig: Figure; color: string; facing: number; wait: number; age: 
 function pale(hex: string, k: number) {
   const n = parseInt(hex.slice(1), 16);
   const mix = (v: number, to: number) => Math.round(v + (to - v) * k);
-  return `rgb(${mix((n >> 16) & 255, 44)},${mix((n >> 8) & 255, 50)},${mix(n & 255, 72)})`;
+  return `rgb(${mix((n >> 16) & 255, 118)},${mix((n >> 8) & 255, 74)},${mix(n & 255, 104)})`;
 }
 
 export class Brawl {
@@ -84,7 +84,7 @@ export class Brawl {
     for (let i = 0; i < FIGHTERS; i++) {
       this.enter(i);
       const f = this.state.fighters[i];
-      Object.assign(f, { x: ROOF.x + ROOF.w * (0.2 + 0.15 * i), y: -30, vx: 0, vy: 0 });
+      Object.assign(f, { x: ISLE.x + ISLE.w * (0.2 + 0.15 * i), y: -30, vx: 0, vy: 0 });
     }
     // The fight has been going on for a while.
     for (let i = 0; i < 9; i++) {
@@ -97,15 +97,15 @@ export class Brawl {
 
   private pick(n: number) { return Math.floor(this.random() * n); }
 
-  /** Somebody new takes this place: from the sky, or up over the edge of the roof. */
+  /** Somebody new takes this place: from the sky, or up over the edge of the rock. */
   private enter(slot: number) {
     const { fighters } = this.state;
     const free = COLORS.map((_, i) => i).filter((c) => !fighters.some((f, i) => i !== slot && f.color === c));
     const side = this.random() < 0.5 ? -1 : 1;
     const f = newFighter(slot, this.pick(ROSTER.length), free[this.pick(free.length)], 0, 0, 0, 0);
     const from = this.random() < 0.5
-      ? { x: (this.random() - 0.35) * ROOF.w * 0.7, y: -560, vx: 0, vy: 9 }
-      : { x: side * (ROOF.w / 2 + 70), y: 120, vx: -side * 6, vy: -19 };
+      ? { x: (this.random() - 0.35) * ISLE.w * 0.7, y: -560, vx: 0, vy: 9 }
+      : { x: side * (ISLE.w / 2 + 70), y: 120, vx: -side * 6, vy: -19 };
     Object.assign(f, from, { state: ST.AIR, grounded: false, ground: -1, facing: from.x < 0 ? 1 : -1 });
     if (this.random() < 0.3) f.weapon = 1 + this.pick(3);
     fighters[slot] = f;
@@ -119,8 +119,8 @@ export class Brawl {
   }
 
   private drop(fig: Figure, color: string, facing: number, vx: number, vy: number, wait: number) {
-    // However hard the hit, they come down on the roof.
-    const time = (Math.sqrt(vy * vy + 2 * FALL * Math.max(0, ROOF.y - fig.pts[2].y)) - vy) / FALL, x = fig.pts[2].x, edge = ROOF.w / 2 - 50;
+    // However hard the hit, they come down on the rock.
+    const time = (Math.sqrt(vy * vy + 2 * FALL * Math.max(0, ISLE.y - fig.pts[2].y)) - vy) / FALL, x = fig.pts[2].x, edge = ISLE.w / 2 - 50;
     fig.letGo(Math.max((-edge - x) / time, Math.min((edge - x) / time, vx)), vy, (this.random() < 0.5 ? -1 : 1) * (0.06 + this.random() * 0.14));
     this.falling.push({ fig, color, facing, wait, age: 0, still: 0, landed: false });
   }
@@ -148,7 +148,7 @@ export class Brawl {
         this.die(v, r);
       }
     }
-    // Off the roof: gone.
+    // Off the rock: gone.
     for (const f of s.fighters) if (f.state === ST.DEAD) { r.takeFigure(f.slot); this.dead++; this.enter(f.slot); }
     this.fall(fx);
     if (s.frame % 3 === 0 && this.pile.settle(0.5)) this.sunk += 0.5;
@@ -193,19 +193,19 @@ export class Brawl {
     const c = this.picture, { canvas } = c;
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (this.sunk >= 0.5) {
-      const px = Math.round(this.sunk * 2), roof = (ROOF.y - BOX.y) * 2 + 4;
+      const px = Math.round(this.sunk * 2), rock = (ISLE.y - BOX.y) * 2 + 4;
       this.sunk = 0;
       c.globalCompositeOperation = 'copy';
       c.drawImage(canvas, 0, px);
       c.globalCompositeOperation = 'source-over';
-      c.clearRect((ROOF.x - BOX.x) * 2, roof, ROOF.w * 2, canvas.height - roof);
+      c.clearRect((ISLE.x - BOX.x) * 2, rock, ISLE.w * 2, canvas.height - rock);
     }
     if (!this.resting.length) return;
     c.setTransform(2, 0, 0, 2, -BOX.x * 2, -BOX.y * 2);
     for (const b of this.resting) {
       // A shadow on whoever lies underneath.
       c.globalCompositeOperation = 'source-atop';
-      c.strokeStyle = 'rgba(8,11,26,0.13)';
+      c.strokeStyle = 'rgba(50,14,50,0.12)';
       c.lineCap = c.lineJoin = 'round';
       for (const width of [44, 26]) {
         c.lineWidth = width;
@@ -219,11 +219,11 @@ export class Brawl {
     this.resting = [];
     // No daylight between them.
     c.globalCompositeOperation = 'destination-over';
-    c.fillStyle = '#0d1122';
+    c.fillStyle = '#3a1c3a';
     c.beginPath();
-    c.moveTo(ROOF.x, ROOF.y);
-    this.pile.h.forEach((h, i) => c.lineTo(ROOF.x + i * BIN, ROOF.y - Math.max(0, h - 14)));
-    c.lineTo(ROOF.x + ROOF.w, ROOF.y);
+    c.moveTo(ISLE.x, ISLE.y);
+    this.pile.h.forEach((h, i) => c.lineTo(ISLE.x + i * BIN, ISLE.y - Math.max(0, h - 14)));
+    c.lineTo(ISLE.x + ISLE.w, ISLE.y);
     c.fill();
     c.globalCompositeOperation = 'source-over';
   }
@@ -231,5 +231,5 @@ export class Brawl {
 
 function drawBody(ctx: CanvasRenderingContext2D, b: Body) {
   const k = b.landed ? Math.min(0.42, 0.42 * (b.age / 40)) : 0;
-  b.fig.draw(ctx, pale(b.color, k), '#0c1022', b.facing, 1, 0, 'dizzy');
+  b.fig.draw(ctx, pale(b.color, k), '#2a1430', b.facing, 1, 0, 'dizzy');
 }

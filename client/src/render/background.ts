@@ -4,6 +4,7 @@
 
 import { dot, gradient, hash, inked, poly, TAU, type Ctx, type Theme, type View } from './paint';
 import { DOWNPOUR } from './downpour';
+import { LAGOON } from './lagoon';
 import { SINGULARITY } from './singularity';
 import { UNDERTOW } from './undertow';
 
@@ -551,6 +552,7 @@ const THEMES: Theme[] = [
   DOWNPOUR,
   UNDERTOW,
   SINGULARITY,
+  LAGOON,
 ];
 
 // ---------- drawing ----------

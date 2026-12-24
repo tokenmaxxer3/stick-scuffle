@@ -4,7 +4,7 @@ export const CHARACTER_IDS = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', '
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 export type CharacterPick = CharacterId | 'random';
 
-export const STAGE_IDS = ['plateau', 'flatline', 'drift', 'downpour', 'undertow', 'singularity'] as const;
+export const STAGE_IDS = ['plateau', 'flatline', 'drift', 'downpour', 'undertow', 'singularity', 'lagoon'] as const;
 export type StageId = (typeof STAGE_IDS)[number];
 
 export const MAX_PLAYERS = 4;
@@ -33,7 +33,7 @@ export interface MatchSettings {
   breakouts: number; // how many ways out of a combo everybody has on each life
 }
 
-export const DEFAULT_SETTINGS: MatchSettings = { stage: 'downpour', stocks: 3, timer: false, weapons: true, ez: false, breakouts: DEFAULT_BREAKOUTS };
+export const DEFAULT_SETTINGS: MatchSettings = { stage: 'lagoon', stocks: 3, timer: false, weapons: true, ez: false, breakouts: DEFAULT_BREAKOUTS };
 
 export interface LobbyPlayer {
   slot: number;
