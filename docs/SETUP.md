@@ -118,7 +118,7 @@ What is different there:
 
 ## Plugins
 
-Eighteen plugins are switched on for the owner's Claude account. **They come back by themselves** after signing in to the Claude app with the same account. Check with `ListPlugins`, or under Customize in the app.
+Twenty-one plugins are switched on for the owner's Claude account. **They come back by themselves** after signing in to the Claude app with the same account. Check with `ListPlugins`, or under Customize in the app.
 
 ### Useful here
 
@@ -135,16 +135,18 @@ Eighteen plugins are switched on for the owner's Claude account. **They come bac
 
 ### Switched on, but not needed for this game
 
-backend-design, design, feature-dev, github (its connection fails with a header error; `gh` does everything), token-saver, coding-agent-skills (also shown as `agentic-sdlc`), caveman, lua-lsp and roblox-dev.
+backend-design, design, feature-dev, github (its connection fails with a header error; git and the public web address below do everything), token-saver, coding-agent-skills (also shown as `agentic-sdlc`), caveman, lua-lsp and roblox-dev.
 
-### Installed on the old PC itself
+Three more make finished sound, picture or video files: moose-tracker, soundweaver and creative-claw. Everything in this game is drawn and synthesized in code (rule 4 in [CLAUDE.md](../CLAUDE.md)), so ask the owner before you use anything from them.
 
-These two don't come back by themselves. Both are optional.
+### Installed on the PC itself
+
+These two don't come back by themselves on a new PC. Both are optional, and both are on the owner's PC of today.
 
 | Tool | What it does | Install |
 |---|---|---|
 | rtk | Shortens the output of commands to save tokens | `winget install -e --id rtk-ai.rtk`, then `rtk init --global` |
-| ponytail | "Lazy developer" mode: the smallest change that works. **The owner switched it off for this project** | In a terminal with Claude Code: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` |
+| ponytail | "Lazy developer" mode: the smallest change that works. **The owner switched it off for this project**, but that only lasts for one session: every new one starts with it on. "stop ponytail" from the owner ends it for that session | In a terminal with Claude Code: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` |
 
 Traps with rtk: it cuts long output, so a list may look complete when it isn't (`rtk bypass <command>` shows everything), and it rewrites commands, which can make auto mode refuse a call. Send that one call again by itself.
 
@@ -167,7 +169,7 @@ There are no skills made for this project; these guides take their place.
 | Built-in browser (`mcp__Claude_Browser__*`) | Looking at the running game, clicking through menus, studying videos |
 | `preview_start` | Starting `client` and `server` |
 | Read, Write, Edit, Grep, Glob | Files, and looking at saved pictures |
-| `gh` | Watching deploys (`gh run list`, `gh run watch`) |
+| `gh` | Watching deploys (`gh run list`, `gh run watch`). Not installed on the owner's PC of today. Without it: `curl -s "https://api.github.com/repos/tokenmaxxer3/stick-scuffle/actions/runs?per_page=3"`, which needs no sign-in |
 | Python 3 (optional) | Short editing scripts: `winget install -e --id Python.Python.3.14` |
 
 Versions on the old PC: Windows 11, Node 26.15, npm 11.21, Git 2.56, gh 2.108, Chrome 159. The deploys use Node 24. Anything from Node 20 should do for the game; `npm run play` needs Node 22 or newer.

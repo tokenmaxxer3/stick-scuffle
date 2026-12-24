@@ -29,6 +29,14 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
+### 2026-12-24: A new session gets ready
+
+- **Asked:** "set yourself up".
+- **Done:** went through part 2 of [SETUP.md](SETUP.md) on the owner's PC. Everything was there already, so nothing was installed. No change to the game.
+- **Corrected in [SETUP.md](SETUP.md):** there are 21 plugins now, not 18; how to watch a deploy without the GitHub CLI, which this PC doesn't have; and that ponytail comes back on with every new session.
+- **Checked:** 479 tests, the build, KJ's ultimate (199 pictures per second), Arsen against Jun online on the local page without a desync, the main menu; the live page and the server answer; pushing works.
+- **Not checked:** sound. Balance and soak test were not run, because no code was touched.
+
 ### 2026-12-24: "Put it live": Arsen
 
 - **Done:** `next` merged into `main` (`26b51e4`) and deleted. The page was new after one minute, the server within two.
