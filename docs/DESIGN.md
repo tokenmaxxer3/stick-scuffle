@@ -122,6 +122,19 @@ KJ's cutscene follows a clip the owner cut from *KJ's Final Ride* (6:17 to 6:38)
 
 On 2026-12-23 the owner sent eight more, to learn animation from: impact frames, stick figure fights, explosions. They were watched frame by frame; links, notes and what follows from them are in [ANIMATION.md](ANIMATION.md).
 
+## Ideas for new fighters
+
+The owner wants every new fighter to have **videos to work from**, the way KJ, Jun and Shinji do. No video, no fighter. These were watched in overview (about 36 pictures each, more where it got interesting) and suggested on 2026-12-24. The owner hasn't chosen yet, and nothing is built. Credit the animator in the README, and ask the owner for the file if the clip's sound is wanted.
+
+| Idea | Videos | What to look at | New in the game | Mind this |
+|---|---|---|---|---|
+| **Weapon Master** (suggested first) | *Weapon Master* by YeonAnims, [part 1](https://www.youtube.com/watch?v=IrVZW3gTxMs) and [part 5](https://www.youtube.com/watch?v=7Vr5-AlNF8w); parts [2](https://www.youtube.com/watch?v=20a4iQucxWM), [3](https://www.youtube.com/watch?v=loYPZ06XPo4) and [4](https://www.youtube.com/watch?v=My0EgNZn_6U) not watched yet | Part 5, 0:20 to 1:05: a new glowing weapon every two or three seconds. For an ultimate: part 5, 2:45 to 3:08 (a wave of fire, then everything freezes and shatters), or part 1, 2:27 to 2:35 | Another weapon for every attack, out of thin air | Weapons also lie around on the maps; the fighter's own must look different |
+| **A time fighter** | [Time Fight](https://www.youtube.com/watch?v=74d8SrJohU0) by Terkoiz | 1:16 to 1:26: fighters next to their own doubles. For an ultimate: 1:30 to 1:57, a burning figure climbs out of a turquoise portal | Going back to where you were two seconds ago | Jun already has clones: here it must be the past self |
+| **King** | [KJ's Final Ride](https://www.youtube.com/watch?v=YpPsaXARlXQ), the same video as KJ's cutscene | 3:28 and 4:22 to 4:30: gold with a dark scarf. For an ultimate: 5:08 to 5:20, charging up in purple | A rival for KJ | Volt and Shinji have lightning already |
+| **One** | *One vs Many* by Hyun: [Prelude](https://www.youtube.com/watch?v=PvR3_9MCkGw), [the short one](https://www.youtube.com/watch?v=34NfuVCrfok) (not watched yet), [One vs Skid](https://www.youtube.com/watch?v=bgTdqbJMooY) | Prelude, 0:40 and 1:21: the blade that glows green. One vs Skid, 3:20 to 4:40: the fight | A swordsman who waits and answers with one cut | Zip has fast cuts; this one has to be slow and exact |
+
+Looked at and left out: JK (only rough fan animations found), Gildedguy (a cartoon robot rather than a stick figure), Yoyo (very simple drawings), *Shock 3* (the same), *Beard Ninja* by Endo (another swordsman, with less fighting than One). No good, long video of a stick figure wrestler was found, although a real grappler is what the game lacks most.
+
 ## How the owner likes to work
 
 - Short requests, big freedom: "Make it great as always." Take the idea further yourself, within the style above.

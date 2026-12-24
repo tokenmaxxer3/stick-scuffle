@@ -9,6 +9,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 - **Live:** the game as of commit `0da9a3c` (2026-12-24): the tropical look with the new map Lagoon, and Jun's ultimate drawn from scratch with the sound of its clip. Earlier the same day: Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
 - **Nothing is waiting.** There is no branch `next`; make it again for the next change to the game.
 - **Next step:** the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
+- **Waiting for the owner:** which new fighter to build, if any. Four ideas with videos are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -27,6 +28,13 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: Ideas for new fighters
+
+- **Asked:** "Can you name a few examples of characters we could add?", and then: "the characters neeed videos to take inspiration from when you make them".
+- **Done:** looked at eleven videos on YouTube and suggested four fighters with links and times: Weapon Master (suggested first), a time fighter, King and One. They are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters), with what was left out and why. Nothing was built.
+- **Not checked:** the videos were seen as grids of still pictures, without sound. Before building, the chosen one has to be studied frame by frame.
+- **Found:** the browser sometimes hides a whole screenshot of a video page. What helps is in [WORKFLOW.md](WORKFLOW.md#studying-a-video).
 
 ### 2026-12-24: "Put it live": the tropical look and Jun
 
