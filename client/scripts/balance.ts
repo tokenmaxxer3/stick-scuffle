@@ -1,5 +1,6 @@
 // Headless balance check: hard CPU vs hard CPU for every pairing of characters.
 // Usage: npm run balance [-- matchesPerPairing]   Fails (exit 1) if any pairing is worse than 65/35.
+// 400 matches can be off by five points through luck alone, so a pairing outside the limit fights four times as many again, and all of them count.
 import { fork } from 'node:child_process';
 import { createGame, step } from '../src/sim/sim';
 import { ROSTER } from '../src/sim/characters';
@@ -29,9 +30,9 @@ function play(a: number, b: number, n: number): Result {
 
 interface Tally { wa: number; wb: number; draws: number; frames: number; timeouts: number }
 
-function playPair(a: number, b: number): Tally {
+function playPair(a: number, b: number, from: number): Tally {
   const t: Tally = { wa: 0, wb: 0, draws: 0, frames: 0, timeouts: 0 };
-  for (let n = 0; n < PER_PAIR; n++) {
+  for (let n = from; n < from + PER_PAIR; n++) {
     const r = play(a, b, n);
     if (r.winner === a) t.wa++;
     else if (r.winner === b) t.wb++;
@@ -42,38 +43,34 @@ function playPair(a: number, b: number): Tally {
   return t;
 }
 
-// Each pairing runs in its own process: this script starts itself again with the two character indices.
+// Each pairing runs in its own process: this script starts itself again with the two character indices and the number of the first match.
 if (process.argv[3]) {
-  process.send!(playPair(Number(process.argv[3]), Number(process.argv[4])), () => process.exit(0));
+  process.send!(playPair(Number(process.argv[3]), Number(process.argv[4]), Number(process.argv[5])), () => process.exit(0));
 } else main();
 
 async function main() {
   const pairs = ROSTER.flatMap((_, a) => ROSTER.slice(a + 1).map((_, k) => [a, a + 1 + k]));
   const t0 = Date.now();
-  const tallies = await Promise.all(pairs.map(([a, b]) => new Promise<Tally>((resolve, reject) => {
-    const child = fork(process.argv[1], [String(PER_PAIR), String(a), String(b)]);
+  const fight = ([a, b]: number[], from: number) => new Promise<Tally>((resolve, reject) => {
+    const child = fork(process.argv[1], [PER_PAIR, a, b, from].map(String));
     child.once('message', (t) => resolve(t as Tally));
     child.once('exit', (code) => { if (code) reject(new Error(`pairing ${a}-${b} crashed`)); });
-  })));
-  const names = ROSTER.map((c) => c.name);
-  const rows: string[] = [];
-  let worst = 0.5;
-  let failed = false;
-  const wins = ROSTER.map(() => 0);
-  const games = ROSTER.map(() => 0);
-  pairs.forEach(([a, b], i) => {
-    const { wa, wb, draws, frames, timeouts } = tallies[i];
-    const decided = Math.max(1, wa + wb);
-    const share = wa / decided;
-    const off = Math.max(share, 1 - share);
-    worst = Math.max(worst, off);
-    if (off > LIMIT) failed = true;
-    wins[a] += wa; wins[b] += wb; games[a] += decided; games[b] += decided;
-    rows.push(`${`${names[a]} vs ${names[b]}`.padEnd(16)} ${String(wa).padStart(3)} - ${String(wb).padEnd(3)} ${(share * 100).toFixed(0).padStart(3)}% / ${((1 - share) * 100).toFixed(0).padStart(3)}%  draws ${draws}  timeouts ${timeouts}  avg ${(frames / PER_PAIR / 60).toFixed(0)}s  ${off > LIMIT ? 'OUT OF RANGE' : 'ok'}`);
   });
+  const shareOf = ({ wa, wb }: Tally) => wa / Math.max(1, wa + wb), isOff = (t: Tally) => Math.max(shareOf(t), 1 - shareOf(t)) > LIMIT;
+  const tallies = await Promise.all(pairs.map((p) => fight(p, 0)));
+  const again = pairs.map((_, i) => i).filter((i) => isOff(tallies[i]));
+  for (const i of again) for (const t of await Promise.all([1, 2, 3, 4].map((k) => fight(pairs[i], k * PER_PAIR)))) for (const k of Object.keys(t) as (keyof Tally)[]) tallies[i][k] += t[k];
+  const names = ROSTER.map((c) => c.name);
+  const wins = ROSTER.map(() => 0);
+  const pc = (share: number) => `${(share * 100).toFixed(0)}%`.padStart(4);
   console.log(`Hard CPU vs hard CPU, ${PER_PAIR} matches per pairing (3 stocks, no timer, sides alternate, all stages)\n`);
-  console.log(rows.join('\n'));
-  console.log(`\nOverall win rate: ${ROSTER.map((c, i) => `${c.name} ${((wins[i] / Math.max(1, games[i])) * 100).toFixed(0)}%`).join(', ')}`);
+  pairs.forEach(([a, b], i) => {
+    const t = tallies[i], share = shareOf(t), { wa, wb, draws, frames, timeouts } = t;
+    wins[a] += share; wins[b] += 1 - share;
+    console.log(`${`${names[a]} vs ${names[b]}`.padEnd(16)} ${String(wa).padStart(3)} - ${String(wb).padEnd(3)} ${pc(share)} / ${pc(1 - share)}  draws ${draws}  timeouts ${timeouts}  avg ${(frames / (wa + wb + draws) / 60).toFixed(0)}s  ${isOff(t) ? 'OUT OF RANGE' : 'ok'}${again.includes(i) ? ' (fought on)' : ''}`);
+  });
+  console.log(`\nOverall win rate: ${names.map((name, i) => `${name} ${((wins[i] / (names.length - 1)) * 100).toFixed(0)}%`).join(', ')}`);
+  const worst = Math.max(...tallies.map((t) => Math.max(shareOf(t), 1 - shareOf(t))));
   console.log(`Worst pairing: ${(worst * 100).toFixed(0)}/${(100 - worst * 100).toFixed(0)} (limit 65/35). ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  process.exit(failed ? 1 : 0);
+  process.exit(tallies.some(isOff) ? 1 : 0);
 }
