@@ -10,11 +10,13 @@ import { opening } from './cutscene';
 import { glow } from './downpour';
 import { solvePose } from './figure';
 import { gush } from './gore';
+import { ring, rings } from './lake';
+import { EDGE, LIME } from './sen';
 import { glyph, INK, puff, RAGGED } from './jun';
 import { flare, type Pt } from './kj';
 import { calm, canvas, hash, once, poly, TAU, type Ctx } from './paint';
 import { shadowOf } from './portrait';
-import { STANCE, type Pose } from './poses';
+import { CUT, IAI, STANCE, type Pose } from './poses';
 import { ELEMENT, GRAVITY, lurker, silhouette, thread, twinkle } from './powers';
 import { boom, boulder, CRUSH, CYAN, DISCHARGE, DRAPE, FIRE, FIREBALL, FIRES, fork, GREEN, lick, PINK, pyre, ROSE, STARBURST, STORM, VIOLET, WHITE } from './sets';
 import { CYAN as BOLT, FIRE as FIST, ICE, SPARK, HEAT as WARM, surge } from './shinji';
@@ -494,6 +496,51 @@ export const CATCHES: Record<string, Catch> = {
       const n = calm ? 1 : Math.floor(k * 5);
       if (k < 0.3) surge(c, -10, y0 + tilt, w + 10, y0 - tilt, n, h * 0.06 * (1 - k / 0.3) + 4);
       for (let i = 0; i < 4; i++) { const x = w * hash(n + i), s = i % 2 ? 1 : -1; surge(c, x, y0 + s * gap, x + (hash(n + i + 3) - 0.5) * w * 0.2, y0 + s * (gap + h * 0.24 * hash(n + i + 6)), n + i, h * 0.014); }
+    },
+  },
+
+  // One cut, from where he stands. He puts the sword away and turns his back, and only then do their knees find out.
+  sen: {
+    me: () => [[1, 2, 0, CUT], [13, 4, 0, CUT], [21, 2, 0, IAI], [25, 2, 0, IAI], [36, 0, 0, [2, -21, 67, 5, 14, -5, 3, 7, 5], 0, 180], [58, 0, 0, [1, -21, 67, 5, 14, -5, 3, 7, 5], 0, 180]],
+    foe: (gap, lift) => [[1, gap, lift, HELD], [3, gap + 5, lift, BENT], [17, gap + 8, lift, BENT], [24, gap + 6, lift, [30, 60, 70, 74, 60, -20, 40, 26, 50]], [33, gap + 4, lift, [40, 46, 70, 62, 66, -16, 116, 76, 92]], [58, gap + 4, lift, [48, 38, 70, 52, 70, -16, 118, 78, 96]]],
+    inks: [[2, both('#f6ffe0', '#04051a', '#1c7d2b'), both('#04051a', '#8dff45', '#1c7d2b', '#f6ffe0'), both('#04051a', '#f6ffe0', '#8dff45')]],
+    cam: ({ foe, fr }) => [foe.x * 0.5, 50, Math.min(2.7, 1000 / (foe.x + 230)) + fr * 0.003],
+    from: 36,
+    draw: (c, m, _, front) => {
+      const { fr, foe } = m, x = foe.x, y = -foe.y - 42, gone = after(fr, 9, 16), hum = calm ? 0 : Math.sin(fr * 2.6) * 1.2 * (1 - gone);
+      if (!front) {
+        veil(c, '#062a38', 0.5 * after(fr, 2, 6));
+        rings(c, 0, 1 - m.floor, (fr - 2) / 22, 130, 3, 0.8); if (fr > 30) rings(c, x, 1 - m.floor, (fr - 31) / 20, 110, 3, 0.9);
+        glow(c, LIME, x, y, 130 * (1 - gone), 0.8);
+        gush(c, x + 6, y + 2, -0.06, 96, after(fr, 8, 26), 4);
+        return;
+      }
+      if (gone < 1) { // the line stays in the air a little longer than he does
+        cut(c, x * 0.5 + 40, -42 + hum, 0, 8 * (1 - gone), 1, EDGE, x * 0.5 + 340);
+        c.save(); c.translate(0, -42); c.scale(1, 0.13); crescent(c, 30, 0, x + 20, 2.5, -0.9, 120 * (1 - gone), 1, after(fr, 5, 16), EDGE); c.restore();
+      }
+      if (fr >= 25 && fr < 33) twinkle(c, 16, -33, 30 * Math.sin(after(fr, 24, 9) * Math.PI), 0.3, EDGE[2]); // back where it belongs
+      for (let i = 0; i < 5; i++) { const q = after(fr, 28 + i * 4, 10); if (q > 0 && q < 1) { c.fillStyle = '#8c0c17'; c.beginPath(); c.ellipse(x + 2 + i * 2, y + 6 + q * q * 34, 1.6, 3.2, 0, 0, TAU); c.fill(); } }
+    },
+    // The water comes up, the stage stands on its own reflection, and what is under the surface is already the lake.
+    enter: (c, w, h, k, _, v) => {
+      const S = snapshot(c, w, h), k0 = Math.min(w / 800, h / 390), shore = (h - 390 * k0) / 2 + 206 * k0, y = Math.round(lerp(h * 1.03, shore, ease(k / 0.62))), band = Math.max(2, Math.round(h / 240)), wild = (h / 70) * (1 - clamp((k - 0.5) / 0.42)) ** 1.5;
+      const below = ease((k - 0.24) / 0.42), above = ease((k - 0.52) / 0.4), t = calm ? 0 : k * 15, off = (j: number) => wild * Math.min(1, 0.25 + j * band / (h * 0.3)) * (Math.sin(j * band * (55 / h) - t) + 0.5 * Math.sin(j * band * (160 / h) + t * 1.3)), rows = Math.ceil((h - y) / band);
+      c.save(); c.beginPath(); c.rect(0, 0, w, y); c.clip();
+      const fog = Math.sin(clamp((k - 0.16) / 0.8) * Math.PI) * 0.7; if (fog > 0) { const g = c.createLinearGradient(0, y - h * 0.62, 0, y); g.addColorStop(0, 'rgba(205,236,220,0)'); g.addColorStop(1, '#d8f0e4'); c.globalAlpha = fog; c.fillStyle = g; c.fillRect(0, 0, w, y); }
+      if (above > 0) { c.globalAlpha = above; c.drawImage(v.next, 0, 0); }
+      c.restore();
+      if (rows > 0 && below < 1) { // upside down, and moving
+        c.save(); c.translate(0, 2 * y); c.scale(1, -1);
+        for (let j = 0; j < rows; j++) { const sy = y - (j + 1) * band; if (sy >= 0) c.drawImage(S, 0, sy, w, band, off(j) - w * 0.02, sy - 0.4, w * 1.04, band + 0.8); }
+        c.restore();
+        c.globalAlpha = 0.46; c.fillStyle = '#1f5b6b'; c.fillRect(0, y, w, h - y);
+      }
+      if (below > 0) { c.globalAlpha = below; for (let j = 0; j < rows; j++) { const from = shore + j * band; if (from + band <= h) c.drawImage(v.next, 0, from, w, band, off(j) - w * 0.02, y + j * band, w * 1.04, band + 0.8); } }
+      const lit = 1 - clamp((k - 0.62) / 0.3); // where it touches the air
+      if (lit > 0) { c.globalAlpha = lit; for (const [color, th] of [['rgba(10,44,58,0.7)', 0.009], ['#f3fff9', 0.004]] as const) { c.fillStyle = color; c.beginPath(); for (let i = 0; i <= 24; i++) c.lineTo((w * i) / 24, y - h * th * (0.7 + 0.6 * Math.sin(i * 1.7 + t))); for (let i = 24; i >= 0; i--) c.lineTo((w * i) / 24, y + h * th * 0.5); c.fill(); } for (let i = 0; i < 5; i++) { const q = (k * 2.4 + hash(i)) % 1; ring(c, w * (0.1 + 0.8 * hash(i + 5)), y + (h - y) * (0.2 + 0.6 * hash(i + 9)), w * 0.13 * q, (1 - q) * lit * 0.8, h / 300); } }
+      c.globalAlpha = 1;
+      if (k > 0.97) c.drawImage(v.next, 0, 0);
     },
   },
 

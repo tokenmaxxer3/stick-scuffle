@@ -7,13 +7,14 @@ import { ARSEN } from './scenes/arsen';
 import { BRICK } from './scenes/brick';
 import { COMET } from './scenes/comet';
 import { JUN } from './scenes/jun';
+import { ONE_BREATH } from './scenes/sen';
 import { KJ } from './scenes/kj';
 import { SHINJI } from './scenes/shinji';
 import { TWINE } from './scenes/twine';
 import { VOLT } from './scenes/volt';
 import { ZIP } from './scenes/zip';
 
-export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI, arsen: ARSEN };
+export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI, arsen: ARSEN, sen: ONE_BREATH };
 const sceneOf = (me: Who) => SCENES[ROSTER[me.char].id];
 /** How many frames the one of this fighter takes. */
 export const lengthOf = ({ char }: Who) => ROSTER[char].moves.ult2.cutscene! - ROSTER[char].moves.ult2.lead!;

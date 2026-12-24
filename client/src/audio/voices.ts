@@ -153,12 +153,34 @@ export const VOICES = {
   arsenDash: () => build(0.36, (w) => { add(w, 0, silk(0.3, 700, 2300, 0.8, 30)); add(w, 0.02, struck(SHORT, 0.8)); add(w, 0.05, struck(SHORT, 0.93)); add(w, 0, thump(glide(150, 60, 0.03), fade(0.5, 0.05))); }),
   arsenStep: () => build(0.16, (w) => { add(w, 0, knock([[104, 1, 0.018], [230, 0.45, 0.01]], 0.006, 0.6)); add(w, 0.014, struck(SHORT.map(([f, g, tau]) => [f * 1.3, g * 0.06, tau]))); }), // something always jingles
 
+  // ---------- Sen: breath, still water, and one blade. So far only what his ultimate needs ----------
+
+  senIn: () => build(1, (w) => { const f = wobble(30, 0.35); add(w, 0, air('band', (t) => 620 + 1500 * Math.min(1, t / 0.85) ** 1.5, 1.7, (t) => swell(1.3, 0.92, 0.8)(t) * f(t))); add(w, 0, air('high', 4200, 0.8, swell(0.16, 0.9, 0.85))); }), // through the nose, and then nothing
+  senOut: () => build(2, (w) => { const f = wobble(22, 0.3); add(w, 0, air('band', glide(1500, 430, 0.6), 1.3, (t) => swell(1.4, 1.9, 0.16)(t) * f(t))); add(w, 0, air('low', 700, 0.9, swell(0.6, 1.5, 0.2))); }),
+  senDrop: () => build(1.5, (w) => { bubble(w, 0, 640, 0.9, 0.06); bubble(w, 0.055, 980, 0.35, 0.03); add(w, 0, air('high', 3800, 0.8, fade(0.2, 0.002))); room(w, 1.6, 0.6, 0.35); }), // one drop, in a lot of quiet
+  senStep: () => build(0.5, (w) => { add(w, 0, air('band', glide(2600, 900, 0.05), 0.9, fade(0.9, 0.045, 0.004))); add(w, 0, thump(glide(130, 62, 0.03), fade(0.5, 0.05))); for (let i = 0; i < 9; i++) bubble(w, 0.02 + 0.26 * Math.random() ** 1.6, rnd(420, 1500), rnd(0.1, 0.34), rnd(0.012, 0.03)); }), // ankle deep
+  senThumb: () => build(1.6, (w) => { add(w, 0, knock(BAMBOO, 0.0007, 0.5, 1.7, 0.9)); add(w, 0.006, knock(SHORT, 0.0002, 0.3, 1.1, 0.5)); add(w, 0.01, struck([[3270, 0.09, 0.5], [4905, 0.05, 0.36], [7610, 0.03, 0.2]])); room(w, 1.4, 0.35, 0.2); }), // it leaves the wood by the width of a finger
+  senCut: () => build(2.4, (w) => { // the air doesn't know yet either
+    add(w, 0, air('high', 2400, 0.7, fade(2.6, 0.005))); add(w, 0, air('band', glide(11500, 2600, 0.05), 2.4, fade(3.2, 0.055)));
+    add(w, 0, thump(glide(210, 34, 0.035), fade(1.1, 0.13))); drive(w, 1.8);
+    add(w, 0.012, struck([[2090, 0.13, 0.5], [3388, 0.16, 0.75], [5230, 0.1, 0.55], [8120, 0.05, 0.3]])); room(w, 2, 0.22, 0.15);
+  }),
+  senSheath: () => build(1.05, (w) => { const g = swell(1, 1, 0.6), f = wobble(60, 0.5); add(w, 0, air('band', (t) => 1500 + 2900 * t, 3.4, (t) => 1.1 * g(t) * f(t))); add(w, 0, body(air('band', 4600, 1, (t) => 0.06 * g(t)), BLADE, 1.25)); add(w, 0, body(air('low', 900, 1, (t) => 0.1 * g(t) * f(t)), BAMBOO, 0.8)); }), // steel along wood
+  senClick: () => build(1.8, (w) => { add(w, 0, knock(CLAPPER, 0.0006, 0.3, 0.72, 1.3)); add(w, 0.004, knock(BAMBOO, 0.0012, 0.4, 0.8, 1)); add(w, 0.014, knock(SHORT, 0.0002, 0.3, 0.8, 0.45)); add(w, 0, thump(glide(150, 74, 0.02), fade(0.7, 0.05))); room(w, 1.8, 0.4, 0.3); }), // and that is what they hear
+  senTide: () => build(1.05, (w) => { const f = wobble(9, 0.4); add(w, 0, air('low', (t) => 160 + 1700 * Math.min(1, t / 0.8) ** 2, 1.1, (t) => swell(1.6, 1.03, 0.8)(t) * f(t))); for (let i = 0; i < 26; i++) bubble(w, rnd(0.05, 0.9), rnd(260, 900), rnd(0.05, 0.2), rnd(0.015, 0.04)); }), // the water comes up
+  senBig: () => build(2.4, (w) => { // everything that was cut finds out at once
+    add(w, 0, air('high', 1500, 0.7, fade(2.8, 0.008))); add(w, 0, air('band', glide(9000, 1200, 0.05), 1.6, fade(2.4, 0.06))); add(w, 0, thump(glide(170, 29, 0.06), fade(1.4, 0.3))); drive(w, 1.9);
+    add(w, 0.03, air('low', glide(5200, 420, 0.22), 0.8, swell(1.7, 1.5, 0.08))); for (let i = 0; i < 70; i++) bubble(w, 0.18 + 1.5 * Math.random() ** 1.3, rnd(300, 1900), rnd(0.04, 0.17), rnd(0.012, 0.035)); add(w, 0.01, struck([[3388, 0.12, 0.6], [5230, 0.07, 0.4]])); room(w, 1.6, 0.2, 0.3);
+  }),
+
   // ---------- KJ keeps the sounds he has; these are only the ones that were missing ----------
 
   kjDash: () => build(0.34, (w) => { add(w, 0, knock([[92, 1, 0.04], [160, 0.7, 0.025]], 0.004, 0.8)); add(w, 0.004, air('low', glide(1900, 180, 0.07), 0.9, swell(1.4, 0.32, 0.1))); drive(w, 1.4); }),
   kjStep: () => build(0.16, (w) => { add(w, 0, knock([[84, 1, 0.024], [205, 0.4, 0.01]], 0.007, 0.6)); }),
 } satisfies Record<string, () => Wave>;
 
+/** Water closes over a bit of air, and it sings on the way up. */
+const bubble = (w: Wave, at: number, f: number, gain: number, tau: number) => add(w, at, thump((t) => f * (1 + 0.9 * Math.min(1, t / (tau * 3))), fade(gain, tau, 0.0015)), tau * 8);
 /** Stone dragged over stone, `rate` catches a second. */
 function grit(len: number, rate: number, gain: number): Curve {
   const g = swell(gain, len, 0.15);

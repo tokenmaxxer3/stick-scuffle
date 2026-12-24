@@ -24,12 +24,38 @@ const bout = (at: number, hits: number[], big: number[], id: Id, notes: number[]
   ...hits.flatMap((u, i): Cue[] => [[at + u, big.includes(i) ? `${id}Heavy` : light(id, i), 0.46], [at + u, 'taiko', 0.32, [0, 3, 5, 0, -5, 5, -7, 2][i % 8]], [at + u, 'stab', big.includes(i) ? 0.2 : 0.13, notes[i % notes.length] + (big.includes(i) ? 12 : 0)]]),
   ...run(at, 0.13, pulse, 0.17, Array.from({ length: Math.ceil((hits[hits.length - 1] + 0.3) / 0.13) }, (_, i) => notes[(i * 3) % notes.length] + (i % 5 === 4 ? 12 : 0))),
 ];
-/** So much happens in this one that it would drown out the others. */
+/** So much happens in this one that it would drown out the others; or so little (above 1) that nobody would hear it. */
 const softer = (k: number, cues: Cue[]): Cue[] => cues.map(([at, sound, gain, ...rest]) => [at, sound, gain * k, ...rest]);
 
 // Roots: taiko and horn C2, bass C3, strings, koto and stab C4, bell C5.
 export const SCORES: Record<string, Cue[]> = {
   kj: [[0, 'clip', 0.5], [(SCENE - 1) / 60 - 3.7, 'finale', 0.5]],
+
+  // As little as possible: one breath, water, a few plucked strings (C, Db, F, G, Ab), and one sound that everybody has to wait for.
+  sen: [
+    ...softer(1.9, [...chord(0, 'strings', 0.045, [-24, -17], 3.2), [0.12, 'senDrop', 0.24, -3], [0.4, 'senStep', 0.16, -2], [0.8, 'senStep', 0.2], [1.35, 'senStep', 0.16, 2], [1.0, 'koto', 0.2, 0], [1.55, 'koto', 0.13, 1],
+    [1.9, 'senIn', 0.42], [2.94, 'bell', 0.1, 0], [2.94, 'koto', 0.26, -12],
+    ...[3.34, 3.62, 3.88].map((at, i): Cue => [at, 'senOut', 0.2 + 0.03 * i, 5 - i, 0.24]), [3.42, 'heart', 0.3], [4.0, 'heart', 0.36], [4.12, 'riser', 0.16, 0, 0.38]]),
+    // Three blows that hit nothing, and one short answer.
+    ...run(4.52, 0.14, 'senStep', 0.24, [0, 2, -1, 3]), ...run(4.5, 0.32, 'taiko', 0.24, [5, 3, 5, 0, null, 5, 3, 0]), [4.5, 'bass', 0.12, 0], [5.14, 'bass', 0.12, 1], [5.78, 'bass', 0.12, -4],
+    [4.92, 'kjSwing', 0.32], [4.97, 'koto', 0.24, 5], [5.44, 'senStep', 0.16, 3], [5.52, 'kjSwing', 0.32, 2], [5.57, 'koto', 0.24, 8], [6.0, 'senStep', 0.16, 2], [6.18, 'kjSwing', 0.38, -2], [6.22, 'koto', 0.26, 12], [6.3, 'koto', 0.2, 13], [6.24, 'senStep', 0.24], [6.46, 'senStep', 0.26, -3],
+    [7.04, 'senClick', 0.5, -5], [7.04, 'taiko', 0.44, -2], [7.06, 'splat', 0.1, 4], [7.1, 'koto', 0.24, -7], [7.62, 'senStep', 0.3, -4], [7.7, 'senTide', 0.18, 7, 0.3],
+    // They come with everything they have, and it gets quieter instead of louder.
+    [7.96, 'senOut', 0.24, -4, 0.4], ...run(8.22, 0.12, 'senStep', 0.24, [0, 2, -2, 1, 3, 0]), ...run(8.22, 0.12, 'taiko', 0.22, [0, 3, 0, 5, 3, 7]), [7.95, 'riser', 0.24, 0, 0.95], ...chord(7.95, 'strings', 0.06, [-12, -11], 0.95),
+    [8.9, 'heart', 0.4], [9.32, 'senThumb', 0.5], [9.5, 'heart', 0.44], [10.05, 'heart', 0.4], [10.62, 'senDrop', 0.5], [10.64, 'heart', 0.34], [10.98, 'lightson', 0.1, 7, 0.36],
+    // Now.
+    [11.35, 'senCut', 0.8], [11.35, 'taiko', 0.44, -7],
+    // Nothing. Then the water remembers that it can fall.
+    ...softer(2, [[12.5, 'heart', 0.24], ...run(13.02, 0.075, 'senDrop', 0.13, [4, 9, 1, 12, 6, 15, 3, 10, 7]), [13.05, 'senOut', 0.12, 3, 0.5],
+    ...[14.11, 14.19, 14.27].map((at, i): Cue => [at, 'land', 0.16, 8 + i]), [14.37, 'senOut', 0.24, 4, 0.55], [14.5, 'koto', 0.16, 5],
+    [15.17, 'bell', 0.1, 13], ...chord(15.2, 'strings', 0.07, [-12, -11], 1.2), ...chord(15.5, 'strings', 0.055, [-5, 1], 0.9), [15.42, 'splat', 0.1, -9], [15.6, 'heart', 0.3], [16.05, 'heart', 0.34]]),
+    [16.33, 'senSheath', 0.6], [17.29, 'senClick', 1],
+    [17.56, 'senCut', 0.16, 7, 0.4], [17.72, 'gravity', 0.2, 5, 0.26],
+    ...hit(17.99, 0.6, 'senBig', 'gong', 'splat'), ...chord(17.99, 'horn', 0.26, [0, -5, 1]), ...chord(18.0, 'strings', 0.08, [-12, 1, 8], 1.2), ...[18.056, 18.123].flatMap((at) => hit(at, 0.36)),
+    [18.49, 'senStep', 0.3, -5], [18.87, 'senTide', 0.36, 3, 0.4], [18.87, 'splat', 0.3, -4], [18.88, 'taiko', 0.46, -5],
+    // And out.
+    ...softer(1.5, [...run(19.25, 0.4, 'senStep', 0.2, [0, -2, 1]), [19.3, 'koto', 0.22, 12], [19.7, 'koto', 0.2, 8], [20.1, 'koto', 0.2, 7], [20.17, 'senOut', 0.42], [20.55, 'koto', 0.24, 0], [20.55, 'bell', 0.07, 0], ...chord(19.3, 'strings', 0.04, [-24, -17], 1.7)]),
+  ],
 
   // D minor, taiko and brass: a fire that goes out, and does not stay out.
   ace: later(1.7, 3.35, [
@@ -277,6 +303,7 @@ const CATCHES: Record<string, Cue[]> = {
   comet: [[1, 'streak', 0.3, 5, 0.1], ...hit(3, 0.58, 'cometHeavy'), ...run(5, 3, 'bell', 0.16, [4, 7, 11, 16]), [16, 'gather', 0.3, 7, 0.14], ...hit(25, 0.5, 'launch'), [34, 'riser', 0.3, 9, 0.18], [34, 'streak', 0.26, 0, 0.3], [45, 'newstar', 0.2, 5, 0.3]],
   twine: [[1, 'cable', 0.36, 5, 0.2], ...hit(1, 0.4), [1, 'stuck', 0.3], ...[10, 16, 22, 29].flatMap((fr, i): Cue[] => [[fr, 'tug', 0.3, i * 2], [fr + 1, 'bell', 0.2, [9, 12, 16, 15][i]], [fr + 1, 'koto', 0.24, [-3, 0, 4, 3][i]]]), [35, 'bell', 0.2, 9], [36, 'click', 0.4, 3], [38, 'junSwing', 0.3, -7], [45, 'land', 0.4, -5], [48, 'lightson', 0.24, -7]],
   jun: [[1, 'grab', 0.4], ...run(4, 2, 'step', 0.3, [0, 3, -2, 5, 1, 7]), ...run(4, 2, 'koto', 0.2, [-5, 2, 3, 7, 9, 10]), [4, 'pack', 0.16, -3, 0.3], [23, 'junSwing', 0.2], ...hit(25, 0.68, 'junHeavy', 'gong'), [25, 'bass', 0.5, -5], [26, 'ripple', 0.4, -5], ...run(36, 2.2, 'junSwing', 0.26, [-5, -3, 0, 2, 4])],
+  sen: [[1, 'senCut', 0.5], ...hit(2, 0.5, 'splat'), [8, 'heart', 0.3], [17, 'senSheath', 0.3, 7, 10], [26, 'senClick', 0.6], [32, 'senStep', 0.34, -5], [33, 'koto', 0.24, -12], [35, 'senTide', 0.5], ...chord(36, 'strings', 0.045, [-24, -17], 22)],
   arsen: [[1, 'arsenSwing2', 0.4], ...hit(4, 0.62, 'arsenHeavy', 'splat'), ...run(14, 4, 'arsenA', 0.26, [-5, -2, 0, 3, 5]), ...run(15, 4, 'arsenC', 0.24, [0, -3, 2, -5, 4]), [36, 'riser', 0.26, 5, 0.25], [40, 'arsenSwing', 0.3, -5]],
   shinji: [[1, 'bolt', 0.3, 0, 0.1], ...hit(2, 0.58, 'shinjiHeavy', 'splat'), ...run(10, 3, 'bolt', 0.34, [0, 4, 7, 9, 12], 7), ...run(10, 3, 'dodge', 0.24, [0, 1, 2, 3, 4]), [24, 'counter', 0.12, 11], ...hit(27, 0.62, 'splat'), ...run(27, 1.7, 'late', 0.34, [0, 2, 1, 4, 3, 5, 7]), ...run(28.7, 1.7, 'taiko', 0.3, [2, 4, 0, 5, 3]), [38, 'bolt', 0.46, -4], [39, 'riser', 0.26, 9, 0.2], [49, 'lightson', 0.3, 5]],
 };

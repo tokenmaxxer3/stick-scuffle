@@ -62,6 +62,7 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'arsen m3': ['charge', 0.3],
   'arsen m4': ['blaze', 0.38],
   'arsen ult': ['arsenSwing', 0.42],
+  'sen ult': ['senCut', 0.34],
   'arsen rush': ['arsenSwing2', 0.36, 0.7],
   'arsen air': ['gun', 0.42, 1.3],
   'ace ult': ['firebird', 0.32],
@@ -80,6 +81,7 @@ export const HITS: Record<string, Record<string, [SoundName, number?]>> = {
   comet: { a1: ['cometA'], a2: ['cometB'], a3: ['cometC'], a4: ['cometD'], up: ['cometC'], low: ['cometB'], rush: ['cometD'], air: ['cometA'], dive: ['cometC'], m4: ['cometBig'] },
   twine: { a1: ['twineA'], a2: ['twineC'], a3: ['twineB'], up: ['twineD'], low: ['twineB', 0.8], rush: ['twineA', 0.8], air: ['twineC', 1.15], dive: ['twineD', 0.8], m4: ['twineBig'] },
   kj: {},
+  sen: {}, // not made yet
   jun: { a1: ['junA'], a2: ['junD'], a3: ['junC'], a4: ['junB'], up: ['junD', 1.15], low: ['junC', 0.86], rush: ['junCut', 1.1], air: ['junC', 1.12], dive: ['junCut', 0.9], m1: ['junCut'], m2t: ['slice'], m4: ['junBig'] }, // in the dark, all you hear is the blade
   shinji: { a1: ['shinjiA'], a2: ['shinjiB'], a3: ['shinjiA', 1.15], a4: ['shinjiC'], up: ['shinjiD'], low: ['shinjiC', 1.15], rush: ['shinjiD', 0.86], air: ['shinjiB', 1.12], dive: ['shinjiC', 0.86], m4: ['shinjiBig'] },
   arsen: { a1: ['arsenA'], a2: ['arsenB'], a3: ['arsenC'], a4: ['arsenA', 0.82], up: ['arsenB', 0.8], low: ['arsenC', 0.84], rush: ['arsenD', 0.8], air: ['arsenB', 1.2], dive: ['arsenA', 0.72], m1: ['arsenC', 1.15], m2t: ['arsenD'], m4: ['arsenBig'] },
@@ -90,9 +92,9 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 const TUNED = /^(comet|star|gather|nova|newstar|spark|brim|charge|weave|puppets)/;
 
 /** What marks sound like when the finisher sets them off. */
-const POPS: Record<string, SoundName> = { ace: 'fireball', brick: 'slam', zip: 'cuts', volt: 'skybolt', comet: 'starfall', twine: 'cradle', jun: 'ripple', shinji: 'late', arsen: 'arsenA' };
+const POPS: Record<string, SoundName> = { ace: 'fireball', brick: 'slam', zip: 'cuts', volt: 'skybolt', comet: 'starfall', twine: 'cradle', jun: 'ripple', shinji: 'late', arsen: 'arsenA', sen: 'senDrop' };
 /** The last hit of each ultimate. */
-const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex', jun: 'gameover', shinji: 'aftermath', arsen: 'arsenBig' };
+const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex', jun: 'gameover', shinji: 'aftermath', arsen: 'arsenBig', sen: 'senBig' };
 
 /** The sounds with a volume of their own, and one of each to hear while setting it. */
 export const GROUPS = {
@@ -348,7 +350,7 @@ export class Sound {
       case 'slip': go('slip', 0.35); break;
       case 'tech': go('tech', 0.45); break;
       case 'guts': go('guts', 0.16); break;
-      case 'ult': go('stop', 0.4); break;
+      case 'ult': go('stop', 0.4); if (ROSTER[e.char]?.id === 'sen') go('senIn', 0.5); break; // his takes exactly one breath
       case 'blast': go(BLASTS[ROSTER[e.char].id], 0.4); break;
       case 'ko': go('ko', 0.4); break;
     }

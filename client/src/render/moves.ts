@@ -954,6 +954,7 @@ const EVERYBODY: Record<string, Record<string, Power>> = {
 
 const POWERS: Record<string, Record<string, Power>> = {
   arsen: ARSENAL,
+  sen: {}, // not drawn yet
   shinji: {
     a1: { back: echoes('a1', [-22, 0, 0.8], [-44, 0, 0.45]), front: straight(-45, 43, 1) }, a2: { back: echoes('a2', [-26, 0, 0.85], [-52, 0, 0.5]), front: straight(-46, 45, 1.25) },
     a3: { back: echoes('a3', [-14, -6, 0.7], [-20, 6, 0.5], [-40, 0, 0.35]), front: flurry }, a4: { back: echoes('a4', [-12, 14, 0.7], [-22, 30, 0.4]), front: wrongSide },
@@ -1000,7 +1001,7 @@ const POWERS: Record<string, Record<string, Power>> = {
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
 export const SPRITES: Record<string, (() => unknown)[]> = {
-  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...streams(), ...arcsOf('ace'), FIRE], kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
+  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...streams(), ...arcsOf('ace'), FIRE], kj: [], sen: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
   zip: [...arcsOf('zip'), DUSK, GREEN], volt: [...arcsOf('volt'), ...DISCHARGE, CLOUDLET, CYAN], comet: [...arcsOf('comet'), ...STARBURST, ...streams(JETS.light), ...tufts(ELEMENT.comet), STAR, PINK, GOLD], twine: [...arcsOf('twine'), GREEN],
 };
 

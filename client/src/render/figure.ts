@@ -80,7 +80,7 @@ function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean)
 
 const TRAIL_STEPS = 9; // points per frame
 /** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy]. */
-const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1], arsen: [1, 11, 7.6, 2, 0.05] };
+const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1], arsen: [1, 11, 7.6, 2, 0.05], sen: [2, 5, 5.4, -20, 0.5] };
 
 export class Figure {
   pts: Pt[] = [];
@@ -160,7 +160,8 @@ export class Figure {
         constrain(this.pts[a], this.pts[b], len, a === 2 ? 0 : b === 2 ? 1 : 0.5);
       }
     }
-    this.updateTail(facing);
+    if (this.body.accessory === 'sen' && this.ahead(facing) !== this.faced) { this.faced = this.ahead(facing); this.tail = []; } // the ribbon hangs from the other side now
+    this.updateTail(this.ahead(facing));
     const spinning = Math.abs(s.turn - this.turned) > 25 && s.strike >= 0;
     this.turned = s.turn;
     this.whirl = spinning ? 1 : this.whirl * 0.75;
@@ -218,6 +219,10 @@ export class Figure {
     }
   }
 
+  /** Sen can turn his back on somebody: the sword and the eyes go with him. */
+  private faced = 1;
+  private ahead(facing: number) { return this.body.accessory === 'sen' && Math.cos(this.turnedBy.turn * RAD) < 0 ? -facing : facing; }
+
   private updateTrail(strike: number, reach: number) {
     if (strike < 0 || strike !== this.strike) this.tip = null;
     if (strike >= 0) {
@@ -266,6 +271,7 @@ export class Figure {
   /** `swoosh`: the colors of the trail and the wind around a spin, edge and core; none without. */
   draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0, mood: Mood = 'calm', swoosh?: readonly string[]) {
     if (!this.pts.length) return;
+    facing = this.ahead(facing);
     const b = this.body;
     const P = this.pts;
     ctx.save();
@@ -311,7 +317,7 @@ export class Figure {
     const flat = color === dark, item = b.accessory, hide = HIDE[item], edges = flat ? [] : edgesOf(b, color);
     // What is in the far hand goes behind the body, what is in the near one between the body and the arm that holds it.
     const arms = (far: boolean) => { for (const h of this.held) if (h.at && (h.at === 4 || h.at === 2) === far) drawHeld(ctx, h, P[h.at], facing, this.turnedBy, flat ? color : undefined, this.lastY); };
-    const wear = dressed(item) ? (stage: Stage, rig: Rig) => { if (stage === 'frontLeg') arms(false); dress(item, stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, ink: dark, flat, tail: this.tail, anchor: this.tailAnchor }); } : undefined;
+    const wear = dressed(item) ? (stage: Stage, rig: Rig) => { if (stage === 'frontLeg') arms(false); dress(item, stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, ink: dark, flat, tail: this.tail, anchor: this.tailAnchor, drawn: this.blade === 'front' }); } : undefined;
     if (wear) { wear('behind', rigOf(P, b, facing)); ctx.globalAlpha = alpha; }
     arms(true);
     if (item === 'jun') this.sheath(ctx, facing, flat ? color : '');

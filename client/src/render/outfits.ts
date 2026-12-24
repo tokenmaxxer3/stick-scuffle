@@ -7,6 +7,7 @@ import { burn } from './fire';
 import { eyes, SHADE as JUN_SHADE, SKIN as JUN_SKIN } from './jun';
 import { LINE, RED, SHADE as KJ_SHADE } from './kj';
 import type { Mood } from './motion';
+import { DEEP as NIGHTFALL, dusk, EDGE, GAZE, NIGHT, scabbard, stare as gleam, sword } from './sen';
 import { darken, hash, rgbOf, TAU, type Ctx } from './paint';
 import { GOLD_SHADE, GOLD_SKIN, stare } from './shinji';
 
@@ -17,7 +18,7 @@ export type Space = (along: number, front: number) => P2;
 export interface Rig { trunk: Space; bones: Space[]; hands: Space[] }
 /** Which part of the body has just been painted. */
 export type Stage = 'behind' | 'backArm' | 'backLeg' | 'trunk' | 'frontLeg' | 'frontArm';
-interface Kit extends Rig { c: Ctx; joints: { x: number; y: number }[]; way: number; m: number; tint: string; ink: string; flat: boolean; tail: { x: number; y: number }[]; anchor: { x: number; y: number } }
+interface Kit extends Rig { c: Ctx; joints: { x: number; y: number }[]; way: number; m: number; tint: string; ink: string; flat: boolean; tail: { x: number; y: number }[]; anchor: { x: number; y: number }; /** Sen's sword is in his hand. */ drawn: boolean }
 
 /** The clock of everything that glows, waves or burns on somebody, in frames. Whoever draws them sets it. */
 export const clock = { t: 0, /** Off while only somebody's outline is wanted: what shines has none. */ lit: true };
@@ -35,6 +36,7 @@ export const HIDE: Record<Item, { color: string; dark: string; eyes: string }> =
   jun: { color: JUN_SKIN, dark: JUN_SHADE, eyes: '#ffb52e' },
   shinji: { color: GOLD_SKIN, dark: GOLD_SHADE, eyes: '#4fe3ff' },
   arsen: { color: '#f6f6fc', dark: '#a9aec9', eyes: INK }, // paper
+  sen: { color: NIGHT, dark: NIGHTFALL, eyes: EDGE[1] }, // the hour before the sun is up
 };
 const EMBERS = halo('255,120,30'), VIOLET = halo('176,107,255'), ELECTRIC = halo('90,200,255'), ROSE = halo('255,120,190');
 
@@ -140,6 +142,16 @@ const DRESS: Partial<Record<Item, (k: Kit, stage: Stage) => void>> = {
     }
     if (stage === 'frontArm') { piece(k, [trunk(-0.26, 1.5), trunk(-0.02, 2.2), trunk(0.2, 1.4), trunk(0.22, -1), trunk(0.02, -2.1), trunk(-0.28, -1.5)], red, 1.3, true); if (deep) { line(k, 1.1, deep, trunk(0.04, 1.5), trunk(0.08, 0), trunk(-0.02, -1.5)); line(k, 0.8, SCARF[2], trunk(-0.12, 1.2), trunk(-0.06, 0.1), trunk(-0.14, -1)); } }
   },
+  // Sen: the sword at his hip, longer than his legs, and the ribbon on it. It hangs, because he isn't moving.
+  sen: (k, stage) => {
+    if (stage !== 'frontLeg') return;
+    const { c, joints: J, way } = k, hip = J[2], lean = Math.atan2((J[1].x - hip.x) * way, hip.y - J[1].y), flat = k.flat ? k.tint : undefined;
+    c.save(); c.translate(hip.x + way * 6, hip.y - 3); c.scale(way * 0.74, 0.74); c.rotate(-0.25 + lean * 0.7);
+    if (!k.drawn) { c.save(); c.rotate(Math.PI); sword(c, 0, { flat }); c.restore(); }
+    scabbard(c, flat); c.restore();
+    if (k.drawn) { const [e, h] = [J[5], J[6]]; c.save(); c.translate(h.x, h.y); c.scale(way * 0.8, 0.8); c.rotate(Math.atan2(h.y - e.y, (h.x - e.x) * way)); c.translate(8, 0); sword(c, 1, { flat }); c.restore(); }
+    else if (k.tail.length) ribbon(c, [k.anchor, ...k.tail], 2.6, 3.4, k.flat ? k.tint : '#fbfff6', k.flat ? undefined : INK, 0, k.flat ? undefined : '#a9cfc6');
+  },
   // Twine: a doll somebody sewed, with a bow tie. The strings are still on.
   tophat: (k, stage) => {
     const { c, trunk, bones, joints, tint, m } = k, thread = '#1f9d5a';
@@ -221,6 +233,10 @@ export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood,
     path(c, S([-0.08, 0.34], [0.4, 0.3], [0.86, 0.3], [0.84, 0.74], [0.44, 0.98], [0, 0.8]), true); c.strokeStyle = INK; c.lineWidth = r * 0.16; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#4a0716'; c.fill();
     c.save(); c.clip(); c.fillStyle = '#ffffff'; path(c, S([-0.3, 0.1], [1, 0.1], [1, 0.48], [0.4, 0.53], [-0.3, 0.5]), false); c.fill(); c.fillStyle = '#f0405e'; c.beginPath(); c.ellipse(0.42 * r * way, 0.94 * r, r * 0.27, r * 0.17, 0, 0, TAU); c.fill(); c.restore();
   }
+  if (item === 'sen') { // two eyes, and nothing else: there is nothing he wants to say
+    c.save(); c.scale(way, 1); gleam(c, r, { ...GAZE, yaw: 30, open: wake <= 0 || mood === 'dizzy' ? 0 : beaten ? 0.24 : mean ? 0.62 : 0.46, lit: clock.lit ? 0.8 : 0 }); c.restore();
+    return;
+  }
   if (wake <= 0 && item !== 'kj') return;
   const stroke = (w: number, ...pts: P2[]) => line(k, w * r, INK, ...S(...pts));
   /** An open mouth with teeth in it. */
@@ -295,7 +311,8 @@ export function drawHead(c: Ctx, item: Item, r: number, way: number, tint: strin
   const { color, dark } = { ...HIDE[item], ...o }, was = c.globalAlpha;
   c.fillStyle = flat ? tint : dark;
   c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
-  if (!flat && item !== 'kj') {
+  if (!flat && item === 'sen') dusk(c, r, way);
+  else if (!flat && item !== 'kj') {
     c.fillStyle = color; c.beginPath(); c.arc(way * r * 0.07, -r * 0.09, r * 0.9, 0, TAU); c.fill();
     c.fillStyle = '#ffffff'; c.globalAlpha = was * (item === 'jun' ? 0.16 : 0.42); c.beginPath(); c.ellipse(way * r * 0.42, -r * 0.6, r * 0.24, r * 0.12, way * 0.6, 0, TAU); c.fill(); c.globalAlpha = was;
   } else if (!flat) { c.fillStyle = color; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); }

@@ -4,12 +4,13 @@ import { bleed, BLOOD, clamp, cut, ease, H, held, lerp, out, spray, track, W, wa
 import { glow, halo } from '../downpour';
 import { gush, POOL } from '../gore';
 import { ink, tube, type Pt } from '../kj';
-import { bead, DAWN, DAWN_SOFT, HELD, HELD_SOFT, mirror, MORNING, RED, REEDS, ring, rings, SHORE, splash, view, WET } from '../lake';
+import { bead, DAWN, DAWN_SOFT, HELD, HELD_SOFT, mirror, MORNING, RED, REEDS, ring, rings, splash, view, WET } from '../lake';
 import { calm, hash, TAU, type Ctx } from '../paint';
 import { between, mimic, play, type Draw, type Dread } from './drawn';
 import { YOU } from './keys';
 import { blade, claw, cutout, fist, hand, loose, man, N, open, piece, prey, type Way } from './near';
-import { breath, DEEP, EDGE, foe as F, gaze, INKY, LIME, near, RIM, ribbon, scabbard, SEN, sen, sword, sweep, tip, type Gaze, type Him } from './sheath';
+import { breath, DEEP, EDGE, gaze, INKY, LIME, RIM, ribbon, scabbard, sword, type Gaze } from '../sen';
+import { foe as F, near, SEN, sen, type Him } from './sheath';
 import { look } from './stage';
 
 /** Where they stand in the wide shots. */
@@ -308,11 +309,9 @@ const leave: Scene['leave'] = (ctx, w, h, age, last) => {
   ctx.globalAlpha = 1;
 };
 
-export const SEN_SCENE: Scene = {
+export const ONE_BREATH: Scene = {
   shots: [[1.9, quiet], [3.3, inhale], [4.5, sour], [7.6, misses], [8.9, charge], [10, thumb], [10.9, drop], [11.35, eye], [11.95, now], [13.75, past], [14.95, check], [16.35, truth], [17.55, click], [19.25, opens], [21, exhale]],
   parts: [DAWN, DAWN_SOFT, HELD, HELD_SOFT, RED, MORNING, REEDS, POOL[1], POOL[3]],
   ahead: [5, 9.5, 10.6, 11.2, 11.65, 11.8, 18.05, 18.4],
   leave,
 };
-export type { Him };
-void sweep; void tip; void SHORE;

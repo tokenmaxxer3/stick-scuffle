@@ -139,7 +139,7 @@ export const BUILDS: Record<string, Build> = {
 };
 /** A color of their own; the player's color runs around it, and is in what they wear. */
 const own = (item: keyof typeof HIDE) => (rim: string): Paint => ({ color: HIDE[item].color, shade: HIDE[item].dark, light: lighter(HIDE[item].color, 0.4), rim });
-export const HIDES: Record<string, (rim: string) => Paint> = { ace: own('headband'), brick: own('helmet'), zip: own('scarf'), volt: own('antenna'), comet: own('spikes'), twine: own('tophat'), arsen: own('arsen') };
+export const HIDES: Record<string, (rim: string) => Paint> = { ace: own('headband'), brick: own('helmet'), zip: own('scarf'), volt: own('antenna'), comet: own('spikes'), twine: own('tophat'), arsen: own('arsen'), sen: own('sen') };
 
 /** Neck and body in what they wear, with their arms at their sides. */
 export function torso(c: Ctx, id: string, k: Paint, wide = 1) {

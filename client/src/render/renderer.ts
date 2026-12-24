@@ -600,7 +600,7 @@ export class Renderer {
     ctx.translate(jitter, 0);
     const el = ROSTER[f.char].id;
     const key = mv ? ROSTER[f.char].moveKeys[f.move] : '';
-    v.fig.blade = weapon ? 'sheathed' : bladeOf(key, f.moveFrame, v.motion.strike);
+    v.fig.blade = weapon ? 'sheathed' : ROSTER[f.char].id === 'sen' ? (key === 'ult' && f.moveFrame > 50 && f.moveFrame < 66 || key === 'ult2' && f.moveFrame < 17 ? 'front' : 'sheathed') : bladeOf(key, f.moveFrame, v.motion.strike);
     const rest = v.motion.stood, won = this.now?.phase === PHASE.OVER && this.now.winner === f.slot;
     v.fig.twirl = weapon ? 0 : twirl(el, rest);
     if (!weapon) propsBehind(ctx, el, f, rest, this.time);

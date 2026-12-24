@@ -293,6 +293,13 @@ export const ANIMS: Record<string, Record<string, Anim>> = {
     dive: anim(FH, [0.7, [-30, 180, 20, 210, 0, 30, 110, 60, 130]], [1, [30, 20, 14, 14, 0, -36, 120, 54, 136]], [2, [32, 18, 14, 12, 0, -34, 122, 56, 138]]),
   },
 };
+/** Sen: his hand finds the grip, he sinks, and that was the cut. Everything but the ultimate is borrowed (see sim/characters/sen.ts). */
+export const IAI: Pose = [40, -64, 84, 24, 46, -56, 46, 66, 86], CUT: Pose = [26, -96, 24, 92, -4, -66, 6, 64, 72];
+ANIMS.sen = {
+  ...ANIMS.kj,
+  ult: anim(FH, [0.3, [1, -21, 67, 5, 14, -5, 3, 7, 5]], [0.62, [3, -21, 67, 10, 50, -8, 6, 12, 12]], [0.72, [3, -21, 67, 10, 50, -8, 6, 12, 12]], [0.9, IAI], [0.985, [44, -66, 86, 24, 46, -58, 50, 68, 92]], [1, CUT], [2.4, [22, -92, 28, 86, 2, -62, 10, 60, 70]]),
+  ult2: anim(FH, [0.984, [2, -21, 67, 10, 50, -6, 4, 8, 6], 0, 180], [1, [6, -21, 67, 12, 46, -8, 6, 12, 12], 0, 180], [2.4, [2, -21, 67, 10, 50, -6, 4, 8, 6], 0, 180], [2.9, [1, -21, 67, 5, 14, -5, 3, 7, 5], 0, 360]),
+};
 
 /** What a fighter's move looks like, with a sword (1), a hammer (2) or nothing to swing in hand. */
 export function animOf(char: string, move: string, weapon = 0): Anim {

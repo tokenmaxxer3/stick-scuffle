@@ -3,7 +3,7 @@
 //   key: 1 to 4, J, or 5 for the ultimate; W+J and S+J, rush (J out of a dash), air (J in the air) and dive (S+J in the air); JJJJ presses it that often, JJJJ4 and then 4. percent: how hurt the other one is. width: how much of the stage to show; 300 is close, 1100 is wide.
 // Above each picture: the frame since the key was pressed, the frame of the move, and how much of the hit pause is left.
 const [who = 'KJ', what = '4', first = '1', every = '1', percent = '0', width = '420', distance = '50'] = args;
-const NAMES = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji', 'arsen'], main = /J|rush|air|dive/.test(what) ? 'KeyJ' : `Digit${what}`, with_ = { 'W+J': 'KeyW', 'S+J': 'KeyS', dive: 'KeyS' }[what], times = /^J+4?$/.test(what) ? what.replace('4', '').length : 1;
+const NAMES = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji', 'arsen', 'sen'], main = /J|rush|air|dive/.test(what) ? 'KeyJ' : `Digit${what}`, with_ = { 'W+J': 'KeyW', 'S+J': 'KeyS', dive: 'KeyS' }[what], times = /^J+4?$/.test(what) ? what.replace('4', '').length : 1;
 app.startTraining(NAMES.indexOf(who.toLowerCase()), 0, 3);
 app.advance = () => {}; // from here on, time only moves when this script says so
 for (let i = 0; i < 330; i++) app.tick(); // versus screen and countdown

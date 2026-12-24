@@ -12,7 +12,9 @@ import { FONT } from './lettering';
 import { hash, poly, TAU, type Ctx } from './paint';
 import { SCENES, rehearsal } from './cutscene';
 import { crescent, cut, rays, wave } from './cinema';
-import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WASTES, WHITE } from './sets';
+import { DAWN as LAKE, ring, rings, splash } from './lake';
+import { EDGE, LIME, MIST } from './sen';
+import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, picture, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WASTES, WHITE } from './sets';
 import { EMBER, glyph, INK, puff, RAGGED, RING } from './jun';
 import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED, type Pt } from './kj';
 import { prepareBackdrop } from './backdrops';
@@ -27,7 +29,7 @@ import { DASH, ELEMENT, flame, GRAVITY, lurker, silhouette, spike, thread, twink
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (t: number) => 1 - (1 - clamp(t)) ** 3;
-const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE, jun: EMBER, shinji: SPARK, arsen: DAWN };
+const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE, jun: EMBER, shinji: SPARK, arsen: DAWN, sen: LIME };
 
 export interface Ult {
   f: Fighter;
@@ -310,6 +312,19 @@ WORLDS.arsen = {
   live: (c, hw, { fr }, time, low) => {
     if (fr > 14 && fr < 60) { const k = Math.min(1, (fr - 14) / 20) * Math.min(1, (60 - fr) / 8); glow(c, DAWN, 0, 620, 900, 0.7 * k); } // they all feel that he has called
     snowfall(c, -hw, hw, 720, time, low ? 40 : 130);
+  },
+};
+/** The lake his cutscene is on, seen from the stage: the shore is half way up. */
+const SHORE = 380, WATER = picture(['#2a5b72', '#2a5b72'], (c) => c.drawImage(LAKE(), SW / 2 - 640 * (SH / 390), 0, 1200 * (SH / 390), SH));
+WORLDS.sen = {
+  still: WATER, parts: [MIST], tint: '8,40,56',
+  live: (c, hw, { fr, age }, time, low) => {
+    const pull = fr > 60 ? 0.6 : 0.6 * clamp((fr - 6) / 40) ** 2; // he breathes in, and the mist goes with it
+    for (let i = 0; i < (low ? 5 : 12); i++) { const x = (((hash(i) * 2.6 * hw + time * (0.3 + 0.5 * hash(i + 4))) % (2.6 * hw)) - 1.3 * hw) * (1 - pull), r = 190 + 200 * hash(i + 8); c.globalAlpha = 0.34 * (1 - pull * 0.5); c.drawImage(MIST(), x - r, SHORE + 20 + 60 * hash(i + 12) - r * 0.2, r * 2, r * 0.4); }
+    c.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) { const q = (time * 0.006 + i / 4) % 1; ring(c, (hash(i + 20) - 0.5) * hw * 1.7, 470 + 60 * i, 150 * q, 0.5 * (1 - q), 2); } // something fell in, a while ago
+    const line = fr >= 52 && fr < 64 ? 1 - (fr - 52) / 12 : age >= 0 ? clamp(1 - age / 26) : 0; // and then everything has a line through it
+    if (line > 0) cut(c, 0, SHORE + 4, 0, (age >= 0 ? 34 : 15) * line, 1, EDGE, hw * 1.4);
   },
 };
 WORLDS.shinji = {
@@ -687,7 +702,37 @@ const armory: Set = (c, u, time, front) => {
   flare(c, 90, -44, 54 * (1 - gone), 1500 * k, '255,150,60');
   c.globalAlpha = 1;
 };
-const SETS: Record<string, Set> = { arsen: armory, shinji: enough, jun: pack, ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
+/** He breathes in, and everything goes quiet. Then there is a line, longer than any sword. */
+const breath: Set = (c, { fr, age, mv }, time, front) => {
+  if (mv.grab && fr <= 52) {
+    if (!front) { rings(c, 0, 1, fr / 26, 150, 4, 0.9); glow(c, LIME, 14, -34, 20 + 60 * clamp((fr - 40) / 12), clamp((fr - 36) / 10)); return; }
+    for (let i = 0; i < 7; i++) { // what he takes in
+      const q = clamp((fr - 4 - i * 2.4) / 22), s = i % 2 ? -1 : 1, at = (k: number): Pt => { const m = 1 - k; return [8 + s * 170 * m, -62 + (i - 3) * 17 * Math.sin(m * 2.2)]; }; if (q <= 0 || q >= 1) continue;
+      c.globalAlpha = 0.6 * Math.sin(q * Math.PI); c.fillStyle = '#eafcf2'; const [a, b, d, e] = [at(clamp(q * 1.3)), at(clamp(q * 1.3 - 0.12)), at(clamp(q * 1.3 - 0.24)), at(clamp(q * 1.3 - 0.36))]; poly(c, a, [b[0], b[1] - 2.2], [d[0], d[1] - 2.6], e, [d[0], d[1] + 2.6], [b[0], b[1] + 2.2]);
+    }
+    c.globalAlpha = 1;
+    if (fr > 42) twinkle(c, 14, -33, 34 * Math.sin(Math.PI * clamp((fr - 42) / 10)), 0.2, EDGE[2]); // his thumb
+    return;
+  }
+  if (mv.grab) {
+    const n = fr - 52, gone = clamp((n - 3) / 13); if (gone >= 1) return;
+    if (!front) { glow(c, LIME, 170, -42, 260 * (1 - gone), 0.7); return; }
+    c.save(); c.translate(0, -42); c.scale(1, 0.13); crescent(c, 30, 0, 330, 2.5, -0.9, 150 * (1 - gone), out((n + 2) / 3), gone, EDGE); c.restore();
+    cut(c, 190, -42, 0, 7 * (1 - gone), 1, EDGE, 230);
+    return;
+  }
+  if (age < 0 || age > 46) return;
+  const k = out(age / 6), gone = clamp((age - 10) / 28), sprays: [number, number, number][] = [[90, 150, 0.35], [260, 210, 0.5], [470, 170, 0.6]];
+  if (!front) {
+    glow(c, LIME, 120, -42, 620 * k * (1 - gone), 0.9);
+    for (const [i, [x, w, lean]] of sprays.entries()) splash(c, x, 3, w, clamp((age - i * 2) / 34), i * 7 + 3, lean, undefined, 0.75);
+    return;
+  }
+  cut(c, 200, -42, 0, 34 * (1 - gone), 1, EDGE, 1900 * k);
+  rings(c, 60, 2, age / 18, 520, 4, 1);
+  c.globalAlpha = 1;
+};
+const SETS: Record<string, Set> = { sen: breath, arsen: armory, shinji: enough, jun: pack, ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
 /** What happens around the stage, drawn from the fighter's feet: `front` covers the fighters. */
 export function drawUlt(c: Ctx, u: Ult, time: number, front: boolean) {
   c.save();

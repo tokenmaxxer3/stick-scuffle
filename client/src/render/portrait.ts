@@ -15,6 +15,7 @@ import { ball, blob, face, ink, letters, LOOK, RED, SPEED, tube, type Pt } from 
 import { canvas, darken, hash, poly, rgbOf, TAU, type Ctx } from './paint';
 import { bolt, ELEMENT, flame, GRAVITY, thread, twinkle } from './powers';
 import { boulder, STAR } from './sets';
+import { sword } from './sen';
 import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, HEAT, SPARK, surge } from './shinji';
 
 /** What stands around Arsen, left to right. */
@@ -33,7 +34,7 @@ export const tint = (color: string, k: number): string => (k < 0 ? darken(color,
 /** The colors behind each fighter: their element, deep to bright. */
 export const colorsOf = (char: number): readonly [string, string, string] => (ROSTER[char].id === 'brick' ? GRAVITY : ELEMENT[ROSTER[char].id]);
 export const GLOWS: Record<string, () => HTMLCanvasElement> = {
-  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER, shinji: SPARK, arsen: halo('255,60,84'),
+  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER, shinji: SPARK, arsen: halo('255,60,84'), sen: halo('141,255,69'),
 };
 
 /** What the beaten turn into. */
@@ -114,6 +115,11 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
     c.save(); c.translate(452, 556); c.rotate(-2.42); c.scale(4.3, -4.3); drawArm(c, 'greatsword'); c.restore();
     knuckles(c, k, 456, 556, 74, -0.9);
   },
+  sen: (c, k, front) => { // nothing at all, except that his hand is already there
+    if (!front) { limb(c, k, [168, 456, 94], [100, 600, 90], [150, 770, 86]); trunk(c, k, 0.94); return; }
+    c.save(); c.translate(330, 640); c.rotate(-0.42); c.scale(9, 9); sword(c, 0, {}); c.restore();
+    limb(c, k, [486, 462, 98], [590, 606, 96], [420, 640, 80]);
+  },
   shinji: (c, k, front) => { // the one fist, already lit
     if (!front) { limb(c, k, [168, 456, 100], [96, 600, 96], [140, 760, 90]); trunk(c, k, 1); return; }
     glow(c, HEAT, 470, 500, 300, 0.9);
@@ -126,7 +132,7 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
 /** How far the whole body leans. */
 const LEAN: Record<string, number> = { zip: 0.05, comet: -0.03 };
 const HEADS: Record<string, [x: number, y: number, r: number, roll: number]> = {
-  ace: [330, 230, 116, 0.05], brick: [328, 236, 118, 0.03], zip: [332, 236, 112, 0.1], volt: [326, 230, 112, -0.05], comet: [328, 240, 116, 0.05], twine: [334, 262, 104, 0.12], kj: [328, 232, 116, 0.02], jun: [324, 248, 114, 0.1], shinji: [330, 236, 114, 0.1], arsen: [328, 236, 112, 0.04],
+  ace: [330, 230, 116, 0.05], brick: [328, 236, 118, 0.03], zip: [332, 236, 112, 0.1], volt: [326, 230, 112, -0.05], comet: [328, 240, 116, 0.05], twine: [334, 262, 104, 0.12], kj: [328, 232, 116, 0.02], jun: [324, 248, 114, 0.1], shinji: [330, 236, 114, 0.1], arsen: [328, 236, 112, 0.04], sen: [326, 234, 112, 0],
 };
 
 /** All of somebody, back to front. */
@@ -274,6 +280,8 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
       c.rotate(a); c.scale(s, i > 3 ? s : -s); c.translate(butt ? -14 : 0, 0); drawArm(c, arm); c.restore();
     });
     else for (let i = 0; i < 8 * n; i++) { const q = (t * 0.007 + hash(i + 70)) % 1; c.globalAlpha = Math.sin(Math.PI * q); c.fillStyle = '#eef2ff'; const r = 4 + 6 * hash(i); c.fillRect(hash(i + 90) * 660 - 40 * q, q * 640, r, r); }
+  } else if (id === 'sen') { // still water: whatever falls into it can be seen for a long time
+    for (let i = 0; i < (back ? 5 : 0); i++) { const q = (t * 0.004 + i / 5) % 1; c.globalAlpha = (1 - q) * 0.7; c.strokeStyle = i % 2 ? mid : hot; c.lineWidth = 7 * (1 - q) + 1; c.beginPath(); c.ellipse(326, 470, 90 + 560 * q, 26 + 150 * q, 0, 0, TAU); c.stroke(); }
   } else if (back) { // KJ: nothing but ink and his own name
     c.globalAlpha = 0.9;
     c.drawImage(SPEED[Math.floor(t / 4) % 3](), -140, -170, 940, 940);
