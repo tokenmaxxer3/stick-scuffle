@@ -14,7 +14,7 @@ import { dots, POSTERS, type Poster, type Stage } from './posters';
 
 /** In frames: the act, the dark beat, and how long the poster stays. */
 export const ACT = 80, BEAT = 6, HOLD = 165;
-const SLAM = ACT + BEAT;
+export const SLAM = ACT + BEAT;
 export const END = SLAM + HOLD;
 /** From here on it may be skipped: before that, somebody is still hammering their attack button. */
 export const SKIPPABLE = SLAM + 24;

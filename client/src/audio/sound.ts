@@ -389,4 +389,9 @@ export class Sound {
   menu(what: 'hover' | 'click' | 'confirm' | 'back') {
     this.start('menu', what, { hover: 0.22, click: 0.15, confirm: 0.4, back: 0.32 }[what]);
   }
+
+  /** The water between two menus: `up` when it goes on, down when it goes back. */
+  flood(up: boolean) {
+    this.start('menu', 'flood', 0.3, 0, up ? 1.12 : 0.88);
+  }
 }

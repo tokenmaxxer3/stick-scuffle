@@ -198,7 +198,7 @@ export const VOICES = {
 } satisfies Record<string, () => Wave>;
 
 /** Water closes over a bit of air, and it sings on the way up. */
-const bubble = (w: Wave, at: number, f: number, gain: number, tau: number) => add(w, at, thump((t) => f * (1 + 0.9 * Math.min(1, t / (tau * 3))), fade(gain, tau, 0.0015)), tau * 8);
+export const bubble = (w: Wave, at: number, f: number, gain: number, tau: number) => add(w, at, thump((t) => f * (1 + 0.9 * Math.min(1, t / (tau * 3))), fade(gain, tau, 0.0015)), tau * 8);
 /** Stone dragged over stone, `rate` catches a second. */
 function grit(len: number, rate: number, gain: number): Curve {
   const g = swell(gain, len, 0.15);

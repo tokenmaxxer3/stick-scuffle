@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { END, SLAM } from '../render/finish';
+import { HEROES } from '../render/heroes';
+import { POSTERS } from '../render/posters';
 import { ROSTER } from '../sim/characters';
 import { HITS, POWERS } from './sound';
 import { RECORDED, scoreOf, SCORES } from './scores';
@@ -48,6 +51,15 @@ describe('sounds', () => {
       const times = SCORES[c.id].map(([at]) => at);
       expect(Math.min(...times), c.id).toBeGreaterThanOrEqual(-lead! / 60);
       expect(times.filter((at) => at < 0).length, c.id).toBeGreaterThan(5);
+    }
+  });
+
+  it('every fighter has a victory of their own: a pose, a poster and music that is over with it', () => {
+    for (const { id } of ROSTER) {
+      expect(HEROES[id] && POSTERS[id], id).toBeDefined();
+      const cues = SCORES[`win ${id}`];
+      expect(cues.filter(([at, sound]) => at < 0 || at >= END / 60 || !(sound in RECIPES)), id).toEqual([]);
+      expect(cues.some(([at]) => Math.abs(at - SLAM / 60) < 0.02), id).toBe(true); // the blow is on the picture
     }
   });
 

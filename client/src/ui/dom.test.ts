@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { nearest } from './dom';
+import { nearest, tideOf } from './dom';
 
 const box = (left: number, top: number, w = 100, hh = 40) => ({ left, top, right: left + w, bottom: top + hh });
 
@@ -20,4 +20,16 @@ it('moves through a grid of tiles, off its edges and back like you would expect'
   expect(go(13, 0, -1)).toBe(12);
   expect(go(0, -1, 0)).toBe(-1);
   expect(go(2, 0, -1)).toBe(-1);
+});
+
+it('the water knows which way it goes', () => {
+  const el = (cls: string, view = '') => ({ matches: (q: string) => q.split(', ').includes(cls), dataset: { view } }) as unknown as HTMLElement;
+  const menu = el('.title', 'menu'), board = el('.board', 'Settings'), select = el('.cs', 'select');
+  expect(tideOf(menu, board, 'Settings', false)).toBe('dive');
+  expect(tideOf(menu, select, 'Practice', false)).toBe('surf');
+  expect(tideOf(board, menu, 'Back', false)).toBe('back');
+  expect(tideOf(select, board, '', true)).toBe('back'); // Escape
+  expect(tideOf(select, null, 'Fight!', false)).toBe('dive'); // into the fight
+  expect(tideOf(null, el('.ps'), '', false)).toBe('drop'); // out of nowhere: the pause
+  expect(tideOf(el('.finish'), el('.rs', 'results'), '', false)).toBe('surf');
 });

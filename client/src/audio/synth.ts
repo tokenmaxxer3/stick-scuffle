@@ -3,7 +3,7 @@
 
 import { add, air, blank, build, buzz, drive, echo, fade, filtered, glide, level, pluck, RATE, ring, rnd, saws, sparks, struck, swell, thump, type Curve, type Wave } from './tools';
 import { FEATS } from './feats';
-import { VOICES } from './voices';
+import { bubble, VOICES } from './voices';
 export { RATE, type Wave } from './tools';
 
 const whoosh = (len: number, freq: number, q: number, extra?: (w: Wave) => void) => () => build(len, (w) => {
@@ -564,6 +564,12 @@ const COMMON = {
     add(w, 0, air('band', (t) => 260 + 6800 * (t / 1) ** 2.4, 1.6, swell(3.4, 1.04, 0.97)));
     add(w, 0, filtered(saws(130.8, [0, 0.2, -0.2]), (t) => 300 + 4200 * t * t, 1.4, (t) => 0.5 * (t / 1.05) ** 2 * (0.6 + 0.4 * Math.sin(2 * Math.PI * (7 * t + 9 * t * t)))));
     add(w, 0, thump((t) => 60 * 2 ** (t * 2.6), swell(0.5, 1.04, 0.95)));
+  }),
+  /** Water over the whole screen, and off again. */
+  flood: () => build(0.75, (w) => {
+    add(w, 0, air('low', (t) => 300 + 2600 * Math.sin(Math.min(1, t / 0.6) * Math.PI) ** 2, 0.9, swell(1.5, 0.72, 0.34)));
+    add(w, 0, air('band', glide(900, 3200, 0.2), 0.7, swell(0.7, 0.6, 0.3)));
+    for (let i = 0; i < 16; i++) bubble(w, rnd(0.08, 0.6), rnd(380, 1100), rnd(0.04, 0.14), rnd(0.012, 0.03));
   }),
   applause: () => build(1.7, (w) => {
     for (let k = 0; k < 330; k++) { const at = rnd(0, 1.45); add(w, at, air('band', rnd(900, 2600), 1.6, fade(rnd(0.3, 1) * Math.min(1, at / 0.25 + 0.2) * Math.min(1, (1.6 - at) / 0.5), 0.007)), 0.05); }

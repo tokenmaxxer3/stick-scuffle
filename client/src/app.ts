@@ -140,11 +140,12 @@ export class App {
     this.sound.setVolumes(this.settings.volume, this.settings.mix);
     this.applyDetail();
     document.getElementById('ui')!.addEventListener('click', (e) => {
-      const on = (e.target as HTMLElement).closest('button, .stepper');
+      const on = (e.target as HTMLElement).closest('button:not(.finish), .stepper');
       if (on) this.sound.menu(on.matches('.plank, .fight, .primary') ? 'confirm' : on.textContent === 'Back' ? 'back' : 'click');
     });
     document.getElementById('ui')!.addEventListener('focusin', () => { if (performance.now() - this.ui.shownAt > 80) this.sound.menu('hover'); });
     this.ui.onBack = () => this.sound.menu('back');
+    this.ui.onTide = (kind) => this.sound.flood(kind !== 'back');
     this.ui.rider = () => { const me = this.lobby?.players.find((p) => p.slot === this.mySlot); return { char: Math.max(0, me ? charIndex(me.char) : this.practice.me), color: me?.color ?? 0 }; };
     this.conn.onMessage = (m) => this.onServer(m);
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
@@ -675,7 +676,8 @@ export class App {
     still.getContext('2d')!.drawImage(game, 0, 0);
     this.cheer = [0, `win ${id}`];
     this.endMatch();
-    this.ui.show(finishScreen(f, still, this.settings.lowDetail, (s) => { this.cheer![0] = s; }, () => this.ui.show(results)));
+    const screen = finishScreen(f, still, this.settings.lowDetail, (s) => { this.cheer![0] = s; }, () => { if (this.ui.current === screen) this.ui.show(results); }); // not if the next match has begun meanwhile
+    this.ui.show(screen);
   }
 
   private finishOnline() {

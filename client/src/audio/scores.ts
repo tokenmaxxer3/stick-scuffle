@@ -308,3 +308,33 @@ const CATCHES: Record<string, Cue[]> = {
   shinji: [[1, 'bolt', 0.3, 0, 0.1], ...hit(2, 0.58, 'shinjiHeavy', 'splat'), ...run(10, 3, 'bolt', 0.34, [0, 4, 7, 9, 12], 7), ...run(10, 3, 'dodge', 0.24, [0, 1, 2, 3, 4]), [24, 'counter', 0.12, 11], ...hit(27, 0.62, 'splat'), ...run(27, 1.7, 'late', 0.34, [0, 2, 1, 4, 3, 5, 7]), ...run(28.7, 1.7, 'taiko', 0.3, [2, 4, 0, 5, 3]), [38, 'bolt', 0.46, -4], [39, 'riser', 0.26, 9, 0.2], [49, 'lightson', 0.3, 5]],
 };
 for (const { id, moves } of ROSTER) SCORES[id].unshift(...CATCHES[id].map(([fr, sound, gain, semis, len]): Cue => [(fr - 1 - moves.ult2.lead!) / 60, sound, gain * (id === 'kj' ? 0.45 : 1), semis, len && len > 2 ? len / 60 : len]));
+
+/** The act takes 1.33 seconds, then a dark breath, and at 1.43 the poster lands (render/finish.ts). `home` is the chord of their own music, `tune` what their own instrument makes of it. */
+const win = (home: number[], big: SoundName[], [lead, step, gain, tune]: [SoundName, number, number, (number | null)[]], act: Cue[], after: Cue[] = []): Cue[] => {
+  const close = 1.43 + step * (tune.length + 1);
+  return [
+    ...act, [0.8, 'riser', 0.2, 2, 0.5], ...hit(1.43, 0.62, ...big), ...chord(1.43, 'horn', 0.26, home), ...chord(1.43, 'strings', 0.07, home.map((n) => n + 12), 1.2),
+    ...run(1.43 + step, step, lead, gain, tune), ...run(1.43 + step, step * 2, 'bass', 0.2, tune.filter((_, i) => i % 2 === 0).map((_, i) => home[i % home.length] - (i % 4 === 3 ? 12 : 0))), ...run(1.43 + step * 2, step * 4, 'taiko', 0.3, [0, 5, 0, 7].slice(0, Math.floor(tune.length / 4))),
+    [close, 'taiko', 0.44, -5], ...chord(close, 'horn', 0.18, home.slice(0, 2), 1.2), ...chord(close, 'strings', 0.08, [...home, home[0] + 12], 1.5), ...after,
+  ];
+};
+/** Under the victory screen: a little of what they do there, and a fanfare in the key of their ultimate. */
+const WINS: Record<string, Cue[]> = {
+  ace: win([2, 9], ['aceBig', 'fireball'], ['stab', 0.12, 0.2, [14, null, 14, 17, null, 14, 21, null, 19, 17, null, 14]], [[0, 'blaze', 0.12, 5, 0.75], [0.02, 'heart', 0.3], [0.5, 'heart', 0.34], [0.8, 'puff', 0.5], [0.84, 'counter', 0.1, -3]]),
+  brick: win([0, 7], ['brickBig', 'quake'], ['horn', 0.3, 0.2, [0, null, 3, null, 7]], [[0.2, 'brickSwing', 0.3, -4], [0.47, 'brickHeavy', 0.6], [0.47, 'quake', 0.34, 3], [0.47, 'taiko', 0.5, -7], [1.1, 'brickStep', 0.34]], [[2.03, 'brickB', 0.3], [2.63, 'brickB', 0.34, -2], [3.23, 'slam', 0.3, -4]]),
+  zip: win([-3, 4], ['cuts', 'zipHeavy'], ['koto', 0.14, 0.3, [9, null, 12, 9, 7, null, 4, null, 2, 4, null]], [...run(0, 0.045, 'zipStep', 0.22, [7, 5, 6, 4, 5, 3, 4, 2]), [0.05, 'shadows', 0.2, 3, 0.4], [0.4, 'koto', 0.24, -3], [0.76, 'koto', 0.2, 4], [0.77, 'zipSwing', 0.2, -5]]),
+  volt: win([4, 11], ['thunder', 'voltBig'], ['stab', 0.105, 0.19, [16, 16, null, 19, 16, null, 23, null, 22, 19, null, 16, 14, null]], [[0, 'charge', 0.24, 0, 0.66], [0.7, 'skybolt', 0.44], [0.72, 'zap', 0.3], [0.86, 'zap', 0.24, 4], [1.0, 'spark', 0.24, 2], [1.12, 'zap', 0.2, 7]], [[3.6, 'thunder', 0.12, -7]]),
+  comet: win([0, 7], ['newstar', 'cometHeavy'], ['bell', 0.115, 0.22, [4, 7, 11, 12, null, 11, 14, 16, null, 19, 16, 19, 24]], [[0, 'streak', 0.3, 5, 0.6], ...run(0.63, 0.06, 'bell', 0.2, [16, 19, 23, 28]), [0.63, 'cometA', 0.3, 5], ...chord(0.63, 'strings', 0.05, [12, 16], 0.6)]),
+  twine: win([-3, 4], ['twineBig', 'cradle'], ['bell', 0.15, 0.2, [9, 12, 11, 9, 4, 8, 9, null, 12]], [[0.1, 'weave', 0.26, 3], [0.1, 'cable', 0.24, 5, 0.3], ...run(0.2, 0.17, 'koto', 0.2, [-3, 4, 0, 4]), [0.55, 'applause', 0.34, 0, 0.78], [0.7, 'tug', 0.2, -3]], [[1.6, 'applause', 0.36], [2.9, 'applause', 0.24]]),
+  kj: win([-3, 4], ['kjHeavy', 'gong'], ['bass', 0.13, 0.34, [-3, -3, null, 0, -3, null, 4, 2, null, -3, 0, null]], [[0.02, 'heart', 0.4], [0.3, 'break', 0.24, 5, 0.16], [0.53, 'break', 0.3, 2, 0.2], [0.8, 'kjStep', 0.4], [1.02, 'heart', 0.46]], [[2.21, 'stab', 0.2, -3], [2.99, 'stab', 0.2, 4]]),
+  jun: win([-5, 2], ['junBig', 'gong'], ['koto', 0.13, 0.3, [7, null, 10, 9, 7, null, 2, null, 3, 2, -2, null, -5]], [[0, 'pack', 0.14, -2, 0.5], ...run(0.3, 0.117, 'poof', 0.26, [0, 2, -2, 3]), [0.8, 'junCut', 0.4], [0.82, 'koto', 0.24, -5]], [[1.9, 'howl', 0.26]]),
+  shinji: win([4, 11], ['shinjiBig', 'bolt'], ['stab', 0.09, 0.18, [16, null, 16, 19, 21, null, 23, 21, 19, null, 16, null, 14, 16, null, 28]], [[0, 'heart', 0.3], [0.13, 'shinjiDash', 0.44], [0.16, 'streak', 0.3, 7, 0.24], [0.45, 'shinjiStep', 0.2], [0.85, 'bolt', 0.2, 7], [0.9, 'land', 0.34, -2], [1.0, 'land', 0.3], [1.1, 'bolt', 0.16, 11]]),
+  arsen: win([2, 9], ['arsenBig', 'slam'], ['stab', 0.13, 0.19, [2, null, 9, 14, null, 12, 9, null, 17, 16, null]], [[0.03, 'arsenSwing', 0.3], [0.05, 'bladePickup', 0.22, 5], [0.26, 'arsenSwing', 0.3, 3], [0.28, 'bladePickup', 0.22, 2], [0.49, 'arsenSwing', 0.3, -3], [0.51, 'bladePickup', 0.22, 7], [0.72, 'hammerPickup', 0.34, -3], [0.84, 'arsenHeavy', 0.44]]),
+  // No fanfare: a gong, water, and a few strings.
+  sen: [
+    [0, 'senDrop', 0.4], [0.17, 'senSwing', 0.34], [0.27, 'senDrop', 0.3, 5], [0.57, 'senDrop', 0.34, -3], [0.74, 'koto', 0.2, 0], [0.97, 'senOut', 0.34, 0, 0.36],
+    [1.43, 'gong', 0.4], [1.43, 'senBig', 0.4], [1.43, 'taiko', 0.44, -7], ...chord(1.45, 'strings', 0.1, [-12, 0, 7], 2.6), [1.5, 'senTide', 0.24, -3],
+    ...run(1.9, 0.3, 'koto', 0.32, [12, 8, 7, null, 1, 0]), [2.3, 'senDrop', 0.24, 4], [3.0, 'senDrop', 0.2, 9], [3.7, 'bell', 0.1, 0], [3.75, 'senOut', 0.3, -2],
+  ],
+};
+for (const id in WINS) SCORES[`win ${id}`] = WINS[id];
