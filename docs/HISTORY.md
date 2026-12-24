@@ -7,6 +7,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `ef7c62e` (2026-12-24): Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting. Earlier the same day: Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
+- **Waiting on `next`:** the combo counter sits a little higher, so that the hints J, W+J, S+J no longer cover the word under it. It goes live when the owner says "Put it live".
 - **Next step:** the owner plays Sen. After that, the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Waiting for the owner:** whether they like the names and titles of Arsen and Sen, and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
@@ -34,7 +35,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Done:** `next` merged into `main` (`ef7c62e`), page and server deployed, `next` deleted.
 - **Checked before:** 521 tests, the build, 400 fights per pairing (worst 64 to 36), five minutes per fighter over a bad connection without a desync, Sen against Arsen online on the local page. One test ran out of time while the balance check ran next to it, and passed three times by itself.
 - **Checked on the public page:** Sen against Arsen online without a desync (the old server would have refused Sen), both ultimates (one late picture of 71 ms at the start of Sen's), and the combo counter with real hits in all three settings.
-- **Found:** with an ultimate ready or a weapon in hand, the hints J, W+J, S+J cover the word under the combo count ("Nasty").
+- **Found:** with an ultimate ready or a weapon in hand, the hints J, W+J, S+J cover the word under the combo count ("Nasty"). Repaired on `next`, not live yet: the counter stands 516 units above the bottom now, clear of five moves and the hints, and several combos at once stand next to each other. Looked at with five moves, with three combos, and with "12 hits, Merciless" in a narrow window; tests and build pass.
 
 ### 2026-12-24: Arsen changes weapons fluidly, combo counter at the side (live since 2026-12-24, `ef7c62e`)
 

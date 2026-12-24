@@ -375,15 +375,15 @@ function letterWidth(c: Ctx, s: string, size: number) {
 // ---------- in the middle of the fight ----------
 
 const RANKS: [number, string][] = [[11, 'Merciless'], [8, 'Brutal'], [6, 'Savage'], [4, 'Nasty']];
-/** At the side they are above your moves. If several are going on at once: one, another over it, and then two more next to those. */
-const ROWS = [0.36, 0.15];
+/** At the side it is this far above the bottom: clear of your moves, five of them with an ultimate, and of the hints on top of those. Several at once stand next to each other. */
+const ABOVE_MOVES = 516;
 function drawCombo(ctx: Ctx, r: Renderer, s: GameState, p: Plate, place: ComboPlace) {
   const c = p.combo, u = r.scale, live = c.over === LONG_AGO, late = r.time - c.over;
   if (!c.n || (!live && late > 46)) { if (!live && late > 46) Object.assign(c, { n: 0, x: 0, over: LONG_AGO }); return; }
   if (place === 'off') return;
   const by = s.fighters[c.by], color = by ? colorOf(by) : '#ffffff', pop = Math.max(0, 1 - (r.time - c.at) / 10), rank = RANKS.find(([n]) => c.n >= n);
   const side = place === 'side', away = side && !live ? Math.max(0, (late - 34) / 12) ** 2 : 0; // it slides in from the edge and out again
-  const x = side ? (138 + 230 * (c.row >> 1) - 280 * (1 - swift((r.time - c.from) / 7) + away)) * u : Math.max(120 * u, Math.min(r.W - 120 * u, c.x)), y = side ? r.H * ROWS[c.row % 2] : Math.max(96 * u, Math.min(r.H - 200 * u, c.y)) - (live ? 0 : late * 0.5 * u);
+  const x = side ? (138 + 230 * c.row - 280 * (1 - swift((r.time - c.from) / 7) + away)) * u : Math.max(120 * u, Math.min(r.W - 120 * u, c.x)), y = side ? r.H - ABOVE_MOVES * u : Math.max(96 * u, Math.min(r.H - 200 * u, c.y)) - (live ? 0 : late * 0.5 * u);
   ctx.save();
   ctx.globalAlpha = live ? 1 : Math.min(1, (46 - late) / 12);
   ctx.translate(x, y);
