@@ -105,7 +105,8 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `fire.ts` | Fire, blasts and smoke: a small simulation of hot air, run once, its pictures kept in flat tones and stamped. Other colors make starlight and discharges of the same films |
 | `arcs.ts` | What a fist or a foot leaves in the air, for everybody something else |
 | `arms.ts` | Sword, hammer, gun, their swings, tracers, and the supply crates |
-| `neon.ts` | Neon letters, stick figures and steel boxes, for Downpour and the menus |
+| `neon.ts` | The letters and stick figures of neon signs (`tube`), for Downpour. The painted signs of the main menu and the carvings on the Lagoon follow the same lines |
+| `tropics.ts` | What the beach is made of, for the Lagoon and all menus: the paints (`PAINT`), palms, flowers, leaves, bamboo with its lashings, painted wooden boards (`board`) and brush strokes |
 | `effects.ts` | Everything events leave behind: sparks, blood, craters, impact frames, shake. Drops that land near a stain run into it and make it grow; `tread` leaves footprints when somebody walks through one |
 | `gore.ts` | Blood, smoke and torn bits as stamps. `GUSH`: four sprays of eight drawings each, `gush` steps through them; `POOL` and `SPLASH` for the ground |
 | `kj.ts`, `jun.ts`, `shinji.ts` | How these three look; their moves, portrait and cutscene share it |
@@ -122,8 +123,8 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |
 | `background.ts` | The three kingdom maps, and `THEMES` for all maps |
-| `downpour.ts`, `undertow.ts`, `singularity.ts` | One map each. `downpour.ts` also has the noise and glow helpers everybody uses |
-| `brawl.ts` | The endless fight behind the main menu |
+| `downpour.ts`, `undertow.ts`, `singularity.ts`, `lagoon.ts` | One map each. `downpour.ts` also has the noise and glow helpers everybody uses |
+| `brawl.ts` | The endless fight behind the main menu, on the Lagoon |
 | `intro.ts` | The versus screen |
 | `hud.ts` | Plates with damage and guts, cooldowns, what can follow a hit, the way out of a combo, combo counter, clock |
 | `knockout.ts` | Column of light, broken glass, "KO!" |
@@ -140,7 +141,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `feats.ts` | Powers, weapons, what happens between two fighters (parry, clash, breakout), and the menu |
 | `synth.ts` | Everything else, and `RECIPES`, which joins them all |
 | `maker.ts` | Runs the recipes on a thread of its own, so the picture never waits |
-| `sound.ts` | Which event plays which sound; volume groups; rain |
+| `sound.ts` | Which event plays which sound; volume groups; `ambience`, the surf or the rain around a map |
 | `scores.ts` | Music and noises of every cutscene and hit moment |
 | `kj21.mp3` | The recording for KJ's cutscene |
 | `jun.mp3` | The recording for Jun's, from the clip it follows. Covers everything from second 0.2 on and fades out while the picture tears apart, which has our own sound on top |
@@ -151,22 +152,23 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | File | What it does |
 |---|---|
 | `dom.ts` | `h()` to build elements, buttons, sliders, and the screen stack with keyboard and gamepad focus |
-| `title.ts` | The main menu, a scaffold of neon signs; `neonSign` and `scaffold` for the other screens |
-| `board.ts` | Every screen behind it (Settings, Sound, Controls, Play online, Connecting): `board` is the sign with whatever rows you give it, `lamps` a choice with one lamp per option, `plate` a small sign as a button |
+| `title.ts` | The main menu: painted signs (`plank`) on a rack of bamboo (`rack`). The other screens use both |
+| `board.ts` | Every screen behind it (Settings, Sound, Controls, Play online, Connecting): `board` is the sign with whatever rows you give it, `shells` a choice with one shell per option, `small` a small sign as a button |
+| `shore.ts` | The beach behind character select, Fighters, pause and results |
 | `select.ts` | Character select, for practice, training and online rooms |
 | `theater.ts` | A small stage with a real simulation and the real renderer that performs a move, a combo or an ultimate over and over |
 | `fighters.ts` | The Fighters screen, also the move list in a match; and `keycaps` |
 | `pause.ts` | The pause menu |
 | `lobby.ts` | Turns the server's lobby message into a model for `select.ts`; `combatRules`, the rows for EZ Mode and breakouts on every screen that sets up a fight |
 | `movelist.ts` | Every attack of a fighter as data, with keys, damage and what it goes into. The Fighters screen, the pause menu and the README are made from it |
-| `results.ts`, `logo.ts`, `pictures.ts` | Results, the neon title, moving pictures on menu screens |
+| `results.ts`, `logo.ts`, `pictures.ts` | Results, the painted title, moving pictures on menu screens |
 
 ### Scripts and settings
 
 | File | What it does |
 |---|---|
 | `scripts/dev.mjs` | `npm run dev`: client and server together |
-| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome: `online`, `ultimate`, `strip` (every frame of a move), `scene` (a cutscene on one page), `life` (idle, run and so on in single frames), `faces` (portraits), `flashes` (a count); see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
+| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome: `online`, `ultimate`, `strip` (every frame of a move), `scene` (a cutscene on one page), `life` (idle, run and so on in single frames), `faces` (portraits), `flashes` (a count, on any map); see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
 | `client/scripts/balance.ts`, `client/scripts/soak.ts` | Balance table, desync soak test |
 | `client/scripts/combosearch.ts` | Finds combos that work from 0 to 100 %: `npx tsx scripts/combosearch.ts jun 9` |
 | `client/scripts/readme.ts` | Writes the README's part on each fighter from the game's data: `npx tsx scripts/readme.ts` |

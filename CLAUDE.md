@@ -22,7 +22,7 @@ You are taking over a finished, live game. This file has the rules and the daily
 
 ## What it is
 
-An online platform fighter in the browser, with stick figures, for 2 to 4 players who each sit at their own PC. Nine fighters, six maps, weapons, ultimates with cutscenes. TypeScript and Canvas 2D without a game engine. Every client runs the same deterministic simulation (rollback netcode); the server only passes on key presses.
+An online platform fighter in the browser, with stick figures, for 2 to 4 players who each sit at their own PC. Nine fighters, seven maps, weapons, ultimates with cutscenes. TypeScript and Canvas 2D without a game engine. Every client runs the same deterministic simulation (rollback netcode); the server only passes on key presses.
 
 ## The owner's standing rules
 
@@ -55,7 +55,7 @@ Run them in the repo's root folder.
 | `npm run dev` | Game at http://localhost:5173/ and server on port 8080 | |
 | `npm test` | All tests | 5 s |
 | `npm run build` | Checks all types and builds the page | 5 s |
-| `npm run balance -w client -- 400` | CPU against CPU, 400 fights per pairing. Ends with an error if a pairing is worse than 65 to 35 | 55 s |
+| `npm run balance -w client -- 400` | CPU against CPU, 400 fights per pairing. Ends with an error if a pairing is worse than 65 to 35 | 70 s |
 | `npm run soak` | Five minutes of game time per fighter over a bad connection; must report no desync | 10 s |
 | `npm run play -- ultimate Shinji` | Plays an ultimate in an invisible Chrome and saves pictures to `shots/` | 35 s |
 | `npm run play -- online Jun Twine` | Plays a two-player match through the server and looks for desyncs | 50 s |

@@ -7,7 +7,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `f2e7efe` (2026-12-24): Shinji's ultimate drawn from scratch with the sound of its clip, new blood, and very quick taps on the keyboard no longer get lost. Before that, on 2026-12-23: the big rework, EZ Mode, the number of breakouts, the cartoon look with stickmen, and settings in the style of the main menu. The server is unchanged since then.
-- **Waiting on the branch `next`:** Jun's ultimate drawn from scratch, with the sound of its clip. It goes live when the owner says "Put it live".
+- **Waiting on the branch `next`:** Jun's ultimate drawn from scratch, with the sound of its clip; and the tropical look: the new map Lagoon, which is also the default, and all menus on a sunny beach. It goes live when the owner says "Put it live". The list of maps changed, so the server has to redeploy with it.
 - **Next step:** the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
@@ -21,11 +21,24 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | Players on different versions can desync | Nothing checks the version when joining a room |
 | Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 58 % (KJ) of the picture, the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
+| The Lagoon moves a lot of light and dark past you | When the camera follows somebody who was launched, the finishers count 33 to 46 % in our flash counter there, against 14 to 30 % on the castle hill. The impact frames are the same; it is sand, palms and sea sliding by. Numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second |
 
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: The tropical look and the Lagoon (on `next`)
+
+- **Asked:** "make the game have a more tropical vibe, menus should look nice vibrant and main menu should be sunny and beautiful, also add like a nice beachside or sunny day map or something."
+- **Done:**
+  - **A seventh map, Lagoon,** now the default and the place of the endless fight behind the main menu: a rock with a sandy top in a turquoise bay, a volcano with steam, limestone pillars, huts on stilts, sailing boats, palms, a beach with parasols. Dolphins jump and macaws cross; after a knockout all of them do. You can stand on the roof of the beach bar and on both floors of the lookout.
+  - **Main menu:** painted wooden signs on a bamboo rack, Play online on a surfboard, and a painted title with a stick man who kicks the C.
+  - **Every other menu** belongs to the same beach: wooden boards, paper cards, shells as switches, leaves and flowers in the corners. The purple-black, the steel and the neon are gone from the menus; Downpour keeps its neon.
+  - **Sound:** quiet surf on the Lagoon and in the main menu, a little louder than the rain on Downpour at its peaks and softer on average; menu sounds like a wooden xylophone. The volume is now called "Sea, rain and thunder".
+- **Found on the way:** the balance check failed with Brick against Volt at 34 to 66. Over 3,500 fights it is 38 to 62, and the Lagoon is Brick's best map (47 %), so that was luck. The check now lets such a pairing fight 1,600 more and counts all of them.
+- **Checked:** every menu in pictures, also in a tall, narrow window; the main menu with the keyboard alone; the map from eight places, in high and low detail; an online match on the Lagoon without a desync; 442 tests, the build, the soak test, the balance. Drawing the Lagoon takes about as long as Undertow, in both levels of detail.
+- **Not checked:** how anything sounds, a real gamepad, Firefox, and pictures per second on the PC by itself, because a game was running on it.
 
 ### 2026-12-24: The sound of Jun's clip (on `next`)
 

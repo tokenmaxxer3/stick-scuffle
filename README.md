@@ -24,7 +24,7 @@ Every fight opens with a versus screen that introduces the fighters. Against the
 
 No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all nine and performs every move, combo and ultimate for you on a little stage.
 
-Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound**, in Settings and in the pause menu, has a master volume and one each for attacks, hits, movement, pickups, rain and thunder, and the menu.
+Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **Sound**, in Settings and in the pause menu, has a master volume and one each for attacks, hits, movement, pickups, the sea, rain and thunder, and the menu.
 
 ## Controls
 
@@ -151,7 +151,8 @@ The cutscenes and the hardest hits flash. If your system asks for less motion, t
 
 ## Maps
 
-- **Downpour** (default): a wide rooftop over a harbor city on a stormy night, with two scaffolds and a girder that a crane swings across.
+- **Lagoon** (default): a rock with a sandy top in a sunny bay, between a volcano and the beach. A beach bar to stand on at the left, a lookout with two floors at the right.
+- **Downpour**: a wide rooftop over a harbor city on a stormy night, with two scaffolds and a girder that a crane swings across.
 - **Undertow**: the deck of a sunken ship in a drowned city, with a wide yard and a crow's nest above it.
 - **Singularity**: a station hanging over a black hole while a planet falls apart next to it. A short stage, with a rock drifting off either end.
 - **Plateau**: a sunny hill below the castle, with two platforms.

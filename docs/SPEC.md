@@ -12,7 +12,7 @@ This is what the owner asked for on day one (2026-12-21), word for word, apart f
 | No dash button | Double-tap A or D to dash |
 | 1 byte of input per frame | 18 bits (`MAX_INPUT` in `shared/src/index.ts`) |
 | 4 characters with their old movesets | 9 fighters, all with new moves; see the README |
-| 3 stages | 6, with Downpour as the default |
+| 3 stages | 7, with Lagoon as the default |
 | Sword and hammer | Also a gun with 6 bullets; every weapon has an ability |
 | Nothing about ultimates, marks, blood, cutscenes, the versus intro | All of them exist |
 | Combos listed as Light and Heavy presses | `combos` in each character file, checked by `npm test` |

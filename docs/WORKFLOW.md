@@ -45,7 +45,7 @@ Write your own script for anything else, in `scripts/play/` if it is worth keepi
 
 ```js
 // Volt's 3 in Training, at three moments.
-app.startTraining(3, 0, 3); // Volt, against Ace, on Downpour
+app.startTraining(3, 0, 3); // Volt, against Ace, on Downpour; the maps are numbered as in STAGE_IDS
 await wait(5200);           // versus screen and countdown
 key('Digit3', true); await wait(60); key('Digit3', false);
 for (const n of [1, 2, 3]) { await wait(120); await shot(`volt3-${n}`); }
@@ -72,7 +72,7 @@ npm run play -- scene Brick 0 18 24 6 Jun
 
 `npm run play -- life idle,run ace,jun 150` puts single frames of what somebody does between the hits side by side (idle, run, fidget, jump, guard, cheer, stop, land; add `"" -1` to face left). `npm run play -- faces Ace,Jun angry,hurt` shows portraits in several moods.
 
-All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. If it says that the ultimate hit nobody, run it again.
+All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. The number of a map goes last: `flashes 4 all 6` counts on the Lagoon. If it says that the ultimate hit nobody, run it again.
 
 `--calm` behind any of these plays like a computer that is set to show less motion. `--url=http://localhost:5199/` plays another copy of the game: to compare with an older version, check it out into a folder of its own with `git worktree add`, link `node_modules` into it, and serve it on another port (`npx vite --port 5199 --strictPort` in its `client`). The same trick lets you try something without disturbing the owner's running game. Remove the link before you remove the folder.
 
@@ -91,7 +91,7 @@ Good for menus and for trying things by hand. Its page **stands still while the 
 
 ## Balance
 
-`npm run balance -w client -- 400` lets hard CPUs fight, 400 times per pairing, and prints a table of win rates. It fails if a pairing is worse than 65 to 35.
+`npm run balance -w client -- 400` lets hard CPUs fight, 400 times per pairing, and prints a table of win rates. It fails if a pairing is worse than 65 to 35. 400 fights can be five points off by luck alone, so a pairing outside the limit fights 1,600 more, and all 2,000 count ("fought on" in the table).
 
 - It passes since 2026-12-23; the worst pairing is 64 to 36. Compare the table before and after your change.
 - 100 fights are only good for a first look. 300 were once 5 points off. For a decision, use 400, and 1600 for a pairing close to the limit.
@@ -210,6 +210,7 @@ ffmpeg -t 19.7 -i <file> -vn -map_metadata -1 -af "volume=-7.2dB,afade=t=in:d=0.
 - After a change to `shared`, restart the local server. After the desktop app has restarted, both servers are gone; start them again.
 - A `//` comment put into the middle of one of the long lines switches off the rest of that line. Put it at the end.
 - On YouTube, wait until the ad is over before you jump to a time, and don't let the video repeat: an ad then repeats forever.
+- The owner may be playing something else on this PC while you measure. Then every time is several times too long. Draw what you compare in turn, picture by picture, so it slows all of them alike, and look at the differences only.
 - A canvas that isn't attached to the page may have no real size. Times measured on it mean nothing.
 - On a computer without a graphics card (a cloud session), many game frames pass between two pictures, so a script's key presses arrive late and the same keys can do different damage. That is not a desync. To compare numbers, use low detail, or run `step` in Node as the tests do.
 - Heavy scripts running next to `npm test` can make the audio test time out.
