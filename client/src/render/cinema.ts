@@ -254,7 +254,6 @@ export function jolt(c: Ctx, t: number, k: number, amp = 12) {
 
 /** An impact frame: everything in flat ink. */
 export interface Ink { bg: string; blot: string; rays?: string; me: string; foe: string }
-export const NIGHT_INK: Ink = { bg: '#050308', blot: '#ffffff', rays: '#ffffff', me: '#050308', foe: '#050308' };
 export const PAPER_INK: Ink = { bg: '#ffffff', blot: '#050308', rays: '#050308', me: '#ffffff', foe: '#ffffff' };
 export const BLOOD_INK: Ink = { bg: '#050308', blot: RED, rays: RED, me: '#ffffff', foe: '#ffffff' };
 export const EMPTY: Ink = { bg: '#ffffff', blot: '#ffffff', me: '#050308', foe: '#050308' };

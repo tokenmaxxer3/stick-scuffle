@@ -144,7 +144,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Comet | Morning Star | A jump, and a dive some way ahead | He kicks you off the planet, draws a constellation with you, collects a light from everyone down there and brings it home, with you under it. |
 | Twine | Curtain Call | Nine threads, almost as far as the screen | You have the leading part in his puppet theatre, until the golden shears close. |
 | KJ | Unlimited Flex Works | A dash that grabs the first person in his way | The 21 Series, ending in one punch. |
-| Jun | No More Games | He and his clones run low; he grabs the first person in his way | He throws you, stops everything you try, takes you apart with his claws, and puts everything he knows into two open hands. |
+| Jun | No More Games | He and his clones run low; he grabs the first person in his way | He wins the fight for your hands, throws you and breaks your neck. No more games: he stops everything you have left, presses where it hurts, tears at you faster than the eye can follow, and puts everything he knows into two open hands. |
 | Shinji | Too Late | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, on a plain where nothing is left standing, puts everything into one fist, and turns his back. Then every punch he threw lands once more. |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
@@ -474,7 +474,7 @@ To set up your own copy:
 
 KJ and the 21 Series come from the animation *KJ's Final Ride*: animation by Stealth (Da Sassy Owl) and King, voice by Sora, character by KJ (kilojoule19). The cutscene of his ultimate is redrawn in code after that scene (`client/src/render/scenes/kj.ts`). Its sound (`client/src/audio/kj21.mp3`) is taken from the animation; the music in it is *God only knows* by A-One (composer ELEMENTAS, lyricist Yassie).
 
-Jun and his moves follow the fighter of the same name in the *Combat Gods II* stick figure animations, seen in [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou and [Jun No More Games](https://www.youtube.com/watch?v=sEaOdUkNUBw) by hiklo. Everything about him here is redrawn and synthesized in code (`client/src/render/scenes/jun.ts`); nothing is copied from the videos.
+Jun and his moves follow the fighter of the same name in the *Combat Gods II* stick figure animations, seen in [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou and [Jun No More Games](https://www.youtube.com/watch?v=sEaOdUkNUBw) by hiklo. The cutscene of his ultimate is redrawn in code after a scene in the first one (`client/src/render/scenes/jun.ts`); its sound is synthesized.
 
 Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch?v=d_qGO4GrbQM), [Combat gods REMAKE](https://www.youtube.com/watch?v=X2Cv8DbygpA) and [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou. The cutscene of his ultimate is redrawn in code after a scene in the remake (`client/src/render/scenes/shinji.ts`), with its own ending. Its sound up to that ending (`client/src/audio/shinji.mp3`) is taken from the remake; his moves are new ones in the same spirit.
 

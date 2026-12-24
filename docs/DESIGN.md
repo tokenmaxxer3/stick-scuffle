@@ -41,7 +41,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - Use impact frames: single frames in two or three flat colors when a blow lands. "They give hype and aura." How to make them is in [ANIMATION.md](ANIMATION.md#impact-frames).
 - Keep to who the fighter is. Shinji once made the sun rise and said "GOOD MORNING."; the owner had it removed as weird. No invented powers, symbols or lines that don't come from the character.
 - KJ, Jun and Shinji set the bar, see [the quality bar](#the-quality-bar).
-- **Draw a cutscene from scratch; don't pose the model from the fights.** The owner, on 2026-12-24: the cutscenes "show the characters basic character model usually, which typically offers very mild animations. In KJ's cutscene, the moves are clear, the effects are beautiful and the most important part, the animation is actually animated like from scratch", "you see how his mouth moves, he has more emotions and the cutscene actually looks like it was animated not just put together lazily." So: clear moves with poses of their own, close-ups with a face that moves, emotions on both sides, and effects made for that one picture. Shinji's is done that way since then; the other seven aren't yet.
+- **Draw a cutscene from scratch; don't pose the model from the fights.** The owner, on 2026-12-24: the cutscenes "show the characters basic character model usually, which typically offers very mild animations. In KJ's cutscene, the moves are clear, the effects are beautiful and the most important part, the animation is actually animated like from scratch", "you see how his mouth moves, he has more emotions and the cutscene actually looks like it was animated not just put together lazily." So: clear moves with poses of their own, close-ups with a face that moves, emotions on both sides, and effects made for that one picture. Shinji's was the first one done that way, and the owner followed with "do the same with jun", so this is what they want for everybody. The other six (Ace, Brick, Zip, Volt, Comet, Twine) aren't done yet.
 
 ## Sound
 
@@ -111,7 +111,7 @@ Watch the part that matters when you work on these things. How to watch a video 
 | https://www.youtube.com/watch?v=_hnYvYa5k0Q | Ultimates and the orb that grants them |
 | https://www.youtube.com/watch?v=8JQ_OtGGG1c | The versus intro before a fight |
 | https://www.youtube.com/watch?v=X2Cv8DbygpA | *Combat gods REMAKE*, from 3:40: moves and impact frames; 5:05 to 5:22 is Shinji's ultimate, and his cutscene follows it shot by shot |
-| https://www.youtube.com/watch?v=axyvgpBNkpg | From 8:00: moves and ultimates; 9:02 to 9:12 is how blood should look |
+| https://www.youtube.com/watch?v=axyvgpBNkpg | From 8:00: moves and ultimates; 9:02 to 9:12 is how blood should look; 9:25 to 9:45 is Jun's ultimate |
 | https://www.youtube.com/watch?v=d_qGO4GrbQM | *Combat gods*, from 4:00: the same |
 | https://www.youtube.com/watch?v=sEaOdUkNUBw | *Jun No More Games*: Jun's ultimate |
 | https://www.youtube.com/watch?v=XEtHpGSSTOU | *Combat gods II*: Jun's moves (the red fighter) |

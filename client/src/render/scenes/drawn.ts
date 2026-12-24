@@ -258,8 +258,8 @@ export interface Dread {
 export const DREAD: Dread = { yaw: 0, pitch: 0, roll: 0, eye: [0.5, 0.4], look: [0, 0], mouth: [0, 0.52, 0.34, 0, 0], teeth: 0, squash: [1, 1] };
 const NONE = halo('255,255,255');
 /** Their head from close by, with their hat on it. `shade` 0..1 how much of it is in the dark. */
-export function dread(c: Ctx, w: Who, x: number, y: number, r: number, M: Dread, boil: number, shade = 0, wounds = 0) {
-  const item = ROSTER[w.char].body.accessory, tint = COLORS[w.color % COLORS.length], h = HIDE[item], kj = item === 'kj', turned = M.yaw < 0 ? -1 : 1;
+export function dread(c: Ctx, w: Who, x: number, y: number, r: number, M: Dread, boil: number, shade = 0, wounds = 0, hide?: { color: string; dark: string; eyes: string }) {
+  const item = ROSTER[w.char].body.accessory, tint = COLORS[w.color % COLORS.length], h = hide ?? HIDE[item], kj = item === 'kj', turned = M.yaw < 0 ? -1 : 1;
   c.save();
   c.translate(x, y); c.rotate(M.roll * RAD); c.scale(M.squash[0], M.squash[1]);
   behindHead(c, item, r, turned, tint, false);

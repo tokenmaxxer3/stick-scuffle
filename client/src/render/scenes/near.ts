@@ -6,7 +6,7 @@ import { glow, halo } from '../downpour';
 import { AMBER, CREAM, EMBER, INK, SHADE, SKIN } from '../jun';
 import { blob, ink, tube, type Pt } from '../kj';
 import { behindHead, drawHead, HIDE } from '../outfits';
-import { hash, poly, TAU, type Ctx } from '../paint';
+import { canvas, hash, once, poly, TAU, type Ctx } from '../paint';
 import { bent, D, DREAD, dread, globe, ragged, type Dread, type Draw } from './drawn';
 
 // ---------- hands ----------
@@ -106,6 +106,13 @@ export function man(c: Ctx, d: Draw, x: number, y: number, s: number, way: numbe
   if (all || o.only === 'front') arm(J.s1, J.e1, J.h1, k.near, 18, o.hot?.[0] ?? 0);
   c.restore();
 }
+/** A browser takes up to 70 ms for its first glowing arm, but only 5 when an easier gradient came before. So this comes before the fight. */
+export const WARM = once(() => {
+  const [cv, c] = canvas(96, 96), g = c.createLinearGradient(0, 0, 60, 0); g.addColorStop(0, 'rgba(255,120,80,0.95)'); g.addColorStop(1, 'rgba(200,20,20,0)');
+  c.save(); c.clip(tube([[4, 16, 10], [30, 14, 12], [60, 16, 9]], 5)); c.fillStyle = g; c.fillRect(0, 0, 60, 30); c.restore();
+  for (const hot of [0.46, 1]) man(c, N([0, 76], [0, 46], 0, 0, [30, 60], open(), [20, 50], fist()), 40, 92, 1, 1, { near: RED, far: REDDER, head: () => {} }, { hot: [hot, hot] });
+  return cv;
+});
 /** Where a point of the figure is on the picture; `p1` and `p2` are the middles of the palms. */
 export function where(d: Draw, j: keyof Omit<Frame, 'ang'>, x: number, y: number, s: number, way: number, rot = 0): Pt {
   const [px, py] = frame(d)[j], a = px * s * way, b = (45 - py) * s;
@@ -121,10 +128,12 @@ export function locked(c: Ctx, a: () => Parameters<typeof man>, b: () => Paramet
 
 export const RED: Tone = { color: SKIN, shade: SHADE, light: '#c23a43', line: INK }, REDDER: Tone = { color: '#560c18', shade: '#29040a', light: '#84202b', line: INK };
 const one = (color: string): Tone => ({ color, shade: color, light: color, line: color });
+/** Jun against Jun: the one it happens to has gone pale, or nobody could tell them apart. */
+const ASHEN = { ...HIDE.jun, color: '#9a7a80', dark: '#4e3840' };
 /** The one it happens to, with whatever is on their face. */
 export function prey(w: Who, M: Partial<Dread>, boil = 0, wounds = 0): Flesh {
-  const h = HIDE[ROSTER[w.char].body.accessory], near: Tone = { color: h.color, shade: mix(h.color, h.dark, 0.62), light: mix(h.color, '#ffffff', 0.42), line: '#150d22' }, far: Tone = { color: mix(h.color, h.dark, 0.62), shade: h.dark, light: mix(h.color, h.dark, 0.2), line: '#150d22' };
-  return { near, far, head: (c) => { c.scale(1 / 40, 1 / 40); dread(c, w, 0, 0, 40, { ...DREAD, yaw: 26, ...M }, boil, 0, wounds); } };
+  const item = ROSTER[w.char].body.accessory, h = item === 'jun' ? ASHEN : HIDE[item], near: Tone = { color: h.color, shade: mix(h.color, h.dark, 0.62), light: mix(h.color, '#ffffff', 0.42), line: '#150d22' }, far: Tone = { color: mix(h.color, h.dark, 0.62), shade: h.dark, light: mix(h.color, h.dark, 0.2), line: '#150d22' };
+  return { near, far, head: (c) => { c.scale(1 / 40, 1 / 40); dread(c, w, 0, 0, 40, { ...DREAD, yaw: 26, ...M }, boil, 0, wounds, h); } };
 }
 /** Somebody who is nothing but one color. */
 export const cutout = (w: Who, color: string): Flesh => ({ near: one(color), far: one(color), flat: color, head: (c) => { const item = ROSTER[w.char].body.accessory; behindHead(c, item, 1, 1, color, true); drawHead(c, item, 1, 1, color, true, 'calm'); } });

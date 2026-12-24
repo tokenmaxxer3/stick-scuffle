@@ -38,7 +38,7 @@ export const joint = (w: Who, pose: Pose, j: number, x: number, y: number, s: nu
 export const onto = (w: Who, pose: Pose, i: number, j: number, p: Pt, s: number, way: number, rot = 0): Pt => { const [a, b] = [joint(w, pose, i, 0, 0, s, way, rot), joint(w, pose, j, 0, 0, s, way, rot)]; return [p[0] - (a[0] + b[0]) / 2, p[1] - (a[1] + b[1]) / 2]; };
 
 /** Folded over a fist, high off the ground; and doubled up with the breath gone. */
-export const FOLDED: Pose = [44, 66, 44, 88, 30, 82, 12, 66, 26], CRAWL: Pose = [84, 70, 10, 96, 20, 20, 110, 70, 140];
+export const CRAWL: Pose = [84, 70, 10, 96, 20, 20, 110, 70, 140];
 
 /** Neck, shoulders and head of somebody, the head around (x, y), `s` 1 for a radius of 100. */
 export function bust(c: Ctx, w: Who, x: number, y: number, s: number, mood: Face, roll = 0, k = paintOf(w), eyes = 1, wide = 1.06) {

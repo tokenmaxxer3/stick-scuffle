@@ -11,7 +11,7 @@ import { between, mimic, play, smear, type Dread, type Draw } from './drawn';
 import { CURLED, DOUBLED, DRIVEN, HELD_ON, HOLD, HUNG, HURL, HURLED, KATA, KNEES, LOST, LOWDOWN, LUNGED, NAPE, NAPED, PANTING, PLANTED, RAISE, RAKE, RAKED, READ, RETURN, ROOTED, RUN_A, RUN_B, STANCE, STORM, SWING, TUMBLE, UP, type Keys } from './grips';
 import { ELBOW_A, ELBOW_G, ELBOW_R, FILM, fissures, GREEN, RIBS, RIBS_K, RIBS_OUT, SKULL, SKULL_A, SKULL_C, SKULL_K, SKULL_R } from './film';
 import { land, slide, under } from './land';
-import { claw, cutout, frame, hand, locked, man, piece, prey, RED, REDDER, SNARL, snarl, STAR, where, wolf, type Flesh, type Snarl, type Way } from './near';
+import { claw, cutout, frame, hand, locked, man, piece, prey, RED, REDDER, SNARL, snarl, STAR, WARM, where, wolf, type Flesh, type Snarl, type Way } from './near';
 import { burst, look, smoke } from './stage';
 
 // ---------- the place ----------
@@ -238,15 +238,15 @@ const read: Shot = (c, t, foe, me) => {
   blur(c, SWING, t, prey(foe, {}).near.color, x0, FLOOR, AT, 1, foe); blur(c, READ, t, '#8e1d2a', x1, FLOOR, AT, -1, me);
   if (t < 9.0) smear(c, 4, -90, 0, 0.2, () => man(c, f, x0, FLOOR, AT, 1, cutout(foe, prey(foe, {}).near.color)));
   const [hx, hy] = where(f, 'p1', x0, FLOOR, AT, 1);
-  if (lit > 0) { glow(c, FIRE, hx, hy, 170, 0.75 * lit); if (t > 10.2 && t < 10.36) { const [ox, oy] = where(play(t - 0.05, ...SWING), 'p1', x0, FLOOR, AT, 1); for (const [w, a] of [[60, 0.35], [34, 0.8]] as const) { c.fillStyle = `rgba(255,${a > 0.5 ? 240 : 190},60,${a * lit})`; ink(c, [[lerp(hx, ox, 2.2), lerp(hy, oy, 1.6)], [ox, oy], [hx, hy]], w, 0.8); } } } // everything they have left is in that hand
+  if (lit > 0) { glow(c, FIRE, hx, hy, 170, 0.75 * lit); if (t > 10.2 && t < 10.36) { const [ox, oy] = where(play(t - 0.05, ...SWING), 'p1', x0, FLOOR, AT, 1); for (const [w, a] of [[60, 0.35], [34, 0.8]] as const) { c.fillStyle = `rgba(255,${a > 0.5 ? 240 : 190},60,${a * lit})`; ink(c, [[lerp(hx, ox, 0.9), lerp(hy, oy, 0.9) + 14], [lerp(hx, ox, 0.5), lerp(hy, oy, 0.5) + 10], [hx, hy]], w, 0.8); } } } // everything they have left is in that hand
   locked(c, () => [c, f, x0, FLOOR, AT, 1, prey(foe, TRIES(t), n, 0.6), { hot: [lit, 0] }], () => [c, j, x1, FLOOR, AT, -1, wolf(SEES(t), n)], t > 9.3 && t < 9.44);
   if (lit > 0) { glow(c, FIRE, hx, hy, 60, 0.6 * lit); for (let i = 0; i < 12; i++) { const q = (t * 3 + hash(i)) % 1, a = hash(i + 5) * TAU; c.fillStyle = i % 2 ? '#ffe04a' : '#ffffff'; c.globalAlpha = (1 - q) * lit; c.fillRect(hx + Math.cos(a) * 60 * q, hy + Math.sin(a) * 46 * q - 30 * q, 3, 3); } c.globalAlpha = 1; }
   const [px, py] = where(READ[6][1], 'p1', x1, FLOOR, AT, -1); landed(c, px - 8, py, 44, t - 9.35, 21, 0.16);
 };
 /** Four fingers, once across the face. */
 const rake: Shot = (c, t, foe, me, from) => {
-  const u = t - from, n = held(t, 10), first = u < 0.05 && !calm, x0 = 400 - 29 * AT, x1 = 400 + 29 * AT - 110 * out((u - 0.2) / 0.12), j = play(t, ...RAKE), f = play(t, ...RAKED), v = u - 0.12, [hx, hy] = where(RAKED[0][1], 'head', x0, FLOOR, AT, 1);
-  look(c, lerp(390, 372, u * 3), 204, 1.16 + 0.1 * u, 0.02 - 0.12 * u); jolt(c, t, clamp(1 - u / 0.2), 16);
+  const u = t - from, n = held(t, 10), first = u < 0.05 && !calm, x0 = 400 - 29 * AT, x1 = 400 + 29 * AT - 110 * out((u - 0.2) / 0.12), j = play(t, ...RAKE), f = play(t, ...RAKED), v = u - 0.12, [hx, hy] = where(RAKED[1][1], 'head', x0, FLOOR, AT, 1);
+  look(c, lerp(346, 336, u * 3), 204, 1.08 + 0.1 * u, 0.02 - 0.12 * u); jolt(c, t, clamp(1 - u / 0.2), 16);
   if (first) { c.fillStyle = '#dcd6dc'; c.fillRect(-300, -300, 1400, 1000); c.fillStyle = '#fbf5e4'; c.fillRect(-300, 262, 1400, 600); } else plain(c, NEAR, 1000 + 30 * u);
   if (!first && u < 0.32) bleed(c, hx - 26, hy, Math.PI - 0.35, clamp(u / 0.4), 9, 0.55);
   man(c, f, x0, FLOOR, AT, 1, first ? cutout(foe, '#f4ee5a') : prey(foe, { eye: u < 0.18 ? [0.1, -0.5] : [0.8, -0.7], mouth: [0, 0.5, 0.4, 0.42 - u * 0.6, 0.02], teeth: 0.3, roll: -10 }, n, 1));
@@ -419,7 +419,7 @@ const jaws: Shot = (c, t, _f, _m, from) => {
 // ---------- what is behind the ribs ----------
 
 const bellows: Shot = (c, t, foe, _m, from) => {
-  const u = t - from, F = prey(foe, {}), n = held(t, 12), v = u - 0.13, stage = u < 0.13 ? 0 : v < 0.315 ? 1 : calm ? 6 : v < 0.36 ? 2 : v < 0.41 ? 3 : v < 0.46 ? 4 : v < 0.51 ? 5 : v < 0.56 ? 7 : 6, w = v - 0.56, cave = stage === 0 ? 0 : stage === 6 ? 74 * out(w / 0.07) : 16 * out(v / 0.05), heat = stage === 1 ? track(v, [0, 1], [0.05, 1], [0.2, 0.3], [0.32, 0.25])[0] : stage === 6 ? 1 : 0, came = stage === 0 ? clamp((u - 0.085) / 0.045) : 1;
+  const u = t - from, F = prey(foe, {}), n = held(t, 12), v = u - 0.13, stage = u < 0.13 ? 0 : v < 0.315 ? 1 : calm ? 6 : v < 0.36 ? 3 : v < 0.41 ? 2 : v < 0.476 ? 4 : v < 0.56 ? 5 : 6, w = v - 0.56, cave = stage === 0 ? 0 : stage === 6 ? 74 * out(w / 0.07) : 16 * out(v / 0.05), heat = stage === 1 ? track(v, [0, 1], [0.05, 1], [0.2, 0.3], [0.32, 0.25])[0] : stage === 6 ? 1 : 0, came = stage === 0 ? clamp((u - 0.085) / 0.045) : 1;
   const X = 396 + 5 * Math.sin(u * 9) * (stage ? 0 : 1), body = blob([[-90, -160], [250, -160], [X - 66, -30], [X - 26, 60], [X - cave * 0.6, 130], [X - cave, 200], [X - 6 - cave * 0.6, 270], [X - 44, 380], [X - 60, 560], [60, 560], [30, 340], [-30, 150]], 7);
   const forearms = (tone: typeof RED, flat: string | undefined, hot: number, dx = 0) => { for (const q of [-1, 1]) { const wy = 202 + q * 43, wx = X - cave + 30 + dx, over = c.createLinearGradient(wx, 0, wx + 260, 0); over.addColorStop(0, '#ffffff'); over.addColorStop(0.4, 'rgba(255,60,30,0.85)'); over.addColorStop(1, 'rgba(180,10,10,0)'); const p = tube([[W + 160, wy + q * 34, 118], [wx + 250, wy + q * 18, 106], [wx, wy, 62]], 7); if (flat) { c.fillStyle = flat; c.fill(p); } else piece(c, p, tone, [0, -8], 9, undefined, over, hot); hand(c, wx + 2, wy, q * 1.53, 45, [0, -0.2 * q, -0.1, -0.05, 1.1, 0], tone, [0, -7], 8, flat, hot); } };
   if (stage === 0 || stage === 1 || stage === 6) {
@@ -429,20 +429,19 @@ const bellows: Shot = (c, t, foe, _m, from) => {
     const arm = tube([[140, 10, 116], [70 - cave * 0.4, 190, 98], [150 + cave * 0.9, 372, 76], [190 + cave * 0.9, 470, 60]], 7); piece(c, arm, F.near, [3, -8], 8);
     c.fillStyle = F.near.shade; ink(c, [[X - 120, 40], [X - 60, 84], [X - 34, 70]], 7); for (const yy of [150, 250, 316]) ink(c, [[X - 74 - cave * 0.4, yy], [X - 46 - cave * 0.7, yy + 6], [X - 22 - cave * 0.7, yy - 2]], 5);
     if (cave > 20) { c.fillStyle = F.near.line; for (let i = 0; i < 9; i++) { const a = Math.PI + (i - 4) * 0.3; ink(c, [[X - cave + Math.cos(a) * 40, 202 + Math.sin(a) * 60], [X - cave + Math.cos(a) * 80, 202 + Math.sin(a) * 104], [X - cave + Math.cos(a) * 130, 202 + Math.sin(a) * 150]], 6); } }
-    if (came > 0) { if (stage === 0) { c.save(); c.globalAlpha = came; smear(c, 4, 150, 0, 0.4, () => forearms(RED, '#d8a0b4', 0, 300 * (1 - came))); for (let i = 0; i < 8; i++) glow(c, halo2(), 640 + 30 * i * (1 - came), 130 + 150 * hash(i), 90, 0.4); c.restore(); } else forearms(RED, undefined, Math.max(0.25, heat), stage === 6 ? 120 * out(w / 0.07) : 0); }
+    if (came > 0) { if (stage === 0) { c.save(); c.globalAlpha = came; smear(c, 4, 150, 0, 0.4, () => forearms(RED, '#d8a0b4', 0, 300 * (1 - came))); for (let i = 0; i < 8; i++) glow(c, VIOLET, 640 + 30 * i * (1 - came), 130 + 150 * hash(i), 90, 0.4); c.restore(); } else forearms(RED, undefined, Math.max(0.25, heat), stage === 6 ? 120 * out(w / 0.07) : 0); }
     if (stage === 1) { glow(c, LIGHT, X - 8, 202, 170 * heat, 0.9 * heat); crown(c, X - 4, 202, 170, v / 0.2, 61, '#fff6e2', 0.62); }
     if (stage === 6 && w > 0.045) fill(c, `rgba(255,250,240,${clamp((w - 0.045) / 0.05)})`);
     return;
   }
-  // Six pictures of what that does.
-  if (stage === 5) { fill(c, '#ffffff'); return; }
+  // Four pictures of what that does, from the brightest to the darkest.
   jolt(c, t, 0.8, 15); const ribs = (img: () => HTMLCanvasElement) => c.drawImage(img(), 40, 0, W, H);
   if (stage === 2) { fill(c, '#c0130c'); glow(c, FIRE, X - 60, 200, 420, 0.8); c.fillStyle = 'rgba(255,60,20,0.75)'; c.fill(body); glow(c, FIRE, X - 90, 200, 260, 0.9); forearms(REDDER, '#7a0709', 0); }
   if (stage === 3) { fill(c, '#050308'); blotches(c, 21, '#ffffff', 0.25); c.fillStyle = '#ffffff'; c.fill(body); ribs(RIBS_K); forearms(RED, '#ffffff', 0); }
   if (stage === 4) { fill(c, '#07140a'); glow(c, GREEN, 620, 190, 420, 0.5); blotches(c, 22, '#0a1f10', 0.8); c.fillStyle = 'rgba(16,6,4,0.8)'; c.fill(body); glow(c, HEAT, 250, 200, 260, 0.9); ribs(RIBS); forearms(RED, '#050a06', 0); }
-  if (stage === 7) { fill(c, '#1a0103'); rays(c, X, 202, '#6d0508', 3, 800); c.fillStyle = 'rgba(60,2,4,0.8)'; c.fill(body); ribs(RIBS_OUT); c.save(); c.globalCompositeOperation = 'multiply'; fill(c, '#ff4a34'); c.restore(); forearms(RED, '#0a0203', 0); c.fillStyle = 'rgba(255,40,24,0.9)'; ink(c, [[-60, 204], [X - 40, 204], [W + 160, 204]], 80, 0.55); c.fillStyle = '#ffe2d2'; ink(c, [[60, 204], [X - 40, 204], [W + 120, 204]], 16, 0.55); }
+  if (stage === 5) { fill(c, '#1a0103'); rays(c, X, 202, '#6d0508', 3, 800); c.fillStyle = 'rgba(60,2,4,0.8)'; c.fill(body); ribs(RIBS_OUT); c.save(); c.globalCompositeOperation = 'multiply'; fill(c, '#ff4a34'); c.restore(); forearms(RED, '#0a0203', 0); c.fillStyle = 'rgba(255,40,24,0.9)'; ink(c, [[-60, 204], [X - 40, 204], [W + 160, 204]], 80, 0.55); c.fillStyle = '#ffe2d2'; ink(c, [[60, 204], [X - 40, 204], [W + 120, 204]], 16, 0.55); }
 };
-const VIOLET = halo('150,90,190'), halo2 = () => VIOLET;
+const VIOLET = halo('150,90,190');
 /** Spots on old film. */
 const blotches = (c: Ctx, seed: number, color: string, a: number) => { c.save(); c.globalAlpha = a; c.fillStyle = color; for (let i = 0; i < 60; i++) { const r = 2 + 24 * hash(seed + i) ** 5; c.beginPath(); c.ellipse(W * (0.5 + 0.5 * hash(seed + i + 70)), H * hash(seed + i + 140), r * 1.4, r, hash(i), 0, TAU); c.fill(); } c.restore(); };
 
@@ -470,8 +469,7 @@ const release: Shot = (c, t, foe, me, from) => {
   if (i < 2) { sky(); cam(); tableau(c, foe, me, 3, i ? dark : undefined, i ? dark : undefined); c.fillStyle = '#ffd400'; c.fillRect(-60, 170, 920, 3.4); return; }
   if (i === 2) { sky(); cam(); tableau(c, foe, me, 3, '#8fb8f0', '#7ea0ea'); for (const [w, color] of [[44, '#ffd400'], [17, '#fffbd0']] as const) { c.fillStyle = color; ink(c, [[at[0], -260], at, [at[0], 660]], w * 1.7, 0.5); ink(c, [[-260, at[1]], at, [1060, at[1]]], w, 0.4); } glow(c, LIGHT, ...at, 210, 1); return; }
   if (i < 6) { sky(); cam(); tableau(c, foe, me, 3, dark, dark); c.save(); c.globalCompositeOperation = 'source-atop'; c.restore(); for (let q = 0; q < 11 + (i - 3) * 5; q++) { const side = q % 3 === 0, x = side ? jx - 40 + 90 * (hash(q) - 0.3) : at[0] - 50 + 100 * hash(q + 4), yy = side ? 130 + 190 * hash(q + 8) : 110 + 150 * hash(q + 12), a = hash(q + 20) * 3, l = 24 + 64 * hash(q + 25) + (i - 3) * 16, k = 5 + 7 * hash(q + 40); c.fillStyle = q % 2 ? '#ffd400' : '#ff8a0a'; poly(c, [x - Math.cos(a) * l, yy - Math.sin(a) * l], [x - Math.sin(a) * k * 0.5, yy + Math.cos(a) * k * 0.5], [x + Math.cos(a) * l * 0.7, yy + Math.sin(a) * l * 0.7], [x + Math.sin(a) * k * 0.5, yy - Math.cos(a) * k * 0.5]); } return; } // it comes out of them
-  if (i < 8) { const k = (u - 0.24) / 0.08; fill(c, '#5a0d0a'); glow(c, HEAT, at[0], at[1], 460, 1); streaks(c, 24, 5, [0, 0, W, H], 300, 9, 'rgba(20,0,0,0.35)'); cam(); for (const [w, a] of [[26, 0.35], [12, 0.9]] as const) { c.fillStyle = `rgba(255,${a > 0.5 ? 250 : 150},${a > 0.5 ? 226 : 60},${a})`; for (let q = 0; q < 5; q++) ink(c, [[at[0] - 260 * k - 60, 120 + q * 34], [at[0] + 40, 122 + q * 32], [at[0] + 420 * k, 120 + q * 34]], w * (0.5 + 0.6 * hash(q)), 0.4); } glow(c, FIRE, at[0], at[1], 190, 0.9); tableau(c, foe, me, 3, '#fffdf2', '#fffdf2'); return; }
-  fill(c, '#ffffff');
+  const k = (u - 0.24) / 0.16; fill(c, '#5a0d0a'); glow(c, HEAT, at[0], at[1], 460, 1); streaks(c, 24, 5, [0, 0, W, H], 300, 9, 'rgba(20,0,0,0.35)'); cam(); for (const [w, a] of [[26, 0.35], [12, 0.9]] as const) { c.fillStyle = `rgba(255,${a > 0.5 ? 250 : 150},${a > 0.5 ? 226 : 60},${a})`; for (let q = 0; q < 5; q++) ink(c, [[at[0] - 260 * k - 60, 120 + q * 34], [at[0] + 40, 122 + q * 32], [at[0] + 420 * k, 120 + q * 34]], w * (0.5 + 0.6 * hash(q)), 0.4); } glow(c, FIRE, at[0], at[1], 190, 0.9); tableau(c, foe, me, 3, '#fffdf2', '#fffdf2');
 };
 const BLUE = halo('90,170,250');
 
@@ -499,7 +497,6 @@ const told: Shot = (c, t, foe, me, from) => {
   if (i > 0 && wipe < 1) { c.save(); slant(wipe, true); sign(i - 1, 1); c.restore(); } // one is wiped into the next
   if (left > 0) { c.save(); if (wipe < 1) slant(wipe, false); if (gone > 0) slant(gone, true); sign(i, 1 + 0.16 * (1 - out(v / 0.08))); c.restore(); }
   if (wipe < 1 || (gone > 0 && gone < 1)) { const e = lerp(420, -60, wipe < 1 ? wipe : gone); c.fillStyle = '#ffffff'; ink(c, [[-60, e + 82], [400, e], [860, e - 82]], 7, 0.5); }
-  if (u < 0.05) fill(c, `rgba(255,255,255,${1 - u / 0.05})`);
 };
 /** Three claws go through the picture, and the pieces slide off each other. */
 function rip(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElement, k: number) {
@@ -521,6 +518,6 @@ function rip(ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElemen
 
 export const JUN: Scene = {
   shots: [[2.52, trap], [3.0, hurl], [3.56, planted], [3.76, lost], [4.26, elbow], [5.1, bone], [5.65, flung], [7.4, games], [8.75, drop], [10.68, read], [11.0, rake], [11.55, points], [13.21, storm], [13.58, crossed], [14.15, skid], [14.72, maul], [15.17, kata], [15.32, jaws], [16.12, bellows], [18.05, frozen], [18.45, release], [Infinity, told]],
-  parts: [NEAR, MID, FAR, WASH, BACK, FILM, SKULL, SKULL_K, SKULL_R, SKULL_C, SKULL_A, ELBOW_A, ELBOW_R, ELBOW_G, RIBS, RIBS_OUT, RIBS_K, ...WORDS, ...LETTERS, ...TINTS, ...PUFF, ...[0, 1, 2].flatMap((n) => [() => cloud('earth', n), () => cloud('steam', n)])],
+  parts: [HAZE, HEAT, FIRE, VIOLET, BLUE, STAR, GREEN, LIGHT, EMBER, WARM, NEAR, MID, FAR, WASH, BACK, FILM, SKULL, SKULL_K, SKULL_R, SKULL_C, SKULL_A, ELBOW_A, ELBOW_R, ELBOW_G, RIBS, RIBS_OUT, RIBS_K, ...WORDS, ...LETTERS, ...TINTS, ...PUFF, ...[0, 1, 2].flatMap((n) => [() => cloud('earth', n), () => cloud('steam', n)])],
   leave: rip,
 };

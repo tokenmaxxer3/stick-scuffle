@@ -7,8 +7,8 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `f2e7efe` (2026-12-24): Shinji's ultimate drawn from scratch with the sound of its clip, new blood, and very quick taps on the keyboard no longer get lost. Before that, on 2026-12-23: the big rework, EZ Mode, the number of breakouts, the cartoon look with stickmen, and settings in the style of the main menu. The server is unchanged since then.
-- **Nothing is waiting.** The branch `next` is merged and deleted; make a new one from `main` for the next change to the game.
-- **Next step:** the owner's reaction to Shinji's new scene. If it is what they meant, the other seven cutscenes (all but KJ's) need the same: they have the weakness the owner named. How to do it is in [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
+- **Waiting on the branch `next`:** Jun's ultimate drawn from scratch. It goes live when the owner says "Put it live".
+- **Next step:** the sound of Jun's clip. The owner was asked for a file with 9:25 to 9:45 of [the clip](https://www.youtube.com/watch?v=axyvgpBNkpg); until it comes, his own score plays. How to put it in is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording); second 0 of the scene is 9:25.0 there. After that, the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -26,6 +26,19 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: Jun's ultimate from scratch (on `next`)
+
+- **Asked:** "do the same with jun: 9:25 to 9:45" of [Combat gods II (UNCENSORED)](https://www.youtube.com/watch?v=axyvgpBNkpg). The same as for Shinji: follow the clip closely, draw everything from scratch, and use its sound.
+- **Done:**
+  - **The scene:** 22 shots on the clip's own clock, 19.9 s instead of 17.2. The fight for each other's hands, the throw, the elbow in the neck and the X-ray, "NO MORE GAMES." with a mouth that says it, the shock in the ground, the second exchange, the glowing punch, four fingers across the face, the pressure points up close, ten beats of red and black, the cross of claws, both palms, the circle of characters, the ribs, the frozen moment, and 狼牙拳击 in four colors.
+  - **Hands:** new figures with fingers that hold, block, claw and press, and arms that really cross. Jun has a face of his own that talks, snarls and lights up. All nine opponents get scared and hit.
+  - **Score:** synthesized, cut to the new shots, as loud as the others.
+  - Against another Jun, the one who gets hit is pale, so you can tell them apart.
+- **The clip's sound is not in yet:** YouTube allows no downloads, so the owner was asked for the file.
+- **Problems found and repaired on the way:** Jun looked at the floor in every lunge, because the head leans with the trunk; the first glowing arm held up a picture for 60 ms; the X-ray of the ribs flashed on 53 % of the picture.
+- **Checked:** 441 tests, the build, balance (worst pairing 64 to 37), five minutes per fighter over a bad connection, an online match against Twine (no desync), the ultimate in the real game (199 pictures per second, none late), all nine opponents, low detail, `--calm`, flashing (31 %, was 38 %). Shinji's scene shares its ground with Jun's now and is the same as before, pixel for pixel.
+- **Not checked:** the score and all other sound by ear, a real gamepad, two real PCs, Firefox.
 
 ### 2026-12-24: "Put it live"
 
