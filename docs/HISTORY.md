@@ -6,8 +6,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `26b51e4` (2026-12-24): Arsen, the Weapon Master, the tenth fighter. Earlier the same day: the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
-- **Waiting on `next`:** Sen, the swordsman, the eleventh fighter, complete: moves, combos, mechanic, sounds, portrait, ultimate. Arsen changes weapons in one flowing movement in his ultimate. The combo counter is at the left edge of the screen, with a setting. All of it goes live when the owner says "Put it live". The server has to redeploy with it (it does by itself), because it refuses fighters it doesn't know.
+- **Live:** the game as of commit `ef7c62e` (2026-12-24): Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting. Earlier the same day: Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
 - **Next step:** the owner plays Sen. After that, the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Waiting for the owner:** whether they like the names and titles of Arsen and Sen, and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
@@ -29,7 +28,15 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-24: Arsen changes weapons fluidly, combo counter at the side (on `next`, not live)
+### 2026-12-24: Sen, the flowing weapon changes and the combo counter are live
+
+- **Asked:** "Put it live".
+- **Done:** `next` merged into `main` (`ef7c62e`), page and server deployed, `next` deleted.
+- **Checked before:** 521 tests, the build, 400 fights per pairing (worst 64 to 36), five minutes per fighter over a bad connection without a desync, Sen against Arsen online on the local page. One test ran out of time while the balance check ran next to it, and passed three times by itself.
+- **Checked on the public page:** Sen against Arsen online without a desync (the old server would have refused Sen), both ultimates (one late picture of 71 ms at the start of Sen's), and the combo counter with real hits in all three settings.
+- **Found:** with an ultimate ready or a weapon in hand, the hints J, W+J, S+J cover the word under the combo count ("Nasty").
+
+### 2026-12-24: Arsen changes weapons fluidly, combo counter at the side (live since 2026-12-24, `ef7c62e`)
 
 - **Asked:** in the Weapon Master's ultimate the switch between weapons is sudden and has no transition; it should be fluid. The combo meter should be at the side of the screen, with a setting for side, as before, or none; side is the default.
 - **Done:**
@@ -38,7 +45,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Checked:** 521 tests, the build, all changes picture by picture against Ace, and in larger steps against Brick, Twine and Sen, in low detail and with `--calm`; no picture late in the ultimate; flashing 28 % (was 33 %). The counter in training, with three combos at once, in a small window and in low detail, all three choices in the settings and that they are kept.
 - **Not checked:** how the changes feel with the sound (we can't hear), and the counter in a real fight between people. The rules of the game weren't touched, so no balance or soak run.
 
-### 2026-12-24: The rest of Sen (on `next`, not live)
+### 2026-12-24: The rest of Sen (live since 2026-12-24, `ef7c62e`)
 
 - **Asked:** "Build the rest", after his ultimate. No comment on the ultimate itself, so it stayed as it was.
 - **Done:** everything that was still KJ's is his own now.
@@ -51,7 +58,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Checked:** 519 tests, the build, 400 fights per pairing, five minutes per fighter over a bad connection without a desync, Sen against Jun online on the local page without a desync, the ultimate again, every move in pictures (some facing left, against several opponents), all three weapons in his hands, the finisher with `--calm`, flashing (finisher 19 %, as much as Arsen's), 200 pictures per second with a full breath, also in low detail; standing and the finisher on all seven maps in low detail, facing left.
 - **Not checked:** how anything sounds; how he feels to play for a person.
 
-### 2026-12-24: Sen's ultimate, One Breath (on `next`, not live)
+### 2026-12-24: Sen's ultimate, One Breath (live since 2026-12-24, `ef7c62e`)
 
 - **Asked:** "Just his ultimate first", after One, Hyun's swordsman, had been suggested as the next fighter.
 - **Done:** the whole ultimate of a new fighter, 21 seconds of film plus the hit on the stage. The idea: it is all one held breath. He breathes in, they try everything, he answers with one cut, nobody notices, and only when the sword clicks back into its sheath does it open. Then he breathes out.

@@ -170,7 +170,7 @@ Only after the owner has said "Put it live".
    git branch -d next
    ```
 
-3. Wait for the page, about a minute and a half: `gh run watch` (or `gh run list -L 1`).
+3. Wait for the page, about a minute and a half: `gh run watch` (or `gh run list -L 1`). Without `gh`, load the page every 10 seconds until its `assets/index-*.js` contains a text that is new.
 4. The server restarts too, which ends matches being played. It answers at https://stick-scuffle-server.onrender.com/health. If you changed `shared` or `server`, ask it for something only the new version does; answering is not enough.
 5. Check that the page is the new one: its `assets/index-*.js` contains a text that is new.
 6. Play it: `npm run play -- online --live`, and what you changed, for example `npm run play -- ultimate Shinji --live`. Look at the pictures.
@@ -219,6 +219,7 @@ The lists at its top say which second of the clip goes where. It turns the music
 
 ## Traps
 
+- Don't run `npm test` next to `npm run balance`: the test that listens to every sound has 30 seconds, takes 4 by itself, and ran out of time.
 - `press` holds a key for a moment in real time. If a slow picture swallows it on a version without the repair of 2026-12-23, the move is missing although the rules are fine. To tell the two apart, play the same keys through `step` in a small `tsx` script.
 - The versus screen and the countdown take about 300 ticks. A picture of a fight needs 440 or more, or you photograph the intro.
 - In Training, the fighters start 560 apart, and not every ultimate reaches that far. Walk closer first.
