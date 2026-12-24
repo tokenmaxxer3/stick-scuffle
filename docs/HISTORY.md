@@ -6,8 +6,8 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `b214687` (2026-12-24): Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting. Earlier the same day: Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
-- **Waiting on `next`:** the victory screen after every match, and menus that change under water. Goes live when the owner says "Put it live"; only the page has to deploy, the server doesn't change.
+- **Live:** the game as of commit `b5bdc67` (2026-12-24): a victory screen after every match, different for each fighter, and menus that change under water. Earlier the same day: Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
+- **Waiting on `next`:** nothing; the branch doesn't exist.
 - **Next step:** the owner looks at the victory screens and the menus, and plays Sen. After that, the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Waiting for the owner:** whether they like the names and titles of Arsen and Sen, the lines on the eleven victory posters ("OUT COLD.", "THE HUNT IS OVER." and so on), and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
@@ -29,7 +29,13 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-24: A victory screen for everybody, and menus that change under water (on `next`)
+### 2026-12-24: The victory screens and the water between the menus are live
+
+- **Asked:** "Put it live".
+- **Done:** `next` merged into `main` (`b5bdc67`), page deployed, `next` deleted.
+- **Checked on the public page:** Sen against Ace online to the end, with the same victory for both, one skipping while the other watches, and both back in the lobby; Shinji against Comet online without a desync; Settings and Fighters, there and back, in slow motion. No errors.
+
+### 2026-12-24: A victory screen for everybody, and menus that change under water (live since 2026-12-24, `b5bdc67`)
 
 - **Asked:** after every match the winner should get a "Finish" or victory screen that everybody sees, unique to the fighter, inspired by *Persona 5 Royal* and *Persona 3 Reload* after an All-Out Attack. And the menus should change from one section to the next as cool as in those two games. Four videos; they are in [DESIGN.md](DESIGN.md#videos-the-owner-sent).
 - **Done:**
