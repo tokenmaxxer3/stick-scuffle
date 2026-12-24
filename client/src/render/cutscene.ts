@@ -3,6 +3,7 @@ import { ROSTER } from '../sim/characters';
 import { clamp, fill, H, say, W, type Scene, type Who } from './cinema';
 import { calm, canvas, type Ctx } from './paint';
 import { ACE } from './scenes/ace';
+import { ARSEN } from './scenes/arsen';
 import { BRICK } from './scenes/brick';
 import { COMET } from './scenes/comet';
 import { JUN } from './scenes/jun';
@@ -12,7 +13,7 @@ import { TWINE } from './scenes/twine';
 import { VOLT } from './scenes/volt';
 import { ZIP } from './scenes/zip';
 
-export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI };
+export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI, arsen: ARSEN };
 const sceneOf = (me: Who) => SCENES[ROSTER[me.char].id];
 /** How many frames the one of this fighter takes. */
 export const lengthOf = ({ char }: Who) => ROSTER[char].moves.ult2.cutscene! - ROSTER[char].moves.ult2.lead!;

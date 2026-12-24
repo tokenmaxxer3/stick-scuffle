@@ -1,6 +1,6 @@
 // What each fighter sounds like. Everybody is made of something else, and it is never the same thing at another pitch:
 // Ace leather and gas flames, Brick loose rock, Zip wooden clappers and silk, Volt arcs of current, Comet tuned starlight,
-// Twine wood, wire and a music box, Jun skin, bone and one knife, Shinji the air that is missing where he hit.
+// Twine wood, wire and a music box, Jun skin, bone and one knife, Shinji the air that is missing where he hit, Arsen a rack full of steel.
 // `npm test` measures that they stay apart. For each: four light hits (A to D), a heavy one, the biggest one, two swings, a dash and a step.
 import { add, air, arc, backwards, body, build, drive, echo, fade, filtered, glide, gravel, grains, knock, pops, ring, rnd, room, saws, sparks, struck, swell, thump, tube, twang, whoomp, wobble, type Curve, type Modes, type Wave } from './tools';
 
@@ -13,6 +13,11 @@ const PUPPET: Modes = [[534, 1, 0.022], [876, 0.8, 0.017], [1395, 0.6, 0.011], [
 const STEEL: Modes = [[2930, 0.8, 0.16], [4410, 0.7, 0.12], [6170, 0.5, 0.09], [8350, 0.35, 0.06]];
 const BONE: Modes = [[690, 1, 0.009], [1240, 0.8, 0.007], [2150, 0.6, 0.004]];
 const SKIN: Modes = [[340, 0.5, 0.012], [980, 1, 0.006], [1720, 0.9, 0.0045], [2890, 0.6, 0.003]];
+/** A long blade that goes on singing, a short one that doesn't, and the anvil they all came from. */
+const BLADE: Modes = [[1310, 1, 0.2], [2087, 0.8, 0.24], [3390, 0.7, 0.15], [5230, 0.4, 0.09]];
+const SHORT: Modes = [[2470, 1, 0.03], [3880, 0.8, 0.022], [5410, 0.5, 0.014]];
+const ANVIL: Modes = [[204, 0.9, 0.13], [577, 1, 0.3], [1093, 0.8, 0.24], [1874, 0.6, 0.15], [3210, 0.35, 0.08]];
+const POLE: Modes = [[287, 1, 0.045], [612, 0.7, 0.03], [1490, 0.35, 0.014]];
 const TINE: Modes = [[1, 1, 0.5], [6.27, 0.3, 0.05], [17.5, 0.1, 0.012]];
 /** Comet never plays a wrong note: whatever happens, it is on this scale. */
 const NOTE = (n: number) => 523.25 * 2 ** ([0, 2, 4, 7, 9][((n % 5) + 5) % 5] / 12 + Math.floor(n / 5));
@@ -134,6 +139,19 @@ export const VOICES = {
   shinjiSwing2: () => build(0.3, (w) => { vacuum(w, 0.2); add(w, 0.2, air('low', 170, 1, fade(1, 0.03))); }),
   shinjiDash: () => build(0.34, (w) => { add(w, 0, air('high', 2600, 0.8, fade(1.4, 0.002))); add(w, 0.045, air('high', 1400, 0.8, fade(1, 0.003))); add(w, 0.045, thump(glide(240, 38, 0.02), fade(0.9, 0.06))); add(w, 0.05, air('low', glide(1300, 140, 0.06), 0.9, swell(0.7, 0.28, 0.1))); }),
   shinjiStep: () => build(0.1, (w) => { add(w, 0, knock([[118, 1, 0.012], [410, 0.3, 0.004]], 0.006, 0.5)); }),
+
+  // ---------- Arsen: whatever he holds, it was forged ----------
+
+  arsenA: () => build(0.5, (w) => { add(w, 0, air('high', 3200, 0.8, fade(1, 0.006))); add(w, 0, struck(BLADE.map(([f, g, tau]) => [f, g * 0.5, tau]))); add(w, 0.012, air('band', glide(5200, 1700, 0.05), 1.6, fade(0.6, 0.05))); }), // cut, and the blade sings
+  arsenB: () => build(0.2, (w) => { for (const [at, k] of [[0, 1], [0.052, 1.22]]) { add(w, at, struck(SHORT, k)); add(w, at, air('band', 3600 * k, 1.5, fade(0.8, 0.005))); add(w, at, thump(glide(260, 120, 0.01), fade(0.35, 0.02))); } }), // one for each hand
+  arsenC: () => build(0.34, (w) => { add(w, 0, struck(POLE)); add(w, 0.004, knock([[163, 1, 0.03], [340, 0.6, 0.016]], 0.002, 0.7)); add(w, 0.01, struck(ANVIL.map(([f, g, tau]) => [f * 2.3, g * 0.22, tau * 0.4]))); }), // a shaft, and what is on the end of it
+  arsenD: () => build(0.5, (w) => { add(w, 0, thump(glide(170, 62, 0.02), fade(0.7, 0.05))); grains(w, 0.01, 0.2, 16, () => struck(SHORT.map(([f, g, tau]) => [f * rnd(0.4, 0.75), g * rnd(0.2, 0.6), tau * 0.7]), 1), 0.2, 1.2); }), // links, one after the other
+  arsenHeavy: () => build(1.3, (w) => { add(w, 0, air('low', glide(4200, 300, 0.03), 0.8, fade(1.6, 0.03))); add(w, 0, thump(glide(140, 41, 0.03), fade(1.3, 0.16))); add(w, 0.004, struck(ANVIL)); drive(w, 1.3); add(w, 0.05, air('band', glide(2600, 900, 0.2), 2.2, fade(0.3, 0.24))); }),
+  arsenBig: () => build(2.4, (w) => { add(w, 0, air('low', glide(6200, 160, 0.05), 0.8, fade(2.2, 0.09))); add(w, 0, thump(glide(118, 28, 0.05), fade(1.9, 0.36))); add(w, 0.006, struck(ANVIL, 0.72)); add(w, 0.03, struck(ANVIL, 1.09)); drive(w, 1.7); add(w, 0.04, whoomp(1.5, 1.1)); add(w, 0.05, struck(BLADE.map(([f, g, tau]) => [f * 0.8, g * 0.16, tau * 4]))); }),
+  arsenSwing: () => build(0.26, (w) => { add(w, 0, air('band', glide(7200, 2600, 0.07), 2.4, swell(1, 0.22, 0.2))); add(w, 0.01, struck(BLADE.map(([f, g, tau]) => [f * 1.7, g * 0.1, tau * 0.6]))); }), // drawn
+  arsenSwing2: () => build(0.44, (w) => { for (const [at, k] of [[0, 0.7], [0.14, 1]]) add(w, at, air('low', glide(1700, 260, 0.09), 1.4, swell(1.2 * k, 0.26, 0.35))); add(w, 0, air('band', 2900, 3, swell(0.2, 0.36, 0.5))); }), // once around, and then it comes
+  arsenDash: () => build(0.36, (w) => { add(w, 0, silk(0.3, 700, 2300, 0.8, 30)); add(w, 0.02, struck(SHORT, 0.8)); add(w, 0.05, struck(SHORT, 0.93)); add(w, 0, thump(glide(150, 60, 0.03), fade(0.5, 0.05))); }),
+  arsenStep: () => build(0.16, (w) => { add(w, 0, knock([[104, 1, 0.018], [230, 0.45, 0.01]], 0.006, 0.6)); add(w, 0.014, struck(SHORT.map(([f, g, tau]) => [f * 1.3, g * 0.06, tau]))); }), // something always jingles
 
   // ---------- KJ keeps the sounds he has; these are only the ones that were missing ----------
 

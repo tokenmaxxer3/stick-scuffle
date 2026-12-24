@@ -338,7 +338,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     v.marks = 0;
     for (let i = 0; i < 4; i++) a.cds[i] = Math.max(0, a.cds[i] - pop * (mark!.refresh ?? 0));
     emit({ kind: 'pop', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, marks: pop, dx: p.dirX, tag: `${v.slot}` });
-  } else if (mark && MARKING.test(key) && !v.comboMoves.includes(p.moveId)) {
+  } else if (mark && (mark.all ? key !== 'm4' : MARKING.test(key)) && !v.comboMoves.includes(p.moveId)) {
     v.marks = v.markBy === a.slot ? Math.min(MARKS.max, v.marks + 1) : 1;
     v.markBy = a.slot;
     v.markLeft = mark.fuse ?? MARKS.life;

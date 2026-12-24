@@ -337,6 +337,49 @@ export class Effects {
         r.shake = Math.min(26, r.shake + 17);
         break;
       }
+      case 'arsen a4':
+        this.add({ x: x + face * 40, y: y - 70, life: 14, max: 14, kind: 'ring', color: ELEMENT.arsen[1], size: 74, eff });
+        chips(4, x + face * 30, y, 9);
+        break;
+      case 'arsen m1':
+        this.spray(14, eff, x, y - 60, 0, 7, 11, (i) => (i % 2 ? { kind: 'flame', life: 20, max: 20, size: 9 } : { life: 16, max: 16, color: '#ffd23f', size: 3.4 }));
+        for (const side of [-1, 1]) this.spray(5, eff, x, y - 4, side > 0 ? -0.1 : Math.PI + 0.1, 0.4, 10, () => ({ kind: 'dust', life: 26, max: 26, color: 'rgba(255,240,220,0.7)', size: 8 + Math.random() * 7 }));
+        r.shake = Math.min(26, r.shake + 4);
+        break;
+      case 'arsen m2t': {
+        const cx = x + face * 46;
+        this.crack(s, cx, y, 170, '#ff8aec', eff);
+        for (const k of [1, 1.8]) this.add({ x: cx, y: y - 12, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? '#ff8aec' : '#ffffff', size: 100 * k, eff });
+        for (const side of [-1, 1]) this.spray(5, eff, cx + side * 60, y - 4, side > 0 ? -0.1 : Math.PI + 0.1, 0.4, 14, () => ({ kind: 'dust', life: 28, max: 28, color: 'rgba(255,214,250,0.6)', size: 8 + Math.random() * 8 }));
+        this.spray(18, eff, cx, y - 10, -Math.PI / 2, 2.6, 15, (i) => ({ life: 18, max: 18, color: ['#ff8aec', '#ffffff', '#b01ad0'][i % 3], size: 3.8 }));
+        chips(6, cx, y, 12);
+        this.dim = 1;
+        r.shake = Math.min(26, r.shake + 17);
+        break;
+      }
+      case 'arsen m3':
+        for (let i = 0; i < 5; i++) this.add({ x: x - face * (26 + i * 9), y: y - 40 + (i % 2) * 10, vx: -face * (3 + i), life: 30, max: 30, kind: 'smoke', color: 'rgba(214,234,255,0.8)', size: 11 + i * 2, eff });
+        for (const side of [-1, 1]) this.spray(6, eff, x + side * 14, y - 4, side > 0 ? -0.1 : Math.PI + 0.1, 0.4, 12, () => ({ kind: 'dust', life: 30, max: 30, color: 'rgba(210,235,255,0.7)', size: 9 + Math.random() * 9 }));
+        this.spray(12, eff, x + face * 90, y - 46, face > 0 ? 0 : Math.PI, 0.7, 24, (i) => ({ life: 16, max: 16, color: i % 2 ? '#54c2ff' : '#ffffff', size: 3.8 }));
+        this.dim = 0.9;
+        r.shake = Math.min(26, r.shake + 12);
+        r.kick = { x: face * 16, y: 0 };
+        break;
+      case 'arsen m4': {
+        const full = s.fighters[e.slot].charge / ROSTER[e.char].moves.m4.charge!.max, k0 = 1 + 0.6 * full, [cx, cy] = [x + face * 78, y - 30];
+        this.crack(s, cx, y, 180 * k0, '#ff8a24', eff);
+        for (const k of [1, 1.8, 2.8]) this.add({ x: cx + face * 20 * k, y: cy, life: 12 * k, max: 12 * k, kind: 'ring', color: k > 2 ? '#c22c06' : k > 1 ? '#ffb040' : '#ffffff', size: 78 * k * k0, eff });
+        this.spray(7 + Math.round(9 * full), eff, cx + face * 50, y - 8, face > 0 ? -0.5 : Math.PI + 0.5, 1.2, 19 * k0, () => ({ kind: 'flame', life: 24, max: 24, size: 8 + Math.random() * 7 }));
+        this.spray(20, eff, cx, cy, face > 0 ? -0.2 : Math.PI + 0.2, 1.1, 26 * k0, (i) => ({ life: 24, max: 24, color: ['#ffd23f', '#ffffff', '#ff6a1e'][i % 3], size: 4.4 }));
+        for (const side of [-1, 1]) this.spray(4, eff, cx + side * 90, y - 3, side > 0 ? -0.1 : Math.PI + 0.1, 0.3, 14 * k0, () => ({ kind: 'dust', life: 26, max: 26, color: 'rgba(255,220,180,0.6)', size: 7 + Math.random() * 6 }));
+        chips(6 + Math.round(8 * full), cx + face * 40, y, 13 * k0);
+        this.dim = 1;
+        this.flash = 0.12 + 0.14 * full;
+        this.flashColor = '#ffd9a0';
+        r.shake = Math.min(26, r.shake + 18);
+        r.kick = { x: face * -20 * k0, y: 10 };
+        break;
+      }
       case 'shinji a4':
       case 'shinji up':
         for (const k of [1, 1.7]) this.add({ x: x + face * 24, y: y - 84 * k, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? CYAN : '#ffffff', size: 60 * k, eff });

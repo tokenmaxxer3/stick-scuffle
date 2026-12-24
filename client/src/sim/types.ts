@@ -258,7 +258,7 @@ export interface Body {
   thigh: number;
   shin: number;
   line: number; // stroke width
-  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj' | 'jun' | 'shinji';
+  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj' | 'jun' | 'shinji' | 'arsen';
 }
 
 export interface CpuProfile {
@@ -282,6 +282,7 @@ export interface Mark {
   chain?: number; // setting them off also strikes everyone this close to the victim
   refresh?: number; // frames taken off all cooldowns per mark
   leash?: boolean; // keeps them on his thread
+  all?: boolean; // plain attacks leave them too
   fuse?: number; // this many frames after the last one was left they go off by themselves, one after another, as hits that nobody has to be there for; armor that shrugs off a hit gets three of them
 }
 
@@ -312,7 +313,7 @@ export interface CharacterDef {
   combos: ComboDef[];
   /** The same for EZ Mode, where everything goes into everything. */
   ezCombos: ComboDef[];
-  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji';
+  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji' | 'arsen';
 }
 
 export interface ComboDef {

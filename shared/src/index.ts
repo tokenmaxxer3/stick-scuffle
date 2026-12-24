@@ -1,6 +1,6 @@
 // Shared between client and server: roster ids, limits and the network protocol.
 
-export const CHARACTER_IDS = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji'] as const;
+export const CHARACTER_IDS = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji', 'arsen'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 export type CharacterPick = CharacterId | 'random';
 

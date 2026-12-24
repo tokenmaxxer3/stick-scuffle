@@ -4,11 +4,14 @@ import { ROSTER } from '../sim/characters';
 import { heldBy, markOn } from '../sim/sim';
 import { strung } from '../sim/combat';
 import type { Fighter, GameState, MoveDef, Projectile } from '../sim/types';
+import { ARMORY } from './armory';
+import type { Rack } from './arsen';
+import { ARSENAL } from './arsenal';
 import { arcsOf, poke, sweep, trail } from './arcs';
 import { actor, blot, claws, crescent, cut, inkOf, rays, wave } from './cinema';
 import { canvas, glow as halo } from './downpour';
 import { dagger, EMBER, glyph, INK, puff, PUFF, RAGGED } from './jun';
-import { burn, streams, tufts } from './fire';
+import { burn, streams, tufts, walls } from './fire';
 import { flare, FIST_SPRITE, SPEED } from './kj';
 import { solvePose } from './figure';
 import { ANIMS, HELD, type Pose } from './poses';
@@ -19,7 +22,7 @@ import { beam, boom, boulder, CLOUDLET, CRUSH, CYAN, DISCHARGE, FIRE, FIREBALL, 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 
-interface Cast {
+export interface Cast {
   f: Fighter;
   mv: MoveDef;
   fr: number; // move frame
@@ -29,9 +32,10 @@ interface Cast {
   fade: number; // 1 until it stops hitting, then down to 0
   held: Fighter | null;
   time: number;
+  rack?: Rack; // Arsen's: where his weapons are
 }
 /** Drawn at the fighter's feet with +x the way he faces, behind him and in front of him. */
-type Power = { back?: (c: Ctx, p: Cast) => void; front?: (c: Ctx, p: Cast) => void };
+export type Power = { back?: (c: Ctx, p: Cast) => void; front?: (c: Ctx, p: Cast) => void };
 type Draw = (c: Ctx, p: Cast) => void;
 
 const all = (...parts: Draw[]): Draw => (c, p) => { for (const d of parts) d(c, p); };
@@ -949,6 +953,7 @@ const EVERYBODY: Record<string, Record<string, Power>> = {
 };
 
 const POWERS: Record<string, Record<string, Power>> = {
+  arsen: ARSENAL,
   shinji: {
     a1: { back: echoes('a1', [-22, 0, 0.8], [-44, 0, 0.45]), front: straight(-45, 43, 1) }, a2: { back: echoes('a2', [-26, 0, 0.85], [-52, 0, 0.5]), front: straight(-46, 45, 1.25) },
     a3: { back: echoes('a3', [-14, -6, 0.7], [-20, 6, 0.5], [-40, 0, 0.35]), front: flurry }, a4: { back: echoes('a4', [-12, 14, 0.7], [-22, 30, 0.4]), front: wrongSide },
@@ -995,7 +1000,7 @@ const POWERS: Record<string, Record<string, Power>> = {
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
 export const SPRITES: Record<string, (() => unknown)[]> = {
-  kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
+  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...arcsOf('ace'), FIRE], kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
   zip: [...arcsOf('zip'), DUSK, GREEN], volt: [...arcsOf('volt'), ...DISCHARGE, CLOUDLET, CYAN], comet: [...arcsOf('comet'), ...STARBURST, ...streams(JETS.light), ...tufts(ELEMENT.comet), STAR, PINK, GOLD], twine: [...arcsOf('twine'), GREEN],
 };
 
@@ -1018,6 +1023,7 @@ function drawMarks(c: Ctx, s: GameState, f: Fighter, time: number) {
   const m = markOn(s, f);
   if (!m || f.state === ST.DEAD || f.state === ST.OUT) return;
   const id = ROSTER[s.fighters[f.markBy].char].id, h = ROSTER[f.char].stats.height, colors = ELEMENT[id];
+  if (id === 'arsen') return; // his hang around them, see arsen.ts
   if (id === 'shinji') return overdue(c, f, h, m.fuse!);
   c.save();
   if (f.markLeft < 60 && f.markLeft % 14 < 6) c.globalAlpha *= 0.35; // about to go
@@ -1037,7 +1043,7 @@ function drawMarks(c: Ctx, s: GameState, f: Fighter, time: number) {
 /** The power a fighter is using right now, behind (`back`) or in front of everyone. `paused`: how long each one's move has stood still in hit pauses. */
 /** What becomes a swing with a sword or a hammer in hand. */
 const SWUNG = new Set(['a1', 'a2', 'a3', 'a4', 'up', 'low', 'rush', 'air', 'dive']);
-export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front', paused: number[] = []) {
+export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front', paused: number[] = [], racks: (Rack | undefined)[] = []) {
   if (layer === 'front') for (const f of s.fighters) drawMarks(ctx, s, f, time);
   for (const f of s.fighters) {
     if (layer === 'back' && ROSTER[f.char].id === 'shinji' && f.state !== ST.DEAD && f.state !== ST.OUT) gaze(ctx, f);
@@ -1051,7 +1057,7 @@ export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' |
     if (f.state !== ST.ATTACK) continue;
     const ch = ROSTER[f.char];
     const mv = ch.moveList[f.move];
-    const key = ch.moveKeys[f.move], draw = (POWERS[ch.id][key] ?? EVERYBODY[ch.id][key])?.[layer];
+    const key = ch.moveKeys[f.move], draw = (POWERS[ch.id][key] ?? EVERYBODY[ch.id]?.[key])?.[layer];
     if (!draw || ((f.weapon === 1 || f.weapon === 2) && SWUNG.has(key))) continue; // a blade has nothing to do with fire
     const on = f.moveFrame - mv.startup - 1;
     ctx.save();
@@ -1061,7 +1067,7 @@ export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' |
       f, mv, on, since: on < 0 ? on : on + (paused[f.slot] ?? 0), time, fr: f.moveFrame,
       wind: clamp01(f.moveFrame / (mv.startup + 1)),
       fade: on < mv.active ? 1 : clamp01(1 - (on - mv.active + 1) / Math.min(12, mv.recovery)),
-      held: heldBy(s, f),
+      held: heldBy(s, f), rack: racks[f.slot],
     });
     ctx.restore();
   }

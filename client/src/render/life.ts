@@ -123,6 +123,13 @@ export const IDLE: Record<string, Loop> = {
     [104, [3, 0.86, -14, 0, 12, 0, 25, 22, -18, 12, 14, 22]],
     [128, [3, 0.86, -14, 0, 12, 0, 25, 20, -18, 12, 14, 22]],
   ] },
+  // All the time in the world: leaning on a trident, one foot behind the other, a hand on his hip (what he holds is in arsen.ts).
+  arsen: { frames: 176, keys: [
+    [0, [1, 0.985, -4, 0, -11, 0, 11, -8, -46, 92, 70, 66]],
+    [60, [0, 0.99, -4, 0, -11, 0, 8, -14, -48, 94, 72, 66]],
+    [96, [0, 0.99, -4, 0, -11, 0, 8, -15, -48, 94, 72, 66]],
+    [130, [2, 0.98, -4, 0, -11, 0, 13, 2, -44, 90, 68, 66]],
+  ] },
 };
 
 /** What they do when nothing has happened for a while: [frame, stand], from and back to standing. */
@@ -174,6 +181,13 @@ export const FIDGET: Record<string, { frames: number; keys: [number, Stand][] }[
       [26, [0, 0.92, -14, 0, 12, 0, 16, 26, -24, 20, 40, 78]], [70, [0, 0.92, -14, 0, 12, 0, 16, 28, -24, 20, 42, 80]], [84, [0, 0.91, -14, 0, 12, 0, 17, 26, -30, 40, 40, 92]], [106, [1, 0.88, -14, 0, 12, 0, 22, -12, -30, 40, 14, 40]], [122, [1, 0.88, -14, 0, 12, 0, 22, -14, -30, 40, 12, 40]]] },
     { frames: 96, keys: [ // wipes his face with his arm
       [20, [-1, 0.91, -14, 0, 12, 0, 14, 20, -20, 20, 104, 118]], [40, [-1, 0.92, -14, 0, 12, 0, 10, 10, -20, 20, 118, 112]], [54, [0, 0.9, -14, 0, 12, 0, 20, 26, -20, 20, 60, 70]]] },
+  ],
+  arsen: [
+    { frames: 128, keys: [ // throws a dagger up and catches it without looking, twice
+      [14, [-1, 0.97, -9, 0, 9, 0, -2, 8, -44, 92, 26, 62]], [22, [-1, 0.96, -9, 0, 9, 0, 0, -4, -44, 92, 14, 58]], [28, [-1, 0.985, -9, 0, 9, 0, -5, -26, -44, 92, 46, 88]], [50, [-1, 0.985, -9, 0, 9, 0, -5, -16, -44, 92, 40, 80]], [58, [-1, 0.96, -9, 0, 9, 0, 0, 4, -44, 92, 16, 60]],
+      [66, [-1, 0.985, -9, 0, 9, 0, -5, -26, -44, 92, 46, 88]], [88, [-1, 0.985, -9, 0, 9, 0, -5, -16, -44, 92, 40, 80]], [96, [-1, 0.96, -9, 0, 9, 0, 0, 4, -44, 92, 16, 60]], [112, [-1, 0.97, -9, 0, 9, 0, 0, 0, -44, 92, 22, 60]]] },
+    { frames: 132, keys: [ // looks along a blade
+      [18, [-3, 0.95, -13, 0, 10, 0, -6, 10, -20, 40, 104, 40]], [30, [-3, 0.94, -13, 0, 10, 0, -4, 14, 70, 66, 92, 62]], [84, [-3, 0.94, -13, 0, 10, 0, -4, 16, 72, 68, 92, 64]], [98, [2, 0.86, -15, 0, 16, 0, 16, -8, -60, 40, 88, 6]], [112, [2, 0.87, -15, 0, 16, 0, 14, -8, -56, 40, 84, 10]]] },
   ],
 };
 
@@ -229,6 +243,8 @@ const GAITS: Record<string, Gait> = {
   jun: { stride: 206, down: 0.25, ahead: 0.44, hip: 0.74, bob: -3, lift: 8, kick: 17, lean: 54, rock: 5, nod: -42, arms: (a) => [-86 + 12 * Math.cos(a), 48, 40 - 52 * Math.cos(a), 40 - 12 * Math.cos(a)] },
   // Head down and everything he has: nobody ever taught him how to run.
   shinji: { stride: 208, down: 0.25, ahead: 0.36, hip: 0.86, bob: -3.5, lift: 9, kick: 20, lean: 42, rock: 5, nod: 4, arms: (a) => { const k = Math.cos(a); return [-22 + 84 * k, 74 + 26 * k, -10 - 88 * k, 66 - 34 * k]; } },
+  // Upright and even, one arm behind his back as if somebody had asked him to dance; the scarf does the rest.
+  arsen: { stride: 188, down: 0.29, ahead: 0.46, hip: 0.94, bob: -3, lift: 11, kick: 12, lean: 17, rock: 2, nod: -10, arms: (a) => [-52 + 7 * Math.cos(a), 74, 14 - 56 * Math.cos(a), 62 - 18 * Math.cos(a)] },
 };
 /** Volt does not run. He leans, and the current takes him. */
 const GLIDE = Array.from({ length: STEPS }, (_, i) => { const a = (i / STEPS) * TAU, k = Math.sin(a), j = Math.sin(a * 2); return posed(BODY.volt, [0, 1.32 + 0.02 * j, -19 - 2 * k, 19 + 2 * k, 2, 11 + 1.5 * j, 24 + 3 * k, -12, -76 + 7 * k, 22, -44 - 8 * k, 30]); });
@@ -246,6 +262,7 @@ const STROLL: Record<string, Gait> = {
   jun: { stride: 64, down: 0.6, hip: 0.94, bob: 1.2, lift: 3, kick: 3, lean: 9, rock: 1, nod: -4, arms: pump(0, 18, 28, 8) },
   // Tired to the bone: he drags the one leg, and his arms only come along.
   shinji: { stride: 50, down: 0.65, hip: 0.95, bob: 1.5, lift: 2.4, kick: 2, lean: 15, rock: 2, nod: 22, arms: pump(6, 11, 12, 4), limp: 0.45 },
+  arsen: { stride: 70, down: 0.6, hip: 0.98, bob: 1.6, lift: 4, kick: 3, lean: 2, rock: 1, nod: -2, arms: pump(0, 20, 18, 8) },
 };
 /** Walking, `far` pixels from where it began (at size 1), so that no foot slides. */
 export const strolling = (id: string, far: number): Pose => gaitAt(BODY[id], STROLL[id], far / STROLL[id].stride);
@@ -267,6 +284,7 @@ export const LAND = stand({
   kj: [0, 0.76, -7, 0, 9, 0, 8, 6, 18, 104, -4, 118],
   jun: [0, 0.4, -25, 0, 20, 0, 34, -26, -70, 70, 30, 24],
   shinji: [0, 0.48, -17, 0, 14, 0, 44, 6, -46, 40, 28, 30],
+  arsen: [0, 0.42, -23, 0, 15, 0, 26, -18, -112, 14, 8, 10], // one knee, one hand on the ground
 });
 /** Sliding to a stop, or turning around at a run. */
 export const BRAKE = stand({
@@ -279,6 +297,7 @@ export const BRAKE = stand({
   kj: [-4, 0.86, -8, 0, 15, 0, -10, 8, -16, 20, 4, 20],
   jun: [-7, 0.54, -20, 0, 26, 0, 4, 4, -70, 60, 40, 10],
   shinji: [-7, 0.66, -13, 0, 23, 0, -8, 26, -70, 40, 30, 60],
+  arsen: [-8, 0.62, -12, 0, 27, 0, -14, 6, -78, 50, 104, 12],
 });
 /** Throwing themselves into it: the first steps of a run. */
 export const START = stand({
@@ -291,6 +310,7 @@ export const START = stand({
   kj: [4, 0.88, -15, 0, 9, 5, 16, -6, 14, 24, -30, 10],
   jun: [9, 0.52, -26, 0, 10, 6, 62, -46, -90, 50, 60, 20],
   shinji: [9, 0.62, -23, 0, 9, 9, 56, 0, 70, 80, -100, 40],
+  arsen: [7, 0.7, -25, 0, 10, 9, 40, -28, -56, 74, 72, 40],
 });
 export const GUARD = stand({
   ace: [-4, 0.82, -15, 0, 12, 0, 8, 16, 62, 116, 76, 98], // both fists before his face
@@ -302,6 +322,7 @@ export const GUARD = stand({
   kj: [-2, 0.96, -8, 0, 7, 0, -8, 8, -6, 14, 72, 92], // one forearm. That will do.
   jun: [-6, 0.64, -23, 0, 17, 0, 2, 4, 58, 104, 86, 46], // the dagger across, the palm behind it
   shinji: [-4, 0.72, -17, 0, 12, 0, 24, 30, 88, 106, 96, 100], // makes himself small and lets it rain
+  arsen: [-3, 0.7, -21, 0, 16, 0, 12, -4, -70, 60, 88, 18], // behind his shield (see arsen.ts)
 });
 /** In the air, on the way up and on the way down. Both feet are off the ground, so these are plain poses. */
 export const AIR: Record<string, [up: Pose, down: Pose]> = {
@@ -314,6 +335,7 @@ export const AIR: Record<string, [up: Pose, down: Pose]> = {
   kj: [[-2, 4, 104, -18, 118, -16, 34, 26, 58], [-8, -2, 104, -24, 118, -12, 16, 16, 26]], // does not even unfold his arms
   jun: [[24, -70, 84, 98, 26, -56, 86, 62, 116], [16, -104, 46, 112, 10, -52, 88, 56, 76]],
   shinji: [[30, -128, 28, -64, 48, -62, 72, 78, 124], [-10, -84, 44, 84, 40, -34, 60, 44, 68]],
+  arsen: [[14, -96, 20, 128, 14, -48, 22, 68, 118], [2, -118, 22, 104, 22, -46, 74, 28, 20]], // a long step up, and down with open arms
 };
 /** The fight is over, and this is how each of them takes it. */
 export const CHEER: Record<string, Loop> = {
@@ -326,6 +348,7 @@ export const CHEER: Record<string, Loop> = {
   kj: { frames: 160, keys: [[0, [0, 0.985, -6, 0, 7, 0, -4, 4, 6, 104, -16, 118]], [80, [-1, 0.99, -6, 0, 7, 0, -9, -6, 2, 106, -20, 120]]] }, // was that all?
   jun: { frames: 120, keys: [[0, [0, 0.97, -8, 0, 9, 0, 2, 10, 52, 86, 40, 84]], [60, [0, 0.98, -8, 0, 9, 0, 0, 14, 54, 88, 42, 86]]] }, // one hand seal, eyes closed
   shinji: { frames: 150, keys: [[0, [0, 0.94, -10, 0, 9, 0, 12, 22, -10, 14, 36, 84]], [75, [0, 0.96, -10, 0, 9, 0, 8, 26, -12, 16, 38, 88]]] }, // looks at his hand
+  arsen: { frames: 150, keys: [[0, [-2, 0.985, -12, 0, 12, 0, 3, 16, 24, 44, 34, 28]], [75, [-2, 0.995, -12, 0, 12, 0, 1, 20, 24, 44, 34, 28]]] }, // both hands on the pommel of the greatsword
 };
 /** Where a standing fighter is after `t` frames of it. */
 export function idleAt(id: string, t: number): Pose {

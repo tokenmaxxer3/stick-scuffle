@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROSTER } from '../sim/characters';
+import type { SimEvent } from '../sim/types';
+import { CUTS } from './cuts';
 import { Sound } from './sound';
 import { RECIPES, type SoundName } from './synth';
 
@@ -18,9 +21,9 @@ beforeEach(() => {
   vi.stubGlobal('fetch', () => new Promise(() => {}));
   vi.stubGlobal('window', { AudioContext: class {
     state = 'running'; currentTime = 0; destination = node();
-    createGain = node; createDynamicsCompressor = node; createStereoPanner = node;
+    decodeAudioData = async () => ({}); createGain = node; createDynamicsCompressor = node; createStereoPanner = node;
     createBuffer = () => new AudioBuffer({ length: 1, sampleRate: 44100 });
-    createBufferSource = () => Object.assign(node(), {}) && { playbackRate: {}, connect: () => node(), start: () => { played.push('sound'); }, stop() {} };
+    createBufferSource = () => Object.assign(node(), {}) && { playbackRate: {}, connect: () => node(), start: (_: number, from?: number) => { played.push(from === undefined ? 'made' : `from ${from}`); }, stop() {} };
   } });
   vi.useFakeTimers();
 });
@@ -66,5 +69,24 @@ describe('sounds', () => {
     expect(new Set(made).size).toBe(Object.keys(RECIPES).length);
     s.menu('click');
     expect(played.length).toBe(1);
+  });
+
+  it('play Arsen\'s moves from the recording, with the made sound under it, and the made one alone until it has arrived', async () => {
+    const char = ROSTER.findIndex((c) => c.id === 'arsen');
+    for (const arrived of [false, true]) {
+      if (arrived) vi.stubGlobal('fetch', async () => ({ arrayBuffer: async () => new ArrayBuffer(1) }));
+      const s = new Sound();
+      s.unlock();
+      deliver(...Object.keys(RECIPES).map((name) => `${name}0`));
+      await vi.advanceTimersByTimeAsync(0);
+      for (const [what, [from]] of Object.entries(CUTS)) {
+        const [kind, move] = what.split(' ');
+        if (move) expect(ROSTER[char].moves[move], what).toBeDefined();
+        played = [];
+        s.play({ id: what, kind, move, char, frame: 0, slot: 0, x: 0, y: 0 } as SimEvent);
+        expect(played.includes(`from ${from}`), what).toBe(arrived);
+        expect(played, what).toContain('made');
+      }
+    }
   });
 });

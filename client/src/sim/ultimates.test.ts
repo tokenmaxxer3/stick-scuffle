@@ -6,7 +6,7 @@ import { IN_ATTACK, IN_BLOCK, IN_GRAB, IN_MOVES, ORB, PHASE, ST } from './consta
 import type { SimEvent } from './types';
 
 /** Whoever these catch is out, whatever their %. */
-const FINAL = ['kj', 'jun', 'shinji'];
+const FINAL = ['kj', 'jun', 'shinji', 'arsen'];
 
 function game(char = 0, weapons = false) {
   const s = createGame({ stage: 1, stocks: 3, timer: false, weapons, seed: 5, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
@@ -94,7 +94,7 @@ describe.each(ROSTER.map((c, i) => [c.moves.ult.name, c.id, i] as const))('%s', 
     }
   });
 
-  it('knocks out somebody at 100%, but only KJ, Jun and Shinji do it at 0%', () => {
+  it('knocks out somebody at 100%, but only those of KJ, Jun, Shinji and Arsen do it at 0%', () => {
     expect(use(60, 100).ev.some((e) => e.kind === 'ko')).toBe(true);
     expect(use(60, 0).ev.some((e) => e.kind === 'ko')).toBe(FINAL.includes(id));
   });

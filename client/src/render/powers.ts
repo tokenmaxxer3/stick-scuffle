@@ -25,6 +25,7 @@ export const ELEMENT: Record<string, [string, string, string]> = {
   kj: ['#c3142a', '#ff5f7e', '#ffffff'],
   jun: ['#8e1020', '#ffb52e', '#fff6dc'],
   shinji: ['#0d6c98', '#ffbf1f', '#f4feff'],
+  arsen: ['#8d0a1e', '#ff3348', '#fff4f4'],
 };
 export const GRAVITY = ['#6a2bd9', '#b46bff', '#f3e2ff'] as const;
 

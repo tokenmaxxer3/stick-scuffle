@@ -62,6 +62,8 @@ export class Motion {
   push = 0;
   /** Frames the move they are in has stood still in hit pauses. Whatever flashes at the blow goes on during them. */
   paused = 0;
+  /** Where the move they are in is, as in Key, or -1 outside of one. */
+  at = -1;
   /** Launched hard and not back in control yet. */
   flung = false;
   private spin = 0; // degrees per frame
@@ -93,7 +95,7 @@ export class Motion {
     this.limp = this.push = 0;
     this.snap = false;
     this.turn = 0;
-    this.strike = -1;
+    this.strike = this.at = -1;
     if (f.state !== ST.ATTACK || f.moveFrame < this.moved) this.paused = 0;
     else if (f.hitstop > 0 && f.moveFrame === this.moved) this.paused++;
     this.moved = f.state === ST.ATTACK ? f.moveFrame : 0;
@@ -293,6 +295,7 @@ export class Motion {
       : df <= mv.startup + mv.active ? 1 + (df - mv.startup - 1) / mv.active
         : 2 + (df - mv.startup - mv.active) / Math.max(1, mv.recovery);
     const now = sample(a, at, rest);
+    this.at = at;
     this.pose = now.pose;
     this.carried = df <= this.lastFrame && f.hitstop === 0 ? near(this.rot) : this.carried * 0.55;
     this.lastFrame = df;

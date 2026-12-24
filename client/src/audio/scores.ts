@@ -6,7 +6,7 @@ import type { SoundName } from './synth';
 /** [second, sound, loudness, semitones up, cut off after]. 'clip' is a recording of their own. */
 export type Cue = [at: number, sound: SoundName | 'clip', gain: number, semis?: number, len?: number];
 
-type Id = 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'jun' | 'shinji';
+type Id = 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'jun' | 'shinji' | 'arsen';
 /** Their light hits in turn, so that no two in a row are the same. */
 const light = (id: Id, i: number): SoundName => `${id}${(['A', 'C', 'B', 'D'] as const)[i % 4]}`;
 
@@ -233,10 +233,32 @@ export const SCORES: Record<string, Cue[]> = {
     // and he has somewhere to be
     ...hit(18.75, 0.76, 'aftermath', 'slam'), ...chord(18.75, 'horn', 0.34, [4, 11, 16], 0.9), ...chord(18.75, 'strings', 0.11, [16, 19, 23, 28], 1), [18.75, 'bass', 0.56, -8], [18.78, 'quake', 0.4, -3], [18.95, 'shinjiStep', 0.36], [19.1, 'bolt', 0.24, -5], [19.3, 'shinjiStep', 0.3, -1], [19.16, 'riser', 0.2, 12, 0.2],
   ]),
+  // D minor, and every weapon has its own instrument. Only heard until arsen.mp3 has arrived.
+  arsen: softer(0.6, [
+    ...chord(0.1, 'strings', 0.06, [2, 9, 14], 1.7), [0.55, 'arsenStep', 0.3], [1.0, 'arsenStep', 0.3, -2], [1.36, 'counter', 0.2, 2], ...hit(1.4, 0.4, 'arsenA'),
+    // longsword
+    ...bout(1.96, [0.24, 0.5, 0.78], [2], 'arsen', [2, 9, 5, 0]), [3, 'charge', 0.3, 0, 0.3], [3.3, 'streak', 0.4, -3, 0.2], ...hit(3.36, 0.66, 'arsenBig', 'splat'), ...chord(3.36, 'horn', 0.3, [2, 9], 0.45),
+    // daggers
+    ...hit(3.92, 0.4, 'arsenB'), [3.92, 'counter', 0.18, 9], ...bout(4.48, [0.14, 0.28, 0.42, 0.56], [3], 'arsen', [9, 14, 12, 17], 'koto'), [5.4, 'arsenSwing', 0.36, 3], ...hit(5.5, 0.46, 'arsenB', 'splat'), [5.8, 'warp', 0.3, 5], ...hit(6.12, 0.6, 'arsenHeavy', 'slice'), ...chord(6.12, 'horn', 0.26, [5, 12], 0.4),
+    // chain sticks
+    ...hit(6.6, 0.4, 'arsenD'), [6.6, 'counter', 0.18, 5], [7.2, 'lash', 0.4], [7.4, 'zap', 0.36], [7.5, 'arsenSwing2', 0.44], [7.66, 'arsenSwing2', 0.4, 5], ...hit(7.9, 0.7, 'arsenBig', 'skybolt'), ...chord(7.9, 'horn', 0.32, [2, 9, 14], 0.8), [8.1, 'thunder', 0.4, -3, 1], ...run(8.1, 0.12, 'zap', 0.14, [0, 5, 3, 7, 2, 9, 5, 0], 0.12),
+    // motorbike
+    ...hit(9.25, 0.4, 'arsenD'), [9.25, 'gravity', 0.36, 7, 0.45], [9.73, 'launch', 0.4, -4, 0.5], ...run(9.73, 0.1, 'bass', 0.26, [2, 2, 5, 2, 7, 5]), [10.1, 'heart', 0.5], ...hit(10.36, 0.7, 'arsenHeavy', 'slam'), [10.36, 'break', 0.36, -4], ...chord(10.62, 'horn', 0.3, [5, 12, 17], 0.8), [10.7, 'streak', 0.3, 4, 0.5],
+    // long gun
+    ...hit(11.67, 0.4, 'click', 'arsenC'), [12.24, 'charge', 0.36, -5, 0.6], [12.3, 'gather', 0.3, -5, 0.6], [12.88, 'riser', 0.4, 9, 0.46], [12.9, 'heart', 0.5], [13.16, 'heart', 0.5], ...hit(13.4, 0.76, 'gun', 'beam', 'arsenBig'), ...chord(13.4, 'horn', 0.34, [2, -10, 9], 0.6), [14.06, 'puff', 0.36, -5], [14.4, 'land', 0.4, -4],
+    // scythe
+    ...hit(14.58, 0.4, 'arsenA'), [14.58, 'counter', 0.18, -3], ...bout(15.15, [0.3, 0.62, 0.92], [2], 'arsen', [2, 5, 3, 8]), [16.3, 'gong', 0.4, -5, 0.4], [16.3, 'dark', 0.3, 0, 0.3], ...hit(16.64, 0.72, 'arsenBig', 'slice', 'splat'), ...chord(16.64, 'horn', 0.3, [3, 10], 0.6),
+    // katana
+    [17.4, 'arsenSwing', 0.36, -4], [17.5, 'lightson', 0.3, 5], [17.5, 'bell', 0.24, 2], [18.16, 'click', 0.5, 4], [18.2, 'arsenSwing', 0.4, 5], ...run(18.54, 0.09, 'slice', 0.36, [0, 4, 7, 2, 9, 5, 12]), [19.3, 'heart', 0.4], [19.7, 'heart', 0.44], [20.14, 'click', 0.6, 9], ...hit(20.18, 0.7, 'cuts', 'splat', 'arsenHeavy'), ...chord(20.18, 'horn', 0.3, [2, 9, 14], 0.4),
+    // greatsword
+    [20.62, 'streak', 0.36, -7, 0.24], ...hit(20.8, 0.7, 'slam', 'quake'), [21.4, 'charge', 0.4, -7, 0.7], [21.4, 'riser', 0.36, -3, 0.7], ...hit(22.1, 0.5, 'blaze'), ...chord(22.12, 'strings', 0.09, [14, 17, 21], 0.7), [22.54, 'heart', 0.6], ...hit(22.9, 0.7, 'fireball', 'arsenBig'), [22.95, 'phoenix', 0.4, -4, 0.6], ...strobes(23.56), ...run(23.8, 0.075, 'arsenA', 0.34, [0, 2, 3, 5, 7, 8, 10, 12]), ...hit(24.42, 0.8, 'sunburst', 'slam', 'quake'), ...chord(24.42, 'horn', 0.34, [2, 9, 14, -10], 0.9),
+    // everything he owns comes back down
+    ...[25.35, 25.5, 25.62, 25.74, 25.84].flatMap((at, i): Cue[] => [[at, 'arsenC', 0.32, i * 2 - 4], [at, 'land', 0.3, i]]), [25.94, 'puff', 0.3, 4], [25.94, 'arsenStep', 0.4, 4], ...chord(26.04, 'strings', 0.06, [2, 9, 14, 17], 1), [26.06, 'bell', 0.2, 14], [26.3, 'arsenC', 0.2, 5],
+  ]),
 };
 
 /** Who has a recording instead of a score: the second it starts, the second our own cues take over again, and the second it ends if that is later. Until the file has loaded, the score plays. */
-export const RECORDED: Record<string, [from: number, until: number, end?: number]> = { jun: [0.2, 19.38, 19.9], shinji: [0, 17] };
+export const RECORDED: Record<string, [from: number, until: number, end?: number]> = { arsen: [0, 25.9, 27.1], jun: [0.2, 19.38, 19.9], shinji: [0, 17] };
 /** What to play under a cutscene. A recording replaces everything it covers; the catch before it and what comes after it stay. */
 export const scoreOf = (id: string, recording: boolean): Cue[] => {
   if (!recording || !RECORDED[id]) return SCORES[id];
@@ -255,6 +277,7 @@ const CATCHES: Record<string, Cue[]> = {
   comet: [[1, 'streak', 0.3, 5, 0.1], ...hit(3, 0.58, 'cometHeavy'), ...run(5, 3, 'bell', 0.16, [4, 7, 11, 16]), [16, 'gather', 0.3, 7, 0.14], ...hit(25, 0.5, 'launch'), [34, 'riser', 0.3, 9, 0.18], [34, 'streak', 0.26, 0, 0.3], [45, 'newstar', 0.2, 5, 0.3]],
   twine: [[1, 'cable', 0.36, 5, 0.2], ...hit(1, 0.4), [1, 'stuck', 0.3], ...[10, 16, 22, 29].flatMap((fr, i): Cue[] => [[fr, 'tug', 0.3, i * 2], [fr + 1, 'bell', 0.2, [9, 12, 16, 15][i]], [fr + 1, 'koto', 0.24, [-3, 0, 4, 3][i]]]), [35, 'bell', 0.2, 9], [36, 'click', 0.4, 3], [38, 'junSwing', 0.3, -7], [45, 'land', 0.4, -5], [48, 'lightson', 0.24, -7]],
   jun: [[1, 'grab', 0.4], ...run(4, 2, 'step', 0.3, [0, 3, -2, 5, 1, 7]), ...run(4, 2, 'koto', 0.2, [-5, 2, 3, 7, 9, 10]), [4, 'pack', 0.16, -3, 0.3], [23, 'junSwing', 0.2], ...hit(25, 0.68, 'junHeavy', 'gong'), [25, 'bass', 0.5, -5], [26, 'ripple', 0.4, -5], ...run(36, 2.2, 'junSwing', 0.26, [-5, -3, 0, 2, 4])],
+  arsen: [[1, 'arsenSwing2', 0.4], ...hit(4, 0.62, 'arsenHeavy', 'splat'), ...run(14, 4, 'arsenA', 0.26, [-5, -2, 0, 3, 5]), ...run(15, 4, 'arsenC', 0.24, [0, -3, 2, -5, 4]), [36, 'riser', 0.26, 5, 0.25], [40, 'arsenSwing', 0.3, -5]],
   shinji: [[1, 'bolt', 0.3, 0, 0.1], ...hit(2, 0.58, 'shinjiHeavy', 'splat'), ...run(10, 3, 'bolt', 0.34, [0, 4, 7, 9, 12], 7), ...run(10, 3, 'dodge', 0.24, [0, 1, 2, 3, 4]), [24, 'counter', 0.12, 11], ...hit(27, 0.62, 'splat'), ...run(27, 1.7, 'late', 0.34, [0, 2, 1, 4, 3, 5, 7]), ...run(28.7, 1.7, 'taiko', 0.3, [2, 4, 0, 5, 3]), [38, 'bolt', 0.46, -4], [39, 'riser', 0.26, 9, 0.2], [49, 'lightson', 0.3, 5]],
 };
 for (const { id, moves } of ROSTER) SCORES[id].unshift(...CATCHES[id].map(([fr, sound, gain, semis, len]): Cue => [(fr - 1 - moves.ult2.lead!) / 60, sound, gain * (id === 'kj' ? 0.45 : 1), semis, len && len > 2 ? len / 60 : len]));

@@ -14,7 +14,7 @@ import { burn } from '../fire';
 import { boom, boulder, CRUSH, DISCHARGE, FIREBALL, fork, STARBURST } from '../sets';
 import { burst, bust, G, look, shade, stamp } from './stage';
 
-export const GLOW: Record<string, () => HTMLCanvasElement> = { ace: halo('255,130,40'), brick: halo('168,96,255'), zip: halo('80,240,200'), volt: halo('80,190,255'), comet: halo('255,96,190'), twine: halo('94,255,160'), kj: halo('255,60,60'), jun: halo('255,170,40'), shinji: halo('79,227,255') };
+export const GLOW: Record<string, () => HTMLCanvasElement> = { ace: halo('255,130,40'), brick: halo('168,96,255'), zip: halo('80,240,200'), volt: halo('80,190,255'), comet: halo('255,96,190'), twine: halo('94,255,160'), kj: halo('255,60,60'), jun: halo('255,170,40'), shinji: halo('79,227,255'), arsen: halo('255,60,84') };
 const inks = (id: string) => (id === 'brick' ? GRAVITY : ELEMENT[id]);
 const rgb: Record<string, string> = { ace: '255,150,40', brick: '180,110,255', zip: '53,214,180', volt: '80,190,255', comet: '255,120,200', twine: '94,255,160' };
 

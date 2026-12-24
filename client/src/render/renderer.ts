@@ -1,3 +1,4 @@
+import { Rack } from './arsen';
 import { clock } from './outfits';
 import { footfall, propsBehind, propsFront, STEP_FRAMES, twirl, type Step } from './props';
 import { COLORS } from '@stick/shared';
@@ -19,6 +20,7 @@ import { drawFrontPetals, drawIsle } from './lagoon';
 import { drawFrontDebris, drawHulk } from './singularity';
 import { drawFrontWater, drawWreck } from './undertow';
 import type { Effects, Impact } from './effects';
+import { shot } from './arsenal';
 import { drawClone, drawPowers, orb } from './moves';
 import { drawCrate, drawWeapon, hueOf, shine, SPAN, sweep, tracer, weaponIcon } from './arms';
 import { beam, JETS } from './sets';
@@ -45,6 +47,7 @@ interface FighterVisual {
   fig: Figure;
   motion: Motion;
   char: number;
+  rack?: Rack; // the weapon master's
 }
 
 export function colorOf(f: { color: number }): string {
@@ -157,7 +160,7 @@ export class Renderer {
     if (caught && hitsNow(caught)) this.shake = 22;
     s.fighters.forEach((f, i) => {
       let v = this.visuals[i];
-      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char };
+      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char, rack: ROSTER[f.char].id === 'arsen' ? new Rack() : undefined };
       if (f.state === ST.DEAD || f.state === ST.OUT) {
         v.fig.reset(f.x, f.y);
         v.motion = new Motion();
@@ -171,7 +174,8 @@ export class Renderer {
         m.rot = 0; // steady while pointing it
       }
       const part = caught?.slots.indexOf(i) ?? -1;
-      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, f.weapon); if (m.foot && f.grounded) { const x = v.fig.pts[m.foot === 1 ? 10 : 8].x; this.steps.push({ x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); this.onStep?.(f.char, x, f.y, i); } return; }
+      if (v.rack) { v.rack.hold(f, m, s.phase === PHASE.OVER && s.winner === f.slot); v.fig.held = part < 0 ? v.rack.held : []; }
+      if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, f.weapon); v.rack?.follow(s, f, v.fig, m); if (m.foot && f.grounded) { const x = v.fig.pts[m.foot === 1 ? 10 : 8].x; this.steps.push({ x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); this.onStep?.(f.char, x, f.y, i); } return; }
       // The two of them do what the catch says, around the place where it happened.
       const at = part ? caught!.foe : caught!.me, { x, y, facing } = caught!.u.f;
       Object.assign(m, { pose: at.pose, rot: at.rot, turn: at.turn, limp: part ? 0.12 : 0 });
@@ -294,16 +298,22 @@ export class Renderer {
     if (s.orb) drawOrb(ctx, s.orb.x, s.orb.y, ORB.r, this.time);
     o.fx.drawBack(ctx, s);
     const paused = this.visuals.map((v) => v?.motion.paused ?? 0);
-    drawPowers(ctx, s, this.time, 'back', paused);
+    const racks = this.visuals.map((v) => v?.rack);
+    drawPowers(ctx, s, this.time, 'back', paused, racks);
+    for (const r of racks) r?.drawLoose(ctx);
     if (u) drawUlt(ctx, u, this.time, false);
     if (caught) drawCatch(ctx, caught, this.time, false);
     o.fx.draw(ctx, 'bright');
-    s.fighters.forEach((f, i) => {
-      if (!i) for (const q of this.steps) footfall(ctx, q, this.time);
+    for (const q of this.steps) footfall(ctx, q, this.time);
+    racks.forEach((r, i) => r?.drawWakes(ctx, s.fighters[i]));
+    const armed = (i: number) => Number(!!racks[i] && s.fighters[i].state === ST.ATTACK); // a weapon goes over whoever it goes through
+    s.fighters.map((_, i) => i).sort((a, b) => armed(a) - armed(b)).forEach((i) => {
+      const f = s.fighters[i];
       if (caught?.slots[1] === i) this.drawFighter(f, this.visuals[i], true, caught.u.id === 'volt' && caught.fr < 34 ? caught.u.f : undefined);
       else this.drawFighter(f, this.visuals[i], !!u && f.state === ST.HITSTUN, f.hitstop > 0 && (f.state === ST.HITSTUN || f.state === ST.GRABBED) ? s.fighters[f.lastHitBy] : undefined);
     });
-    drawPowers(ctx, s, this.time, 'front', paused);
+    for (const r of racks) r?.drawLeft(ctx, s, this.time);
+    drawPowers(ctx, s, this.time, 'front', paused, racks);
     if (u) drawUlt(ctx, u, this.time, true);
     if (caught) drawCatch(ctx, caught, this.time, true);
     o.fx.draw(ctx, 'front');
@@ -345,6 +355,7 @@ export class Renderer {
         ctx.restore();
         continue;
       }
+      if (char === 'arsen' && !p.kind) { shot(ctx, p, this.time); continue; }
       if (char === 'comet' && !p.kind) {
         const back = Math.atan2(-p.vy, -p.vx);
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(back); beam(ctx, JETS.light, -p.r * 0.6, 0, 84, p.r * 1.05, this.time + p.id * 7); ctx.restore();
@@ -601,6 +612,7 @@ export class Renderer {
       v.fig.draw(ctx, xray[0], xray[1], f.facing, alpha);
       skeleton(ctx, v.fig.pts.map((p) => [p.x, p.y]), ROSTER[f.char].body.headR, f.facing, xray[2]);
     }
+    v.rack?.drawGlint(ctx, v.fig, v.motion, f.facing, this.time);
     if (!weapon) propsFront(ctx, el, f, v.fig, rest, this.time, won);
     const hot = weapon ? null : v.fig.pts[v.motion.strike];
     if (hot) aura(ctx, el, ROSTER[f.char].moveKeys[f.move], hot.x, hot.y, hot.x - hot.px, hot.y - hot.py, this.time);

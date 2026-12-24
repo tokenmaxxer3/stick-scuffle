@@ -2,19 +2,23 @@
 // Each is painted once per color and expression, then stamped. What moves around them (fire, rocks, stars) is drawn live.
 import { COLORS } from '@stick/shared';
 import { ROSTER } from '../sim/characters';
+import { drawArm, LIGHT, type Arm } from './armory';
 import { backdrop } from './backdrops';
 import { battered, DOTS, knuckles, limb, palm, run, slits, trunk, type Face, type Paint } from './bust';
 import { AMBER, glow as light, halo } from './downpour';
 import { INK } from './lettering';
 import { BUILDS, HIDES } from './looks';
 import type { Mood } from './motion';
-import { behindHead, clock, drawHead, features } from './outfits';
+import { behindHead, clock, drawHead, features, SCARF } from './outfits';
 import { AMBER as GOLDEN, eyes, EMBER, glyph, LIT, RING, SHADE as DEEP, SKIN, WASH, dagger } from './jun';
 import { ball, blob, face, ink, letters, LOOK, RED, SPEED, tube, type Pt } from './kj';
 import { canvas, darken, hash, poly, rgbOf, TAU, type Ctx } from './paint';
 import { bolt, ELEMENT, flame, GRAVITY, thread, twinkle } from './powers';
 import { boulder, STAR } from './sets';
 import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, HEAT, SPARK, surge } from './shinji';
+
+/** What stands around Arsen, left to right. */
+const FAN: Arm[] = ['katana', 'scythe', 'longsword', 'trident', 'staff', 'katana', 'dagger'];
 
 /** Portraits are painted on a square this big, looking right, with the head around (344, 310). */
 export const ART = 640;
@@ -29,7 +33,7 @@ export const tint = (color: string, k: number): string => (k < 0 ? darken(color,
 /** The colors behind each fighter: their element, deep to bright. */
 export const colorsOf = (char: number): readonly [string, string, string] => (ROSTER[char].id === 'brick' ? GRAVITY : ELEMENT[ROSTER[char].id]);
 export const GLOWS: Record<string, () => HTMLCanvasElement> = {
-  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER, shinji: SPARK,
+  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER, shinji: SPARK, arsen: halo('255,60,84'),
 };
 
 /** What the beaten turn into. */
@@ -72,7 +76,7 @@ export function head(c: Ctx, char: number, x: number, y: number, r: number, k: P
   const item = ch.body.accessory, m = MOODS[mood];
   behindHead(c, item, r, 1, k.rim, false);
   for (const [ink, reach] of [[INK, 0.13], [k.rim, 0.06]] as const) { c.fillStyle = ink; c.beginPath(); c.arc(0, 0, r * (1 + reach), 0, TAU); c.fill(); }
-  drawHead(c, item, r, 1, k.rim, false, m, { color: k.color, dark: k.shade, big: true, roar: mood === 'roar', wake: mood === 'out' && ch.id === 'jun' ? wake * 0.4 : wake, hurt: () => battered(c, r, mood) });
+  drawHead(c, item, r, 1, k.rim, false, m, { color: k.color, dark: k.shade, big: true, roar: mood === 'roar', wake: mood === 'out' && ch.id === 'jun' ? wake * 0.4 : wake, light: mood === 'out' ? undefined : 'greatsword', hurt: () => battered(c, r, mood) });
   c.restore();
 }
 
@@ -98,6 +102,18 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
     limb(c, k, [488, 462, 102], [504, 606, 104], [360, 618, 88], [226, 566, 70]);
     knuckles(c, k, 462, 512, 42, -0.55);
   },
+  arsen: (c, k, front) => { // the greatsword over his shoulder, as if it weighed nothing
+    const wool: Paint = { color: SCARF[1], shade: SCARF[0], light: SCARF[2], rim: k.rim };
+    if (!front) {
+      limb(c, wool, [250, 384, 44], [150, 404, 62], [40, 350, 74], [-60, 396, 78], [-180, 360, 60]);
+      limb(c, k, [168, 456, 96], [92, 596, 92], [150, 770, 88]); trunk(c, k, 1);
+      return;
+    }
+    limb(c, wool, [420, 336, 44], [344, 398, 62], [226, 352, 52]); limb(c, wool, [230, 356, 40], [312, 356, 50], [424, 350, 36]);
+    limb(c, k, [486, 462, 102], [592, 604, 100], [498, 600, 84]);
+    c.save(); c.translate(452, 556); c.rotate(-2.42); c.scale(4.3, -4.3); drawArm(c, 'greatsword'); c.restore();
+    knuckles(c, k, 456, 556, 74, -0.9);
+  },
   shinji: (c, k, front) => { // the one fist, already lit
     if (!front) { limb(c, k, [168, 456, 100], [96, 600, 96], [140, 760, 90]); trunk(c, k, 1); return; }
     glow(c, HEAT, 470, 500, 300, 0.9);
@@ -110,7 +126,7 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
 /** How far the whole body leans. */
 const LEAN: Record<string, number> = { zip: 0.05, comet: -0.03 };
 const HEADS: Record<string, [x: number, y: number, r: number, roll: number]> = {
-  ace: [330, 230, 116, 0.05], brick: [328, 236, 118, 0.03], zip: [332, 236, 112, 0.1], volt: [326, 230, 112, -0.05], comet: [328, 240, 116, 0.05], twine: [334, 262, 104, 0.12], kj: [328, 232, 116, 0.02], jun: [324, 248, 114, 0.1], shinji: [330, 236, 114, 0.1],
+  ace: [330, 230, 116, 0.05], brick: [328, 236, 118, 0.03], zip: [332, 236, 112, 0.1], volt: [326, 230, 112, -0.05], comet: [328, 240, 116, 0.05], twine: [334, 262, 104, 0.12], kj: [328, 232, 116, 0.02], jun: [324, 248, 114, 0.1], shinji: [330, 236, 114, 0.1], arsen: [328, 236, 112, 0.04],
 };
 
 /** All of somebody, back to front. */
@@ -250,6 +266,14 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
       const q = Math.floor(t / 7);
       for (let i = 0; i < 3 * n; i++) { const s = q * 5 + i * 31; if (hash(s) > 0.7) continue; const pts: Pt[] = [[-60 + hash(s + 1) * 120, hash(s + 2) * 640]]; for (let j = 1; j < 5; j++) pts.push([pts[0][0] + j * 180, hash(s + 2 + j) * 640]); c.globalAlpha = 1 - ((t / 7) % 1) * 0.7; for (let j = 0; j < 4; j++) surge(c, ...pts[j], ...pts[j + 1], s + j, 15); }
     } else for (let i = 0; i < 12 * n; i++) { const a = (t * 0.02 + hash(i + 70)) % 1, an = hash(i + 12) * TAU, d = 90 + a * 330; c.globalAlpha = 1 - a; c.fillStyle = i % 3 ? '#ffcf4a' : '#e4fcff'; const [x, y] = [452 + Math.cos(an) * d, 500 + Math.sin(an) * d]; poly(c, [x, y], [x + Math.cos(an) * 34 - Math.sin(an) * 2.5, y + Math.sin(an) * 34 + Math.cos(an) * 2.5], [x + Math.cos(an) * 46, y + Math.sin(an) * 46]); }
+  } else if (id === 'arsen') { // everything else he could take instead
+    if (back) FAN.forEach((arm, i) => {
+      const a = (-168 + i * 26) * (Math.PI / 180), d = 214 + 13 * Math.sin(t * 0.035 + i * 1.7), butt = arm === 'trident' || arm === 'scythe' || arm === 'staff', s = arm === 'dagger' ? 7 : 4.1;
+      c.save(); c.translate(330 + Math.cos(a) * d, 316 + Math.sin(a) * d);
+      glow(c, LIGHT[arm], Math.cos(a) * 130, Math.sin(a) * 130, 150, 0.45 + 0.2 * Math.sin(t * 0.05 + i * 2));
+      c.rotate(a); c.scale(s, i > 3 ? s : -s); c.translate(butt ? -14 : 0, 0); drawArm(c, arm); c.restore();
+    });
+    else for (let i = 0; i < 8 * n; i++) { const q = (t * 0.007 + hash(i + 70)) % 1; c.globalAlpha = Math.sin(Math.PI * q); c.fillStyle = '#eef2ff'; const r = 4 + 6 * hash(i); c.fillRect(hash(i + 90) * 660 - 40 * q, q * 640, r, r); }
   } else if (back) { // KJ: nothing but ink and his own name
     c.globalAlpha = 0.9;
     c.drawImage(SPEED[Math.floor(t / 4) % 3](), -140, -170, 940, 940);

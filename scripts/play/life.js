@@ -1,5 +1,5 @@
 // life.js <kinds,...> <names,...> [cell px] [tag] [facing] : rows of single frames. kinds: idle run fidget jump guard cheer stop land
-const [kinds = 'idle,run', who = 'ace,brick,zip', size = '150', tag = '', way = '1'] = args, ALL = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji'], R = app.renderer;
+const [kinds = 'idle,run', who = 'ace,brick,zip', size = '150', tag = '', way = '1'] = args, ALL = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji', 'arsen'], R = app.renderer;
 const h = Number(size), w = Math.round(h * 0.94), COLS = Math.floor(innerWidth / w), rows = [], sheet = document.createElement('canvas'), c = sheet.getContext('2d');
 for (const n of who === 'all' ? ALL : who.split(',')) for (const k of kinds.split(',')) rows.push([n, k]);
 sheet.width = innerWidth; sheet.height = innerHeight; Object.assign(sheet.style, { position: 'fixed', left: 0, top: 0, zIndex: 99999, background: '#000' });

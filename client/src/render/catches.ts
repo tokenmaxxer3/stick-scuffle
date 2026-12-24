@@ -3,6 +3,8 @@
 import { ROSTER } from '../sim/characters';
 import { platformX, STAGES } from '../sim/stages';
 import type { Body, GameState } from '../sim/types';
+import { drawHeld, HUE, LIGHT, SIZE, type Arm, type Held } from './armory';
+import { planted } from './field';
 import { clamp, crescent, cut, ease, lerp, net, out, rays, steady, wave, wire, type Ink, type Who } from './cinema';
 import { opening } from './cutscene';
 import { glow } from './downpour';
@@ -43,6 +45,11 @@ const joints = (s: Stand, w: Who, way: number): Pt[] => solvePose(s.pose, ROSTER
 
 const HELD: Pose = [-16, -62, 40, 88, 50, -20, 40, 40, 62], BENT: Pose = [44, 104, -10, 82, 12, 34, 24, 52, 10], REACH: Pose = [34, 78, 10, 97, 2, -56, 10, 46, 40];
 const DRIVE: Pose = [40, -104, 6, 92, 0, -78, 4, 62, 64], HANG: Pose = [-10, -24, 30, 22, 44, -10, 20, 12, 34], THROWN: Pose = [-34, -112, 20, 122, 20, -8, 30, 42, 50], FLAT: Pose = [-72, -130, 18, 150, 14, -52, 24, 70, 20];
+
+/** Arsen: he has let go of it, he shows what is coming, and he holds out his hand. */
+const HURL: Pose = [44, -100, 16, 94, 0, -68, 6, 60, 64], OPEN: Pose = [-10, -98, -6, 100, 6, -16, 6, 20, 14], CALL: Pose = [-8, -30, 50, 164, 8, -20, 8, 24, 20];
+/** What falls around them: [how far away, which, how it leans, 1 in front of everybody]. */
+const FALLING: [number, Arm, number, 0 | 1][] = [[-46, 'katana', 10, 0], [92, 'greatsword', -8, 0], [-22, 'dagger', -14, 1], [128, 'scythe', 6, 0], [-86, 'trident', -8, 0], [74, 'longsword', 9, 1], [168, 'staff', -6, 0], [-118, 'greatsword', 9, 1], [148, 'katana', 12, 1]];
 
 /** The ground breaks: `k` how far. */
 function cracks(c: Ctx, m: Moment, x: number, r: number, k: number, light: string, seed = 5) {
@@ -487,6 +494,55 @@ export const CATCHES: Record<string, Catch> = {
       const n = calm ? 1 : Math.floor(k * 5);
       if (k < 0.3) surge(c, -10, y0 + tilt, w + 10, y0 - tilt, n, h * 0.06 * (1 - k / 0.3) + 4);
       for (let i = 0; i < 4; i++) { const x = w * hash(n + i), s = i % 2 ? 1 : -1; surge(c, x, y0 + s * gap, x + (hash(n + i + 3) - 0.5) * w * 0.2, y0 + s * (gap + h * 0.24 * hash(n + i + 6)), n + i, h * 0.014); }
+    },
+  },
+
+  // The trident nails them down. Then everything else comes out of the sky, and stands around them.
+  arsen: {
+    me: () => [[1, 0, 0, HURL], [12, 0, 0, HURL], [20, 2, 0, OPEN], [30, 2, 0, OPEN], [35, 0, 0, CALL], [52, 0, 0, CALL]],
+    foe: (gap, lift) => [[1, gap, lift, HELD], [3, gap + 6, lift, BENT], [6, gap + 30, lift, BENT], [10, gap + 38, lift + 3, HANG], [12, gap + 37, lift + 3, [-22, -40, 22, 40, 34, -16, 26, 20, 40]], [52, gap + 38, lift + 3, HANG]],
+    inks: [[3, both('#ffffff', '#0c0a26', '#e5142e', '#ffffff'), both('#0c0a26', '#ffffff', '#ffffff', '#e5142e')]],
+    cam: ({ fr, foe, me }) => { const k = ease((fr - 10) / 10); return [lerp(foe.x + 6, (foe.x + me.x) / 2 + 10, k), lerp(52, 74, k), lerp(2.7, Math.min(2.1, 1000 / (foe.x + 260)), k)]; },
+    from: 38,
+    draw: (c, m, time, front) => {
+      const { fr, foe, me, who } = m, x = foe.x, y = -foe.y - MID, land = -m.floor;
+      if (!front) { veil(c, '#0d0b30', 0.5 * after(fr, 2, 8)); glow(c, WHITE, x, y, 210 * (1 - after(fr, 4, 22)), 0.8); }
+      const held = (q: Held, px: number, py: number) => drawHeld(c, q, { x: px, y: py }, 1, { rot: 0, turn: 0 });
+      if (front) { // through them, and on into the ground
+        const k = after(fr, 1, 2), down = ease(after(fr, 6, 4)), ang = -38 * down, tip = 98 * SIZE.trident, [tx, ty] = [lerp(lerp(40, x + 34, k), x + 46, down), lerp(y, m.ground ? land - 1 : y + 40, down)], r = (ang * Math.PI) / 180, shake = calm || fr > 24 ? 0 : 3 * Math.sin(fr * 2.4) * (1 - after(fr, 8, 16));
+        held({ arm: 'trident', at: 6, ang: ang + shake }, tx - Math.cos(r) * tip, ty + Math.sin(r) * tip);
+        if (fr < 12) { const q = 1 - after(fr, 3, 9); for (const [i, color] of HUE.trident.entries()) cut(c, x - 90, y, 0, (12 - i * 4) * q, 1, [color], 250); flare(c, x, y, 11 * q, 520 * q, '255,200,90'); if (fr >= 3) gush(c, x + 8, y, 0.05, 120, after(fr, 3, 14), 3); }
+        if (fr > 9 && fr < 24) { const q = after(fr, 9, 14); wave(c, x + 46, land - 2, 80 * out(q), 5 * (1 - q), '#ffffff', 0.24); }
+      } else cracks(c, m, x + 40, 90, after(fr, 9, 4), HUE.trident[1]);
+      FALLING.forEach(([dx, arm, lean, near], i) => {
+        const at = 13 + i * 2.1, q = clamp((fr - at + 3) / 3), n = fr - at; if ((near === 1) !== front || q <= 0) return;
+        const px = x + dx, py = land + (near ? 7 : 0), s = near ? 1.3 : 1.05, [deep, mid] = HUE[arm];
+        if (q < 1) for (const [color, w] of [[deep, 8], [mid, 4], ['#ffffff', 1.6]] as const) cut(c, px, py - 260 * (1 - q) - 150, -Math.PI / 2, w, 1, [color], 190);
+        const wobble = calm || n < 0 ? 0 : 7 * Math.sin(n * 1.7) * Math.max(0, 1 - n / 10);
+        if (!m.ground) c.globalAlpha = 0.9;
+        c.save(); c.translate(0, -300 * (1 - q)); planted(c, arm, px, py, s, lean + wobble, 0, undefined, false); c.restore(); c.globalAlpha = 1;
+        if (n >= 0 && n < 11) { const k = n / 11; c.globalAlpha = 1 - k; wave(c, px, py - 2, 54 * out(k), 4 * (1 - k), '#ffffff', 0.25); for (let j = 0; j < 5; j++) { const a = -Math.PI * (0.12 + 0.76 * hash(j + i)), d = 40 * out(k) * (0.5 + hash(j + i * 3)); c.fillStyle = j % 2 ? '#eef2ff' : mid; c.fillRect(px + Math.cos(a) * d, py + Math.sin(a) * d + 18 * k * k, 4 * (1 - k) + 1, 4 * (1 - k) + 1); } c.globalAlpha = 1; }
+      });
+      if (front && fr > 27) { // the last one falls into his hand
+        const p = joints(me, who, 1)[6], q = after(fr, 27, 8), s = 1 - q;
+        if (q < 1) for (const [i, color] of HUE.longsword.entries()) cut(c, p[0], p[1] - 330 * s - 120, -Math.PI / 2, 9 - i * 3, 1, [color], 200);
+        held({ arm: 'longsword', at: 6, ang: q < 1 ? -90 : lerp(-90, 118, ease(after(fr, 35, 5))) }, p[0], p[1] - 330 * s);
+        if (fr >= 35) { const k = after(fr, 35, 9), e = Math.sin(Math.PI * k); glow(c, LIGHT.longsword, p[0], p[1], 90 * (1 - k * 0.5), 0.9); twinkle(c, p[0], p[1], 44 * e, time * 0.04, '#ffffff'); }
+      }
+    },
+    // Blades as wide as a door come down one after another, and in each of them is already what comes next.
+    enter: (c, w, h, k, _, v) => {
+      const N = 6, each = w / N, tip = h * 0.34, order = [2, 4, 0, 5, 1, 3];
+      for (let j = 0; j < N; j++) {
+        const i = order[j], q = clamp((k - 0.02 - j * 0.1) / 0.24); if (q <= 0) continue;
+        const y = -tip + (h + tip * 2.1) * q * q, x0 = i * each - 1, x1 = (i + 1) * each + 1, mid = x0 + each * (i % 2 ? 0.3 : 0.7), lit = clamp(1.25 - k) * (1 - clamp((k - 0.82) / 0.14));
+        const blade = () => { c.beginPath(); c.moveTo(x0, -4); c.lineTo(x1, -4); c.lineTo(x1, y - tip); c.lineTo(mid, y); c.lineTo(x0, y - tip * 0.72); c.closePath(); };
+        c.save(); c.shadowColor = 'rgba(4,2,16,0.8)'; blade(); c.save(); c.clip(); c.drawImage(v.next, 0, (1 - q) * -h * 0.3); c.fillStyle = `rgba(214,226,255,${0.4 * (1 - q)})`; c.fillRect(x0, 0, each + 2, h);
+        const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(255,255,255,${0.42 * lit})`); g.addColorStop(0.16, 'rgba(255,255,255,0)'); g.addColorStop(0.8, 'rgba(10,8,34,0)'); g.addColorStop(1, `rgba(10,8,34,${0.5 * lit})`); c.fillStyle = g; c.fillRect(x0, 0, each + 2, h); c.restore();
+        if (lit > 0) { c.lineJoin = 'miter'; for (const [color, lw] of [['#0d0b18', 0.009], ['#dfe8ff', 0.0032]] as const) { c.globalAlpha = lit; c.strokeStyle = color; c.lineWidth = lw * w; blade(); c.stroke(); } c.globalAlpha = 1; }
+        c.restore();
+      }
+      if (k > 0.97) c.drawImage(v.next, 0, 0);
     },
   },
 };

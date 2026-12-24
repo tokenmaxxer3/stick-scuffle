@@ -1,6 +1,7 @@
 // What tells the stickmen apart: one color of their own, one thing they wear, and a face in a few strokes, like KJ's.
 // The bodies come from flesh.ts; this goes over and behind them. A silhouette only gets what changes its outline.
 import type { Body } from '../sim/types';
+import { HUE, type Arm } from './armory';
 import { glow, halo } from './downpour';
 import { burn } from './fire';
 import { eyes, SHADE as JUN_SHADE, SKIN as JUN_SKIN } from './jun';
@@ -21,6 +22,7 @@ interface Kit extends Rig { c: Ctx; joints: { x: number; y: number }[]; way: num
 /** The clock of everything that glows, waves or burns on somebody, in frames. Whoever draws them sets it. */
 export const clock = { t: 0, /** Off while only somebody's outline is wanted: what shines has none. */ lit: true };
 
+const INK = '#120a1c';
 /** The one color each of them is, and the same in the shade. Their player's color is in what they wear, and in the line around them. */
 export const HIDE: Record<Item, { color: string; dark: string; eyes: string }> = {
   headband: { color: '#ff7d1f', dark: '#b83c0c', eyes: '#ffffff' }, // fire
@@ -32,8 +34,9 @@ export const HIDE: Record<Item, { color: string; dark: string; eyes: string }> =
   kj: { color: RED, dark: KJ_SHADE, eyes: LINE },
   jun: { color: JUN_SKIN, dark: JUN_SHADE, eyes: '#ffb52e' },
   shinji: { color: GOLD_SKIN, dark: GOLD_SHADE, eyes: '#4fe3ff' },
+  arsen: { color: '#f6f6fc', dark: '#a9aec9', eyes: INK }, // paper
 };
-const INK = '#120a1c', EMBERS = halo('255,120,30'), VIOLET = halo('176,107,255'), ELECTRIC = halo('90,200,255'), ROSE = halo('255,120,190');
+const EMBERS = halo('255,120,30'), VIOLET = halo('176,107,255'), ELECTRIC = halo('90,200,255'), ROSE = halo('255,120,190');
 
 // ---------- tools ----------
 
@@ -87,6 +90,9 @@ const BOLT: P2[] = [[-0.34, 0], [0.34, 0], [0.2, 0.42], [0.62, 0.42], [-0.3, 1],
 
 // ---------- on the body ----------
 
+/** The one thing about Arsen that never changes: [shade, cloth, light]. */
+export const SCARF = ['#8d0a1e', '#e5142e', '#ff6a6e'] as const;
+
 const DRESS: Partial<Record<Item, (k: Kit, stage: Stage) => void>> = {
   // Ace: a headband whose ends never go out, and tape around his wrists.
   headband: (k, stage) => {
@@ -119,6 +125,20 @@ const DRESS: Partial<Record<Item, (k: Kit, stage: Stage) => void>> = {
       ribbon(c, pts, 6.4, 7.6, tint, k.flat ? undefined : INK, 2.8, k.flat ? undefined : tone(tint, 0.66));
     }
     if (stage === 'frontArm') { piece(k, [trunk(-0.3, 1.5), trunk(-0.04, 2.1), trunk(0.16, 1.2), trunk(0.16, -1.2), trunk(-0.06, -2), trunk(-0.32, -1.3)], tint, 1.3, true); line(k, 1, tone(tint, 0.6), trunk(0, 1.4), trunk(0.04, 0), trunk(-0.04, -1.3)); }
+  },
+  // Arsen: a scarf, always red, and longer than he is.
+  arsen: (k, stage) => {
+    const { c, trunk } = k, red = k.flat ? k.tint : SCARF[1], deep = k.flat ? undefined : SCARF[0];
+    if (stage === 'behind' && k.tail.length) {
+      const pts = [k.anchor, ...k.tail], n = pts.length - 1, short = pts.slice(0, 6).map((p, i) => ({ x: p.x + i * 0.6 * k.way, y: p.y + i * (3.4 + Math.sin(clock.t * 0.13) * 0.8) }));
+      ribbon(c, short, 5, 6.4, deep ?? red, k.flat ? undefined : INK, 1.8);
+      ribbon(c, pts, 6, 9.6, red, k.flat ? undefined : INK, 3.2, deep);
+      if (!k.flat) { // the end is torn
+        const [a, b] = [pts[n - 1], pts[n]], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, u: P2 = [(b.x - a.x) / l, (b.y - a.y) / l], at = (f: number, s: number): P2 => [b.x + u[0] * f - u[1] * s, b.y + u[1] * f + u[0] * s];
+        patch(k, [at(-2, 4.6), at(7, 4), at(2, 1.8), at(8, 0), at(2, -1.6), at(5, -4), at(-2, -4.6)], SCARF[1]);
+      }
+    }
+    if (stage === 'frontArm') { piece(k, [trunk(-0.26, 1.5), trunk(-0.02, 2.2), trunk(0.2, 1.4), trunk(0.22, -1), trunk(0.02, -2.1), trunk(-0.28, -1.5)], red, 1.3, true); if (deep) { line(k, 1.1, deep, trunk(0.04, 1.5), trunk(0.08, 0), trunk(-0.02, -1.5)); line(k, 0.8, SCARF[2], trunk(-0.12, 1.2), trunk(-0.06, 0.1), trunk(-0.14, -1)); } }
   },
   // Twine: a doll somebody sewed, with a bow tie. The strings are still on.
   tophat: (k, stage) => {
@@ -192,7 +212,7 @@ function look(c: Ctx, r: number, way: number, mood: Mood, e: EyeLook) {
 }
 
 /** For a head that is seen from close by: colors of its own, light in the eyes, a mouth wide open; `wake` 0 has no eyes. */
-export interface Near { color?: string; dark?: string; big?: boolean; roar?: boolean; wake?: number; /** What a beating left on their skin, under what they wear. */ hurt?: () => void }
+export interface Near { color?: string; dark?: string; big?: boolean; roar?: boolean; wake?: number; /** What a beating left on their skin, under what they wear. */ hurt?: () => void; /** What Arsen holds: his eyes have its color. */ light?: Arm }
 const IRIS: Partial<Record<Item, string>> = { headband: '#ffb02e', helmet: '#b46bff', scarf: '#1fc9a4', antenna: '#5fe4ff', spikes: '#ff7ccb', tophat: '#12b864' };
 /** Their face, on a head of radius `r` around (0, 0) that looks `way`. */
 export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood, o: Near) {
@@ -236,6 +256,9 @@ export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood,
       else { c.moveTo(...at(-0.2, -0.1)); c.lineTo(...at(0.2, -0.16)); c.moveTo(...at(0, -0.08)); c.lineTo(...at(0, 0.08)); } // bored
     }
     c.stroke();
+  } else if (item === 'arsen') { // nothing on it but what he is holding
+    look(c, r, way, mood, { fill: o.light ? HUE[o.light][2] : INK, iris: o.light ? HUE[o.light][1] : undefined, tall: 0.31, slant: 1.02, y: 0, line: INK });
+    if (o.roar) return; if (beaten) ow(); else if (mood === 'happy') stroke(0.12, [0.1, 0.52], [0.46, 0.6], [0.8, 0.4]);
   } else if (item === 'jun') eyes(c, r, way, mood, wake); // dark, and only his eyes show
   else stare(c, r, way, mood, wake); // blank, but for the light in them
 }

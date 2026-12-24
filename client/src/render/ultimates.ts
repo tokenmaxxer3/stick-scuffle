@@ -2,6 +2,8 @@
 // Like powers.ts, all of it is drawn from the move's frame, so a rollback corrects it by itself.
 import { COLORS } from '@stick/shared';
 import { ST, ULT_FREEZE, ULT_HITSTOP } from '../sim/constants';
+import { drawHeld, HUE, LIGHT, type Arm } from './armory';
+import { DAWN, FIELD, FROST, planted, snowfall } from './field';
 import { ROSTER } from '../sim/characters';
 import type { Fighter, GameState, MoveDef } from '../sim/types';
 import { AMBER, canvas, glow, NEAR_RAIN, once, rain } from './downpour';
@@ -14,7 +16,7 @@ import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, fi
 import { EMBER, glyph, INK, puff, RAGGED, RING } from './jun';
 import { ball, face, FIST_SPRITE, flare, LOOK, PINK_SPACE, SPEED, type Pt } from './kj';
 import { prepareBackdrop } from './backdrops';
-import { kindling } from './fire';
+import { blaze as wall, kindling } from './fire';
 import { SPRITES } from './moves';
 import { head, paintFor } from './portrait';
 import { POOL } from './gore';
@@ -24,7 +26,7 @@ import { DASH, ELEMENT, flame, GRAVITY, lurker, silhouette, spike, thread, twink
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (t: number) => 1 - (1 - clamp(t)) ** 3;
-const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE, jun: EMBER, shinji: SPARK };
+const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE, jun: EMBER, shinji: SPARK, arsen: DAWN };
 
 export interface Ult {
   f: Fighter;
@@ -300,6 +302,13 @@ WORLDS.jun = {
   },
 };
 
+WORLDS.arsen = {
+  still: FIELD, parts: [FROST, DAWN], tint: '16,14,52',
+  live: (c, hw, { fr }, time, low) => {
+    if (fr > 14 && fr < 60) { const k = Math.min(1, (fr - 14) / 20) * Math.min(1, (60 - fr) / 8); glow(c, DAWN, 0, 620, 900, 0.7 * k); } // they all feel that he has called
+    snowfall(c, -hw, hw, 720, time, low ? 40 : 130);
+  },
+};
 WORLDS.shinji = {
   still: WASTES, parts: [ASH, SPARK, HEAT], tint: '10,8,6',
   live: (c, hw, { fr }, time, low) => {
@@ -625,7 +634,57 @@ const enough: Set = (c, u, time, front) => {
   c.globalAlpha = 1;
 };
 
-const SETS: Record<string, Set> = { shinji: enough, jun: pack, ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
+/** What comes out of the ground when Arsen opens his hands: [how far away, which, how it leans, on which frame]. */
+const RISEN: [number, Arm, number, number][] = [[-58, 'katana', 9, 7], [70, 'longsword', -7, 9], [-104, 'scythe', -10, 12], [122, 'staff', 8, 14], [-160, 'greatsword', -8, 17], [178, 'greatsword', 10, 19], [-214, 'trident', 6, 21], [236, 'gun', -8, 23], [-268, 'longsword', 9, 25], [296, 'scythe', 7, 27]];
+/** Everything he owns stands up around him. He takes the trident, and it goes straight ahead. */
+const armory: Set = (c, u, time, front) => {
+  const { fr, age, mv, f } = u;
+  if (mv.grab) {
+    if (fr <= 60) {
+      if (front) return;
+      const k = clamp((fr - 6) / 12) * clamp((60 - fr) / 10);
+      glow(c, DAWN, 0, -10, 330 * k, 0.9);
+      for (const [x, arm, lean, at] of RISEN) {
+        const up = out((fr - at) / 9), size = 1.05 + Math.abs(x) * 0.0012; if (up <= 0) continue;
+        const [deep, mid, hot] = HUE[arm], shine = clamp(1 - (fr - at) / 26);
+        for (const [color, w] of [[deep, 9], [mid, 5], [hot, 2]] as const) cut(c, x, -120, -Math.PI / 2, w * shine, 1, [color], 170); // it answers
+        glow(c, LIGHT[arm], x, -34, 70, 0.35 + 0.65 * shine);
+        c.save(); c.beginPath(); c.rect(x - 160, -260, 320, 261); c.clip(); c.translate(0, 128 * size * (1 - up)); planted(c, arm, x, 0, size, lean, 0, undefined, false); c.restore();
+        for (let i = 0; i < 5; i++) { const q = clamp((fr - at) / 20), a = -Math.PI * (0.15 + 0.7 * hash(i + x)), d = (12 + 34 * hash(i + at)) * out(q); c.globalAlpha = (1 - q) * 0.9; c.fillStyle = i % 2 ? '#eef2ff' : '#a9b4ee'; c.beginPath(); c.arc(x + Math.cos(a) * d, Math.sin(a) * d * 0.8 + 16 * q * q, 5 * (1 - q * 0.6), 0, TAU); c.fill(); }
+        c.globalAlpha = 1;
+      }
+      return;
+    }
+  }
+  if (mv.grab) { // the throw
+    const n = fr - 52, x = 60 + n * 58, gone = clamp((n - 9) / 14);
+    if (!front || gone >= 1) return;
+    c.globalAlpha = 1 - gone;
+    for (const [i, color] of HUE.trident.entries()) cut(c, x - 150, -44, 0, 9 - i * 3, 1, [color], 240);
+    for (let i = 0; i < 3; i++) { const q = clamp(n / 14 - i * 0.12); c.globalAlpha = (1 - q) * (1 - gone); wave(c, 70 + i * 70, -44, 7 + 7 * q, 4 * (1 - q) + 0.3, i ? HUE.trident[1] : '#ffffff', 3.4); }
+    c.globalAlpha = 1 - gone;
+    drawHeld(c, { arm: 'trident', at: 6, ang: 0 }, { x, y: -44 }, 1, { rot: 0, turn: 0 });
+    c.globalAlpha = 1;
+    return;
+  }
+  // The fire is still going, and so is whoever was in front of it.
+  if (age < 0 || age > 46) return;
+  const k = out(age / 8), gone = clamp((age - 16) / 30);
+  c.globalAlpha = 1 - gone;
+  if (!front) {
+    glow(c, FIRE, 160, -40, 760 * k, 1);
+    rays(c, 90, -40, '#ff8a24', age >> 2, 620 * k); rays(c, 90, -40, '#fff0c0', (age >> 2) + 1, 420 * k);
+    for (const [color, w] of [[HUE.greatsword[0], 120], [HUE.greatsword[1], 84], ['#ffd23f', 52], ['#ffffff', 24]] as const) { c.fillStyle = color; const h = w * (1 - gone * 0.8); poly(c, [40, -44], [190 * k, -44 - h * 1.5], [2200 * k, -44 - h * 0.7], [2200 * k, -44 + h * 0.4], [190 * k, -44 + h * 0.6]); }
+    wall(c, 6, 150 * (1 - gone), time, 60, 60 + 1700 * k, 1);
+    for (const [x, arm, lean] of RISEN) if (x < 0 || x > 200) planted(c, arm, x, 0, 1.05 + Math.abs(x) * 0.0012, lean, 0, undefined, false);
+    return;
+  }
+  for (const [i, m] of [1, 1.8, 3].entries()) { const R = 230 * m * k; c.drawImage(stamp('ring', ['#ffffff', '#ffb040', HUE.greatsword[0]][i]), 70 + i * 120 * k - R * 0.32, -44 - R, R * 0.64, R * 2); }
+  crescent(c, 10, -44, 250 * k, -2.6, 0.5, 60 * (1 - gone), out((age + 3) / 6), clamp((age - 8) / 24), HUE.greatsword);
+  flare(c, 90, -44, 54 * (1 - gone), 1500 * k, '255,150,60');
+  c.globalAlpha = 1;
+};
+const SETS: Record<string, Set> = { arsen: armory, shinji: enough, jun: pack, ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
 /** What happens around the stage, drawn from the fighter's feet: `front` covers the fighters. */
 export function drawUlt(c: Ctx, u: Ult, time: number, front: boolean) {
   c.save();

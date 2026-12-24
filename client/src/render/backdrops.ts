@@ -1,5 +1,6 @@
 // What stands behind the portraits: each fighter's own place, with whatever is on their side in it. Painted once, 1000 x 640, then stamped.
 import { glow, halo } from './downpour';
+import { DAWN, FIELD } from './field';
 import { canvas, hash, once, TAU, type Ctx } from './paint';
 import { thread } from './powers';
 import { birdOfPrey, boulder, CANYON, fork, glove, INFERNO, MIDNIGHT, MOON, NEBULA, ORBIT, RUINS, STAR, TEMPEST, THEATRE } from './sets';
@@ -52,6 +53,7 @@ const PLACES: Record<string, () => HTMLCanvasElement> = {
       glow(c, ROSE, x, y, r * 3.4, 1); c.drawImage(STAR(), x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
     }
   }),
+  arsen: place(FIELD, '#8a1f6a', 0.35, (c) => glow(c, DAWN, W / 2, 300, 460, 0.55), 1.12),
   shinji: place(RUINS, '#1a9cd8', 0.75, (c) => { // where he has already been
     glow(c, COOL, W / 2 + 40, 330, 520, 0.7);
     for (let i = 0; i < 40; i++) { const y = 10 + hash(i) * 620, x = -120 + hash(i + 30) * 700, l = 260 + 560 * hash(i + 60), w = 1 + 7 * hash(i + 90) ** 3; c.globalAlpha = 0.14 + 0.4 * hash(i + 9); c.fillStyle = i % 3 ? '#9cf0ff' : '#ffd36a'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - w * 0.5); c.lineTo(x + l, y + w * 0.5); c.fill(); }

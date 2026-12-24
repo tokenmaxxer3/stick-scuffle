@@ -5,6 +5,7 @@ import { ROSTER } from '../sim/characters';
 import { doomedBy, linkOf, untilBlow } from '../sim/sim';
 import type { Fighter, GameState } from '../sim/types';
 import type { Effects } from './effects';
+import { heldIn } from './arsen';
 import { drawFace, Figure } from './figure';
 import { SPLASH } from './gore';
 import { burst, count, FONT, SOOT, INK, land, LEAN, placard, slab, sprite, swift } from './lettering';
@@ -276,6 +277,7 @@ export const moveIcon = (f: { char: number; color: number }, move: string, size:
     c.translate(44, 90); c.scale(1.02, 1.02);
     for (const [at, a] of [[0.62, 0.2], [0.8, 0.35], [1.02, 1]]) {
       const { pose, rot, turn } = sample(anim, at, rest), fig = new Figure(ch.body);
+      if (ch.id === 'arsen') fig.held = heldIn(move, at);
       for (let i = 0; i < 6; i++) fig.update(0, 0, 1, { pose, rot, turn, limp: 0, strike: -1 }, true);
       const tip = fig.pts[anim.limb] ?? fig.pts[6];
       if (a === 1) { c.fillStyle = hot; burst(c, tip.x, tip.y, 24, move.charCodeAt(1), 9, 0.4); c.fillStyle = mid; burst(c, tip.x, tip.y, 13, move.charCodeAt(1), 9, 0.4); }

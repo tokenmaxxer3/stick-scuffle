@@ -1,5 +1,6 @@
 // Visual-only stick figure: poses are turned into joint targets, and verlet points chase them
 // for the floppy look. Nothing here feeds back into the simulation.
+import { drawArm, drawHeld, flatArm, type Held } from './armory';
 import { REACH } from './arms';
 import type { Body } from '../sim/types';
 import type { Pose } from './poses';
@@ -56,6 +57,14 @@ function bothHands(p: [number, number][], b: Body) {
   p[4] = [nx + Math.cos(to) * d, ny + Math.sin(to) * d];
 }
 
+/** Two hands on something long: the back one goes to its own place on it. */
+function reachFor(p: [number, number][], b: Body, h: Held) {
+  const a = h.ang * RAD, [fx, fy] = p[h.at], [nx, ny] = p[1], tx = fx + Math.cos(a) * h.both!, ty = fy + Math.sin(a) * h.both!, d = Math.max(5, Math.min(b.upperArm + b.foreArm - 0.3, Math.hypot(tx - nx, ty - ny)));
+  const to = Math.atan2(ty - ny, tx - nx), k = Math.acos(Math.max(-1, Math.min(1, (b.upperArm ** 2 + d * d - b.foreArm ** 2) / (2 * b.upperArm * d)))) * (Math.cos(to) < 0 ? 1 : -1);
+  p[3] = [nx + Math.cos(to + k) * b.upperArm, ny + Math.sin(to + k) * b.upperArm];
+  p[4] = [nx + Math.cos(to) * d, ny + Math.sin(to) * d];
+}
+
 /** Spins the whole body: `turn` around its long axis (seen from the side it narrows), then `rot` head over heels. */
 function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean) {
   if (!s.rot && !s.turn) return;
@@ -71,7 +80,7 @@ function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean)
 
 const TRAIL_STEPS = 9; // points per frame
 /** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy]. */
-const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1] };
+const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1], arsen: [1, 11, 7.6, 2, 0.05] };
 
 export class Figure {
   pts: Pt[] = [];
@@ -89,6 +98,9 @@ export class Figure {
   twirl = 0;
   /** How badly they bleed, 0 to 1. */
   blood = 0;
+  /** What Arsen has in his hands right now (see arsen.ts), and how he is turned over. */
+  held: Held[] = [];
+  private turnedBy = { rot: 0, turn: 0 };
   lastX = 0;
   lastY = 0;
   constructor(private body: Body) {}
@@ -105,6 +117,8 @@ export class Figure {
     const { limp } = s;
     const local = solvePose(s.pose, this.body, grounded);
     if (weapon === 2 && limp < 0.1) bothHands(local, this.body);
+    for (const h of this.held) if (h.both !== undefined) reachFor(local, this.body, h);
+    this.turnedBy = { rot: s.rot, turn: s.turn };
     spinBody(local, s, this.body, grounded);
     this.reach = REACH[weapon];
     const targets = local.map(([lx, ly]) => [x + lx * facing, y - ly] as [number, number]);
@@ -295,8 +309,11 @@ export class Figure {
     ctx.globalAlpha = alpha;
     // Everybody has a color of their own; their player's color runs around it.
     const flat = color === dark, item = b.accessory, hide = HIDE[item], edges = flat ? [] : edgesOf(b, color);
-    const wear = dressed(item) ? (stage: Stage, rig: Rig) => dress(item, stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, ink: dark, flat, tail: this.tail, anchor: this.tailAnchor }) : undefined;
+    // What is in the far hand goes behind the body, what is in the near one between the body and the arm that holds it.
+    const arms = (far: boolean) => { for (const h of this.held) if (h.at && (h.at === 4 || h.at === 2) === far) drawHeld(ctx, h, P[h.at], facing, this.turnedBy, flat ? color : undefined, this.lastY); };
+    const wear = dressed(item) ? (stage: Stage, rig: Rig) => { if (stage === 'frontLeg') arms(false); dress(item, stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, ink: dark, flat, tail: this.tail, anchor: this.tailAnchor }); } : undefined;
     if (wear) { wear('behind', rigOf(P, b, facing)); ctx.globalAlpha = alpha; }
+    arms(true);
     if (item === 'jun') this.sheath(ctx, facing, flat ? color : '');
     const h = P[0], tilt = Math.atan2(h.x - P[1].x, P[1].y - h.y); // the head turns over with the body
     ctx.save();
@@ -320,7 +337,8 @@ export class Figure {
     }
     ctx.translate(h.x, h.y);
     ctx.rotate(tilt);
-    drawHead(ctx, item, b.headR, facing, color, flat, mood, flat ? {} : { hurt: () => bloodied(ctx, b.headR, facing, this.blood) });
+    drawHead(ctx, item, b.headR, facing, color, flat, mood, flat ? {} : { hurt: () => bloodied(ctx, b.headR, facing, this.blood), light: this.held.find((h) => h.at)?.arm });
+    for (const h of this.held) if (!h.at) { ctx.translate(0, -b.headR * 0.62); ctx.scale(facing * b.headR / 9.6, b.headR / 9.6); if (flat) flatArm(ctx, h.arm, color); else drawArm(ctx, h.arm); }
     ctx.restore();
   }
 
