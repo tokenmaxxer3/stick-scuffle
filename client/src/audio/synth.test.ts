@@ -52,11 +52,12 @@ describe('sounds', () => {
   });
 
   it('a recording replaces the score only as far as it goes', () => {
-    for (const [id, until] of Object.entries(RECORDED)) {
+    for (const [id, [from, until, end = until]] of Object.entries(RECORDED)) {
       expect(scoreOf(id, false)).toBe(SCORES[id]); // no file: nothing changes
       const cues = scoreOf(id, true), rest = cues.filter(([, sound]) => sound !== 'clip');
-      expect(cues.length - rest.length).toBe(1);
-      expect(rest.filter(([at]) => at >= 0 && at < until)).toEqual([]);
+      expect(cues.filter(([, sound]) => sound === 'clip').map(([at, , , , len]) => [at, at + len!])).toEqual([[from, end]]);
+      expect(rest.filter(([at]) => at >= from && at < until)).toEqual([]);
+      expect(rest.filter(([at, , , , len = Infinity]) => at >= 0 && at < from && at + len > from + 1e-9), id).toEqual([]); // nothing of ours rings on into it
       expect(rest.some(([at]) => at < 0) && rest.some(([at]) => at >= until), id).toBe(true); // the catch and the ending are ours
     }
   });

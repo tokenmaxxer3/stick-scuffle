@@ -143,6 +143,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `sound.ts` | Which event plays which sound; volume groups; rain |
 | `scores.ts` | Music and noises of every cutscene and hit moment |
 | `kj21.mp3` | The recording for KJ's cutscene |
+| `jun.mp3` | The recording for Jun's, from the clip it follows. Covers everything from second 0.2 on and fades out while the picture tears apart, which has our own sound on top |
 | `shinji.mp3` | The recording for Shinji's, from the clip it follows. Covers the first 17 seconds; the ending is synthesized |
 
 ### `client/src/ui`
@@ -291,7 +292,7 @@ Each sound is built from the parts in `tools.ts`: `air` (filtered noise), `struc
 
 A score in `scores.ts` is a list of cues `[second, sound, loudness, semitones, cut off after]`. Notes are the same recordings played at another pitch. The seconds count from the start of the cutscene; the hit moment before it has its own list.
 
-A fighter in `RECORDED` plays a recording instead, up to the second given there: import the file in `sound.ts`, add it to `RECORDINGS`, and `scoreOf` leaves out what it covers. Until it has loaded the score plays, so keep both in step with the picture. How to cut one is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
+A fighter in `RECORDED` plays a recording instead. The numbers there are the second it starts, the second our own cues take over again, and, if it rings on under them, the second it ends. Our cues before the start are cut off when it begins. To add one, import the file in `sound.ts`, add it to `RECORDINGS`, and `scoreOf` leaves out what it covers. Until it has loaded the score plays, so keep both in step with the picture. How to cut one is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
 
 Tests check that every recipe can be heard, never clips and ends silent.
 

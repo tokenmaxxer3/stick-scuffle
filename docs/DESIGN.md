@@ -50,7 +50,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - **Rain, wind and whooshes stay very quiet.** The owner asked to turn them down "ALOT".
 - **The knockout must not be loud.**
 - Every ultimate has its own synthesized music, cut to its shots. Shinji's plays the sound of the clip it follows, up to our own ending: the owner asked for it on 2026-12-24, knowing that repo and page are public, and sent the file. That is settled, like KJ's.
-- KJ's cutscene plays the sound of the clip the owner supplied. That is settled; leave it as it is and don't bring it up again. If it ever has to go, replace `client/src/audio/kj21.mp3`; the cutscene then stays silent until its synthesized ending.
+- KJ's cutscene plays the sound of the clip the owner supplied. That is settled; leave it as it is and don't bring it up again. If it ever has to go, replace `client/src/audio/kj21.mp3`; the cutscene then stays silent until its synthesized ending. Jun's and Shinji's play the sound of the clips they follow, which the owner sent as well (2026-12-24).
 
 ## Controls (settled)
 

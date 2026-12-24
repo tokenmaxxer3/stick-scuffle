@@ -184,15 +184,20 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 
 ## Cutting a recording
 
-Shinji's cutscene runs on the clock of its clip. The owner sent the piece from 4:55 to 5:23 of *Combat gods REMAKE*; the scene's second 0 is 9.54 s into it. This is how `shinji.mp3` was made, with `ffmpeg` (it is on the owner's PC):
+The cutscenes of Jun and Shinji run on the clocks of their clips. This is how their sound was made, with `ffmpeg` (it is on the owner's PC), from the pieces the owner sent:
+
+- **Shinji:** 4:55 to 5:23 of *Combat gods REMAKE*. The scene's second 0 is 9.54 s into the file.
+- **Jun:** 9:25 to 9:45 of *Combat gods II (UNCENSORED)*. The file starts at the scene's second 0.2, so ours fills the first two tenths.
 
 ```
 ffmpeg -ss 9.54 -t 17.3 -i <file> -vn -map_metadata -1 -af "volume=-9.5dB,afade=t=in:d=0.01,afade=t=out:st=17:d=0.3" -ac 2 -ar 44100 -b:a 128k client/src/audio/shinji.mp3
+ffmpeg -t 19.7 -i <file> -vn -map_metadata -1 -af "volume=-7.2dB,afade=t=in:d=0.01,afade=t=out:st=19.15:d=0.55" -ac 2 -ar 44100 -b:a 128k client/src/audio/jun.mp3
 ```
 
-- **Find the start by the cuts in the picture**, not by the time YouTube shows: that was off by 0.12 s. `ffmpeg -i <file> -vf "select='gt(scene,0.08)',showinfo" -an -f null -` lists the clip's cuts; the right start is where they fall on the times in the scene's list of shots.
+- **Find the start by the cuts in the picture**, not by the time YouTube shows: that was off by 0.12 s for Shinji and 0.2 s for Jun. `ffmpeg -i <file> -vf "select='gt(scene,0.08)',showinfo" -an -f null -` lists the clip's cuts; the right start is where they fall on the times in the scene's list of shots. All of them must be off by the same amount.
 - **Make it as loud as `kj21.mp3`** (-12 LUFS): `ffmpeg -nostats -i <file> -af ebur128=framelog=quiet -f null -`.
 - Keep `-map_metadata -1`, so that nothing about the file's origin ends up in the public repo.
+- Put the start and the end into `RECORDED` in `scores.ts`; see [CODE.md](CODE.md#sound).
 - Then play `npm run play -- ultimate <Name>`, name the source in the README's credits and license, and let the owner listen.
 
 ## Traps

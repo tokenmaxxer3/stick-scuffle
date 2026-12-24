@@ -235,12 +235,14 @@ export const SCORES: Record<string, Cue[]> = {
   ]),
 };
 
-/** Who has a recording instead of a score, and up to which second. Until the file has loaded, the score plays. */
-export const RECORDED: Record<string, number> = { shinji: 17 };
+/** Who has a recording instead of a score: the second it starts, the second our own cues take over again, and the second it ends if that is later. Until the file has loaded, the score plays. */
+export const RECORDED: Record<string, [from: number, until: number, end?: number]> = { jun: [0.2, 19.38, 19.9], shinji: [0, 17] };
 /** What to play under a cutscene. A recording replaces everything it covers; the catch before it and what comes after it stay. */
 export const scoreOf = (id: string, recording: boolean): Cue[] => {
-  const until = RECORDED[id];
-  return recording && until ? [...SCORES[id].filter(([at]) => at < 0 || at >= until), [0, 'clip', 0.5 / 0.45, 0, until]] : SCORES[id]; // as loud as KJ's
+  if (!recording || !RECORDED[id]) return SCORES[id];
+  const [from, until, end = until] = RECORDED[id], ours = SCORES[id].filter(([at]) => at < from || at >= until);
+  const lead = ours.map((cue): Cue => cue[0] >= 0 && cue[0] < from ? [cue[0], cue[1], cue[2], cue[3], Math.min(cue[4] ?? Infinity, from - cue[0])] : cue); // what leads into it makes room for it
+  return [...lead, [from, 'clip', 0.5 / 0.45, 0, end - from]]; // as loud as KJ's
 };
 
 /** The catch before it, timed to render/catches.ts: the same, but it counts frames and ends where the music begins. */

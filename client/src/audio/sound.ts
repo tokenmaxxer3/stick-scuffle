@@ -2,13 +2,14 @@
 import type { SimEvent } from '../sim/types';
 import { ROSTER } from '../sim/characters';
 import { BULLET, CLONE, LATE, WEB } from '../sim/constants';
+import jun from './jun.mp3';
 import kj21 from './kj21.mp3';
 import shinji from './shinji.mp3';
 import { scoreOf } from './scores';
 import { everySound, RATE, TAKES, type SoundName, type Wave } from './synth';
 
 /** The recordings for cutscenes, by fighter. */
-const RECORDINGS = { kj: kj21, shinji };
+const RECORDINGS = { jun, kj: kj21, shinji };
 
 const RAIN = 0.022;
 

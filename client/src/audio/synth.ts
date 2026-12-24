@@ -1,4 +1,4 @@
-// Every sound in the game, computed sample by sample from the recipes below; only the cutscenes of KJ and Shinji bring recordings (kj21.mp3, shinji.mp3).
+// Every sound in the game, computed sample by sample from the recipes below; only the cutscenes of KJ, Jun and Shinji bring recordings (kj21.mp3, jun.mp3, shinji.mp3).
 // Each recipe imitates what makes the real thing: blasts, struck objects, sparks, splinters, moving air.
 
 import { add, air, blank, build, buzz, drive, echo, fade, filtered, glide, level, pluck, RATE, ring, rnd, saws, sparks, struck, swell, thump, type Curve, type Wave } from './tools';
