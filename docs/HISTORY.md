@@ -7,8 +7,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `7c646de` (2026-12-23), page and server. That is the big rework, and what followed on it the same day: EZ Mode, the number of breakouts, the cartoon look with stickmen, the new blood, and settings in the style of the main menu.
-- **Waiting for "Put it live" on the branch `next`:** Shinji's ultimate drawn from scratch with a new score, the new blood, and very quick taps on the keyboard no longer get lost (`client/src/input/input.ts`). Only the page changes, not the server.
-- **Waiting for a file:** the owner wants the clip's music in Shinji's ultimate and knows that repo and page are public. The game is ready for it; the owner has to send the sound. What to do with it is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
+- **Waiting for "Put it live" on the branch `next`:** Shinji's ultimate drawn from scratch with the sound of its clip, the new blood, and very quick taps on the keyboard no longer get lost (`client/src/input/input.ts`). Only the page changes, not the server.
 - **Next step:** the owner's reaction to Shinji's new scene. If it is what they meant, the other seven cutscenes (all but KJ's) need the same: they have the weakness the owner named. How to do it is in [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
@@ -28,22 +27,22 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-24: "Use the clip's music" (prepared on `next`)
+### 2026-12-24: "Use the clip's music" (on `next`)
 
-- **Asked:** the clip's music in Shinji's ultimate, after being told that anyone could then download it.
-- **Done:** his cutscene plays `client/src/audio/shinji.mp3` from its first picture to second 17, where the clip ends and our own ending begins; the hit before it and "TOO LATE." keep their synthesized sounds. As long as the file is missing, the score plays.
-- **Missing:** the file. It wasn't on the PC, and nothing was downloaded: that needs the owner's word first, and YouTube doesn't allow it.
-- **Checked:** with a file of beeps, since deleted: it starts on the first picture, and every beep sat on its shot to the millisecond. 441 tests, the build, and the score without the file.
-- **Not checked:** the music itself, and how loud it is next to the rest.
+- **Asked:** the clip's music in Shinji's ultimate, after being told that anyone could then download it. The owner then sent the piece from 4:55 to 5:23.
+- **Done:** his cutscene plays it (`client/src/audio/shinji.mp3`) from the first picture to second 17, where the clip part ends and our own ending begins. It is the clip's whole sound, so its effects and voices replace ours for that time. The hit before it and "TOO LATE." keep their synthesized sounds. Until the file has loaded, our score plays.
+- **Found on the way:** the start was 0.12 s off from what YouTube's clock had said. How it was found and cut is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
+- **Checked:** the clip's cuts fall on ours within 0.04 s, except two shots of ours that have no cut there; in the real game it starts with the first picture; as loud as KJ's to within half a decibel; KJ's own recording still plays; 441 tests and the build.
+- **Not checked:** how it sounds, above all the change to our own ending at second 17.
 
 ### 2026-12-24: Shinji's ultimate from scratch, and new blood (on `next`)
 
 - **Asked:** blood like in a clip the owner sent (9:02 to 9:12); Shinji's ultimate reworked "similar to how KJ's was animated", closely after the clip it comes from (5:05 to 5:22), "actually drawn from scratch and stuff, not just basic models"; and the music of that clip. The owner's reason: all cutscenes but KJ's show the fighters' everyday model, which gives "very mild animations".
 - **Done:**
-  - **Shinji's ultimate:** 29 new shots on the clip's own clock (second 0 is 5:04.4 there). He gets up from his knees and wipes his mouth, "I'VE HAD ENOUGH!", blows out of nowhere, everything they throw goes through him, the counter, a flurry with a big character for each blow, the scream, one fist, the X-ray, the long flight. The end is ours: "TOO LATE.", and all his blows arrive at once. Nothing in it uses the model from the fights: 65 poses of its own, faces that talk, scream and squint, and a face for each of the nine opponents that is scared and gets hit.
+  - **Shinji's ultimate:** 29 new shots on the clip's own clock (second 0 is 5:04.5 there). He gets up from his knees and wipes his mouth, "I'VE HAD ENOUGH!", blows out of nowhere, everything they throw goes through him, the counter, a flurry with a big character for each blow, the scream, one fist, the X-ray, the long flight. The end is ours: "TOO LATE.", and all his blows arrive at once. Nothing in it uses the model from the fights: 65 poses of its own, faces that talk, scream and squint, and a face for each of the nine opponents that is scared and gets hit.
   - **Blood:** a mist, loops that swing out and tear, fine drops, speckled pools. As much as before.
   - **Score:** synthesized again, cut to the new shots; as loud as the old one.
-- **The clip's music is not in.** The owner has permission and said it wouldn't be public, but repo and page are, and even a push to `next` publishes a file. Nothing was downloaded. If they say yes anyway, ask them for the file as with KJ's; the scene runs on the clip's clock, so it fits from 5:04.4 on.
+- **The clip's music is not in.** The owner has permission and said it wouldn't be public, but repo and page are, and even a push to `next` publishes a file. Nothing was downloaded. (Settled since, see the entry above.)
 - **Problems found and repaired on the way:** blood in front of the opponent hid how they took a hit; one gradient with five colors held up a picture for 140 ms.
 - **Checked:** 440 tests, the build, an online match (no desync), the ultimate in the real game, all nine opponents, low detail, `--calm`, the time each picture takes (4 to 9 ms, like KJ's), flashing (55 %, was 66 %). The rules of the fight weren't touched, so no balance or soak run.
 - **Not checked:** the score and all other sound by ear, a real gamepad, two real PCs, Firefox.

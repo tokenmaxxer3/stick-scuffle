@@ -3,12 +3,12 @@ import type { SimEvent } from '../sim/types';
 import { ROSTER } from '../sim/characters';
 import { BULLET, CLONE, LATE, WEB } from '../sim/constants';
 import kj21 from './kj21.mp3';
-import { RECORDED, scoreOf } from './scores';
+import shinji from './shinji.mp3';
+import { scoreOf } from './scores';
 import { everySound, RATE, TAKES, type SoundName, type Wave } from './synth';
 
-/** The recordings for cutscenes, by fighter. One that isn't there is no error: the score plays instead. */
-const FILES = import.meta.glob<string>('./*.mp3', { eager: true, query: '?url', import: 'default' });
-const RECORDINGS: Record<string, string | undefined> = { kj: kj21, ...Object.fromEntries(Object.keys(RECORDED).map((id) => [id, FILES[`./${id}.mp3`]])) };
+/** The recordings for cutscenes, by fighter. */
+const RECORDINGS = { kj: kj21, shinji };
 
 const RAIN = 0.022;
 
@@ -153,7 +153,7 @@ export class Sound {
       limit.attack.value = 0.002;
       limit.release.value = 0.12;
       this.out.connect(limit).connect(this.ctx.destination);
-      for (const [id, url] of Object.entries(RECORDINGS)) if (url) fetch(url).then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).then((b) => { this.clips.set(id, b); }).catch((e) => console.warn('no sound for the cutscene', e));
+      for (const [id, url] of Object.entries(RECORDINGS)) fetch(url).then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).then((b) => { this.clips.set(id, b); }).catch((e) => console.warn('no sound for the cutscene', e));
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }

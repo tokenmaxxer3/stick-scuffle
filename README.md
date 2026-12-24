@@ -6,7 +6,7 @@ A stick-figure platform fighter for 2–4 players, each on their own computer, i
 
 Working on the code? Start with [CLAUDE.md](CLAUDE.md). It leads to guides for [setting up a PC](docs/SETUP.md), [the code](docs/CODE.md), [testing and going live](docs/WORKFLOW.md), [the style of the game](docs/DESIGN.md) and [what has been done so far](docs/HISTORY.md).
 
-The art is drawn in code and the sounds are synthesized in code. Everything is original except KJ, who comes from an animation, and Jun and Shinji, who are modeled on some (see [Credits](#credits)).
+The art is drawn in code and the sounds are synthesized in code, except for the recordings in KJ's and Shinji's cutscenes. Everything is original except KJ, who comes from an animation, and Jun and Shinji, who are modeled on some (see [Credits](#credits)).
 
 The fights are bloody, and so are the cutscenes.
 
@@ -457,7 +457,7 @@ To see rollback at work, open http://localhost:5173/?fakeLag=120&jitter=30 and p
 - `client/src/net` is the rollback netcode. Players exchange only inputs; checksums are compared every second to detect desyncs.
 - `server` relays messages between the players in a room and never runs the game.
 - `shared` holds the message types both sides use.
-- `client/src/render/scenes` holds the ultimates' cutscenes, and `client/src/audio/scores.ts` the music under them. Everything but KJ's is drawn and synthesized in code.
+- `client/src/render/scenes` holds the ultimates' cutscenes, and `client/src/audio/scores.ts` the music under them. All of them are drawn in code and all music is synthesized, except for the recordings in KJ's and Shinji's.
 
 ## Deployment
 
@@ -476,8 +476,8 @@ KJ and the 21 Series come from the animation *KJ's Final Ride*: animation by Ste
 
 Jun and his moves follow the fighter of the same name in the *Combat Gods II* stick figure animations, seen in [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou and [Jun No More Games](https://www.youtube.com/watch?v=sEaOdUkNUBw) by hiklo. Everything about him here is redrawn and synthesized in code (`client/src/render/scenes/jun.ts`); nothing is copied from the videos.
 
-Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch?v=d_qGO4GrbQM), [Combat gods REMAKE](https://www.youtube.com/watch?v=X2Cv8DbygpA) and [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou. The cutscene of his ultimate is redrawn in code after a scene in the remake (`client/src/render/scenes/shinji.ts`), with its own ending and music; his moves are new ones in the same spirit.
+Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch?v=d_qGO4GrbQM), [Combat gods REMAKE](https://www.youtube.com/watch?v=X2Cv8DbygpA) and [Combat gods II](https://www.youtube.com/watch?v=XEtHpGSSTOU) by Jhanzou. The cutscene of his ultimate is redrawn in code after a scene in the remake (`client/src/render/scenes/shinji.ts`), with its own ending. Its sound up to that ending (`client/src/audio/shinji.mp3`) is taken from the remake; his moves are new ones in the same spirit.
 
 ## License
 
-[MIT](LICENSE), except KJ, Jun and Shinji as characters and `client/src/audio/kj21.mp3`, which belong to the people named above.
+[MIT](LICENSE), except KJ, Jun and Shinji as characters and the recordings `client/src/audio/kj21.mp3` and `client/src/audio/shinji.mp3`, which belong to the people named above.

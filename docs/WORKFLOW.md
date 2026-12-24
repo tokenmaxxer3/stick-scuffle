@@ -184,13 +184,16 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 
 ## Cutting a recording
 
-Shinji's cutscene runs on the clock of its clip: its second 0 is 304.42 s in *Combat gods REMAKE*. From the sound or video of the whole clip, with `ffmpeg` (it is on the owner's PC):
+Shinji's cutscene runs on the clock of its clip. The owner sent the piece from 4:55 to 5:23 of *Combat gods REMAKE*; the scene's second 0 is 9.54 s into it. This is how `shinji.mp3` was made, with `ffmpeg` (it is on the owner's PC):
 
 ```
-ffmpeg -ss 304.42 -t 17.3 -i <file> -vn -ac 2 -ar 44100 -b:a 112k client/src/audio/shinji.mp3
+ffmpeg -ss 9.54 -t 17.3 -i <file> -vn -map_metadata -1 -af "volume=-9.5dB,afade=t=in:d=0.01,afade=t=out:st=17:d=0.3" -ac 2 -ar 44100 -b:a 128k client/src/audio/shinji.mp3
 ```
 
-If the owner sends only a part, find where it starts: the first big blow of the clip has to come at 2.08 s, the shout at 0.92 s, the fist at 10.77 s. Make it as loud as `kj21.mp3` (compare with `ffmpeg -i <file> -af ebur128 -f null -`). Then play `npm run play -- ultimate Shinji`, add the file to the credits and the license in the README, and let the owner listen.
+- **Find the start by the cuts in the picture**, not by the time YouTube shows: that was off by 0.12 s. `ffmpeg -i <file> -vf "select='gt(scene,0.08)',showinfo" -an -f null -` lists the clip's cuts; the right start is where they fall on the times in the scene's list of shots.
+- **Make it as loud as `kj21.mp3`** (-12 LUFS): `ffmpeg -nostats -i <file> -af ebur128=framelog=quiet -f null -`.
+- Keep `-map_metadata -1`, so that nothing about the file's origin ends up in the public repo.
+- Then play `npm run play -- ultimate <Name>`, name the source in the README's credits and license, and let the owner listen.
 
 ## Traps
 

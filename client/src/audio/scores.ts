@@ -223,7 +223,7 @@ export const SCORES: Record<string, Cue[]> = {
   ]),
 };
 
-/** Who has a recording instead of a score, and up to which second. Until the file has loaded, or if there is none (`<id>.mp3` next to this file), the score plays. */
+/** Who has a recording instead of a score, and up to which second. Until the file has loaded, the score plays. */
 export const RECORDED: Record<string, number> = { shinji: 17 };
 /** What to play under a cutscene. A recording replaces everything it covers; the catch before it and what comes after it stay. */
 export const scoreOf = (id: string, recording: boolean): Cue[] => {

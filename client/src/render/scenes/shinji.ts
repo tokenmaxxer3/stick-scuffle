@@ -1,4 +1,4 @@
-// Too Late: he has had enough. Drawn shot by shot after "Combat Gods REMAKE", 5:04 to 5:22, on that clip's own clock: second 0 here is 304.42 there.
+// Too Late: he has had enough. Drawn shot by shot after "Combat Gods REMAKE", 5:04 to 5:22, on that clip's own clock: second 0 here is 304.54 there.
 // From LAST on it is ours: everything he threw arrives once more, when he has long turned around.
 import { ROSTER } from '../../sim/characters';
 import { bleed, blot, clamp, crescent, cut, ease, fill, H, held, jolt, lerp, LIGHT, mix, out, ramp, rays, spark, spray, still, streaks, track, W, wave, type Scene, type Shot, type Who } from '../cinema';
