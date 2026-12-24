@@ -45,6 +45,9 @@ it.each(ROSTER.map((c, i) => [c.id, i] as const))('the cutscene of %s can be dra
     expect(calls, `frame ${fr}`).toBeGreaterThan(before + 3);
   }
   for (let age = -1; age <= LEAVE; age++) drawLeave(ctx, 1600, 900, age, me, { char: 0, color: 1 });
+  const before = calls;
+  drawLeave(ctx, 1600, 900, -1, me, { char: 0, color: 1 }); // the hit is still going on: its last picture must not cover that
+  expect(calls - before).toBeLessThan(4);
 });
 
 it.each(ROSTER.flatMap((c, char) => ([['on the ground', 1, 0, 0], ['facing left', -1, 0, 0], ['in the air, past the edge', 1, 150, 700]] as const).map(([where, way, up, dx]) => [c.id, where, char, way, up, dx] as const)))('the hit of %s is shown %s before the stage goes, right after the catch', (id, _, char, way, up, dx) => {

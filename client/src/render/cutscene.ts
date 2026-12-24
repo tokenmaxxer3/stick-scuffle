@@ -44,6 +44,12 @@ export function drawCutscene(ctx: Ctx, w: number, h: number, fr: number, me: Who
   ctx.drawImage(reel.cv, (w - W * k) / 2, (h - H * k) / 2, W * k, H * k);
 }
 
+/** Pictures to draw once before the fight, small and out of sight, one at a time: whatever has to be painted for them is there when it counts. */
+export function rehearsal(me: Who, foe: Who): (() => void)[] {
+  const [, c] = canvas(1, 1), end = lengthOf(me);
+  return [1, end, ...(sceneOf(me).ahead ?? []).map((t) => Math.round(t * 60) + 1)].map((fr) => () => drawCutscene(c, W, H, fr, me, foe));
+}
+
 /** One picture of it, as big as the screen, kept until somebody else's is needed. */
 const keep = () => {
   let kept: { key: string; cv: HTMLCanvasElement } | null = null;

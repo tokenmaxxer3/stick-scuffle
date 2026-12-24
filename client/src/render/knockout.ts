@@ -104,7 +104,8 @@ const blast = (color: string, j: number) => sprite(`blast ${color} ${j}`, 1300, 
 });
 
 /** The verdict, carved into something pale that has been bled on. */
-const verdict = (color: string, size: number) => sprite(`verdict ${color}`, size * 3.3, size * 2.3, (c) => {
+const BIG = 225; // painted once at this size, and shown at whatever size the screen needs
+const verdict = (color: string, size = BIG) => sprite(`verdict ${color}`, size * 3.3, size * 2.3, (c) => {
   const y = size * 1.42, S = size / 150;
   c.save(); c.translate(size * 1.65, size); for (const [i, [dx, dy, r, a]] of [[-0.55, -0.1, 1.05, 0.4], [0.6, 0.05, 1.0, 2.6], [0, 0.1, 1.15, 4.4]].entries()) { c.save(); c.translate(dx * size, dy * size); c.rotate(a); c.drawImage(SPLASH[i](), -r * size, -r * size, r * 2 * size, r * 2 * size); c.restore(); } c.restore();
   const [word, w] = [document.createElement('canvas'), size * 3.3]; word.width = w; word.height = size * 2.3;
@@ -118,6 +119,8 @@ const verdict = (color: string, size: number) => sprite(`verdict ${color}`, size
   for (const [i, o] of [-0.16, 0, 0.17].entries()) poly(q, [w * (0.2 + 0.03 * i), size * (1.36 + o)], [w * 0.5, size * (0.98 + o) - (3 + 2 * i) * S], [w * (0.84 - 0.05 * i), size * (0.5 + o)], [w * 0.5, size * (0.98 + o) + (3 + 2 * i) * S]);
   c.drawImage(word, 0, 0);
 });
+/** What somebody's knockout is made of, to be painted before the fight. */
+export const blasts = (color: string) => [() => verdict(color), ...[0, 1, 2, 3].map((j) => () => blast(color, j))];
 
 export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boolean) {
   const { age, seed } = k, u = Math.min(W / 1280, H / 720), color = COLORS[k.color % COLORS.length];
@@ -175,14 +178,14 @@ export function drawKnockout(c: Ctx, W: number, H: number, k: Knockout, low: boo
 
   // The verdict, thrown out of the light.
   if (age > 2 && age < 58) {
-    const come = Math.min(1, (age - 2) / 6), go = Math.max(0, (age - 48) / 10), reach = (250 + 26 * swift(age / 50)) * u, size = 150 * u, k = (1 + 1.7 * (1 - come) ** 2) * (1 + go * 0.4);
+    const come = Math.min(1, (age - 2) / 6), go = Math.max(0, (age - 48) / 10), reach = (250 + 26 * swift(age / 50)) * u, size = 150 * u, k = (size / BIG) * (1 + 1.7 * (1 - come) ** 2) * (1 + go * 0.4);
     const tx = Math.max(180 * u, Math.min(W - 180 * u, x + Math.cos(ang) * reach)) - x, ty = Math.max(150 * u, Math.min(H - 170 * u, y + Math.sin(ang) * reach)) - y, jolt = Math.max(0, 1 - (age - 8) / 8) * (age > 8 ? 9 * u : 0);
     c.save();
     c.translate(tx + (hash(age) - 0.5) * jolt, ty + (hash(age + 9) - 0.5) * jolt);
     c.rotate(-0.1);
     c.globalAlpha = come * (1 - go);
-    const cv = verdict(color, Math.round(size));
-    c.drawImage(cv, (-cv.width / 2) * k, -size * k, cv.width * k, cv.height * k);
+    const cv = verdict(color);
+    c.drawImage(cv, (-cv.width / 2) * k, -BIG * k, cv.width * k, cv.height * k);
     c.restore();
   }
 

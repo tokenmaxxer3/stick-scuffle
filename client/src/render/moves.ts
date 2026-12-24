@@ -1000,7 +1000,7 @@ const POWERS: Record<string, Record<string, Power>> = {
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
 export const SPRITES: Record<string, (() => unknown)[]> = {
-  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...arcsOf('ace'), FIRE], kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
+  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...streams(), ...arcsOf('ace'), FIRE], kj: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
   zip: [...arcsOf('zip'), DUSK, GREEN], volt: [...arcsOf('volt'), ...DISCHARGE, CLOUDLET, CYAN], comet: [...arcsOf('comet'), ...STARBURST, ...streams(JETS.light), ...tufts(ELEMENT.comet), STAR, PINK, GOLD], twine: [...arcsOf('twine'), GREEN],
 };
 

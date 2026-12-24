@@ -531,7 +531,7 @@ const LANDED: [number, Arm, number, number][] = [[-92, 'katana', 9, 0.3], [104, 
 
 /** The last picture is cut in two by the sword he is holding, and what is behind it burns. */
 const leave: Scene['leave'] = (ctx, w, h, age, last) => {
-  if (age < 0) { ctx.drawImage(last, 0, 0); return; }
+  if (age < 0) return;
   const k = clamp((age - 3) / 20), open = k * k * h * 0.9, a = -0.2, tan = Math.tan(a);
   if (k < 1) for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * open * 0.25, s * open); ctx.beginPath(); ctx.moveTo(-w, h / 2 - w * 1.5 * tan); ctx.lineTo(w * 2, h / 2 + w * 1.5 * tan); ctx.lineTo(w * 2, s < 0 ? -h : h * 2); ctx.lineTo(-w, s < 0 ? -h : h * 2); ctx.clip(); ctx.drawImage(last, 0, 0); ctx.restore(); ctx.save(); ctx.translate(s * open * 0.25, s * open); cut(ctx, w / 2, h / 2, a, h * 0.02, 1, [HUE.greatsword[1], '#fff6d0'], w * 1.3); ctx.restore(); }
   const f = clamp(1 - age / 16); if (f > 0) cut(ctx, w / 2, h / 2, a, h * 0.16 * f, clamp((age + 1) / 3), HUE.greatsword, w * 1.4);
@@ -549,6 +549,7 @@ export const ARSEN: Scene = {
     [21.36, greatFalls], [22.12, greatLift], [22.52, greatHeld], [22.84, greatFace], [23.55, greatSwing], [24.42, greatHit], [T.rest, greatFar], [Infinity, rest],
   ],
   lines: [[0.2, 1.3, 'WHICH ONE…'], [26.05, T.end, 'ALL OF THEM.']],
+  ahead: [1.7, 3.33, 3.38, 3.45, 4.2, 6.15, 6.22, 6.29, 6.9, 7.92, 7.99, 8.06, 9.5, 10.15, 10.64, 10.71, 12, 13.1, 13.42, 14.9, 16.68, 16.75, 16.82, 17.8, 20.18, 20.25, 20.32, 21.1, 22.3, 22.6, 23, 23.57, 23.64, 23.71, 23.78, 24.5],
   parts: [SKY, FAR, NEAR, DARK_FIELD, VIGNETTE, FOREGROUND, ...FIREBALL, ...POOL, ...GUSH, ...Object.values(LIGHT)],
   leave,
 };

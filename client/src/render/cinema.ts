@@ -19,6 +19,8 @@ export interface Scene {
   shots: [until: number, Shot][]; // seconds from the start
   lines?: [from: number, to: number, text: string][];
   parts: (() => unknown)[]; // stills, to be painted before they are needed
+  /** Seconds at which much is painted for the first time, such as silhouettes. They are drawn once before the fight, like the first and the last picture. */
+  ahead?: number[];
   /** The last picture goes away and the fight is back: `age` in frames since the blow, `k` how much of that is over. Below 0 it only gets ready. */
   leave: (ctx: Ctx, w: number, h: number, age: number, last: HTMLCanvasElement, k: number) => void;
 }
