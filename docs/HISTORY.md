@@ -34,6 +34,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Asked:** "set yourself up".
 - **Done:** went through part 2 of [SETUP.md](SETUP.md) on the owner's PC. Everything was there already, so nothing was installed. No change to the game.
 - **Corrected in [SETUP.md](SETUP.md):** there are 21 plugins now, not 18; how to watch a deploy without the GitHub CLI, which this PC doesn't have; and that ponytail comes back on with every new session.
+- **Decided by the owner afterwards:** ponytail runs on `lite` ("/ponytail lite"), not off.
 - **Checked:** 479 tests, the build, KJ's ultimate (199 pictures per second), Arsen against Jun online on the local page without a desync, the main menu; the live page and the server answer; pushing works.
 - **Not checked:** sound. Balance and soak test were not run, because no code was touched.
 

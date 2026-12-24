@@ -146,7 +146,7 @@ These two don't come back by themselves on a new PC. Both are optional, and both
 | Tool | What it does | Install |
 |---|---|---|
 | rtk | Shortens the output of commands to save tokens | `winget install -e --id rtk-ai.rtk`, then `rtk init --global` |
-| ponytail | "Lazy developer" mode: the smallest change that works. **The owner switched it off for this project**, but that only lasts for one session: every new one starts with it on. "stop ponytail" from the owner ends it for that session | In a terminal with Claude Code: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` |
+| ponytail | "Lazy developer" mode: the smallest change that works. **The owner chose `lite` here** (2026-12-24; before that it was off): build what was asked, and name a smaller option in one line. The level lasts for one session, and every new one starts on `full`, unless the owner sends `/ponytail default lite`, which counts for all projects | In a terminal with Claude Code: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` |
 
 Traps with rtk: it cuts long output, so a list may look complete when it isn't (`rtk bypass <command>` shows everything), and it rewrites commands, which can make auto mode refuse a call. Send that one call again by itself.
 
