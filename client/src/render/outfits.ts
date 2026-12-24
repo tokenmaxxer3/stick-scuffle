@@ -18,7 +18,7 @@ export type Space = (along: number, front: number) => P2;
 export interface Rig { trunk: Space; bones: Space[]; hands: Space[] }
 /** Which part of the body has just been painted. */
 export type Stage = 'behind' | 'backArm' | 'backLeg' | 'trunk' | 'frontLeg' | 'frontArm';
-interface Kit extends Rig { c: Ctx; joints: { x: number; y: number }[]; way: number; m: number; tint: string; ink: string; flat: boolean; tail: { x: number; y: number }[]; anchor: { x: number; y: number }; /** Sen's sword is in his hand. */ drawn: boolean }
+interface Kit extends Rig { c: Ctx; joints: { x: number; y: number }[]; way: number; m: number; tint: string; ink: string; flat: boolean; tail: { x: number; y: number }[]; anchor: { x: number; y: number }; /** Sen's sword is in his hand, or the sheath too. */ drawn: boolean; gone: boolean }
 
 /** The clock of everything that glows, waves or burns on somebody, in frames. Whoever draws them sets it. */
 export const clock = { t: 0, /** Off while only somebody's outline is wanted: what shines has none. */ lit: true };
@@ -146,11 +146,12 @@ const DRESS: Partial<Record<Item, (k: Kit, stage: Stage) => void>> = {
   sen: (k, stage) => {
     if (stage !== 'frontLeg') return;
     const { c, joints: J, way } = k, hip = J[2], lean = Math.atan2((J[1].x - hip.x) * way, hip.y - J[1].y), flat = k.flat ? k.tint : undefined;
-    c.save(); c.translate(hip.x + way * 6, hip.y - 3); c.scale(way * 0.74, 0.74); c.rotate(-0.25 + lean * 0.7);
-    if (!k.drawn) { c.save(); c.rotate(Math.PI); sword(c, 0, { flat }); c.restore(); }
-    scabbard(c, flat); c.restore();
-    if (k.drawn) { const [e, h] = [J[5], J[6]]; c.save(); c.translate(h.x, h.y); c.scale(way * 0.8, 0.8); c.rotate(Math.atan2(h.y - e.y, (h.x - e.x) * way)); c.translate(8, 0); sword(c, 1, { flat }); c.restore(); }
-    else if (k.tail.length) ribbon(c, [k.anchor, ...k.tail], 2.6, 3.4, k.flat ? k.tint : '#fbfff6', k.flat ? undefined : INK, 0, k.flat ? undefined : '#a9cfc6');
+    if (!k.gone) {
+      c.save(); c.translate(hip.x + way * 6, hip.y - 3); c.scale(way * 0.74, 0.74); c.rotate(-0.25 + lean * 0.7);
+      if (!k.drawn) { c.save(); c.rotate(Math.PI); sword(c, 0, { flat }); c.restore(); }
+      scabbard(c, flat); c.restore();
+    }
+    if (k.tail.length) ribbon(c, [k.anchor, ...k.tail], 2.6, 3.4, k.flat ? k.tint : '#fbfff6', k.flat ? undefined : INK, 0, k.flat ? undefined : '#a9cfc6');
   },
   // Twine: a doll somebody sewed, with a bow tie. The strings are still on.
   tophat: (k, stage) => {
@@ -229,7 +230,7 @@ const IRIS: Partial<Record<Item, string>> = { headband: '#ffb02e', helmet: '#b46
 /** Their face, on a head of radius `r` around (0, 0) that looks `way`. */
 export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood, o: Near) {
   const k = { c, flat: false }, S = (...pts: P2[]): P2[] => pts.map(([x, y]) => [x * r * way, y * r]), { eyes: fill } = HIDE[item], beaten = mood === 'hurt' || mood === 'dizzy', mean = mood === 'angry', wake = o.wake ?? 1, iris = o.big ? IRIS[item] : undefined;
-  if (o.roar) { // at the top of their voice
+  if (o.roar && item !== 'sen') { // at the top of their voice
     path(c, S([-0.08, 0.34], [0.4, 0.3], [0.86, 0.3], [0.84, 0.74], [0.44, 0.98], [0, 0.8]), true); c.strokeStyle = INK; c.lineWidth = r * 0.16; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#4a0716'; c.fill();
     c.save(); c.clip(); c.fillStyle = '#ffffff'; path(c, S([-0.3, 0.1], [1, 0.1], [1, 0.48], [0.4, 0.53], [-0.3, 0.5]), false); c.fill(); c.fillStyle = '#f0405e'; c.beginPath(); c.ellipse(0.42 * r * way, 0.94 * r, r * 0.27, r * 0.17, 0, 0, TAU); c.fill(); c.restore();
   }

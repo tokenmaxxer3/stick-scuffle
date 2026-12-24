@@ -153,7 +153,24 @@ export const VOICES = {
   arsenDash: () => build(0.36, (w) => { add(w, 0, silk(0.3, 700, 2300, 0.8, 30)); add(w, 0.02, struck(SHORT, 0.8)); add(w, 0.05, struck(SHORT, 0.93)); add(w, 0, thump(glide(150, 60, 0.03), fade(0.5, 0.05))); }),
   arsenStep: () => build(0.16, (w) => { add(w, 0, knock([[104, 1, 0.018], [230, 0.45, 0.01]], 0.006, 0.6)); add(w, 0.014, struck(SHORT.map(([f, g, tau]) => [f * 1.3, g * 0.06, tau]))); }), // something always jingles
 
-  // ---------- Sen: breath, still water, and one blade. So far only what his ultimate needs ----------
+  // ---------- Sen: breath, still water, lacquered wood, and one blade ----------
+
+  senA: () => build(0.34, (w) => { add(w, 0, knock([[176, 1, 0.026], [402, 0.7, 0.014], [830, 0.3, 0.007]], 0.0026, 0.4)); add(w, 0.006, air('low', 420, 0.9, fade(0.5, 0.02))); bubble(w, 0.03, 520, 0.42, 0.03); bubble(w, 0.085, 860, 0.2, 0.018); }), // the end of the grip: a dull knock, and a drop that comes loose
+  senB: () => build(0.4, (w) => { add(w, 0, knock(BAMBOO, 0.0011, 0.5, 0.74, 1.4)); add(w, 0.001, knock(BAMBOO, 0.0006, 0.5, 1.46, 0.7)); for (const [at, g] of [[0.018, 0.5], [0.041, 0.32], [0.07, 0.16]]) add(w, at, struck(SHORT.map(([f, a, tau]) => [f * 0.72, a * g, tau * 1.3]))); }), // hollow wood, and what rattles in it
+  senC: () => build(0.62, (w) => { // over before it is heard. Then the wet part
+    add(w, 0, air('band', glide(9800, 3600, 0.03), 2.6, fade(1.5, 0.026))); add(w, 0.004, struck([[2510, 0.06, 0.16], [3760, 0.09, 0.22], [6020, 0.05, 0.12]]));
+    add(w, 0.085, air('low', glide(1700, 380, 0.05), 1.1, fade(1.3, 0.045, 0.004))); for (let i = 0; i < 10; i++) bubble(w, 0.1 + 0.34 * Math.random() ** 1.5, rnd(480, 1300), rnd(0.12, 0.3), rnd(0.012, 0.026));
+  }),
+  senD: () => build(0.6, (w) => { add(w, 0, air('low', glide(3400, 520, 0.03), 0.8, fade(1.7, 0.04))); add(w, 0, thump(glide(168, 58, 0.03), fade(0.9, 0.06))); for (let i = 0; i < 22; i++) bubble(w, 0.02 + 0.42 * Math.random() ** 1.7, rnd(300, 1100), rnd(0.12, 0.4), rnd(0.014, 0.034)); }), // a flat hand on a lake
+  senHeavy: () => build(1.5, (w) => {
+    add(w, 0, air('band', glide(10400, 2300, 0.045), 2, fade(2, 0.045))); add(w, 0, struck([[1880, 0.1, 0.4], [3140, 0.12, 0.5], [4870, 0.06, 0.3]])); add(w, 0.05, thump(glide(122, 36, 0.05), fade(1.5, 0.22, 0.002))); drive(w, 1.5);
+    add(w, 0.05, air('low', glide(3100, 340, 0.12), 0.8, fade(1.4, 0.14, 0.004))); for (let i = 0; i < 26; i++) bubble(w, 0.1 + 0.8 * Math.random() ** 1.4, rnd(280, 1300), rnd(0.06, 0.22), rnd(0.012, 0.034)); room(w, 1.2, 0.2, 0.25);
+  }),
+  senSwing: () => build(0.14, (w) => { add(w, 0, air('band', glide(1500, 700, 0.05), 1.8, swell(0.8, 0.13, 0.4))); }), // a sleeve, no more
+  senSwing2: () => build(0.42, (w) => { const g = swell(1, 0.13, 0.7); add(w, 0, air('band', (t) => 2300 + 26000 * t, 3.6, (t) => 1.2 * g(t))); add(w, 0.1, struck([[3270, 0.12, 0.09], [4905, 0.09, 0.07]])); add(w, 0.11, air('band', glide(7600, 3000, 0.05), 2.8, swell(0.9, 0.2, 0.15))); }), // out of the wood, and through
+  senDash: () => build(0.4, (w) => { add(w, 0, air('band', glide(1900, 620, 0.09), 1, swell(1.2, 0.3, 0.12))); for (let i = 0; i < 12; i++) bubble(w, 0.02 + 0.026 * i, rnd(500, 1400), rnd(0.1, 0.26), rnd(0.01, 0.02)); }), // a flat stone, skipping
+  senWell: () => build(1.2, (w) => { const f = wobble(13, 0.45); add(w, 0, air('low', (t) => 420 + 2300 * Math.min(1, t / 0.4), 1, (t) => swell(1.7, 1.1, 0.16)(t) * f(t))); add(w, 0, thump(glide(74, 128, 0.2), swell(0.8, 0.5, 0.2))); for (let i = 0; i < 44; i++) bubble(w, rnd(0, 0.95), rnd(360, 1500) * (1 + 0.5 * Math.random()), rnd(0.06, 0.24), rnd(0.012, 0.03)); }), // the ground was only a lid
+  senStill: () => build(2, (w) => { add(w, 0, struck([[294, 0.34, 0.8], [588, 0.16, 0.6], [882, 0.07, 0.4], [1764, 0.03, 0.2]])); bubble(w, 0.02, 1180, 0.4, 0.03); room(w, 1.6, 0.5, 0.4); }), // enough: a bowl, touched once
 
   senIn: () => build(1, (w) => { const f = wobble(30, 0.35); add(w, 0, air('band', (t) => 620 + 1500 * Math.min(1, t / 0.85) ** 1.5, 1.7, (t) => swell(1.3, 0.92, 0.8)(t) * f(t))); add(w, 0, air('high', 4200, 0.8, swell(0.16, 0.9, 0.85))); }), // through the nose, and then nothing
   senOut: () => build(2, (w) => { const f = wobble(22, 0.3); add(w, 0, air('band', glide(1500, 430, 0.6), 1.3, (t) => swell(1.4, 1.9, 0.16)(t) * f(t))); add(w, 0, air('low', 700, 0.9, swell(0.6, 1.5, 0.2))); }),

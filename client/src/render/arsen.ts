@@ -15,7 +15,7 @@ import { glow } from './downpour';
 
 /** [when, as in poses.ts; where it points, 0 ahead and 90 up; how far the hand has slid toward the tip]. */
 type Grip = [at: number, ang: number, slide?: number];
-interface Hold {
+export interface Hold {
   arm: Arm;
   /** 6 the near hand, 4 the far one, 2 for what he sits on. */
   at?: 4 | 2;
@@ -50,8 +50,8 @@ export const HOLDS: Record<string, Hold[]> = {
 };
 const smooth = (k: number) => k * k * (3 - 2 * k);
 /** What is in his hands at `at` of a move. */
-export function heldIn(move: string, at: number): Held[] {
-  return (HOLDS[move] ?? []).filter((h) => at >= (h.from ?? 0) && at < (h.till ?? 9)).map((h) => {
+export function heldIn(move: string, at: number, holds = HOLDS): Held[] {
+  return (holds[move] ?? []).filter((h) => at >= (h.from ?? 0) && at < (h.till ?? 9)).map((h) => {
     const K = h.keys, i = Math.max(0, K.findIndex(([t]) => t > at) - 1 + (K[K.length - 1][0] <= at ? K.length + 1 : 0)), a = K[Math.min(i, K.length - 1)], b = K[Math.min(i + 1, K.length - 1)], q = b[0] > a[0] ? Math.max(0, Math.min(1, (at - a[0]) / (b[0] - a[0]))) : 0, k = b[0] === 1 ? q * q : h.tilt ? q : smooth(q);
     return { arm: h.arm, at: h.at ?? 6, ang: a[1] + (b[1] - a[1]) * k, slide: (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * k, both: h.both, flip: h.flip, tilt: h.tilt, size: h.size };
   });
@@ -168,7 +168,7 @@ export class Rack {
     return [(x - this.at0[0]) * this.way, y - this.at0[1]];
   }
   /** Keeps up with what he has left hanging in the air: the simulation only counts them. */
-  private stay(s: GameState, f: Fighter) {
+  protected stay(s: GameState, f: Fighter) {
     const now = f.state === ST.ATTACK ? HOLDS[ROSTER[f.char].moveKeys[f.move]]?.[0].arm : undefined;
     s.fighters.forEach((v, i) => {
       const l = this.left[i] ??= [], here = l.filter((q) => q.gone < 0), n = v.markBy === f.slot && v.state !== ST.DEAD && v.state !== ST.OUT ? v.marks : 0;

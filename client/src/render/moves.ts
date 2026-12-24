@@ -17,6 +17,7 @@ import { solvePose } from './figure';
 import { ANIMS, HELD, type Pose } from './poses';
 import { bolt, clamp01, DASH, easeOut, ELEMENT, GRAVITY, hash, shine as glow, silhouette, smear, thread, twinkle, web } from './powers';
 import { CYAN as COLD, FIRE as BLAZE, HEAT, ICE, NIGHT, PALE as WARMTH, SPARK, surge } from './shinji';
+import { held as breathHeld, ripples, STILLWATER } from './stillwater';
 import { beam, boom, boulder, CLOUDLET, CRUSH, CYAN, DISCHARGE, FIRE, FIREBALL, fireball, firebird, fork, glove, GOLD, GREEN, JETS, lick, PINK, STAR, STARBURST, SUN, VIOLET, WHITE } from './sets';
 
 type Ctx = CanvasRenderingContext2D;
@@ -32,7 +33,7 @@ export interface Cast {
   fade: number; // 1 until it stops hitting, then down to 0
   held: Fighter | null;
   time: number;
-  rack?: Rack; // Arsen's: where his weapons are
+  rack?: Rack; // Arsen's and Sen's: where their weapons are
 }
 /** Drawn at the fighter's feet with +x the way he faces, behind him and in front of him. */
 export type Power = { back?: (c: Ctx, p: Cast) => void; front?: (c: Ctx, p: Cast) => void };
@@ -954,7 +955,7 @@ const EVERYBODY: Record<string, Record<string, Power>> = {
 
 const POWERS: Record<string, Record<string, Power>> = {
   arsen: ARSENAL,
-  sen: {}, // not drawn yet
+  sen: STILLWATER,
   shinji: {
     a1: { back: echoes('a1', [-22, 0, 0.8], [-44, 0, 0.45]), front: straight(-45, 43, 1) }, a2: { back: echoes('a2', [-26, 0, 0.85], [-52, 0, 0.5]), front: straight(-46, 45, 1.25) },
     a3: { back: echoes('a3', [-14, -6, 0.7], [-20, 6, 0.5], [-40, 0, 0.35]), front: flurry }, a4: { back: echoes('a4', [-12, 14, 0.7], [-22, 30, 0.4]), front: wrongSide },
@@ -1026,6 +1027,7 @@ function drawMarks(c: Ctx, s: GameState, f: Fighter, time: number) {
   const id = ROSTER[s.fighters[f.markBy].char].id, h = ROSTER[f.char].stats.height, colors = ELEMENT[id];
   if (id === 'arsen') return; // his hang around them, see arsen.ts
   if (id === 'shinji') return overdue(c, f, h, m.fuse!);
+  if (id === 'sen') return ripples(c, f, time);
   c.save();
   if (f.markLeft < 60 && f.markLeft % 14 < 6) c.globalAlpha *= 0.35; // about to go
   for (let i = 0; i < f.marks; i++) {
@@ -1047,6 +1049,7 @@ const SWUNG = new Set(['a1', 'a2', 'a3', 'a4', 'up', 'low', 'rush', 'air', 'dive
 export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front', paused: number[] = [], racks: (Rack | undefined)[] = []) {
   if (layer === 'front') for (const f of s.fighters) drawMarks(ctx, s, f, time);
   for (const f of s.fighters) {
+    if (layer === 'front' && f.breath && f.state !== ST.DEAD && f.state !== ST.OUT) breathHeld(ctx, f, time);
     if (layer === 'back' && ROSTER[f.char].id === 'shinji' && f.state !== ST.DEAD && f.state !== ST.OUT) gaze(ctx, f);
     const leash = ROSTER[f.char].moves.m2.leash;
     // Whoever is on his thread can see it, and so can he. It gets thinner until it breaks.

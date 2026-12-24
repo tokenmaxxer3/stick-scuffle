@@ -28,7 +28,7 @@ for (let frame = 1, n = 0; n < COUNT; frame++) {
   if (/J4$/.test(what)) { if (frame === times * 13) key('Digit4', true); if (frame === times * 13 + 8) key('Digit4', false); }
   if (frame === 8 && with_) key(with_, false);
   if (frame < Number(first) || (frame - Number(first)) % Number(every)) continue;
-  const [a, b] = pair(), [sx, sy] = R.toScreen((a.x + b.x) / 2, (a.y + b.y) / 2 - 40), cw = Number(width) * (R.W / 1600), ch = cw * 0.72, x = (n % COLS) * w, y = Math.floor(n / COLS) * h;
+  const [a, b] = pair(), far = Math.abs(a.y - b.y) > 90, [sx, sy] = far ? R.toScreen(a.x, a.y - 40) : R.toScreen((a.x + b.x) / 2, (a.y + b.y) / 2 - 40), cw = Number(width) * (R.W / 1600), ch = cw * 0.72, x = (n % COLS) * w, y = Math.floor(n / COLS) * h;
   c.drawImage(R.canvas, Math.max(0, Math.min(R.W - cw, sx - cw / 2)), Math.max(0, Math.min(R.H - ch, sy - ch / 2)), cw, ch, x, y, w - 3, h - 3);
   c.fillStyle = '#ffff00'; c.fillText(`${frame}  move ${a.moveFrame}  pause ${a.hitstop}`, x + 6, y + 17);
   n++;

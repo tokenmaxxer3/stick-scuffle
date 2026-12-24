@@ -14,6 +14,7 @@ import { ANIMS, type Pose } from './poses';
 import { CYAN, FIRE, ICE, surge } from './shinji';
 import { bolt, DASH, ELEMENT, GRAVITY, hash, rock, silhouette, slash, spike, twinkle } from './powers';
 import { cut } from './cinema';
+import { bead, splash, WET } from './lake';
 import { hueOf, muzzle, plank } from './arms';
 import { placard } from './lettering';
 import { boom, boulder, CRUSH, DISCHARGE, FIREBALL, fork, lick, STARBURST } from './sets';
@@ -23,7 +24,7 @@ const ALL = Object.values(ELEMENT).flat();
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; max: number;
-  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'gush' | 'gib' | 'splash' | 'stain' | 'print' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint' | 'surge' | 'echo' | 'muzzle' | 'plank' | 'word';
+  kind: 'spark' | 'dust' | 'smoke' | 'ring' | 'burst' | 'star' | 'blood' | 'gush' | 'gib' | 'splash' | 'stain' | 'print' | 'scorch' | 'rock' | 'spike' | 'pillar' | 'flame' | 'bolt' | 'ghost' | 'slash' | 'ink' | 'boom' | 'cut' | 'fork' | 'crack' | 'wave' | 'puff' | 'glint' | 'surge' | 'echo' | 'muzzle' | 'plank' | 'word' | 'water' | 'drop';
   color: string;
   size: number;
   ang: number;
@@ -39,13 +40,13 @@ interface Particle {
 
 const MAX_STAINS = 160;
 const BACK = new Set<Particle['kind']>(['smoke', 'stain', 'print', 'scorch', 'crack', 'spike', 'pillar', 'boom']); // drawn behind the fighters
-const BRIGHT = new Set<Particle['kind']>(['star', 'ink', 'gush', 'ring', 'wave', 'fork']); // too large to go in front of them: right behind them, over their powers
+const BRIGHT = new Set<Particle['kind']>(['star', 'ink', 'gush', 'ring', 'wave', 'fork', 'water']); // too large to go in front of them: right behind them, over their powers
 
 /** Textured blasts, by the color they burn in. */
 const BLASTS = new Map<unknown, (() => HTMLCanvasElement)[]>([[ELEMENT.ace[1], FIREBALL], [GRAVITY[1], CRUSH], [ELEMENT.volt[1], DISCHARGE], [ELEMENT.comet[1], STARBURST]]);
 
 /** An impact frame: for a moment the whole fight is flat ink. `age` counts the frames it has been there, `each` is how long every drawing is held, `n` how many there are. */
-export interface Impact { eff: string; x: number; y: number; life: number; age: number; each: number; n: number; colors: readonly string[]; seed: number; between: number[]; /** Only this far around the blow, torn at the edge; 0 is everywhere. */ r: number; /** Which way it is torn. */ ang: number; /** You can see into whoever is hit. */ deep: boolean }
+export interface Impact { /** Sen's: no rays, only a line through all of it, and the upper half slips along it. */ line: boolean; eff: string; x: number; y: number; life: number; age: number; each: number; n: number; colors: readonly string[]; seed: number; between: number[]; /** Only this far around the blow, torn at the edge; 0 is everywhere. */ r: number; /** Which way it is torn. */ ang: number; /** You can see into whoever is hit. */ deep: boolean }
 const EACH = 3, IMPACT_GAP = 60, WINDOW = 4, WINDOW_GAP = 8;
 const GATHER = 8; // frames before a finisher lands in which the scenery goes dark
 /** Shinji's come in his two lights and in blood. */
@@ -113,7 +114,7 @@ export class Effects {
     if (!r) this.whole = 0;
     const deep = id === 'shinji' && e.weapon !== LATE;
     const n = r ? 2 : 3 + (e.dmg ?? 0) * 0.5 >= 8 ? 3 : 2; // it has to fit into the hit pause, or somebody loses time to act
-    this.impact = { eff: e.id, x, y, r, deep, n, age: 0, each: r ? WINDOW / 2 : EACH, ang: Math.atan((e.dy ?? 0) / (Math.abs(e.dx ?? 1) + 1)) * Math.sign(e.dx ?? 1) + (e.frame % 7 - 3) * 0.09, life: r ? WINDOW : EACH * n + 1, colors: id === 'shinji' ? SHOCKS[e.weapon === LATE ? 1 : e.move === 'm2t' ? 2 : e.frame % 3] : id === 'brick' ? GRAVITY : ELEMENT[id], seed: e.frame, between: [e.slot, e.victim ?? -1] };
+    this.impact = { line: id === 'sen', eff: e.id, x, y, r, deep, n, age: 0, each: r ? WINDOW / 2 : EACH, ang: Math.atan((e.dy ?? 0) / (Math.abs(e.dx ?? 1) + 1)) * Math.sign(e.dx ?? 1) + (e.frame % 7 - 3) * 0.09, life: r ? WINDOW : EACH * n + 1, colors: id === 'shinji' ? SHOCKS[e.weapon === LATE ? 1 : e.move === 'm2t' ? 2 : e.frame % 3] : id === 'brick' ? GRAVITY : ELEMENT[id], seed: e.frame, between: [e.slot, e.victim ?? -1] };
   }
 
   private add(p: Partial<Particle> & { x: number; y: number; eff: string }) {
@@ -419,6 +420,30 @@ export class Effects {
         r.kick = { x: face * -20 * k0, y: 0 };
         break;
       }
+      case 'sen up':
+        this.drops(11, eff, x + face * 34, y - 70, -Math.PI / 2 + face * 0.2, 1, 12);
+        break;
+      case 'sen m1':
+        this.drops(16, eff, x, y - 10, -Math.PI / 2, 2, 11);
+        r.shake = Math.min(26, r.shake + 4);
+        break;
+      case 'sen m3t': { // it bled first; now they do
+        const cx = x + face * 54;
+        this.bleed(cx, y - 40, -Math.PI / 2 + face * 0.5, 1.4, 30, 17, eff);
+        for (const side of [-1, 1]) this.add({ x: cx + side * 54, y: y + 3, wait: 2, life: 24, max: 24, kind: 'water', size: 70, x2: side * 0.7, y2: 1, seed: side + 5, eff });
+        this.drops(18, eff, cx, y - 12, -Math.PI / 2, 2.4, 13);
+        this.dim = 1;
+        r.shake = Math.min(26, r.shake + 14);
+        break;
+      }
+      case 'sen m4': { // nothing explodes. It is only that nothing above the line belongs to what is below it any more
+        for (let i = 0; i < 5; i++) this.add({ x: x + face * (36 + i * 36), y: y + 3, wait: 3 + i * 2, life: 26, max: 26, kind: 'water', size: 62 - i * 4, x2: face * 0.35, y2: 0.95, seed: i * 3, eff });
+        this.drops(20, eff, x + face * 90, y - 42, face > 0 ? 0 : Math.PI, 0.7, 17);
+        this.dim = 1;
+        r.shake = Math.min(26, r.shake + 9);
+        r.kick = { x: face * -16, y: 0 };
+        break;
+      }
       case 'zip m2':
         this.add({ x: x + face * 8, y: y - 34, life: 20, max: 20, kind: 'cut', color: 'zip', size: 7, x2: 210, ang: -0.16 * face, eff });
         break;
@@ -442,6 +467,11 @@ export class Effects {
         break;
       }
     }
+  }
+
+  /** Water, in drops, from (x, y) toward `ang`. */
+  private drops(n: number, eff: string, x: number, y: number, ang: number, wide: number, speed: number) {
+    this.spray(n, eff, x, y, ang, wide, speed, (i) => ({ kind: 'drop', life: 26, max: 26, color: i % 3 ? WET[1] : WET[2], size: 1.8 + 2.4 * Math.random() }));
   }
 
   /** The last hit of an ultimate. The biggest shapes are in ultimates.ts; this is what flies off and stays behind. */
@@ -515,6 +545,14 @@ export class Effects {
         }
         break;
       }
+      case 'breath':
+        if (e.victim === undefined) { this.add({ x: e.x + s.fighters[e.slot].facing * 6, y: e.y - 32, life: 16, max: 16, kind: 'glint', color: '#ffffff', size: 36, ang: 0.2, eff: id }); break; } // he has enough
+        this.word('Exhale', e.x, e.y - 62, ELEMENT.sen[1], id);
+        this.add({ x: e.x, y: e.y, life: 10, max: 10, kind: 'cut', color: 'sen', size: 6, x2: 150, ang: -0.1 * Math.sign(e.dx || 1), eff: id });
+        for (const k of [1, 1.6]) this.add({ x: e.x, y: e.y, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? WET[1] : '#ffffff', size: 66 * k, eff: id });
+        this.drops(14, id, e.x, e.y, 0, 7, 11);
+        r.shake = Math.min(26, r.shake + 6);
+        break;
       case 'armor':
         for (let i = 0; i < 8; i++) {
           const a = Math.random() * Math.PI * 2;
@@ -715,10 +753,14 @@ export class Effects {
             this.add({ x: e.x - side * (46 + i * 10), y: e.y + 36, wait: i, life: 17, max: 17, kind: 'echo', color: i % 2 ? FIRE : CYAN, char: e.char, facing: side, seed: i, eff: id });
             this.add({ x: e.x - side * 230, y: e.y - 60 + i * 50, x2: e.x, y2: e.y, wait: i, life: 12, max: 12, kind: 'surge', size: 20, eff: id });
             this.bleed(e.x, e.y, side > 0 ? 0 : Math.PI, 1, 10, 13, id);
+          } else if (el === 'sen') { // the water under them goes still, and then it doesn't
+            this.add({ x: e.x + (i - (n - 1) / 2) * 44, y: e.y + 34, wait: 2 + i * 4, life: 26, max: 26, kind: 'water', size: 62 + n * 12, x2: (i - (n - 1) / 2) * 0.3, y2: 1.25, seed: i + e.frame, eff: id });
+            this.add({ x: e.x, y: e.y + 34, wait: i * 4, life: 24, max: 24, kind: 'wave', color: i % 2 ? colors[1] : WET[2], size: 100 + i * 40, eff: id });
           } else if (BLASTS.has(colors[1])) this.add({ x, y, wait: i * 3, life: 22, max: 22, kind: 'boom', color: colors[1], size: 62 + n * 14, ang: a, eff: id });
           else this.add({ x, y, wait: i * 2, life: 20, max: 20, kind: 'cut', color: el, size: 9 + n * 3, x2: 190 + n * 40, ang: [0.6, -0.75, 0.05][i] + (el === 'twine' ? 1.2 : 0), eff: id });
-          this.add({ x, y, wait: i * 3, life: 15, max: 15, kind: 'ring', color: colors[1], size: 78 + i * 26, eff: id });
+          if (el !== 'sen') this.add({ x, y, wait: i * 3, life: 15, max: 15, kind: 'ring', color: colors[1], size: 78 + i * 26, eff: id });
         }
+        if (el === 'sen') this.drops(8 + n * 8, id, e.x, e.y + 20, -Math.PI / 2, 2.2, 13 + n * 2);
         this.spray(10 + n * 8, id, e.x, e.y, 0, 7, 14 + n * 3, (i) => (el === 'brick' ? { kind: 'rock', life: 36, max: 36, size: 4 + Math.random() * 7 } : el === 'ace' && i % 3 ? { kind: 'flame', life: 24, max: 24, size: 11 } : { life: 24, max: 24, color: colors[i % 3], size: 4.5 }));
         this.dim = 1;
         r.shake = Math.min(30, r.shake + 8 + n * 5);
@@ -831,6 +873,7 @@ export class Effects {
           }
         }
       }
+      if (p.kind === 'drop') p.vy += 0.42;
       if (p.kind === 'gib' || p.kind === 'plank') { p.vy += 0.5; p.ang += 0.16 * p.x2; }
       if (p.kind === 'flame') { p.vx *= 0.9; p.vy = p.vy * 0.9 - 0.25; }
       if (p.kind === 'stain') { stains++; p.size += (p.x2 - p.size) * 0.14; }
@@ -1014,6 +1057,14 @@ export class Effects {
           silhouette(ctx, b, pose, p.x + on, p.y, p.facing, t > 0.7 ? '#ffffff' : p.color, t);
           break;
         }
+        case 'water': // thrown up from (x, y): `x2` is its lean, `y2` how high
+          ctx.globalAlpha = 1;
+          splash(ctx, p.x, p.y, p.size, 1 - t, p.seed, p.x2, WET, p.y2);
+          break;
+        case 'drop':
+          ctx.globalAlpha = 1;
+          bead(ctx, p.x, p.y, p.size * Math.min(1, t * 2), p.color);
+          break;
         case 'glint':
           twinkle(ctx, p.x, p.y, p.size * t, p.ang, p.color);
           break;

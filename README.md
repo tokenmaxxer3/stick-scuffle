@@ -461,6 +461,36 @@ Combos:
 - **The whole rack** (8 hits): S+J J J J W+J 3 4
 - In EZ Mode: **One of each** (9 hits) J J J J 2 4; **The whole rack** (14 hits) S+J W+J J J J J 1 3 2 4
 
+### Sen
+
+*The held breath.* Waits, and cuts once. Stand still for a moment to hold your breath: the next hit lands as if they had run right into it. Long reach, slow feet. Weight 1.00, 2 air jumps.
+
+**Ripples:** Every move but the finisher leaves a ripple under them. Horizon stills them all, and each gives him back a third of a breath.
+
+| Press | Move | Damage | Cooldown | Goes into | What it does |
+|---|---|---|---|---|---|
+| J | Pommel | 2.8% | – | J, 1, 3, S+J, W+J | The end of the grip, into the stomach. The sword stays where it is. Keep pressing for the next one. |
+| J, J | Scabbard | 3% | – |  | Swings the sheath up under the chin, with the sword still in it. |
+| J, J, J | Only Now | 4% | – |  | He draws. One flat cut, longer than an arm and a sword. |
+| J, J, J, J | Click | 6% | 1 s |  | Turns his back on them and puts the sword away. With the click, the last cut opens and throws them up. |
+| W + J | Upstream | 4.8% | 1.6 s | 2, S+J | From the hip to the sky, and the water goes with it. Takes both of you into the air. |
+| S + J | Ankle Deep | 5.6% | 1.2 s | J, 1, 3 | Down on one knee: a cut a hand above the ground, as far as the water splashes. |
+| Dash, then J | In Passing | 7.4% | 0.9 s | 2, S+J | Out of a dash: walks straight past them. The cut is behind him, and so are they. |
+| In the air: J | Eddy | 6.4% | – | 2, S+J | One slow turn with the blade held flat, all the way around him. |
+| In the air: S + J | Drop | 8% | 1 s | J, 2 | Straight down, point first, without a sound. Rings run out from where he lands. |
+| 1 | Wellspring | 4.2 + 2×1.2 + 3.6% | 2.3 s | 2, 4, S+J | Cuts the ground open under him, and the water below carries him up, with everyone who is standing in it. Gets him back to the stage. |
+| 2 | Not There | 8% | 3.6 s | 3, 4, S+J | Whoever stood there was only water. He is already a step back, and coming. |
+| 3 | Reflection | 11.4% | 4.2 s | 1, 2, 4, W+J | Grab. Hooks them with the sheath and holds them over still water. Then he cuts what he sees in it. Goes through blocks. |
+| 4 | Horizon | 16% | 6.1 s | – | Finisher. One flat cut, as far as you can see, and everything above it slips. It stills every ripple left under them. |
+| 5 with the orb | One Breath | 100% | – | – | Ultimate. One cut from where he stands, longer than any sword. If it misses, that was it. Whoever it touches has as long as he can hold his breath. |
+
+Combos:
+
+- **Say nothing** (7 hits): J J J J 3 4
+- **Look down** (5 hits): 3 W+J 2 4
+- **Upstream** (10 hits): S+J J J J J 3 W+J 2 4
+- In EZ Mode: **Say nothing** (6 hits) J J J J 2 4; **High water** (13 hits) S+J W+J J J J J 1 3 2 4
+
 <!-- end of fighters -->
 
 ## Run it locally

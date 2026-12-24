@@ -6,7 +6,7 @@ const lin = Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 
 // Smaller in three steps: in one, only a few pixels of each field would count.
 const steps = [[512, 288], [128, 72], [W, H]].map(([w, h]) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d', { willReadFrequently: w === W }); c.imageSmoothingQuality = 'high'; return [cv, c, w, h]; });
 const out = {};
-for (const name of only !== 'all' ? [only.toLowerCase()] : what === 'none' ? ['ace'] : NAMES.slice(0, 10)) { // Sen is only on the local page
+for (const name of only !== 'all' ? [only.toLowerCase()] : what === 'none' ? ['ace'] : NAMES) {
   app.startTraining(NAMES.indexOf(name), name === 'ace' ? 1 : 0, +map); // not on Downpour: its lightning flashes too
   app.advance = () => {};
   for (let i = 0; i < 330; i++) app.tick();

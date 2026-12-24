@@ -8,10 +8,10 @@ export function damage(ch: Character, mv: MoveDef): string {
   if (mv.counter) return `${Math.max(...ch.moves[mv.counter.strike].hitboxes.map((b) => b.dmg))}`;
   if (mv.ult) return `up to ${Math.round(mv.hitboxes.reduce((sum, b) => sum + b.dmg * (b.hits ?? 1), 0))}`;
   if (!mv.hitboxes.length) return mv.projectile ? `${mv.projectile.volley ? `${mv.projectile.volley.length} \u00d7 ` : ''}${mv.projectile.dmg}` : '';
-  const multi = mv.hitboxes.find((b) => b.hits);
-  if (multi) {
+  if (mv.hitboxes.some((b) => b.hits)) {
+    const each = [...new Set(mv.hitboxes.filter((b) => b.hits).map((b) => (b.hits! > 1 ? `${b.hits} \u00d7 ${b.dmg}` : `${b.dmg}`)))].join(' + ');
     const fin = mv.hitboxes.filter((b) => !b.hits).reduce((m, b) => Math.max(m, b.dmg), 0);
-    return `${multi.hits} \u00d7 ${multi.dmg}${fin ? ` + ${fin}` : ''}`;
+    return `${each}${fin ? ` + ${fin}` : ''}`;
   }
   return `${Math.max(...mv.hitboxes.map((b) => b.dmg))}`;
 }

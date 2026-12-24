@@ -15,7 +15,8 @@ import { ball, blob, face, ink, letters, LOOK, RED, SPEED, tube, type Pt } from 
 import { canvas, darken, hash, poly, rgbOf, TAU, type Ctx } from './paint';
 import { bolt, ELEMENT, flame, GRAVITY, thread, twinkle } from './powers';
 import { boulder, STAR } from './sets';
-import { sword } from './sen';
+import { bead, WET } from './lake';
+import { LIME, ribbon, scabbard, sword } from './sen';
 import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, HEAT, SPARK, surge } from './shinji';
 
 /** What stands around Arsen, left to right. */
@@ -117,8 +118,12 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
   },
   sen: (c, k, front) => { // nothing at all, except that his hand is already there
     if (!front) { limb(c, k, [168, 456, 94], [100, 600, 90], [150, 770, 86]); trunk(c, k, 0.94); return; }
-    c.save(); c.translate(330, 640); c.rotate(-0.42); c.scale(9, 9); sword(c, 0, {}); c.restore();
-    limb(c, k, [486, 462, 98], [590, 606, 96], [420, 640, 80]);
+    limb(c, k, [486, 462, 98], [600, 604, 94], [470, 530, 70]);
+    c.save(); c.translate(322, 536); c.rotate(2.5); c.scale(9, -9); // out of the sheath by the width of a finger
+    sword(c, 1); c.translate(9, 0); c.rotate(Math.PI); scabbard(c); c.restore();
+    light(c, LIME, 298, 554, 130, 0.9);
+    ribbon(c, [482, 416], 5, 1.2, [0.2, 0.05]);
+    knuckles(c, k, 408, 480, 50, -0.62);
   },
   shinji: (c, k, front) => { // the one fist, already lit
     if (!front) { limb(c, k, [168, 456, 100], [96, 600, 96], [140, 760, 90]); trunk(c, k, 1); return; }
@@ -282,6 +287,7 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
     else for (let i = 0; i < 8 * n; i++) { const q = (t * 0.007 + hash(i + 70)) % 1; c.globalAlpha = Math.sin(Math.PI * q); c.fillStyle = '#eef2ff'; const r = 4 + 6 * hash(i); c.fillRect(hash(i + 90) * 660 - 40 * q, q * 640, r, r); }
   } else if (id === 'sen') { // still water: whatever falls into it can be seen for a long time
     for (let i = 0; i < (back ? 5 : 0); i++) { const q = (t * 0.004 + i / 5) % 1; c.globalAlpha = (1 - q) * 0.7; c.strokeStyle = i % 2 ? mid : hot; c.lineWidth = 7 * (1 - q) + 1; c.beginPath(); c.ellipse(326, 470, 90 + 560 * q, 26 + 150 * q, 0, 0, TAU); c.stroke(); }
+    for (let i = 0; i < (back ? 0 : 6 * n); i++) { const q = (t * (0.006 + 0.005 * hash(i)) + hash(i + 70)) % 1, y = 640 - 720 * q; c.globalAlpha = Math.sin(Math.PI * q); bead(c, hash(i + 90) * 660, y, 5 + 7 * hash(i + 3), i % 3 ? WET[1] : WET[2]); } // they fall up: it is the picture in the water
   } else if (back) { // KJ: nothing but ink and his own name
     c.globalAlpha = 0.9;
     c.drawImage(SPEED[Math.floor(t / 4) % 3](), -140, -170, 940, 940);

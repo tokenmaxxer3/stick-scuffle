@@ -1,6 +1,6 @@
 // Visual-only stick figure: poses are turned into joint targets, and verlet points chase them
 // for the floppy look. Nothing here feeds back into the simulation.
-import { drawArm, drawHeld, flatArm, type Held } from './armory';
+import { along as onHeld, drawArm, drawHeld, flatArm, type Held } from './armory';
 import { REACH } from './arms';
 import type { Body } from '../sim/types';
 import type { Pose } from './poses';
@@ -115,6 +115,7 @@ export class Figure {
   /** `weapon` is what they hold in the front hand, as in Fighter.weapon. */
   update(x: number, y: number, facing: number, s: Shape, grounded: boolean, weapon = 0) {
     const { limp } = s;
+    this.front = facing;
     const local = solvePose(s.pose, this.body, grounded);
     if (weapon === 2 && limp < 0.1) bothHands(local, this.body);
     for (const h of this.held) if (h.both !== undefined) reachFor(local, this.body, h);
@@ -254,6 +255,8 @@ export class Figure {
     const [joint, n, seg, back, weight] = cloth, anchor = this.pts[joint];
     if (this.tail.length !== n) this.tail = Array.from({ length: n }, (_, i) => { const x = anchor.x - facing * (back + seg * (i + 1) * 0.94), y = anchor.y + (i + 1) * seg * (0.1 + weight); return { x, y, px: x, py: y }; }); // it hangs behind them from the start
     this.tailAnchor = { x: anchor.x - facing * back, y: anchor.y - (joint ? 0 : 3) };
+    const h = this.held.find((q) => q.arm === 'tachi' || q.arm === 'saya'); // the ribbon hangs on the end of the grip, wherever that is
+    if (h) { const [x, y] = onHeld(h, this.pts[h.at], this.front, this.turnedBy, -12.5); this.tailAnchor = { x, y }; }
     let prev: { x: number; y: number } = this.tailAnchor;
     for (const [i, t] of this.tail.entries()) {
       const air = 0.88 / (1 + Math.hypot(t.x - t.px, t.y - t.py) * 0.07); // the faster it goes, the more the air holds it back: at a run it streams
@@ -267,10 +270,12 @@ export class Figure {
     }
   }
   private tailAnchor = { x: 0, y: 0 };
+  private front = 1;
 
   /** `swoosh`: the colors of the trail and the wind around a spin, edge and core; none without. */
   draw(ctx: CanvasRenderingContext2D, color: string, dark: string, facing: number, alpha: number, glow = 0, mood: Mood = 'calm', swoosh?: readonly string[]) {
     if (!this.pts.length) return;
+    const front = facing;
     facing = this.ahead(facing);
     const b = this.body;
     const P = this.pts;
@@ -316,8 +321,8 @@ export class Figure {
     // Everybody has a color of their own; their player's color runs around it.
     const flat = color === dark, item = b.accessory, hide = HIDE[item], edges = flat ? [] : edgesOf(b, color);
     // What is in the far hand goes behind the body, what is in the near one between the body and the arm that holds it.
-    const arms = (far: boolean) => { for (const h of this.held) if (h.at && (h.at === 4 || h.at === 2) === far) drawHeld(ctx, h, P[h.at], facing, this.turnedBy, flat ? color : undefined, this.lastY); };
-    const wear = dressed(item) ? (stage: Stage, rig: Rig) => { if (stage === 'frontLeg') arms(false); dress(item, stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, ink: dark, flat, tail: this.tail, anchor: this.tailAnchor, drawn: this.blade === 'front' }); } : undefined;
+    const arms = (far: boolean) => { for (const h of this.held) if (h.at && (h.at === 4 || h.at === 2) === far) drawHeld(ctx, h, P[h.at], front, this.turnedBy, flat ? color : undefined, this.lastY); };
+    const wear = dressed(item) ? (stage: Stage, rig: Rig) => { if (stage === 'frontLeg') arms(false); dress(item, stage, { ...rig, c: ctx, joints: P, way: facing, m: b.line, tint: color, ink: dark, flat, tail: this.tail, anchor: this.tailAnchor, drawn: this.blade === 'front', gone: this.blade === 'gone' }); } : undefined;
     if (wear) { wear('behind', rigOf(P, b, facing)); ctx.globalAlpha = alpha; }
     arms(true);
     if (item === 'jun') this.sheath(ctx, facing, flat ? color : '');

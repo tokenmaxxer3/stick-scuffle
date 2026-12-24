@@ -1,9 +1,10 @@
 // Arsen's thirteen weapons: what each looks like, and the light it fights with. Painted once, then stamped; `paintArm` paints one
-// afresh, for close-ups in the cutscene. Who holds what, when and how is in arsen.ts.
+// afresh, for close-ups in the cutscene. Who holds what, when and how is in arsen.ts. The last two are Sen's: his sword, and the same in its sheath (see iai.ts).
 import { canvas, once, poly, TAU, type Ctx } from './paint';
 import { halo } from './downpour';
+import { EDGE, scabbard, sword } from './sen';
 
-export type Arm = 'katana' | 'dagger' | 'trident' | 'scythe' | 'claws' | 'moon' | 'bike' | 'pistol' | 'longsword' | 'staff' | 'stick' | 'gun' | 'greatsword' | 'hat';
+export type Arm = 'katana' | 'dagger' | 'trident' | 'scythe' | 'claws' | 'moon' | 'bike' | 'pistol' | 'longsword' | 'staff' | 'stick' | 'gun' | 'greatsword' | 'hat' | 'tachi' | 'saya';
 
 const RES = 5, OUT = '#0d0b18';
 /**
@@ -13,19 +14,19 @@ const RES = 5, OUT = '#0d0b18';
 const FRAME: Record<Arm, [number, number, number, number]> = {
   katana: [-24, -20, 104, 34], dagger: [-14, -12, 48, 24], trident: [-52, -20, 154, 40], scythe: [-54, -26, 142, 96], claws: [-20, -16, 62, 34],
   moon: [-30, -42, 58, 84], bike: [-60, -62, 126, 68], pistol: [-14, -14, 50, 36], longsword: [-34, -18, 144, 36], staff: [-80, -11, 160, 22],
-  stick: [-11, -8, 46, 16], gun: [-40, -26, 150, 50], greatsword: [-40, -26, 160, 52], hat: [-22, -20, 44, 28],
+  stick: [-11, -8, 46, 16], gun: [-40, -26, 150, 50], greatsword: [-40, -26, 160, 52], hat: [-22, -20, 44, 28], tachi: [-16, -12, 94, 22], saya: [-16, -12, 94, 22],
 };
 /** [deep, middle, hot]: the color of what each of them leaves in the air, and of his eyes while he holds it. */
 export const HUE: Record<Arm, [string, string, string]> = {
   katana: ['#1f7fc4', '#7fe6ff', '#ffffff'], dagger: ['#6a22d8', '#b98aff', '#ffffff'], trident: ['#a8761c', '#ffd25e', '#fffbe6'], scythe: ['#a80d22', '#ff4a56', '#fff0f0'],
   claws: ['#5b7896', '#cfe4f6', '#ffffff'], moon: ['#1d4fe0', '#6fb4ff', '#f2faff'], bike: ['#d81a86', '#ff7ad0', '#fff2fb'], pistol: ['#e06a10', '#ffc23a', '#fffbe0'],
   longsword: ['#4f9a10', '#b6ff2e', '#fbffe8'], staff: ['#d8400a', '#ff9a2e', '#fff3c8'], stick: ['#b01ad0', '#ff6ae6', '#fff0ff'], gun: ['#0f58d8', '#54c2ff', '#f4fcff'],
-  greatsword: ['#c22c06', '#ff8a24', '#fff0c0'], hat: ['#a80d22', '#ff4a56', '#ffffff'],
+  greatsword: ['#c22c06', '#ff8a24', '#fff0c0'], hat: ['#a80d22', '#ff4a56', '#ffffff'], tachi: ['#1c246e', EDGE[1], EDGE[2]], saya: ['#10133a', '#5f7aa8', '#d3ece0'],
 };
 /** The same as light. */
 export const LIGHT = Object.fromEntries((Object.keys(HUE) as Arm[]).map((a) => { const n = parseInt(HUE[a][1].slice(1), 16); return [a, halo(`${n >> 16},${(n >> 8) & 255},${n & 255}`)]; })) as Record<Arm, () => HTMLCanvasElement>;
 /** How far each sticks out of the hand, and how much of it from there to the tip cuts. */
-export const TIP: Record<Arm, [number, number]> = { katana: [74, 0.55], dagger: [30, 0.6], trident: [98, 0.3], scythe: [78, 0.5], claws: [38, 0.6], moon: [26, 0.5], bike: [50, 0.4], pistol: [30, 0.3], longsword: [104, 0.6], staff: [74, 0.35], stick: [32, 0.4], gun: [104, 0.3], greatsword: [114, 0.72], hat: [16, 0.3] };
+export const TIP: Record<Arm, [number, number]> = { katana: [74, 0.55], dagger: [30, 0.6], trident: [98, 0.3], scythe: [78, 0.5], claws: [38, 0.6], moon: [26, 0.5], bike: [50, 0.4], pistol: [30, 0.3], longsword: [104, 0.6], staff: [74, 0.35], stick: [32, 0.4], gun: [104, 0.3], greatsword: [114, 0.72], hat: [16, 0.3], tachi: [71, 0.5], saya: [74, 0.3] };
 
 const outline = (c: Ctx, path: () => void, fill: string | CanvasGradient, w = 2.4) => { c.beginPath(); path(); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = OUT; c.lineWidth = w; c.stroke(); c.fillStyle = fill; c.fill(); };
 const down = (c: Ctx, y0: number, y1: number, ...stops: string[]) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; };
@@ -227,6 +228,16 @@ const PAINT: Record<Arm, (c: Ctx) => void> = {
     outline(c, () => { c.moveTo(-11, 1); c.quadraticCurveTo(-12, -14, -7, -16); c.quadraticCurveTo(0, -12.6, 7, -16.4); c.quadraticCurveTo(12, -13, 11, 1); c.quadraticCurveTo(0, 4, -11, 1); }, down(c, -16, 2, '#ffffff', '#dde2f0', '#b4bcd6'), 2.4);
     c.fillStyle = '#c4132c'; c.beginPath(); c.moveTo(-11.4, -4.6); c.quadraticCurveTo(0, -1.4, 11.4, -4.6); c.lineTo(11, 1); c.quadraticCurveTo(0, 4, -11, 1); c.fill(); line(c, 'rgba(120,130,165,0.6)', 1, [-2, -13], [-1, -6]);
   },
+  // Both moved so that his hand is in the middle of the grip.
+  // In a fight it is so small that only what is bright is seen of it: an outline, a pale back, and more of the edge.
+  tachi(c) {
+    c.translate(9, 0);
+    const blade = (up: number, low: number) => { c.moveTo(2, -up); c.quadraticCurveTo(38, -up - 1.4, 65, -5.6); c.quadraticCurveTo(60, low - 3.4, 54, low - 3.8); c.quadraticCurveTo(30, low - 0.4, 2, low); };
+    outline(c, () => blade(2.7, 2.9), '#d3ece0', 2.6);
+    inside(c, () => blade(2.7, 2.9), () => { c.fillStyle = '#5f7aa8'; c.beginPath(); blade(2.7, -0.9); c.fill(); c.lineCap = 'round'; for (const [color, w] of [[EDGE[1], 3.4], ['#ffffff', 1.3]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(2, 2.9); c.quadraticCurveTo(30, 2.5, 54, -0.9); c.quadraticCurveTo(60, -0.5, 65, -5.6); c.stroke(); } });
+    c.save(); c.beginPath(); c.rect(-40, -20, 44, 40); c.clip(); sword(c); c.restore();
+  },
+  saya(c) { c.translate(9, 0); sword(c, 0); c.rotate(Math.PI); scabbard(c); },
 };
 
 const PICTURES = Object.fromEntries((Object.keys(PAINT) as Arm[]).map((a) => [a, once(() => {
@@ -279,7 +290,7 @@ export interface Held {
 export interface Turned { rot: number; turn: number }
 const RAD = Math.PI / 180;
 /** How big they are in a fight. */
-export const SIZE: Record<Arm, number> = { katana: 0.86, dagger: 1.05, trident: 0.84, scythe: 0.92, claws: 1, moon: 0.94, bike: 0.94, pistol: 0.9, longsword: 0.88, staff: 0.86, stick: 0.9, gun: 0.84, greatsword: 0.96, hat: 1 };
+export const SIZE: Record<Arm, number> = { katana: 0.86, dagger: 1.05, trident: 0.84, scythe: 0.92, claws: 1, moon: 0.94, bike: 0.94, pistol: 0.9, longsword: 0.88, staff: 0.86, stick: 0.9, gun: 0.84, greatsword: 0.96, hat: 1, tachi: 0.88, saya: 0.8 };
 
 /** Moves the canvas to where it is held: the hand at 0,0, along +x. */
 function into(c: Ctx, h: Held, p: { x: number; y: number }, way: number, t: Turned) {

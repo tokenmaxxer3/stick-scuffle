@@ -1,4 +1,5 @@
 import { Rack } from './arsen';
+import { Iai } from './iai';
 import { clock } from './outfits';
 import { footfall, propsBehind, propsFront, STEP_FRAMES, twirl, type Step } from './props';
 import { COLORS } from '@stick/shared';
@@ -26,7 +27,7 @@ import { drawCrate, drawWeapon, hueOf, shine, SPAN, sweep, tracer, weaponIcon } 
 import { beam, JETS } from './sets';
 import { aura, ELEMENT, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf } from './ultimates';
-import { darken, hash, INK } from './paint';
+import { calm, darken, hash, INK } from './paint';
 import { beats, drawIntro } from './intro';
 import { drawHud, HudState, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
@@ -47,7 +48,7 @@ interface FighterVisual {
   fig: Figure;
   motion: Motion;
   char: number;
-  rack?: Rack; // the weapon master's
+  rack?: Rack; // what Arsen or Sen has in his hands
 }
 
 export function colorOf(f: { color: number }): string {
@@ -160,7 +161,7 @@ export class Renderer {
     if (caught && hitsNow(caught)) this.shake = 22;
     s.fighters.forEach((f, i) => {
       let v = this.visuals[i];
-      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char, rack: ROSTER[f.char].id === 'arsen' ? new Rack() : undefined };
+      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char, rack: ROSTER[f.char].id === 'arsen' ? new Rack() : ROSTER[f.char].id === 'sen' ? new Iai() : undefined };
       if (f.state === ST.DEAD || f.state === ST.OUT) {
         v.fig.reset(f.x, f.y);
         v.motion = new Motion();
@@ -319,6 +320,7 @@ export class Renderer {
     o.fx.draw(ctx, 'front');
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    s.fighters.forEach((f, i) => { if (!calm && f.state === ST.ATTACK && !f.weapon && ROSTER[f.char].id === 'sen' && ROSTER[f.char].moveKeys[f.move] === 'm4') this.slip(f, paused[i]); });
     if (!u) PLACES[STAGES[s.stage].id]?.front(ctx, this.W, this.H, this.scale, this.time);
     if (o.fx.impact && !u) { if (o.fx.impact.r) this.drawWindow(s, o.fx.impact); else this.drawImpact(s, o.fx.impact); }
     o.fx.draw(ctx, 'screen');
@@ -473,6 +475,17 @@ export class Renderer {
    * The hardest hits stop time, and this is what it looks like: light, more of it, and then the same picture turned inside out.
    * Every drawing is made once and then held; a new one in every frame would only flicker.
    */
+  /** Sen's finisher has cut the picture itself: while time stands still, everything above the line is a hand's width off. */
+  private slip(f: Fighter, paused: number) {
+    const on = f.moveFrame - ROSTER[f.char].moveList[f.move].startup - 1;
+    if (on < 0 || on > 5 || paused < 2) return;
+    const ctx = this.ctx, z = this.cam.zoom * this.scale, y = Math.round(this.toScreen(0, f.y - 42)[1]), off = Math.round(f.facing * 17 * z * Math.min(1, (paused - 1) / 2) * (1 - on / 6) ** 2);
+    if (!off || y < 1 || y > this.H) return;
+    ctx.drawImage(this.canvas, 0, 0, this.W, y, off, 0, this.W, y);
+    ctx.fillStyle = '#04051a'; ctx.fillRect(0, y - 1.6 * z, this.W, 3.2 * z);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, y - 0.5 * z, this.W, 1 * z);
+  }
+
   private drawImpact(s: GameState, hit: Impact) {
     const i = Math.min(hit.n - 1, Math.floor(Math.max(0, hit.age - 1) / hit.each)), key = `${hit.eff} ${i}`, cv = this.stilled;
     if (this.stillOf === key && cv.width === this.W && cv.height === this.H) { this.ctx.drawImage(cv, 0, 0); return; }
@@ -488,6 +501,7 @@ export class Renderer {
     c.fillStyle = paper;
     c.fillRect(0, 0, this.W, this.H);
     const kind = Math.floor(hash(seed * 1.3 + hit.x) * 3); // one of three pictures
+    if (hit.line) { this.paintSlip(s, hit, i, paper, ink, tone); return; }
     if (kind === 0) glare(c, x, y, near, far, seed, ink, 15); // from everywhere
     else if (kind === 1) { // through them and out on the other side
       glare(c, x, y, near * 0.75, far, seed, ink, 18, hit.ang, 0.7);
@@ -499,6 +513,18 @@ export class Renderer {
     const onInk = kind === 2, me = onInk ? paper : ink;
     this.inkStage(s, ink, last && !onInk ? hit.colors[0] : ink);
     this.inkFighters(s, me, tone, onInk ? ink : paper, hit.between, hit.deep && last ? '#ffffff' : '');
+  }
+
+  /** Not a single ray: a line, and then what is above it doesn't belong to what is below it. */
+  private paintSlip(s: GameState, hit: Impact, i: number, paper: string, ink: string, tone: string) {
+    const c = this.ctx, k = this.scale, last = i === hit.n - 1, y = Math.round(this.toScreen(hit.x, hit.y)[1]), way = s.fighters[hit.between[0]]?.facing ?? 1, off = Math.round(way * [0, 12, 34][last ? 2 : Math.min(1, i)] * k);
+    this.inkStage(s, ink, last ? hit.colors[0] : ink);
+    this.inkFighters(s, ink, tone, paper, hit.between, '');
+    if (off) { c.drawImage(this.canvas, 0, 0, this.W, y, off, 0, this.W, y); c.fillStyle = paper; c.fillRect(off > 0 ? 0 : this.W + off, 0, Math.abs(off), y); }
+    const h = (last ? 5 : 3 + 3 * i) * k;
+    c.fillStyle = paper; c.fillRect(0, y - h * 1.8, this.W, h * 3.6);
+    c.fillStyle = last ? hit.colors[1] : ink; c.beginPath(); c.moveTo(0, y - h * 0.5); c.lineTo(this.W / 2, y - h); c.lineTo(this.W, y - h * 0.3); c.lineTo(this.W, y + h * 0.3); c.lineTo(this.W / 2, y + h); c.lineTo(0, y + h * 0.5); c.fill();
+    if (last) { c.fillStyle = '#ffffff'; c.fillRect(0, y - h * 0.3, this.W, h * 0.6); }
   }
 
   /** Shinji's: only as far as his arm reaches, torn out of the picture. */
@@ -600,7 +626,7 @@ export class Renderer {
     ctx.translate(jitter, 0);
     const el = ROSTER[f.char].id;
     const key = mv ? ROSTER[f.char].moveKeys[f.move] : '';
-    v.fig.blade = weapon ? 'sheathed' : ROSTER[f.char].id === 'sen' ? (key === 'ult' && f.moveFrame > 50 && f.moveFrame < 66 || key === 'ult2' && f.moveFrame < 17 ? 'front' : 'sheathed') : bladeOf(key, f.moveFrame, v.motion.strike);
+    v.fig.blade = weapon ? 'sheathed' : v.rack instanceof Iai ? v.rack.hip : bladeOf(key, f.moveFrame, v.motion.strike);
     const rest = v.motion.stood, won = this.now?.phase === PHASE.OVER && this.now.winner === f.slot;
     v.fig.twirl = weapon ? 0 : twirl(el, rest);
     if (!weapon) propsBehind(ctx, el, f, rest, this.time);
