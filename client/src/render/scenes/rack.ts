@@ -1,6 +1,6 @@
 // What Arsen's cutscene is staged with: him with anything in his hands, his scarf, his face from close by, the field of weapons in layers, and what a blade leaves behind.
 import { drawHeld, HUE, LIGHT, SIZE, type Arm } from '../armory';
-import { clamp, crescent, fill, H, lerp, out, ramp, still, W, wave } from '../cinema';
+import { clamp, crescent, H, lerp, out, ramp, still, W, wave } from '../cinema';
 import { glow } from '../downpour';
 import { DAWN, FROST, planted, snowfall } from '../field';
 import { ink, tube, type Pt } from '../kj';
@@ -11,7 +11,7 @@ import { body, globe, HEAD, joints, spot, type Draw, type Skin } from './drawn';
 
 export const INKY = '#150d22', PAPER = '#f8f8ff', SHADOW = '#b4b9d8', CLOTH = ['#5e0716', '#b30f26', '#ee2a3e'] as const;
 /** The weapons were drawn for the smaller figures of the fight. */
-const UNIT = 1.55;
+export const UNIT = 1.55;
 const RAD = Math.PI / 180;
 
 // ---------- him ----------
@@ -44,12 +44,17 @@ function scarf(c: Ctx, [x, y]: Pt, s: number, way: number, time: number, wind: n
     c.save(); c.clip(p); c.fillStyle = n ? CLOTH[0] : CLOTH[1]; c.fill(tube(pts.map(([a, b, r], i) => [a, b + r * (0.75 + 0.3 * Math.sin(time * 9 + n - i)), r * 0.7]), 5)); c.restore();
   }
 }
+/** One thing in his hand, without him. */
+export function grasped(c: Ctx, d: Draw, g: Grip, x: number, y: number, s: number, way: number, rot = 0, flat?: string) {
+  const [hx, hy] = spot(d, g.hand === 2 ? 'h2' : 'h1', x, y, s, way, rot);
+  c.save(); if (g.floor) { c.beginPath(); c.rect(x - 500, g.floor - 900, 1000, 900); c.clip(); }
+  drawHeld(c, { arm: g.arm, at: 0, ang: g.ang, flip: g.flip, slide: g.slide, tilt: g.tilt, size: SIZE[g.arm] * UNIT * s * (g.size ?? 1) }, { x: hx, y: hy }, way, { rot: (rot / RAD) * Math.sign(way), turn: 0 }, flat); c.restore();
+}
 /** Him: a drawing, whatever he holds, and the scarf. Feet at (x, y), `s` pixels to a unit. */
 export function him(c: Ctx, d: Draw, x: number, y: number, s: number, way: number, grips: readonly Grip[] = [], o: Him = {}) {
   const { rot = 0, flat, time = 0, wind = 1 } = o, hue = o.hue ?? grips[0]?.arm, D = [...d];
   for (const g of grips) if (g.both !== undefined) { const [a, b] = g.hand === 2 ? [9, 6] : [6, 9], l = g.both * SIZE[g.arm] * UNIT * (g.size ?? 1); D[b] = D[a] + Math.cos(g.ang * RAD) * l; D[b + 1] = D[a + 1] + Math.sin(g.ang * RAD) * l; }
-  const at = (g: Grip) => { const [hx, hy] = spot(D, g.hand === 2 ? 'h2' : 'h1', x, y, s, way, rot); return { x: hx, y: hy }; };
-  const arm = (g: Grip) => { c.save(); if (g.floor) { c.beginPath(); c.rect(x - 500, g.floor - 900, 1000, 900); c.clip(); } drawHeld(c, { arm: g.arm, at: 0, ang: g.ang, flip: g.flip, slide: g.slide, tilt: g.tilt, size: SIZE[g.arm] * UNIT * s * (g.size ?? 1) }, at(g), way, { rot: (rot / RAD) * way, turn: 0 }, flat); c.restore(); };
+  const arm = (g: Grip) => grasped(c, D, g, x, y, s, way, rot, flat);
   const k: Skin = flat ? { near: flat, far: flat, head: flatHead(flat) } : { near: PAPER, far: SHADOW, line: INKY, head: blank(hue), aura: o.aura };
   scarf(c, spot(D, 'neck', x, y, s, way, rot), s, way, time, wind, flat);
   for (const g of grips) if (g.behind) arm(g);
@@ -61,13 +66,13 @@ export function him(c: Ctx, d: Draw, x: number, y: number, s: number, way: numbe
   c.translate(J.head[0], -J.head[1]); c.rotate(J.ang); c.scale(HEAD, HEAD); k.head(c); c.restore();
   for (const g of grips) if (!g.behind) {
     arm(g);
-    const p = at(g), l = (g.both ?? 0) * SIZE[g.arm] * UNIT * s * (g.size ?? 1), fists: Pt[] = [[p.x, p.y]]; if (g.both !== undefined) fists.push([p.x + Math.cos(g.ang * RAD) * l * way, p.y - Math.sin(g.ang * RAD) * l]);
+    const p = spot(D, g.hand === 2 ? 'h2' : 'h1', x, y, s, way, rot), fists: Pt[] = [p]; if (g.both !== undefined) fists.push(spot(D, g.hand === 2 ? 'h1' : 'h2', x, y, s, way, rot));
     for (const [fx, fy] of fists) { c.fillStyle = flat ?? INKY; c.beginPath(); c.arc(fx, fy, 6 * s, 0, TAU); c.fill(); if (!flat) { c.fillStyle = PAPER; c.beginPath(); c.arc(fx, fy, 4.9 * s, 0, TAU); c.fill(); } }
   }
 }
 /** A place on what he holds, `dist` from the hand. */
 export function tipOf(d: Draw, g: Grip, dist: number, x: number, y: number, s: number, way: number, rot = 0): Pt {
-  const [hx, hy] = spot(d, g.hand === 2 ? 'h2' : 'h1', x, y, s, way, rot), l = (dist - (g.slide ?? 0)) * SIZE[g.arm] * UNIT * s * (g.size ?? 1), a = g.ang * RAD - rot * way;
+  const [hx, hy] = spot(d, g.hand === 2 ? 'h2' : 'h1', x, y, s, way, rot), l = (dist - (g.slide ?? 0)) * SIZE[g.arm] * UNIT * s * (g.size ?? 1), a = g.ang * RAD - rot * Math.sign(way);
   return [hx + Math.cos(a) * l * way, hy - Math.sin(a) * l * (g.tilt ?? 1)];
 }
 
@@ -148,14 +153,13 @@ export const NEAR = layer((c) => {
   for (let i = 0; i < 70; i++) { const y = 296 + 90 * hash(i + 40) ** 1.2, x = hash(i) * WIDE, l = 20 + 90 * hash(i + 80); c.fillStyle = i % 3 ? 'rgba(50,56,130,0.34)' : 'rgba(220,228,255,0.42)'; ink(c, [[x - l, y], [x, y - 1.5], [x + l, y]], 1 + 2.4 * hash(i + 120), 0.4); }
 });
 const across = (c: Ctx, img: () => HTMLCanvasElement, x: number, y = 0) => { const at = ((x % WIDE) + WIDE) % WIDE; for (const dx of [-WIDE, 0, WIDE]) if (dx - at < W + 300 && dx - at + WIDE > -300) c.drawImage(img(), dx - at, y, WIDE + 1, H); };
-/** The field, `x` how far along it the camera is, with a color over everything for the weapon that is out: `mood` 0..1. */
-export function field(c: Ctx, x: number, time: number, arm?: Arm, mood = 0, o: { moon?: boolean; snow?: number } = {}) {
+/** The field, `x` how far along it the camera is, with a color over everything for the weapon that is out: `mood` 0..1. `into` is the next one's, which comes over it. */
+export function field(c: Ctx, x: number, time: number, arm?: Arm, mood = 0, o: { moon?: boolean; snow?: number; into?: [Arm, number] } = {}) {
   c.fillStyle = '#06061c'; c.fillRect(-300, -300, W + 600, 330); c.drawImage(SKY(), -120, -79, W * 1.3, H * 1.3); if (o.moon !== false) moon(c, MOON_AT[0] - x * 0.02, MOON_AT[1], 40);
   across(c, FAR, x * 0.3); across(c, NEAR, x); c.fillStyle = '#434996'; c.fillRect(-300, H - 2, W + 600, 300);
-  if (arm && mood) { c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = mood; c.fillStyle = ramp(c, 0, -20, 0, H, '#1a1440', HUE[arm][0]); c.fillRect(-300, -300, W + 600, H + 600); c.restore(); }
+  for (const [a, m] of [[arm, mood], o.into ?? []] as const) if (a && m) { c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = m; c.fillStyle = ramp(c, 0, -20, 0, H, '#1a1440', HUE[a][0]); c.fillRect(-300, -300, W + 600, H + 600); c.restore(); }
   snowfall(c, -100, W + 100, H, time * 60, o.snow ?? 34, 1.2);
 }
-export const snow = ['#ffffff', '#d5dcff', '#a3aee6'];
 
 // ---------- what blades leave ----------
 
@@ -198,13 +202,15 @@ export function title(c: Ctx, name: string, arm: Arm, u: number, x: number, y: n
   placard(c, name, 0, 0, size, { fill: ['#ffffff', hot], align: 'center', depth: 0.09 }, k);
   c.restore();
 }
-/** The color and the light behind a weapon that is being shown: his, coming out of the dark from (x, y). */
-export function stage(c: Ctx, arm: Arm, u: number, x: number, y: number, dark = '#0a0820') {
-  const [deep, mid] = HUE[arm], k = out(u / 0.3);
-  fill(c, dark); glow(c, LIGHT[arm], x, y, 620 * k, 0.75);
-  c.save(); c.translate(x, y); c.rotate(u * 0.05);
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + 0.12 * hash(i), w = 0.05 + 0.06 * hash(i + 5); c.fillStyle = i % 2 ? deep : mid; c.globalAlpha = (i % 2 ? 0.34 : 0.13) * k; poly(c, [Math.cos(a) * 60, Math.sin(a) * 60], [Math.cos(a - w) * 1000, Math.sin(a - w) * 1000], [Math.cos(a + w) * 1000, Math.sin(a + w) * 1000]); }
-  c.restore(); c.globalAlpha = 1;
+/** The night around a weapon that is being shown goes dark and takes its color, the light behind him at (x, y). `k` 0..1: it comes and goes, the field stays. */
+export function wash(c: Ctx, arm: Arm, k: number, x: number, y: number, time: number) {
+  if (k <= 0) return;
+  const [deep, mid] = HUE[arm];
+  c.save(); c.globalAlpha = 0.86 * k; c.fillStyle = '#0a0820'; c.fillRect(-300, -300, W + 600, H + 600);
+  c.globalAlpha = k; glow(c, LIGHT[arm], x, y, 330, 0.75);
+  c.translate(x, y); c.rotate(time * 0.12);
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + 0.12 * hash(i), w = 0.05 + 0.06 * hash(i + 5); c.fillStyle = i % 2 ? deep : mid; c.globalAlpha = (i % 2 ? 0.34 : 0.13) * k; poly(c, [Math.cos(a) * 30, Math.sin(a) * 30], [Math.cos(a - w) * 1000, Math.sin(a - w) * 1000], [Math.cos(a + w) * 1000, Math.sin(a + w) * 1000]); }
+  c.restore();
 }
 /** What is left of the picture's edges when it is dark: nothing that matters is there. */
 export const VIGNETTE = still((c) => { const g = c.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 470); g.addColorStop(0, 'rgba(4,3,16,0)'); g.addColorStop(1, 'rgba(4,3,16,0.88)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });

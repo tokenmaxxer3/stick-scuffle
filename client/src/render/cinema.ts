@@ -39,6 +39,16 @@ export function track(t: number, ...keys: number[][]): number[] {
   const [a, b] = [keys[i - 1], keys[i]], k = ease((t - a[0]) / (b[0] - a[0]));
   return a.slice(1).map((v, j) => lerp(v, b[j + 1], k));
 }
+/** Values between [time, ...values] keys in one movement: it runs through every one of them without stopping, and never past it. The same key twice is a hold. */
+export function flow(t: number, ...keys: number[][]): number[] {
+  const n = keys.length - 1, i = keys.findIndex((k) => k[0] > t);
+  if (i === 0) return keys[0].slice(1);
+  if (i < 0) return keys[n].slice(1);
+  const h = keys[i][0] - keys[i - 1][0], q = (t - keys[i - 1][0]) / h, qq = q * q, qqq = qq * q;
+  const slope = (j: number, v: number) => (keys[j][v] - keys[j - 1][v]) / (keys[j][0] - keys[j - 1][0]);
+  const speed = (j: number, v: number) => { if (j === 0 || j === n) return 0; const a = slope(j, v), b = slope(j + 1, v); return a * b <= 0 ? 0 : (2 * a * b) / (a + b); };
+  return keys[i].slice(1).map((b, v) => (2 * qqq - 3 * qq + 1) * keys[i - 1][v + 1] + (qqq - 2 * qq + q) * h * speed(i - 1, v + 1) + (3 * qq - 2 * qqq) * b + (qqq - qq) * h * speed(i, v + 1));
+}
 /** Drawings are held for two or three frames, as in the clip: which one it is now. */
 export const held = (t: number, perSecond = 12) => Math.floor(t * perSecond + 1e-6);
 

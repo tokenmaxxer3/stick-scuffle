@@ -6,6 +6,7 @@ import { IN_MOVES, PHASE, ST } from '../sim/constants';
 import { createGame, step } from '../sim/sim';
 import { catchOf, closeUpOf, drawCatch, drawEnter } from './catches';
 import { drawCutscene, drawLeave, LEAVE, lengthOf, SCENES } from './cutscene';
+import { flow } from './cinema';
 import type { Ctx } from './paint';
 import { END } from './scenes/kj';
 
@@ -67,6 +68,13 @@ it.each(ROSTER.flatMap((c, char) => ([['on the ground', 1, 0, 0], ['facing left'
     drawEnter(ctx, 1600, 900, m, (x, y) => [800 + x, 450 - y], 2, m.fr % 2 > 0);
   }
   expect(seen).toBe(lead);
+});
+
+it('flow runs through its keys without stopping, never past them, and holds a key that is there twice', () => {
+  const at = (t: number) => flow(t, [1, 0], [2, 10], [3, 40], [4, 40], [5, 20])[0];
+  expect([0, 1, 2, 3, 3.5, 4, 5, 9].map(at)).toEqual([0, 0, 10, 40, 40, 40, 20, 20]);
+  expect(at(2.01) - at(1.99)).toBeGreaterThan(0.2);
+  for (let t = 0; t < 6; t += 0.01) { expect(at(t)).toBeGreaterThanOrEqual(0); expect(at(t)).toBeLessThanOrEqual(40.000001); }
 });
 
 it('no shot starts after its cutscene is over', () => {
