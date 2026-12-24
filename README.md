@@ -145,7 +145,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Twine | Curtain Call | Nine threads, almost as far as the screen | You have the leading part in his puppet theatre, until the golden shears close. |
 | KJ | Unlimited Flex Works | A dash that grabs the first person in his way | The 21 Series, ending in one punch. |
 | Jun | No More Games | He and his clones run low; he grabs the first person in his way | He throws you, stops everything you try, takes you apart with his claws, and puts everything he knows into two open hands. |
-| Shinji | Too Late | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, in a desert nobody comes to, puts everything into one fist, and turns his back. Then every punch he threw lands once more. |
+| Shinji | Too Late | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, on a plain where nothing is left standing, puts everything into one fist, and turns his back. Then every punch he threw lands once more. |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
 

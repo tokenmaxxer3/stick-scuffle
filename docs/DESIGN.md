@@ -22,7 +22,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 
 - **Fighters are stickmen, like KJ.** The owner, on 2026-12-23: "I lowkey wanna go back to a more cartoonish theme, but still keeping the blood and stuff. These new characters aint it, go back to a more stickman type (similar to kj)". That turned down the bodies with muscles, stone and lava skin of the same day. So: a round head, limbs of one thickness, balls for fists and feet, one flat color with one edge of shade, a bold outline. **One** thing they wear tells them apart (headband, beanie, scarf, a bolt, a star of hair, a top hat). No googly eyes or cute props, and nothing grittier or angrier either. How it is drawn is in [CODE.md](CODE.md#drawing).
 - **Everything is a drawing.** Flat tones with hard edges and ink around them, also for fire, smoke, stone, clouds and blood. Black lines are for the fighters and the stage; scenery far away gets lines in a darker tone of its own color, or it competes with the fighters.
-- **Blood.** Yes, at the current amount. It was tuned up on request, then "a small bit" down again. Don't add more. On 2026-12-23: "Make the blood cooler". Since then it is thick and glossy, runs together into pools that hang over the edge in drips, and whoever runs through a pool leaves footprints.
+- **Blood.** Yes, at the current amount. It was tuned up on request, then "a small bit" down again. Don't add more. On 2026-12-24: "Make the blood look good", like 9:02 to 9:12 of [this clip](https://www.youtube.com/watch?v=axyvgpBNkpg). That is dark red and flat, without ink around it and without shine: a fine mist where it hits, thin loops that swing out and tear, small drops, and pools made of specks. Glossy blobs were the version before. It lies behind whoever loses it, never in front: how they take the hit has to be plain to see.
 - **Backgrounds.** Detailed, textured and atmospheric, with a lot going on. The owner turned down bright pastel shapes with smooth gradients ("too bright and looks very simple and claudey") and also empty, gloomy ones. Downpour is the quality to aim for. Every map needs its own theme that no other map has.
 - **Moves.** Real powers: elements, beams, teleports, clones. "Pretty much every move is a punch" was a complaint. Every move has a full animation in several steps, not a raised fist.
 - **How they move.** Everybody stands, walks, runs, jumps, stops, guards, fidgets and celebrates in their own way, and it has to come from who they are. "Insanely clunky" was the word for Shinji walking away at the end of his old cutscene: a walk needs weight on each step, hips and shoulders that turn against each other, and feet that don't slide.
@@ -41,6 +41,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - Use impact frames: single frames in two or three flat colors when a blow lands. "They give hype and aura." How to make them is in [ANIMATION.md](ANIMATION.md#impact-frames).
 - Keep to who the fighter is. Shinji once made the sun rise and said "GOOD MORNING."; the owner had it removed as weird. No invented powers, symbols or lines that don't come from the character.
 - KJ, Jun and Shinji set the bar, see [the quality bar](#the-quality-bar).
+- **Draw a cutscene from scratch; don't pose the model from the fights.** The owner, on 2026-12-24: the cutscenes "show the characters basic character model usually, which typically offers very mild animations. In KJ's cutscene, the moves are clear, the effects are beautiful and the most important part, the animation is actually animated like from scratch", "you see how his mouth moves, he has more emotions and the cutscene actually looks like it was animated not just put together lazily." So: clear moves with poses of their own, close-ups with a face that moves, emotions on both sides, and effects made for that one picture. Shinji's is done that way since then; the other seven aren't yet.
 
 ## Sound
 
@@ -48,7 +49,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - The owner allowed free sounds from the internet (2026-12-23). None are used so far. Ask before downloading, and take only ones that are free to use (CC0).
 - **Rain, wind and whooshes stay very quiet.** The owner asked to turn them down "ALOT".
 - **The knockout must not be loud.**
-- Every ultimate has its own synthesized music, cut to its shots.
+- Every ultimate has its own synthesized music, cut to its shots. For Shinji's the owner wants the music of the clip it follows. It isn't in, because the repo and the page are public; the owner was asked on 2026-12-24.
 - KJ's cutscene plays the sound of the clip the owner supplied. That is settled; leave it as it is and don't bring it up again. If it ever has to go, replace `client/src/audio/kj21.mp3`; the cutscene then stays silent until its synthesized ending.
 
 ## Controls (settled)
@@ -109,8 +110,8 @@ Watch the part that matters when you work on these things. How to watch a video 
 | https://www.youtube.com/watch?v=N8SR6gv65u4 | How bodies fly: flips, leaning back |
 | https://www.youtube.com/watch?v=_hnYvYa5k0Q | Ultimates and the orb that grants them |
 | https://www.youtube.com/watch?v=8JQ_OtGGG1c | The versus intro before a fight |
-| https://www.youtube.com/watch?v=X2Cv8DbygpA | *Combat gods REMAKE*, from 3:40: moves and impact frames; 5:05 to 5:20 is Shinji's ultimate |
-| https://www.youtube.com/watch?v=axyvgpBNkpg | From 8:00: moves and ultimates |
+| https://www.youtube.com/watch?v=X2Cv8DbygpA | *Combat gods REMAKE*, from 3:40: moves and impact frames; 5:05 to 5:22 is Shinji's ultimate, and his cutscene follows it shot by shot |
+| https://www.youtube.com/watch?v=axyvgpBNkpg | From 8:00: moves and ultimates; 9:02 to 9:12 is how blood should look |
 | https://www.youtube.com/watch?v=d_qGO4GrbQM | *Combat gods*, from 4:00: the same |
 | https://www.youtube.com/watch?v=sEaOdUkNUBw | *Jun No More Games*: Jun's ultimate |
 | https://www.youtube.com/watch?v=XEtHpGSSTOU | *Combat gods II*: Jun's moves (the red fighter) |

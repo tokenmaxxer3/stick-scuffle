@@ -103,7 +103,7 @@ Good for menus and for trying things by hand. Its page **stands still while the 
 `npm run play -- ultimate <Fighter>` prints frames per second and every frame that came later than 40 ms. Two things to know:
 
 - Taking a picture costs up to 100 ms itself. The moments of the pictures are in their names; ignore late frames there.
-- The very first time an effect is drawn, the graphics driver compiles something. That is a short hitch once, not a bug.
+- The very first time an effect is drawn, the graphics driver compiles something. That is a short hitch once, not a bug. In the middle of a cutscene it is one, though: look for a gradient with more than three colors, `filter`, or a picture that isn't in `parts`.
 
 `--slow` lists the functions that were running in long frames. On the owner's PC, expect around 175 frames per second at 1600 × 900.
 
@@ -189,7 +189,9 @@ For any bug: reproduce it, find the cause, write a test that fails, fix it, and 
 - In Training, the fighters start 560 apart, and not every ultimate reaches that far. Walk closer first.
 - The position of the ultimate in a fighter's `moveList` differs. Use `moveIndex.ult`.
 - `ROSTER` and `CHARACTER_IDS`, `STAGES` and `STAGE_IDS` must be in the same order.
-- After a change to `shared`, restart the local server.
+- After a change to `shared`, restart the local server. After the desktop app has restarted, both servers are gone; start them again.
+- A `//` comment put into the middle of one of the long lines switches off the rest of that line. Put it at the end.
+- On YouTube, wait until the ad is over before you jump to a time, and don't let the video repeat: an ad then repeats forever.
 - A canvas that isn't attached to the page may have no real size. Times measured on it mean nothing.
 - On a computer without a graphics card (a cloud session), many game frames pass between two pictures, so a script's key presses arrive late and the same keys can do different damage. That is not a desync. To compare numbers, use low detail, or run `step` in Node as the tests do.
 - Heavy scripts running next to `npm test` can make the audio test time out.

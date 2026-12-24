@@ -107,13 +107,16 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `arms.ts` | Sword, hammer, gun, their swings, tracers, and the supply crates |
 | `neon.ts` | Neon letters, stick figures and steel boxes, for Downpour and the menus |
 | `effects.ts` | Everything events leave behind: sparks, blood, craters, impact frames, shake. Drops that land near a stain run into it and make it grow; `tread` leaves footprints when somebody walks through one |
-| `gore.ts` | Blood, smoke and torn bits as stamps in ink |
+| `gore.ts` | Blood, smoke and torn bits as stamps. `GUSH`: four sprays of eight drawings each, `gush` steps through them; `POOL` and `SPLASH` for the ground |
 | `kj.ts`, `jun.ts`, `shinji.ts` | How these three look; their moves, portrait and cutscene share it |
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
 | `cutscene.ts` | Plays a cutscene, and leaves it |
 | `cinema.ts` | The toolbox for cutscenes: timing, ink, light, actors, impact frames |
-| `scenes/*.ts` | One cutscene per fighter, and two helpers: `stage.ts` (camera, ground, dust, somebody's joints) and `melee.ts` (an exchange of blows in the fighter's own moves, and one of them up close) |
+| `scenes/<fighter>.ts` | One cutscene per fighter |
+| `scenes/stage.ts`, `melee.ts` | Helpers for scenes with the model from the fights: camera, ground, dust, somebody's joints; an exchange of blows |
+| `scenes/drawn.ts`, `keys.ts` | For scenes drawn from scratch: bodies, faces and flames; and their key poses |
+| `scenes/film.ts`, `fist.ts` | The X-ray; Shinji's fist up close and the blows that break the picture at the end |
 | `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |
 | `background.ts` | The three kingdom maps, and `THEMES` for all maps |
@@ -262,6 +265,17 @@ An ultimate of the catching kind runs like this:
 4. `leave`: back to the stage, with the last blow.
 
 A scene is a list of shots `[until, draw]` in seconds. Each `draw(c, t, foe, me, from)` paints one moment from the time alone. `track(t, [second, value...], ...)` moves things between keys. `strobe` and the `Ink` colors make impact frames, `actor` draws a fighter, `closeUp` a head, `bleed` blood, `say` or `lines` a spoken line.
+
+### Drawing a cutscene from scratch
+
+The owner wants this for every cutscene, see [DESIGN.md](DESIGN.md#ultimates-and-cutscenes). `scenes/shinji.ts` is the example.
+
+- **Watch the source frame by frame and write a list of shots with times first**: who does what, how long each drawing is held, where the light comes from.
+- **A body** is a `Draw`: 18 numbers for neck, hip, bend, hands and feet, for somebody 100 tall who looks right. `D(...)` makes one, `keys.ts` keeps them (`ME` for who hits, `YOU` for who gets hit). `play(t, [time, pose], ...)` goes from pose to pose and holds a pose that is listed twice; `between` mixes two.
+- **`body(c, pose, x, y, size, way, skin)`** draws it. Skins: `golden()` for Shinji, `victim(who, mood)` for any opponent with their own head, `shadow(who, color)` for a flat shape. `spot(...)` tells where a hand or the head ends up, so a fist can sit exactly in a face (`onto` in `shinji.ts`).
+- **Faces up close:** `mug` for Shinji, `dread` for any opponent. `mimic(face, t, [time, change], ...)` moves eyes, mouth and head; that is how somebody speaks a line or gets scared.
+- **Order:** ground, blood, whoever gets hit, whoever hits, light.
+- **Give every shot something that nobody else has**, and put all big still pictures into `parts`, or the first showing stutters. The same goes for new kinds of gradients: more than three colors, or one in the mode `lighter`, cost 70 to 140 ms the first time.
 
 These lengths must agree, and tests check them: `SCENE` in the fighter's file (or the length given to `cutscene(...)`), the last shot in the scene, and the score in `audio/scores.ts`.
 

@@ -7,8 +7,9 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `7c646de` (2026-12-23), page and server. That is the big rework, and what followed on it the same day: EZ Mode, the number of breakouts, the cartoon look with stickmen, the new blood, and settings in the style of the main menu.
-- **Waiting for "Put it live" on the branch `next`:** very quick taps on the keyboard no longer get lost (`client/src/input/input.ts`). Only the page changes, not the server.
-- **Next step:** the owner's reaction to all of that. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
+- **Waiting for "Put it live" on the branch `next`:** Shinji's ultimate drawn from scratch with a new score, the new blood, and very quick taps on the keyboard no longer get lost (`client/src/input/input.ts`). Only the page changes, not the server.
+- **Waiting for an answer:** whether the music of the clip may go into Shinji's ultimate, although repo and page are public. See the entry of 2026-12-24.
+- **Next step:** the owner's reaction to Shinji's new scene. If it is what they meant, the other seven cutscenes (all but KJ's) need the same: they have the weakness the owner named. How to do it is in [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -18,7 +19,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | Never tested | Firefox, a real gamepad, two different PCs or networks, and all sound by ear |
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
-| Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 66 % (Shinji) of the picture, the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 58 % (KJ) of the picture, the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | Very quick taps can get lost | On the live page a tap on the keyboard that is shorter than one slow picture is never seen. Repaired on `next`. Buttons of a gamepad can still be missed that way, because browsers only tell what is down right now |
 | Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second |
@@ -26,6 +27,18 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: Shinji's ultimate from scratch, and new blood (on `next`)
+
+- **Asked:** blood like in a clip the owner sent (9:02 to 9:12); Shinji's ultimate reworked "similar to how KJ's was animated", closely after the clip it comes from (5:05 to 5:22), "actually drawn from scratch and stuff, not just basic models"; and the music of that clip. The owner's reason: all cutscenes but KJ's show the fighters' everyday model, which gives "very mild animations".
+- **Done:**
+  - **Shinji's ultimate:** 29 new shots on the clip's own clock (second 0 is 5:04.4 there). He gets up from his knees and wipes his mouth, "I'VE HAD ENOUGH!", blows out of nowhere, everything they throw goes through him, the counter, a flurry with a big character for each blow, the scream, one fist, the X-ray, the long flight. The end is ours: "TOO LATE.", and all his blows arrive at once. Nothing in it uses the model from the fights: 65 poses of its own, faces that talk, scream and squint, and a face for each of the nine opponents that is scared and gets hit.
+  - **Blood:** a mist, loops that swing out and tear, fine drops, speckled pools. As much as before.
+  - **Score:** synthesized again, cut to the new shots; as loud as the old one.
+- **The clip's music is not in.** The owner has permission and said it wouldn't be public, but repo and page are, and even a push to `next` publishes a file. Nothing was downloaded. If they say yes anyway, ask them for the file as with KJ's; the scene runs on the clip's clock, so it fits from 5:04.4 on.
+- **Problems found and repaired on the way:** blood in front of the opponent hid how they took a hit; one gradient with five colors held up a picture for 140 ms.
+- **Checked:** 440 tests, the build, an online match (no desync), the ultimate in the real game, all nine opponents, low detail, `--calm`, the time each picture takes (4 to 9 ms, like KJ's), flashing (55 %, was 66 %). The rules of the fight weren't touched, so no balance or soak run.
+- **Not checked:** the score and all other sound by ear, a real gamepad, two real PCs, Firefox.
 
 ### 2026-12-23: What to do about the things that can't be checked
 

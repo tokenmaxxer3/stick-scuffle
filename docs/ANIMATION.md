@@ -280,11 +280,11 @@ Black and white pictures in quick succession can trigger seizures in people with
 | Twine | 14 % | 11 % | 13 % | 22 % | 51 % | 19 % | 20 % | 24 % |
 | KJ | 30 % | 12 % | 13 % | 20 % | 61 % | 58 % | 55 % | 58 % |
 | Jun | 22 % | 12 % | 13 % | 18 % | 66 % | 37 % | 40 % | 38 % |
-| Shinji | 33 % | 26 % | 25 % | 29 % | 100 % | 62 % | 63 % | 66 % |
+| Shinji | 33 % | 26 % | 25 % | 29 % | 100 % | 62 % | 63 % | 66 %, redrawn 55 % |
 
 The finishers went up again with the cartoon look, because ink lines, blood and flames in flat tones have harder edges. That is counted on the brightest map; on Singularity the same finisher of Volt's has 3 %. What brought it down a little: scenery outlined in its own colors instead of black.
 
-When nothing happens it is 0 %. What is left: for Volt it is mostly the dragon's coils, which are movement and not flicker; for Ace the flames and the way into the cutscene; for Shinji the twelve blows of "TOO LATE."; for KJ the shards at the end. The owner was offered fewer cuts in these scenes and didn't take it up; don't offer it again.
+When nothing happens it is 0 %. What is left: for Volt it is mostly the dragon's coils, which are movement and not flicker; for Ace the flames and the way into the cutscene; for Shinji the eleven blows after "TOO LATE."; for KJ the shards at the end. The owner was offered fewer cuts in these scenes and didn't take it up; don't offer it again.
 
 **An example of what helps:** Comet's constellation had an impact frame at every star, a white picture and a fade to white, all within 1.7 s: 65 %. With an impact frame at every third star, a dark picture instead of the white one and no fade it is 24 %, and it reads better.
 
