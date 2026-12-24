@@ -145,6 +145,7 @@ export class App {
     });
     document.getElementById('ui')!.addEventListener('focusin', () => { if (performance.now() - this.ui.shownAt > 80) this.sound.menu('hover'); });
     this.ui.onBack = () => this.sound.menu('back');
+    this.ui.rider = () => { const me = this.lobby?.players.find((p) => p.slot === this.mySlot); return { char: Math.max(0, me ? charIndex(me.char) : this.practice.me), color: me?.color ?? 0 }; };
     this.conn.onMessage = (m) => this.onServer(m);
     this.conn.onStatus = (st, detail) => this.onConnStatus(st, detail);
     this.showBrawl();
@@ -410,7 +411,7 @@ export class App {
     this.introAt = 0;
     this.renderer.still = null;
     this.renderer.reset(c.state);
-    this.ui.hide();
+    this.ui.hide(true);
   }
 
   /** Offline only: online, everybody watches the versus screen together. */
@@ -441,10 +442,15 @@ export class App {
   pause() {
     if (!this.match || this.ui.open) return;
     this.paused = true;
+    this.pauseMenu();
+  }
+
+  private pauseMenu() {
+    if (!this.match) return;
     this.nameKeys();
     const ch = ROSTER[this.match.state.fighters[this.match.localSlot].char];
     const resume = () => { this.paused = false; this.ui.hide(); };
-    const again = () => { this.ui.hide(); this.pause(); };
+    const again = () => this.pauseMenu();
     this.ui.show({
       el: pauseScreen(this.match.state.fighters[this.match.localSlot], this.match.state.ez, [
         ['Resume', resume],
@@ -663,6 +669,7 @@ export class App {
   private celebrate(results: Screen) {
     const f = this.finish, id = f && ROSTER[f.won.char].id;
     this.finish = null;
+    results.who = f?.won;
     if (!f) { this.endMatch(); return this.ui.show(results); } // a draw
     const game = document.getElementById('game') as HTMLCanvasElement, still = h('canvas', { width: game.width, height: game.height });
     still.getContext('2d')!.drawImage(game, 0, 0);

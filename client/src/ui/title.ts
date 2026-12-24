@@ -92,7 +92,7 @@ export function plank(a: Art, key: string, label: string, run: () => void, n: nu
   const cv = h('canvas', { 'aria-hidden': 'true' });
   let art = painted.get(key);
   if (!art) painted.set(key, (art = paint(a, n * 13 + 5)));
-  const el = h('button', { class: 'nav plank', style: `${area && `grid-area:${area};`}--n:${n};--w:${a.w};--h:${a.h};--pad:${PAD};--accent:${a.color}`, 'aria-label': label, onclick: () => run(), onpointerenter: () => el.focus({ preventScroll: true }) }, cv);
+  const el = h('button', { class: 'nav plank', style: `${area && `grid-area:${area};`}--n:${n};--w:${a.w};--h:${a.h};--pad:${PAD};--accent:${a.color}`, 'aria-label': label, 'data-sign': a.text, onclick: () => run(), onpointerenter: () => el.focus({ preventScroll: true }) }, cv);
   let since = -1, before = '';
   const draw = (t: number, start: number) => {
     const on = document.activeElement === el, born = calm ? 1 : Math.min(1, (t - start - 4 - n * 4) / 20);
