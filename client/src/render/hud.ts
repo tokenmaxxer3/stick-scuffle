@@ -3,6 +3,7 @@ import { COLORS } from '@stick/shared';
 import { ST, PHASE, FPS, GUN, AMMO, BASIC, BURST_AFTER, LOW, READY_FRAMES, SLIP_WINDOW, UPTILT } from '../sim/constants';
 import { ROSTER } from '../sim/characters';
 import { doomedBy, linkOf, untilBlow } from '../sim/sim';
+import type { ComboPlace } from '../settings';
 import type { Fighter, GameState } from '../sim/types';
 import type { Effects } from './effects';
 import { emblem } from './arsen';
@@ -27,6 +28,8 @@ export interface HudInfo {
   plain?: [string, string, string, string];
   /** The key that skips the versus screen, if it can be skipped. */
   skip?: string;
+  /** Where combos are counted. */
+  combos: ComboPlace;
 }
 
 interface Plate {
@@ -38,7 +41,7 @@ interface Plate {
   koAt: number;
   cds: number[];
   readyAt: number[];
-  combo: { n: number; dmg: number; by: number; at: number; over: number; x: number; y: number };
+  combo: { n: number; dmg: number; by: number; at: number; over: number; x: number; y: number; from: number; row: number };
 }
 /** What the display remembers between frames, to animate what changed. Times are on the renderer's clock. */
 export class HudState {
@@ -82,7 +85,7 @@ export function drawHud(ctx: Ctx, r: Renderer, s: GameState, info: HudInfo, fx: 
   s.fighters.forEach((f, i) => watch(st, f, i, r, steps));
   if (s.phase === PHASE.OVER ? st.overAt < 0 : true) st.overAt = s.phase === PHASE.OVER ? r.time : -1;
 
-  s.fighters.forEach((f, i) => drawCombo(ctx, r, s, st.plates[i], f));
+  s.fighters.forEach((_, i) => drawCombo(ctx, r, s, st.plates[i], info.combos));
   drawEdgeBubbles(ctx, r, s);
 
   const n = s.fighters.length;
@@ -108,7 +111,7 @@ const arrival = (s: GameState, late: number) => (s.phase === PHASE.COUNTDOWN ? l
 /** Notices what has changed since the last picture. */
 function watch(st: HudState, f: Fighter, i: number, r: Renderer, steps: number) {
   const now = r.time;
-  const p = (st.plates[i] ??= { percent: f.percent, shown: f.percent, hitAt: LONG_AGO, power: 0, stocks: f.stocks, koAt: LONG_AGO, cds: [...f.cds], readyAt: f.cds.map(() => LONG_AGO), combo: { n: 0, dmg: 0, by: 0, at: 0, over: LONG_AGO, x: 0, y: 0 } });
+  const p = (st.plates[i] ??= { percent: f.percent, shown: f.percent, hitAt: LONG_AGO, power: 0, stocks: f.stocks, koAt: LONG_AGO, cds: [...f.cds], readyAt: f.cds.map(() => LONG_AGO), combo: { n: 0, dmg: 0, by: 0, at: 0, over: LONG_AGO, x: 0, y: 0, from: 0, row: 0 } });
   if (f.percent > p.percent + 0.5) { p.hitAt = now; p.power = Math.min(1, (f.percent - p.percent) / 16); }
   p.percent = f.percent;
   p.shown += (f.percent - p.shown) * (f.percent < p.shown ? 1 : 1 - 0.7 ** steps);
@@ -120,6 +123,7 @@ function watch(st: HudState, f: Fighter, i: number, r: Renderer, steps: number) 
   });
   const c = p.combo;
   if (f.comboCount >= 2 && !gone(f)) {
+    if (!c.n) { c.from = now; c.row = [0, 1, 2, 3].find((row) => !st.plates.some((q) => q !== p && q.combo.n && q.combo.row === row))!; }
     if (f.comboCount !== c.n || c.over > LONG_AGO) c.at = now;
     Object.assign(c, { n: f.comboCount, dmg: f.comboDmg, by: f.comboBy, over: LONG_AGO });
     const [x, y] = r.toScreen(f.x, f.y - ROSTER[f.char].stats.height - 46), k = c.x ? 1 - 0.75 ** steps : 1;
@@ -371,15 +375,20 @@ function letterWidth(c: Ctx, s: string, size: number) {
 // ---------- in the middle of the fight ----------
 
 const RANKS: [number, string][] = [[11, 'Merciless'], [8, 'Brutal'], [6, 'Savage'], [4, 'Nasty']];
-function drawCombo(ctx: Ctx, r: Renderer, s: GameState, p: Plate, f: Fighter) {
+/** At the side they are above your moves. If several are going on at once: one, another over it, and then two more next to those. */
+const ROWS = [0.36, 0.15];
+function drawCombo(ctx: Ctx, r: Renderer, s: GameState, p: Plate, place: ComboPlace) {
   const c = p.combo, u = r.scale, live = c.over === LONG_AGO, late = r.time - c.over;
   if (!c.n || (!live && late > 46)) { if (!live && late > 46) Object.assign(c, { n: 0, x: 0, over: LONG_AGO }); return; }
+  if (place === 'off') return;
   const by = s.fighters[c.by], color = by ? colorOf(by) : '#ffffff', pop = Math.max(0, 1 - (r.time - c.at) / 10), rank = RANKS.find(([n]) => c.n >= n);
-  const x = Math.max(120 * u, Math.min(r.W - 120 * u, c.x)), y = Math.max(96 * u, Math.min(r.H - 200 * u, c.y)) - (live ? 0 : late * 0.5 * u);
+  const side = place === 'side', away = side && !live ? Math.max(0, (late - 34) / 12) ** 2 : 0; // it slides in from the edge and out again
+  const x = side ? (138 + 230 * (c.row >> 1) - 280 * (1 - swift((r.time - c.from) / 7) + away)) * u : Math.max(120 * u, Math.min(r.W - 120 * u, c.x)), y = side ? r.H * ROWS[c.row % 2] : Math.max(96 * u, Math.min(r.H - 200 * u, c.y)) - (live ? 0 : late * 0.5 * u);
   ctx.save();
   ctx.globalAlpha = live ? 1 : Math.min(1, (46 - late) / 12);
   ctx.translate(x, y);
   ctx.rotate(-0.06);
+  if (side) ctx.scale(1.25, 1.25); // so far from the fight it has to be bigger
   const big = Math.min(1.5, 0.9 + c.n * 0.05), k = big * (1 + 0.55 * pop * pop);
   if (pop > 0.3) { const q = 104 * u * k; ctx.drawImage(SPLASH[c.n % 3](), -20 * u - q / 2, -18 * u - q * 0.42, q, q); }
   count(ctx, `${c.n}`, -4 * u, 0, 60 * u, { align: 'right', fill: pop > 0.6 ? '#ffffff' : [tint(color, 0.55), color] }, k * 0.8);

@@ -21,7 +21,7 @@ import { fightersScreen, keycaps } from './ui/fighters';
 import { KEYS } from './ui/movelist';
 import { pauseScreen } from './ui/pause';
 import type { Theater } from './ui/theater';
-import { loadSettings, saveSettings, cleanName } from './settings';
+import { COMBO_PLACES, loadSettings, saveSettings, cleanName } from './settings';
 import { RollbackSession } from './net/rollback';
 import { FakeLink, simpleBot } from './net/loopback';
 import { RollbackController } from './game/online';
@@ -308,7 +308,7 @@ export class App {
     const keys = MOVE_ACTIONS.map((a) => keyLabel(this.input.bindings.keys[a][0] ?? ''));
     const plain = (['attack', 'up', 'down', 'dodge'] as const).map((a) => keyLabel(this.input.bindings.keys[a][0] ?? '')) as [string, string, string, string];
     const skip = m?.pausable ? keyLabel(this.input.bindings.keys.attack[0] ?? 'Enter') : undefined;
-    const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys, skip, plain });
+    const hud = (me: number) => ({ names: m!.names, pings: m!.pings(), me, keys, skip, plain, combos: this.settings.combos });
     this.renderer.draw(s, {
       fx: this.fx,
       behind: m ? undefined : this.brawl.draw,
@@ -964,6 +964,7 @@ export class App {
         rows: [
           h('label', { class: 'field' }, 'Name shown to other players', name),
           shells('Detail', [false, true], s.lowDetail, (v) => (v ? 'Low' : 'High'), (v) => { s.lowDetail = v; saveSettings(s); this.applyDetail(); }, 'Low draws a still background, fewer particles and a less sharp picture. Use it if the game stutters.'),
+          shells('Combo counter', [...COMBO_PLACES], s.combos, (v) => ({ side: 'Side', over: 'Over them', off: 'Off' })[v], (v) => { s.combos = v; saveSettings(s); }, 'At the left edge of the screen, over whoever is being hit, or not at all.'),
           shells('Input delay online', [0, 1, 2, 3, 4], s.inputDelay, String, (v) => { s.inputDelay = v; saveSettings(s); }, 'In frames. More means fewer corrections online, but controls that feel slower. 2 suits most connections.'),
         ],
         actions: [{ label: 'Back', run: () => this.mainMenu() }, { label: 'Sound', color: orchid, run: () => this.soundScreen(() => this.settingsScreen()) }],

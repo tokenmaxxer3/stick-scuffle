@@ -16,3 +16,10 @@ it('volumes keep what was saved, silence included, and ignore nonsense', () => {
   expect(load('{"mix":null}').mix.hits).toBe(1);
   expect(load('not json').mix.hits).toBe(1);
 });
+
+it('combos are counted at the side unless something else was chosen', () => {
+  expect(load(null).combos).toBe('side');
+  expect(load('{"volume":0.3}').combos).toBe('side');
+  expect(load('{"combos":"off"}').combos).toBe('off');
+  expect(load('{"combos":"left"}').combos).toBe('side');
+});
