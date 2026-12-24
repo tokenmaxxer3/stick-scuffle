@@ -169,52 +169,57 @@ export const SCORES: Record<string, Cue[]> = {
     [16.78, 'slice', 0.44, 3], ...chord(16.78, 'strings', 0.07, [-5, 2, 10], 0.4),
   ]),
 
-  // E minor at twice the speed of anybody's heart. Then nothing, for as long as it takes him to turn around; then all of it.
+  // E minor. Hardly anything while he gets up; then twice the speed of anybody's heart; then nothing, for as long as it takes to say two words; then all of it.
+  // Cut to the shots of render/scenes/shinji.ts, which are cut to the clip they come from.
   shinji: softer(0.57, [
+    // he gets up
+    [0, 'heart', 0.5], ...chord(0, 'strings', 0.07, [4, 11], 0.92), [0.2, 'step', 0.24, -6], [0.36, 'heart', 0.5], [0.44, 'shinjiStep', 0.24, -4], [0.66, 'shinjiSwing', 0.18, -5], [0.72, 'heart', 0.56], [0.6, 'riser', 0.3, 4, 0.32],
     // enough
-    [0, 'heart', 0.5], ...hit(0.1, 0.4, 'aftermath'), ...chord(0.1, 'horn', 0.26, [4, 11], 0.5), ...chord(0.1, 'strings', 0.09, [4, 7, 11], 0.52), [0.12, 'riser', 0.3, 4, 0.5], ...run(0.14, 0.06, 'taiko', 0.22, [0, 0, 2, 4, 4, 7, 9, 11]),
-    // a line of light, and a fist behind it: seven times
-    ...([[0.72, 0], [1.3, 2], [1.44, 5], [1.88, 3], [2.42, 7], [3.52, -2], [5.74, 0], [8.62, 5]] as const).flatMap(([at, n]): Cue[] => [[at, 'bolt', 0.44, n], [at, 'streak', 0.2, 5 + n, 0.25]]),
-    ...hit(0.8, 0.6, 'shinjiHeavy', 'splat'), [0.8, 'horn', 0.32, 4, 0.5], [0.8, 'bass', 0.5, 4],
-    ...hit(1.67, 0.56, 'shinjiHeavy'), [1.67, 'stab', 0.3, 7], [1.7, 'splat', 0.3],
-    ...hit(2.0, 0.58, 'shinjiHeavy', 'splat'), [2.0, 'horn', 0.3, 2, 0.4], [2.0, 'bass', 0.46, 2], [2.2, 'through', 0.2, 5, 0.3],
-    [2.55, 'lightson', 0.36, 5], [2.55, 'counter', 0.2, 4], ...hit(2.66, 0.62, 'slam', 'shinjiD'), ...chord(2.66, 'horn', 0.3, [4, 11], 0.4), [2.98, 'sunburst', 0.24, 3, 0.7], [3.0, 'splat', 0.36], [3.44, 'land', 0.4, -6],
-    ...run(0.8, 0.0875, 'taiko', 0.2, [0, null, 4, 0, null, 0, 4, 7, 0, null, 4, 0, null, 4, 7, 4, 0, null, 4, 0, null, 0, 4, 7, 0, 4, null, 0, 7, 4, 0]), ...run(0.98, 0.175, 'bass', 0.24, [4, 4, 7, 2, 4, 9, 7, 4, 11, 9, 7, 2, 4, 2]), ...run(0.98, 0.35, 'stab', 0.13, [16, 19, 14, 21, 23, 19, 18]),
+    ...hit(0.92, 0.6, 'aftermath', 'sunburst'), [0.92, 'enough', 0.5], ...chord(0.92, 'horn', 0.3, [4, 11, 16], 0.6), [0.92, 'bass', 0.5, 4], ...chord(0.92, 'strings', 0.1, [4, 7, 11, 16], 0.9), ...run(1.02, 0.058, 'taiko', 0.2, [0, 0, 2, 4, 4, 7, 9, 11]), [1.1, 'bolt', 0.26, 3], [1.32, 'bolt', 0.26, 7],
+    [1.5, 'riser', 0.32, 9, 0.24], [1.72, 'dark', 0.36, 7, 0.14], [1.75, 'counter', 0.2, 11],
+    // a line of light, again and again, and now and then a fist at the end of it
+    ...([[1.9, 0], [2.03, 4], [2.78, 2], [2.91, 5], [3.28, 0], [3.41, 7], [3.8, 3], [3.94, 9], [4.87, 2], [5, 5], [10.06, 0], [10.2, 5], [11.52, 7]] as const).flatMap(([at, n]): Cue[] => [[at, 'bolt', 0.34, n], [at, 'streak', 0.18, 5 + n, 0.16]]),
+    ...hit(2.08, 0.62, 'shinjiHeavy', 'splat'), [2.08, 'horn', 0.32, 4, 0.46], [2.08, 'bass', 0.5, 4], [2.1, 'gravity', 0.24, 3, 0.44], [2.58, 'streak', 0.36, -2, 0.24], [2.58, 'through', 0.28], [2.93, 'land', 0.34, -4],
+    ...hit(3.01, 0.56, 'shinjiD', 'splat'), [3.01, 'horn', 0.28, 7, 0.2], [3.18, 'streak', 0.34, 0, 0.2], [3.2, 'sunburst', 0.2, 4, 0.4],
+    ...hit(3.47, 0.58, 'shinjiB', 'splat'), [3.47, 'horn', 0.28, 2, 0.2], [3.66, 'streak', 0.34, 2, 0.2], [3.68, 'sunburst', 0.2, 7, 0.4],
+    [4.09, 'lightson', 0.3, 5], ...hit(4.12, 0.66, 'slam', 'shinjiHeavy'), ...chord(4.12, 'horn', 0.3, [4, 11], 0.3), ...hit(4.32, 0.5, 'sunburst', 'splat'), [4.32, 'bass', 0.5, -8], [4.64, 'land', 0.44, -6], [4.66, 'splat', 0.24, -3],
+    ...run(2.08, 0.116, 'taiko', 0.2, [0, null, 4, 0, null, 0, 4, 7, 0, null, 4, 7, 0, null, 4, 7, 4, 0, null, 0, 4, 0, null, 7, 4, 7]), ...run(2.08, 0.232, 'bass', 0.24, [4, 4, 7, 2, 4, 9, 7, 4, 11, 9, 7, 2, 4]), ...run(2.545, 0.464, 'stab', 0.13, [16, 19, 14, 21, 23]),
     // nobody is ever there
-    ...Array.from({ length: 8 }, (_, i): Cue[] => { const at = 3.67 + i * 0.1675; return [[at, 'dodge', 0.3, i % 3], [at + 0.02, 'bolt', 0.16, [7, 4, 9, 2, 11, 7, 12, 9][i], 0.16], [at + 0.09, i ? 'late' : 'click', 0.28, i % 4], [at, 'stab', 0.17, [16, 19, 18, 23, 21, 26, 23, 28][i]]]; }).flat(),
-    ...run(3.67, 0.08375, 'taiko', 0.18, [0, 7, 4, 7, 0, 7, 4, 7, 0, 7, 4, 7, 0, 4, 7, 9]), ...run(3.67, 0.1675, 'bass', 0.26, [4, 4, 2, 4, 7, 9, 2, 3]),
-    // the only one that lands
-    [5.01, 'shinjiC', 0.5], [5.01, 'gong', 0.3, 4], [5.02, 'counter', 0.2, 11], [5.23, 'dark', 0.36, 7, 0.14], ...hit(5.23, 0.36), [5.36, 'aftermath', 0.4, -3, 0.5], [5.36, 'charge', 0.24, 4, 0.4], [5.34, 'riser', 0.3, 9, 0.4], [5.74, 'slice', 0.4, -2], [5.75, 'splat', 0.36],
-    // a blow, a light, a word
-    ...Array.from({ length: 9 }, (_, i): Cue[] => {
-      const from = (k: number) => 5.88 + 2.44 * (1 - (1 - k / 9) ** 1.35), at = from(i), third = (from(i + 1) - at) / 3;
-      return [...hit(at, 0.42, i % 2 ? 'shinjiHeavy' : light('shinji', i >> 1)), [at, 'horn', 0.24, [4, 2, 0, 7, 4, 9, 7, 11, 14][i], 0.2], [at + 0.02, 'splat', 0.2], [at + third, 'bolt', 0.3, (i * 5) % 12, 0.2], [at + 2 * third, 'gameover', 0.26, [0, 2, 3, 5, 7, 8, 10, 12, 14][i], 0.22], [at + 2 * third, 'taiko', 0.4, -5], [at + 2 * third, 'stab', 0.22, [16, 14, 12, 19, 16, 21, 19, 23, 26][i]]];
-    }).flat(), ...run(5.88, 0.0813, 'taiko', 0.15, [7, 4, 0, 7, 4, 0, 7, 4, 7, 0, 7, 4, 0, 7, 4, 0, 7, 4, 7, 0, 7, 4, 7, 4, 9, 7, 9, 7, 11, 9]), ...run(5.88, 0.1627, 'bass', 0.26, [4, 4, 2, 2, 0, 0, 7, 7, 4, 4, 9, 9, 11, 11, 14]),
-    ...hit(8.32, 0.5, 'shinjiHeavy'), ...hit(8.48, 0.56, 'shinjiHeavy', 'splat'), ...chord(8.48, 'horn', 0.26, [2, 9], 0.2),
+    ...Array.from({ length: 6 }, (_, i): Cue[] => { const at = 5.09 + i * 0.208; return [[at + 0.06, 'dodge', 0.3, i % 3], [at + 0.11, i < 5 ? 'late' : 'click', 0.28, i % 4], [at + 0.11, 'bolt', 0.15, [7, 4, 9, 2, 11, 7][i], 0.14], [at, 'stab', 0.17, [16, 19, 18, 23, 21, 26][i]]]; }).flat(),
+    ...run(5.09, 0.104, 'taiko', 0.18, [0, 7, 4, 7, 0, 7, 4, 7, 0, 4, 7, 9]), ...run(5.09, 0.208, 'bass', 0.26, [4, 4, 2, 4, 7, 9]),
+    // the only one that lands, and what he thinks of it
+    [6.34, 'shinjiC', 0.5], [6.34, 'counter', 0.22, 11], ...hit(6.47, 0.5, 'gong'), [6.47, 'horn', 0.32, 4, 0.2], [6.6, 'gameover', 0.26, 5, 0.2], [6.66, 'aftermath', 0.36, -3, 0.4], [6.66, 'charge', 0.3, 4, 0.3], [6.66, 'riser', 0.32, 9, 0.3], [6.96, 'bolt', 0.4, 9], [6.96, 'streak', 0.3, 7, 0.2],
+    // a blow, a word, a light
+    ...[0, 0.29, 0.5, 0.75, 1, 1.25, 1.46, 2, 2.25].flatMap((u, i): Cue[] => {
+      const at = 7.14 + u, next = 7.14 + [0.29, 0.5, 0.75, 1, 1.25, 1.46, 2, 2.25, 2.59][i];
+      return [...hit(at, i === 6 ? 0.56 : 0.42, i % 2 ? 'shinjiHeavy' : light('shinji', i >> 1)), [at, 'horn', 0.24, [4, 2, 0, 7, 4, 9, 4, 11, 14][i], 0.2], [at + 0.02, 'splat', 0.2], [next - 0.15, 'bolt', 0.28, (i * 5) % 12, 0.14], [next - 0.075, 'gameover', 0.26, [0, 2, 3, 5, 7, 8, 10, 12, 14][i], 0.14], [next - 0.075, 'slice', 0.24, i % 5], [next - 0.075, 'stab', 0.22, [16, 14, 12, 19, 16, 21, 19, 23, 26][i]]];
+    }), ...run(7.14, 0.125, 'taiko', 0.16, [7, 4, 0, 7, 4, 0, 7, 4, 7, 0, 7, 4, null, null, 0, 4, 7, 4, 9, 7, 11]), ...run(7.14, 0.25, 'bass', 0.26, [4, 4, 2, 0, 7, 4, 4, 9, 11, 14]),
+    // up
+    [9.73, 'dodge', 0.3, -3], ...hit(9.8, 0.64, 'shinjiHeavy', 'splat'), ...chord(9.8, 'horn', 0.3, [2, 9, 14], 0.3), [9.8, 'gong', 0.3, 2, 0.4], [9.88, 'launch', 0.34], [9.9, 'strings', 0.12, 28, 0.36],
     // one fist
-    [8.74, 'strings', 0.14, 28, 0.3], [8.78, 'heart', 0.4],
-    [8.95, 'enough', 0.24, -2, 0.5], ...chord(8.95, 'horn', 0.3, [4, 5, 11], 0.5), ...chord(8.95, 'strings', 0.1, [16, 17, 23], 0.5), [8.95, 'riser', 0.4, 7, 0.46], [8.95, 'charge', 0.3, 7, 0.5], ...run(8.95, 0.045, 'taiko', 0.22, [0, 0, 2, 2, 4, 4, 5, 5, 7, 7]),
-    [9.4, 'streak', 0.44, -7, 0.4], [9.4, 'fireball', 0.36, -4, 0.4], [9.52, 'beam', 0.2, -5, 0.24], ...hit(9.72, 0.5), ...hit(9.76, 0.5), ...hit(9.8, 0.68, 'slam', 'splat', 'shinjiBig'), ...chord(9.8, 'horn', 0.34, [4, -8], 0.4), [9.86, 'break', 0.3, -5],
-    [10.22, 'onePunch', 0.5, 0, 1.1], ...hit(10.22, 0.6, 'sunburst'), [10.26, 'bass', 0.5, -8],
+    [10.26, 'enough', 0.3, -2, 0.3], ...chord(10.26, 'horn', 0.32, [4, 5, 11], 0.24), [10.26, 'riser', 0.4, 9, 0.24], [10.26, 'charge', 0.3, 7, 0.24], ...run(10.26, 0.048, 'taiko', 0.24, [0, 2, 4, 5, 7]),
+    [10.5, 'streak', 0.46, -7, 0.24], [10.5, 'fireball', 0.4, -4, 0.24], [10.72, 'dark', 0.4, 9, 0.05], ...hit(10.77, 0.72, 'slam', 'splat', 'shinjiBig'), ...chord(10.77, 'horn', 0.34, [4, -8], 0.3), [10.84, 'break', 0.32, -5],
+    [11.05, 'onePunch', 0.5, 0, 0.6], ...hit(11.12, 0.6, 'sunburst'), [11.12, 'bass', 0.5, -8], [11.22, 'shinjiSwing', 0.3, -4], [11.3, 'puff', 0.3, -4],
     // from above
-    [10.5, 'streak', 0.3, -3, 0.24], [10.62, 'bolt', 0.46, -3], [10.72, 'dark', 0.4, 9, 0.12], ...hit(10.8, 0.64, 'shinjiHeavy', 'splat'), [10.8, 'horn', 0.3, 2, 0.3], [11, 'ripple', 0.44, -5],
+    [11.43, 'streak', 0.3, -3, 0.2], ...hit(11.63, 0.64, 'shinjiHeavy', 'splat'), [11.63, 'horn', 0.3, 2, 0.26], [11.72, 'splat', 0.3, -4], [11.905, 'gong', 0.36, -5, 0.4], [11.98, 'ripple', 0.44, -5], [11.98, 'puff', 0.3, -6],
     // they have understood
-    [11.16, 'heart', 0.6], [11.16, 'strings', 0.12, 29, 0.32], [11.24, 'riser', 0.36, 12, 0.24], [11.28, 'bolt', 0.36, -7],
-    ...hit(11.5, 0.72, 'slam', 'splat', 'shinjiBig'), ...chord(11.5, 'horn', 0.34, [4, -8, 5], 0.55), [11.5, 'bass', 0.56, -8], [11.52, 'break', 0.4, -7], [11.6, 'splat', 0.34, -3],
-    ...Array.from({ length: 5 }, (_, i): Cue[] => [...hit(12.05 + i / 15, 0.46 + i * 0.04), [12.05 + i / 15, 'stab', 0.26, [4, 5, 4, 5, 4][i]]]).flat(),
+    [12.22, 'heart', 0.6], [12.24, 'strings', 0.12, 29, 0.3], [12.33, 'riser', 0.36, 12, 0.22], [12.36, 'bolt', 0.36, -7], [12.44, 'heart', 0.6],
+    ...hit(12.55, 0.74, 'slam', 'splat', 'shinjiBig'), ...chord(12.55, 'horn', 0.34, [4, -8, 5], 0.5), [12.55, 'bass', 0.56, -8], [12.6, 'break', 0.4, -7], [12.68, 'splat', 0.34, -3],
+    ...Array.from({ length: 5 }, (_, i): Cue[] => [...hit(13.08 + i / 18, 0.46 + i * 0.04), [13.08 + i / 18, 'stab', 0.26, [4, 5, 4, 5, 4][i]]]).flat(),
     // what is under it
-    [12.4, 'gravity', 0.34, -4, 1.25], [12.4, 'gong', 0.36, -8, 1.25], ...chord(12.4, 'strings', 0.07, [4, 5, 11], 1.25), ...run(12.5, 0.14, 'break', 0.13, [7, 10, 5, 12, 9, 14, 11, 16], 0.12), [12.45, 'heart', 0.5], [12.85, 'heart', 0.5], [13.2, 'heart', 0.56], [13.1, 'riser', 0.44, 0, 0.54],
-    ...hit(13.65, 0.6, 'sunburst'), ...chord(13.65, 'horn', 0.3, [4, 11], 0.6),
-    [13.86, 'puff', 0.4, -7], [14, 'puff', 0.26, -3], ...chord(13.9, 'strings', 0.06, [4, 11, 16], 1.2),
-    [14.35, 'streak', 0.34, -6, 0.7], [14.61, 'quake', 0.3, 3, 0.4], [14.61, 'taiko', 0.54, -5], [14.61, 'splat', 0.36], [14.91, 'quake', 0.3, 5, 0.3], [14.91, 'taiko', 0.54, -3], [14.91, 'splat', 0.34, 2],
-    // into a wall
-    [15.15, 'streak', 0.3, 0, 0.1], ...hit(15.22, 0.7, 'slam', 'splat'), [15.22, 'quake', 0.34], ...chord(15.22, 'horn', 0.34, [4, -8], 0.36), [15.24, 'break', 0.4, -4], [15.42, 'break', 0.2, -9],
-    // he has already turned around
-    [15.72, 'heart', 0.44], ...chord(15.66, 'strings', 0.05, [16, 23], 0.72), [15.82, 'shinjiStep', 0.3], [16.02, 'shinjiStep', 0.3, -2], [16.1, 'heart', 0.5], [16.27, 'lightson', 0.4, 5], [16.27, 'counter', 0.22, 4], [16.28, 'charge', 0.26, 9, 0.12],
-    // twelve of them, and nobody is there
-    ...Array.from({ length: 12 }, (_, i): Cue[] => { const at = 16.4 + 0.84 * (1 - (1 - i / 12) ** 1.3); return [[at, 'late', 0.44, i % 5], [at, 'crack', 0.4], [at, i % 2 ? 'taiko' : 'shinjiHeavy', 0.4, i >> 1], [at, 'stab', 0.24, [4, 7, 4, 9, 7, 11, 9, 14, 11, 16, 19, 23][i]], [at, 'splat', 0.18, i]]; }).flat(), ...run(16.4, 0.105, 'bass', 0.3, [4, 4, 7, 4, 9, 7, 11, 14]),
-    // and down it comes
-    ...hit(17.32, 0.76, 'aftermath', 'slam'), ...chord(17.32, 'horn', 0.34, [4, 11, 16], 1.1), ...chord(17.32, 'strings', 0.11, [16, 19, 23, 28], 1.7), [17.32, 'bass', 0.56, -8], [17.36, 'quake', 0.4, -3], [17.5, 'break', 0.34, -7], [17.62, 'bolt', 0.3, -5], [17.72, 'break', 0.3, -10], ...[0.36, 0.91, 1.47].map((u, i): Cue => [17.32 + u, 'shinjiStep', 0.36 - i * 0.05, -i]), ...chord(18.3, 'bell', 0.07, [4, 11], 1), [19.16, 'riser', 0.2, 12, 0.2],
+    [13.33, 'gravity', 0.34, -4, 1.3], [13.33, 'gong', 0.36, -8, 1.3], ...chord(13.33, 'strings', 0.07, [4, 5, 11], 1.3), ...run(13.43, 0.14, 'break', 0.13, [7, 10, 5, 12, 9, 14], 0.12), [13.38, 'heart', 0.5], [13.76, 'heart', 0.5], [14.1, 'heart', 0.56],
+    ...[14.37, 14.49, 14.62].flatMap((at, i): Cue[] => [[at, 'break', 0.4 + 0.05 * i, i * 2 - 4], [at, 'taiko', 0.5, i * 3], [at, 'crack', 0.34]]), [14.3, 'riser', 0.44, 0, 0.48],
+    ...hit(14.78, 0.66, 'sunburst', 'splat'), ...chord(14.78, 'horn', 0.32, [4, 11], 0.6),
+    // the dust comes down
+    [14.9, 'puff', 0.4, -7], [15.08, 'puff', 0.26, -3], ...chord(14.95, 'strings', 0.06, [4, 11, 16], 0.95), [15.2, 'shinjiStep', 0.26, -3], [15.4, 'heart', 0.36], [15.72, 'heart', 0.32],
+    // they have not landed yet
+    [15.86, 'streak', 0.36, -6, 0.5], ...hit(16.38, 0.5, 'splat'), [16.38, 'quake', 0.32, 3, 0.4], [16.38, 'land', 0.5, -7], [16.42, 'streak', 0.24, -2, 0.5],
+    // two words
+    [17, 'lightson', 0.24, -2], ...chord(17, 'strings', 0.05, [16, 23], 0.9), [17.12, 'heart', 0.46], [17.5, 'heart', 0.5], [17.62, 'lightson', 0.4, 5], [17.62, 'counter', 0.24, 4], [17.72, 'riser', 0.3, 12, 0.22], [17.86, 'heart', 0.56],
+    // eleven of them, and nobody is there
+    ...Array.from({ length: 11 }, (_, i): Cue[] => { const at = 17.95 + 0.72 * (1 - (1 - i / 11) ** 1.35); return [[at, 'late', 0.44, i % 5], [at, 'crack', 0.4], [at, i % 2 ? 'taiko' : 'shinjiHeavy', 0.4, i >> 1], [at, 'stab', 0.24, [4, 7, 4, 9, 7, 11, 9, 14, 11, 16, 19][i]], [at, 'splat', 0.18, i]]; }).flat(), ...run(17.95, 0.1, 'bass', 0.3, [4, 4, 7, 4, 9, 7, 11, 14]),
+    // and he has somewhere to be
+    ...hit(18.75, 0.76, 'aftermath', 'slam'), ...chord(18.75, 'horn', 0.34, [4, 11, 16], 0.9), ...chord(18.75, 'strings', 0.11, [16, 19, 23, 28], 1), [18.75, 'bass', 0.56, -8], [18.78, 'quake', 0.4, -3], [18.95, 'shinjiStep', 0.36], [19.1, 'bolt', 0.24, -5], [19.3, 'shinjiStep', 0.3, -1], [19.16, 'riser', 0.2, 12, 0.2],
   ]),
 };
 

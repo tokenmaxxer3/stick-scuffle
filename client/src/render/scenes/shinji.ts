@@ -348,8 +348,8 @@ const launch: Shot = (c, t, foe, me, from) => {
   const u = t - from, s = 2.35, n = held(u, 15), at: Pt = [420, 176];
   const [mx, my] = onto(ME.rising, 'h1', at, s, 1), [fx, fy] = onto(YOU.lifted, 'head', [at[0] + 14, at[1] + 2], s, -1, -0.3);
   if (u < 0.067) { look(c, 410, 210, 1.24, 0.03); plain(c, DAY, 1300); under(c, 420, 60); body(c, YOU.buckle, 452, GROUND, s, -1, ache(foe)); trail(c, me, ME.duck, 350, GROUND, s, 1, -120, 0, 4, 0.6); body(c, between(ME.duck, ME.rising, clamp((u - 0.034) / 0.034) * 0.4), 352, GROUND, s, 1, golden(1.2, { aura: CYAN })); return; }
-  if (u < 0.15 && !calm) { // the word for it is in gold
-    fill(c, '#2c0206'); c.fillStyle = ramp(c, 0, 90, 0, 262, 'rgba(255,30,20,0)', 'rgba(255,46,24,0.75)', '#ffb09a', 'rgba(255,46,24,0.75)', 'rgba(255,30,20,0)'); c.fillRect(0, 90, W, 172); streaks(c, 26, 7, [0, 60, W, 260], 300, 6, '#ff5a3c');
+  if (u < 0.15 && !calm) { // the word for it is in gold. Two gradients behind it: a single one with five colors costs the first picture 140 ms
+    fill(c, '#2c0206'); for (const [y0, y1] of [[90, 176], [262, 176]]) { c.fillStyle = ramp(c, 0, y0, 0, y1, 'rgba(255,30,20,0)', 'rgba(255,46,24,0.75)', '#ffb09a'); c.fillRect(0, Math.min(y0, y1), W, 86.4); } streaks(c, 26, 7, [0, 60, W, 260], 300, 6, '#ff5a3c');
     glyph(c, '爆', 410, 190, 360, '#ffc21c', 1, 10); for (const [dx, dy] of [[-4, 0], [4, 0], [0, 4], [0, -4]]) { c.save(); c.translate(dx, dy); body(c, YOU.lifted, fx, fy, s, -1, shadow(foe, '#2c0206'), -0.3); body(c, ME.rising, mx, my, s, 1, shadow(me, '#2c0206')); c.restore(); }
     body(c, YOU.lifted, fx, fy, s, -1, shadow(foe, '#ffffff'), -0.3); body(c, ME.rising, mx, my, s, 1, shadow(me, '#ffffff')); return;
   }
@@ -416,7 +416,7 @@ const buriedShot: Shot = (c, t, foe, _m, from) => {
     fill(c, ramp(c, 0, 0, W, 0, '#ffcf4a', '#6b3a0c', '#0c0a12')); glow(c, HEAT, 60, 200, 520, 1);
     dread(c, foe, 650, 190, 190, { ...DREAD, yaw: -46, eye: [1.15, -0.6], mouth: [0.02, 0.54, 0.26, 0.14, 0], look: [-0.05, 0] }, n, 0.42); streaks(c, 26, n, [-80, 0, 700, H], 300, 8, 'rgba(255,240,200,0.7)'); return;
   }
-  if (u < 0.115 && !calm) { fill(c, '#e9e4ff'); rays(c, 470, 196, '#241a5c', 1, 800); blot(c, 480, 196, 130, 110, 120, 4, '#2430b8'); c.save(); c.filter = 'invert(1)'; buried(c, foe, hx, hy, r, 0.8, 0.08, n, 0, 0); c.restore(); cut(c, 440, 196, 0.02, 14, 1, ['#0b1ad8', '#ffffff'], 900); return; }
+  if (u < 0.115 && !calm) { fill(c, '#161b00'); rays(c, 470, 196, '#dbe5a3', 1, 800); blot(c, 480, 196, 130, 110, 120, 4, '#dbcf47'); buried(c, foe, hx, hy, r, 0.8, 0.08, n, 0, 0); c.globalCompositeOperation = 'difference'; fill(c, '#ffffff'); c.globalCompositeOperation = 'source-over'; cut(c, 440, 196, 0.02, 14, 1, ['#0b1ad8', '#ffffff'], 900); return; }
   const v = u - 0.115, k = out(v / 0.2);
   fill(c, ramp(c, 0, 0, W, H, '#120509', '#3a130b', '#0d0507')); look(c, 470, 195, 1 + 0.07 * k, -0.02); jolt(c, t, clamp(1 - v / 0.16), 22); rays(c, 480, 190, 'rgba(255,176,64,0.42)', n, 800);
   for (const [i, a] of [-0.75, 0.05, 0.8].entries()) bleed(c, hx + r * (0.5 - 0.2 * Math.abs(a)), hy + r * 0.5 * a, a, clamp(0.06 + v * 1.7), 51 + i, 0.95); // out of the back
@@ -432,7 +432,7 @@ const follow: Shot = (c, t, foe, _m, from) => {
   const v = u - 0.12, k = clamp(v / 0.26), d = play(v, [0, ME.drive], [0.07, ME.through], [0.15, ME.turned], [0.26, ME.slack]), x = 400 + 70 * out(k), way = v > 0.07 && v < 0.17 ? -1 : 1;
   look(c, 420, 210, 1.22 - 0.05 * k); jolt(c, t, 1 - k, 14); plain(c, DARK, 200 + 60 * k); under(c, x, 60);
   for (let i = 0; i < 14; i++) smoke(c, 'dust', x - 170 + 330 * hash(i) - 60 * k, GROUND - 6 - 70 * hash(i + 3) * k, 28 + 46 * hash(i + 6) * (0.5 + k), 0.95 - 0.5 * k, i);
-  body(c, d, x, GROUND, s, way, golden(1)); const [hx, hy] = spot(d, 'h1', x, GROUND, s, way); crescent(c, x, GROUND - 110, 96, way > 0 ? -0.4 : 2.4, Math.atan2(hy - GROUND + 110, hx - x), 30, 1, k, ['rgba(255,200,80,0.7)', '#ffffff']); glow(c, HEAT, hx, hy, 70 * (1.4 - k), 1); streaks(c, 16, held(t, 15), [420, 130, 400, 150], 260, 6, 'rgba(255,214,170,0.45)'); shock(c, 520, at[1], clamp(0.2 + k * 0.8), 260, 1.6);
+  body(c, d, x, GROUND, s, way, golden(1)); const [hx, hy] = spot(d, 'h1', x, GROUND, s, way); if (v < 0.07) crescent(c, x, GROUND - 110, 96, -0.9, Math.atan2(hy - GROUND + 110, hx - x), 30, 1, v / 0.07, ['rgba(255,200,80,0.7)', '#ffffff']); glow(c, HEAT, hx, hy, 70 * (1.4 - k), 1); streaks(c, 16, held(t, 15), [420, 130, 400, 150], 260, 6, 'rgba(255,214,170,0.45)'); shock(c, 520, at[1], clamp(0.2 + k * 0.8), 260, 1.6);
 };
 
 // ---------- from above ----------
@@ -476,7 +476,7 @@ const know: Shot = (c, t, foe, _m, from) => {
   const M = mimic(DREAD, u, [0, { eye: [0.3, 0.3], yaw: 12, mouth: [0, 0.54, 0.26, 0.07, 0] }], [0.1, { eye: [0.34, 0.1], yaw: 6, look: [-0.04, 0], mouth: [0, 0.54, 0.24, 0.08, 0] }], [0.17, { eye: [0.8, -0.4], yaw: -14, look: [-0.08, 0], mouth: [0, 0.54, 0.26, 0.12, 0] }], [0.26, { eye: [1.2, -0.8], yaw: -26, roll: -4, look: [-0.08, 0], mouth: [0.02, 0.54, 0.4, 0.34, 0.03], teeth: 0.2 }], [0.33, { eye: [1.3, -0.9], yaw: -28, roll: -7, look: [-0.08, 0], mouth: [0.02, 0.54, 0.46, 0.44, 0.04], teeth: 0.2 }]);
   apart(c, (l) => { for (const side of [-1, 1]) { l.save(); l.beginPath(); l.rect(side < 0 ? -100 : x, -100, side < 0 ? x + 104 : 900, 700); l.clip(); shoulders(l, foe, x, y, 98, side, 0.45 * (1 - k * 0.6)); l.restore(); } dread(l, foe, x, y, 98, M, n, 0, 0.8); });
   c.fillStyle = '#d8f2ff'; for (let i = 0; i < 4; i++) { const q = (u * 1.3 + i * 0.27) % 1; c.beginPath(); c.ellipse(x - 64 + 38 * i, y - 40 + 130 * q * q, 3, 5 + 4 * q, 0, 0, TAU); c.fill(); }
-  if (k > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, 0, 180 + 440 * k, 0); g.addColorStop(0, `rgba(170,246,255,${k})`); g.addColorStop(0.4, `rgba(40,190,235,${0.8 * k})`); g.addColorStop(1, 'rgba(20,120,190,0)'); fill(c, g); c.restore(); cut(c, 60 * k, 186, 0, 26 * k * k, 1, ['#ffffff', '#ffffff'], 600 * k); for (let i = 0; i < 5; i++) surge(c, -20, 60 + 270 * hash(n + i), 120 + 330 * k * hash(n + i * 3), 60 + 270 * hash(n + i * 5), n + i, 13 * k); }
+  if (k > 0) { for (const y1 of [40, 190, 340]) glow(c, SPARK, -30, y1, 340 + 420 * k, 0.75 * k); glow(c, LIGHT, -60, 190, 260 + 240 * k, 0.8 * k); cut(c, 60 * k, 186, 0, 26 * k * k, 1, ['#ffffff', '#ffffff'], 600 * k); for (let i = 0; i < 5; i++) surge(c, -20, 60 + 270 * hash(n + i), 120 + 330 * k * hash(n + i * 3), 60 + 270 * hash(n + i * 5), n + i, 13 * k); }
 };
 /** Over his shoulder: the longest arm there is. */
 const face: Shot = (c, t, foe, _m, from) => {
@@ -509,7 +509,7 @@ const xray: Shot = (c, t, _f, _m, from) => {
   const u = t - from, k = clamp(u / 1.32), n = held(t, 12), hits = [0, 1.04, 1.16, 1.29], since = u - Math.max(...hits.filter((h) => u >= h)), hit = clamp(1 - since / 0.09), over = clamp((u - 1.37) / 0.09), push = 1.6 + 1.6 * ease(k) + 0.5 * hit;
   jolt(c, t, hit * 0.9, 18); look(c, 448, 186, 1.05 + 0.13 * k, -0.02); c.drawImage(FILM(), -30, -20, W + 60, H + 40); glow(c, GREEN, 560, 170, 300 + 20 * Math.sin(t * 40), 0.5);
   c.fillStyle = 'rgba(90,220,140,0.18)'; c.strokeStyle = 'rgba(190,255,210,0.5)'; c.lineWidth = 2; const skin = blob([[470, 30], [560, -18], [680, -2], [764, 70], [780, 170], [742, 250], [770, 300], [900, 350], [900, 460], [420, 460], [440, 380], [560, 320], [520, 300], [470, 290], [446, 230], [440, 150], [446, 80]], 5); c.fill(skin); c.stroke(skin);
-  for (const [i, a] of [-0.5, 0.05, 0.6].entries()) { c.save(); c.globalAlpha = 0.85; c.translate(560, 150 + i * 20); c.rotate(a); c.scale(1.05, 0.9 + 0.2 * i); c.filter = 'none'; c.drawImage(GUSH[(i % 4) * 8 + 1 + Math.min(2, Math.floor(k * 3))](), -40, -180, 480, 360); c.restore(); } // behind it, everything that used to be in it
+  for (const [i, a] of [-0.5, 0.05, 0.6].entries()) { c.save(); c.globalAlpha = 0.85; c.translate(560, 150 + i * 20); c.rotate(a); c.scale(1.05, 0.9 + 0.2 * i); c.drawImage(GUSH[(i % 4) * 8 + 1 + Math.min(2, Math.floor(k * 3))](), -40, -180, 480, 360); c.restore(); } // behind it, everything that used to be in it
   const off = 2 + 13 * hit + 14 * over; c.save(); c.globalAlpha = 0.55; place(c, SKULL_R, true, push, off); place(c, SKULL_C, true, push, -off); c.restore(); place(c, SKULL, true, push);
   const crack = clamp(0.3 + 0.35 * k + 0.16 * hits.slice(1).filter((h) => u >= h).length); cracked(c, crack, 5.4, '#160504', push); cracked(c, crack, 1.4 + 2.4 * hit, hit > 0 ? '#ffffff' : '#c9ffd8', push);
   c.save(); c.translate(26 + 26 * ease(k) + 9 * hit, 0); place(c, ARM, false, 1); c.restore();
@@ -541,7 +541,7 @@ const after: Shot = (c, t, _f, _m, from) => {
 /** They have not landed yet. When they do, it only makes it worse. */
 const TOUCH = 0.52;
 const flying: Shot = (c, t, foe, _m, from) => {
-  const u = t - from, v = u - TOUCH, down = clamp(1 - Math.abs(v) / 0.05), after = clamp(v / 0.62), x = lerp(-150, 330, out(u / 0.45)) + 90 * clamp(u / 1.14), low = v < 0 ? 262 + 62 * ease((u - 0.2) / (TOUCH - 0.2)) : 324 - 150 * Math.sin(Math.min(1, after) * 1.9) ** 0.8, s = 2.25, n = held(t, 15);
+  const u = t - from, v = u - TOUCH, down = clamp(1 - Math.abs(v) / 0.05), after = clamp(v / 0.62), x = lerp(-150, 330, out(u / 0.45)) + 90 * clamp(u / 1.14), low = v < 0 ? 262 + 62 * ease((u - 0.2) / (TOUCH - 0.2)) : 324 - 104 * Math.sin(Math.min(1, after) * 1.9) ** 0.8, s = 2.25, n = held(t, 15);
   const d = v < -0.05 ? between(YOU.stiff, YOU.spread, 0.1 + 0.06 * Math.sin(u * 9)) : play(v, [-0.05, YOU.stiff], [0, YOU.crumple], [0.05, YOU.crumple], [0.16, YOU.tossed], [0.34, YOU.lost], [0.62, YOU.spread]), rot = v < 0 ? 0.05 + 0.03 * Math.sin(u * 5) : 0.05 + 6.3 * ease(after);
   look(c, 400, 212, 1.12 + 0.05 * u, -0.01); jolt(c, t, v > 0 ? clamp(1 - v / 0.2) : 0, 16); plain(c, DARK, 300 + 2300 * u - 500 * Math.max(0, v)); fill(c, 'rgba(10,8,22,0.25)');
   streaks(c, 26, n, [-60, 200, W + 120, 190], 300, 3, 'rgba(255,226,196,0.2)'); under(c, x + 14, 66, 322, 0.42);
@@ -603,6 +603,6 @@ export const SHINJI: Scene = {
     [10.5, scream], [10.72, flies], [11.05, buriedShot], [11.43, follow], [12.22, above], [12.55, know], [13.08, face], [13.33, negatives], [14.78, xray], [14.87, whiteout], [15.86, after], [LAST, flying], [17.95, tooLate], [18.75, late], [Infinity, leaving],
   ],
   lines: [[0.94, 1.8, 'I’VE HAD ENOUGH!'], [17.17, 17.95, 'TOO LATE.']],
-  parts: [LOW, DAY, DARK, SAND, ...RAY, FIST, FILM, SKULL, ARM, SKULL_K, SKULL_W, SKULL_R, SKULL_C, ARM_K, ARM_W, GHOST, GHOST_C, ...POOL, ...GUSH],
+  parts: [LOW, DAY, DARK, SAND, ...RAY, FIST, FILM, SKULL, ARM, SKULL_K, SKULL_W, SKULL_R, SKULL_C, ARM_K, ARM_W, GHOST, GHOST_C, ...POOL, ...GUSH, () => LAYER()[0]],
   leave: pummel,
 };
