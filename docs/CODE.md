@@ -73,7 +73,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `characters/*.ts` | One file per fighter: stats, body, moves, what goes into what (`links`, `flow`), mark, CPU habits, combos |
 | `characters/define.ts` | `defineCharacter` and helpers: `reach` (a grab's hitbox), `hurt` (damage inside a throw), `cutscene` (the second half of an ultimate) |
 | `characters/weapons.ts` | The abilities on 5 for sword, hammer and gun, and the gun's shot |
-| `characters/index.ts` | `ROSTER`, in the same order as `CHARACTER_IDS` |
+| `characters/index.ts` | `ROSTER`, in the same order as `CHARACTER_IDS`. Whoever isn't finished comes last, behind `import.meta.env?.DEV`: on the local page and in the tests, but not in the build, the balance check or the soak test |
 
 ### `client/src/game`, `client/src/net`
 
@@ -114,6 +114,8 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `arsen.ts` | Arsen's hands: which weapon each move holds and where it points (`HOLDS`), what he drops, what stays in the air around a victim (`Rack`), and the pictures on his buttons (`emblem`) |
 | `arsenal.ts` | What his weapons do beyond being swung: fire, chain lightning, blades of light, the blue shot |
 | `field.ts` | The field of snow full of weapons, for his ultimate and portrait; `planted` puts any weapon into the ground |
+| `sen.ts` | Sen's sword, sheath, ribbon, head and eyes, used on the stage, in his portrait and in his cutscene. It imports nothing from `cinema.ts` or `scenes/`, or the imports go in a circle |
+| `lake.ts` | The lake of his ultimate at four times of day, and water: `mirror` (reflects anything, in waves), `ring`, `rings`, `splash`, `bead` (one drop) |
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
 | `cutscene.ts` | Plays a cutscene, and leaves it |
@@ -124,6 +126,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `scenes/near.ts`, `grips.ts` | The same from closer: figures with hands and fingers, holds in which arms cross, Jun's face; and their key poses |
 | `scenes/land.ts` | The battlefield under Jun's and Shinji's scenes, sharp or out of focus, painted once and pushed sideways |
 | `scenes/rack.ts` | Arsen's cutscene: him with anything in his hands, his scarf, his face up close, the name of a weapon on the screen (`title`), a weapon shown in its own light (`stage`) |
+| `scenes/sheath.ts` | Sen in his cutscene (`scenes/sen.ts`): his poses, and him with the sword in, half out or drawn |
 | `scenes/film.ts`, `fist.ts` | The X-ray: skull, elbow, ribs, cracks; Shinji's fist up close and the blows that break the picture at the end |
 | `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |

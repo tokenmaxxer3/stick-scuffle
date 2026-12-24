@@ -76,6 +76,8 @@ More pictures than fit into the window are cut off. For 32 of them in four colum
 
 All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. The number of a map goes last: `flashes 4 all 6` counts on the Lagoon. If it says that the ultimate hit nobody, run it again.
 
+**A video for the owner**, with sound: stop the clock (`app.advance = () => {}`), then for every frame `app.tick()`, `app.draw()` and hand the canvas to a `VideoEncoder` (`avc1.640028`, `avc: { format: 'annexb' }`). A script's result may be the whole film as base64. Mix the score as described [below](#sound), and let `ffmpeg` put both together. 25 seconds take about half a minute.
+
 `--calm` behind any of these plays like a computer that is set to show less motion. `--url=http://localhost:5199/` plays another copy of the game: to compare with an older version, check it out into a folder of its own with `git worktree add`, link `node_modules` into it, and serve it on another port (`npx vite --port 5199 --strictPort` in its `client`). The same trick lets you try something without disturbing the owner's running game. Remove the link before you remove the folder.
 
 **Don't time the drawing by reading the picture back** (`getImageData` in every frame). Chrome then switches to slow drawing without the graphics card, and everything looks ten times slower than it is. Measure the gaps between `requestAnimationFrame` calls instead.
@@ -111,7 +113,7 @@ Good for menus and for trying things by hand. Its page **stands still while the 
 
 ## Sound
 
-You can't hear, so compute. The recipes in `audio/synth.ts` run in Node; compare a sound's peak, its loudest 50 ms and its length with one that is known to be right. The tests catch silence, clipping and clicks. Say in your report that the owner has to listen.
+You can't hear, so compute. The recipes in `audio/synth.ts` run in Node; compare a sound's peak, its loudest 50 ms and its length with one that is known to be right. A whole score can be mixed the same way: add up `RECIPES[sound]()` at the times in `SCORES[id]`, played at `2 ** (semitones / 12)` and times 0.45, and print the loudness of every half second. The quiet parts of the others are around -30 dB; Sen's first version had some at -40, which nobody would have heard. The tests catch silence, clipping and clicks. Say in your report that the owner has to listen.
 
 ## Studying a video
 
@@ -135,6 +137,7 @@ What goes wrong on YouTube:
 - Jumping takes up to 1.5 s per picture in high quality. `movie_player.setPlaybackQualityRange('small', 'medium')` makes 25 pictures fit into one script. Wait 2 s before the screenshot, or it shows a half-empty grid.
 - **The same picture all over the grid is an error, not a loop.** After a jump, YouTube sometimes keeps showing the start of the video although `currentTime` and even `requestVideoFrameCallback` say otherwise. Open the address with `&t=<seconds>s`, let it play, and take plain screenshots.
 - A script may run for 45 seconds. Stay below 60 pictures per call.
+- A grid is only right for about 35 to 40 seconds of video after the place where the page was opened. For later parts open the address again with `&t=<seconds>s`.
 - Ten tabs are the limit. Use `navigate` in a tab you no longer need.
 
 What the eight videos on impact frames taught is in [ANIMATION.md](ANIMATION.md).
