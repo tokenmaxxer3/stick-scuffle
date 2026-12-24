@@ -128,4 +128,3 @@ export function drawTide(c: Ctx, w: number, h: number, o: Course, fig: Figure, m
     name(-X * 2 * (1 - come) + gone * gone * X * 2.4, Y * 0.72, 0.9);
   }
 }
-export { Figure };

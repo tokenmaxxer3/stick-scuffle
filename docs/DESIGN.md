@@ -34,6 +34,8 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - **Menus, HUD, character select.** Personality and plenty of animation, like the big platform fighters and the big versus fighters. Plain panels were called "bland". The endless fight behind the main menu is liked and stays. "The settings still look the same and dont match a theme" was a complaint, so **every menu belongs to one place**. Since 2026-12-24 that is **a sunny beach**, because the owner asked for "a more tropical vibe, menus should look nice vibrant and main menu should be sunny and beautiful". The main menu is painted boards on a rack of bamboo in front of the Lagoon. Settings, Sound, Controls, Play online and Connecting are the sign you pressed, opened up. Character select, Fighters, pause and results stand in front of the same bay (`ui/shore.ts`), with leaves and flowers in the corners.
   - **Materials:** paper with dark writing for text, wooden planks for rules and settings, paint in the colors of `PAINT`, a thick dark plum outline (`--dark`), sun yellow for what is selected. The slanted fight pictures keep their black edge and their own worlds. No gray, no purple-black, no neon outside Downpour.
   - **A new setting** becomes a row on such planks with shells or a painted slider, never a gray panel. White writing only on paint or deep sea blue, or with a dark outline.
+  - **From one menu to the next** nothing is ever just cut: water in the color of the pressed sign, with your fighter in it (`render/tide.ts`). Asked for on 2026-12-24 ("transition really cool between different sections", like *Persona 5 Royal* and *Persona 3 Reload*). What those two do: a change takes half a second, large flat shapes, the chosen word stays and grows, and a person moves through the picture. Ours takes the same idea to the beach.
+- **Victory screen.** Every match ends with one, for everybody, "unique to the character you are playing". First an act of about a second that only this fighter would do, then a poster with one short line. The line is dry and says something about them; no boasting that would fit anybody. Flat colors, comic dots, ink, no shading like in the cutscenes.
 - **Knockouts.** Big: a column of light, broken glass, "KO!".
 
 ## Ultimates and cutscenes
@@ -123,6 +125,10 @@ Watch the part that matters when you work on these things. How to watch a video 
 | https://www.youtube.com/watch?v=sEaOdUkNUBw | *Jun No More Games*: Jun's ultimate |
 | https://www.youtube.com/watch?v=XEtHpGSSTOU | *Combat gods II*: Jun's moves (the red fighter) |
 | https://www.youtube.com/watch?v=7Vr5-AlNF8w | *Weapon Master 5* by YeonAnims: everything about Arsen. "Take huge inspiration (pretty much copy) and then also use the sound effects". The owner sent the whole file |
+| https://www.youtube.com/watch?v=PRNCg6ichcU | *Persona 5 Royal*, what comes after an All-Out Attack: inspiration for the victory screen |
+| https://www.youtube.com/watch?v=V8ffG-LDMjE | *Persona 3 Reload*, the same |
+| https://www.youtube.com/watch?v=VqJnmphV9R8 | *Persona 5 Royal*, menus: how one section turns into the next |
+| https://www.youtube.com/watch?v=4d6x1CIgLSc | *Persona 3 Reload*, menus: the same, with water |
 
 KJ's cutscene follows a clip the owner cut from *KJ's Final Ride* (6:17 to 6:38).
 

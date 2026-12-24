@@ -144,7 +144,7 @@ export class App {
       if (on) this.sound.menu(on.matches('.plank, .fight, .primary') ? 'confirm' : on.textContent === 'Back' ? 'back' : 'click');
     });
     document.getElementById('ui')!.addEventListener('focusin', () => { if (performance.now() - this.ui.shownAt > 80) this.sound.menu('hover'); });
-    this.ui.onBack = () => this.sound.menu('back');
+    this.ui.onBack = () => { if (!this.ui.current?.el.matches('.finish')) this.sound.menu('back'); };
     this.ui.onTide = (kind) => this.sound.flood(kind !== 'back');
     this.ui.rider = () => { const me = this.lobby?.players.find((p) => p.slot === this.mySlot); return { char: Math.max(0, me ? charIndex(me.char) : this.practice.me), color: me?.color ?? 0 }; };
     this.conn.onMessage = (m) => this.onServer(m);

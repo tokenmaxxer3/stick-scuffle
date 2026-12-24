@@ -61,6 +61,7 @@ Run them in the repo's root folder.
 | `npm run play -- online Jun Twine` | Plays a two-player match through the server and looks for desyncs | 50 s |
 | `npm run play -- strip Jun 4 10 1 100` | A film strip of a move, every single frame side by side | 10 s |
 | `npm run play -- scene Brick 0 18 24 6` | A whole cutscene as pictures on one page | 5 s |
+| `npm run play -- win Ace,Jun 40,90,200 3` | Victory screens at these frames, side by side | 5 s |
 | `npx tsx scripts/readme.ts` (in `client`) | Rewrites the README's part on the fighters from the game's data. Run it after every change to a fighter | 1 s |
 
 The `npm run play` ones need `npm run dev` running, or `--live` to use the public page.

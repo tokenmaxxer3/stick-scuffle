@@ -22,6 +22,8 @@ If your connection drops during a match, the game reconnects by itself for up to
 
 Every fight opens with a versus screen that introduces the fighters. Against the CPU you can skip it with **J** or **Enter** (A on a gamepad).
 
+After every match the winner gets a victory screen of their own, and everybody sees it. Press anything once the poster is up to go on to the results.
+
 No friends around? **VS CPU** has 1–3 opponents at three levels. **Training** has a dummy that can stand, jump, block or fight back, plus weapons, your ultimate, hitboxes (F1) and position reset (R); nobody runs out of guts there. **Fighters** introduces all eleven and performs every move, combo and ultimate for you on a little stage.
 
 The combo counter sits at the left edge of the screen. **Combo counter** in Settings puts it over whoever is being hit, or turns it off.

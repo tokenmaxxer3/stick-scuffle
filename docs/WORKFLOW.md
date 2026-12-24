@@ -72,6 +72,10 @@ npm run play -- scene Brick 0 18 24 6 Jun
 
 More pictures than fit into the window are cut off. For 32 of them in four columns add `--size=1600,1560`.
 
+`npm run play -- win ace,jun 40,90,200 3` shows victory screens at these frames without playing a match (then: how many lose, and the window's size, for example `3 700,1000`).
+
+**Changes between menus** last half a second. To see them, wrap `requestAnimationFrame` and `setTimeout` in your script so that time runs six times slower, press a sign, and take a picture every 0.4 seconds.
+
 `npm run play -- life idle,run ace,jun 150` puts single frames of what somebody does between the hits side by side (idle, run, fidget, jump, guard, cheer, stop, land; add `"" -1` to face left). `npm run play -- faces Ace,Jun angry,hurt` shows portraits in several moods.
 
 All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. The number of a map goes last: `flashes 4 all 6` counts on the Lagoon. If it says that the ultimate hit nobody, run it again.

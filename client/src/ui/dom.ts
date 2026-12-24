@@ -131,7 +131,7 @@ export class UI {
     this.current = screen;
     this.shownAt = performance.now();
     this.readyAt = screen.sudden ? performance.now() + 700 : 0;
-    const first = screen.el.querySelector<HTMLElement>('[data-first]') ?? screen.el.querySelector<HTMLElement>('.nav:not([disabled]), input');
+    const first = screen.el.matches('.nav') ? screen.el : screen.el.querySelector<HTMLElement>('[data-first]') ?? screen.el.querySelector<HTMLElement>('.nav:not([disabled]), input');
     first?.focus({ preventScroll: true }); // start at the top, even if the first button is at the bottom
   }
 

@@ -55,14 +55,14 @@ export class Finish {
   }
 
   private paintBack(w: number, h: number, u: number) {
-    const [cv, c] = canvas(w, h), { p } = this, [x, y, zoom] = this.head();
+    const [cv, c] = canvas(w, h), { p } = this, [x, y, zoom] = this.head(h / 2 / u);
     c.setTransform(p.left ? -u : u, 0, 0, u, w / 2, h / 2);
     c.lineJoin = 'round';
     p.back(c, w / 2 / u, h / 2 / u, [x, y], (color, dx, dy, k = 1) => { c.save(); c.translate(x + dx, y + dy); this.stamp(c, shadowOf(this.art.hero!, color), zoom * k); c.restore(); });
     return cv;
   }
   /** Where the winner's head is on the poster, and how large they are. */
-  private head() { return this.p.at ?? [366, -84, 1.16]; }
+  private head(Y: number) { const [x, y, zoom] = this.p.at ?? [366, -84, 1.16]; return [x, y + Y - 360, zoom]; } // in an upright window they still stand on its lower edge
   /** The large picture with the head at (0, 0), looking left. */
   private stamp(c: Ctx, img: HTMLCanvasElement, k: number) { c.scale(-k, k); c.drawImage(img, BOX[0] - 326, BOX[1] - 236, BOX[2], BOX[3]); }
 
@@ -176,7 +176,7 @@ export class Finish {
   }
 
   private poster(c: Ctx, w: number, h: number, u: number, X: number, Y: number, t: number) {
-    const { p, art } = this, side = p.left ? -1 : 1, [hx, hy, zoom] = this.head(), at = calm ? 60 : t, drift = calm ? 0 : t;
+    const { p, art } = this, side = p.left ? -1 : 1, [hx, hy, zoom] = this.head(Y), at = calm ? 60 : t, drift = calm ? 0 : t;
     const mirror = () => c.setTransform(u * side, 0, 0, u, w / 2, h / 2);
     if (at < 3) { // for a moment, only that somebody is there
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);

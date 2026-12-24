@@ -121,6 +121,10 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
 | `cutscene.ts` | Plays a cutscene, and leaves it |
+| `finish.ts` | The victory screen after a match, in this order: cut, act, dark, poster (`ACT`, `SLAM`, `END` in frames). `warm` paints one of its large pictures per call, while the last blow still hangs in the air |
+| `posters.ts` | What is different for each fighter there (`POSTERS`): line, colors, stage, what they do (`keys`, `act`) and what is behind them |
+| `heroes.ts` | The large picture of each on their poster (`HEROES`), drawn like the portraits |
+| `tide.ts` | The water between two menus: `dive`, `back`, `surf`, `drop` (`drawTide`) |
 | `cinema.ts` | The toolbox for cutscenes: timing, ink, light, actors, impact frames |
 | `scenes/<fighter>.ts` | One cutscene per fighter |
 | `scenes/stage.ts`, `melee.ts` | Helpers for scenes with the model from the fights: camera, ground, dust, somebody's joints; an exchange of blows |
@@ -164,6 +168,8 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | File | What it does |
 |---|---|
 | `dom.ts` | `h()` to build elements, buttons, sliders, and the screen stack with keyboard and gamepad focus |
+| `tide.ts` | Lets the water of `render/tide.ts` run over the page, and says when everything is covered. `UI.show` in `dom.ts` calls it for every new screen; `tideOf` there picks the kind |
+| `finish.ts` | The victory screen as a screen: plays by itself, skipped with any key once the poster is up |
 | `title.ts` | The main menu: painted signs (`plank`) on a rack of bamboo (`rack`). The other screens use both |
 | `board.ts` | Every screen behind it (Settings, Sound, Controls, Play online, Connecting): `board` is the sign with whatever rows you give it, `shells` a choice with one shell per option, `small` a small sign as a button |
 | `shore.ts` | The beach behind character select, Fighters, pause and results |
@@ -180,7 +186,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | File | What it does |
 |---|---|
 | `scripts/dev.mjs` | `npm run dev`: client and server together |
-| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome: `online`, `ultimate`, `strip` (every frame of a move), `scene` (a cutscene on one page), `life` (idle, run and so on in single frames), `faces` (portraits), `flashes` (a count, on any map); see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
+| `scripts/play.mjs`, `scripts/play/*.js` | Plays the game in an invisible Chrome: `online`, `ultimate`, `strip` (every frame of a move), `scene` (a cutscene on one page), `life` (idle, run and so on in single frames), `faces` (portraits), `win` (victory screens), `flashes` (a count, on any map); see [WORKFLOW.md](WORKFLOW.md#looking-at-the-game) |
 | `client/scripts/balance.ts`, `client/scripts/soak.ts` | Balance table, desync soak test |
 | `client/scripts/combosearch.ts` | Finds combos that work from 0 to 100 %: `npx tsx scripts/combosearch.ts jun 9` |
 | `client/scripts/readme.ts` | Writes the README's part on each fighter from the game's data: `npx tsx scripts/readme.ts` |
@@ -339,6 +345,10 @@ Keys in the menus' texts are written as the default ones (`J`, `W+J`); `KEYS` in
 
 The main menu keeps drawing the brawl; character select and the Fighters screen cover it, so it stands still there. A screen's backdrop needs `z-index: -1` inside `isolation: isolate`, or it covers every text that isn't positioned.
 
+**Changing screens:** `ui.show(screen)` puts the new screen under the old one, at once usable and with the focus, but invisible (`.under`), and lets the water run. When everything is covered, the old one goes and the new one gets the class `enter`, which starts its own animations. Showing another screen meanwhile ends the water at once. `ui.hide()` is instant, `ui.hide(true)` goes through the water. The color comes from `--accent` of the pressed sign (or of the board you leave), the big word from its `data-sign` or its text if that is short.
+
+**After a match:** `celebrate` in `app.ts` shows the victory screen and then the results. Every client does that for itself; nothing is sent. The results only come if the victory screen is still up, so they can't land on the next match.
+
 Page addresses for testing: `?room=ABCDE` joins a room, `?fakeLag=120&jitter=30&delay=2` plays two clients side by side over a bad connection.
 
 ## Recipes: adding things
@@ -354,10 +364,11 @@ Copy the way Arsen was built (`git show 0c6a952 --stat` and the three commits af
 5. Looks: `ELEMENT` colors in `powers.ts`; the outfit in `outfits.ts`, and up close in `looks.ts` or a file like `jun.ts`; an arc in `arcs.ts`; head, eyes and pose in `portrait.ts`; the place behind it in `backdrops.ts`; own skin color, if any, in `OWN_SKIN` and `OWN`.
 6. `render/moves.ts`: what each move looks like. `effects.ts`: what hits and knockouts leave behind. `renderer.ts`: colors of impact frames.
 7. Ultimate: `SETS`, `WORLDS` and `GLOWS` in `ultimates.ts`; a hit moment in `CATCHES`; a scene in `scenes/`, registered in `cutscene.ts`.
-8. Sound: a voice in `voices.ts`, powers in `feats.ts`; `HITS`, `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`.
-9. Balance at 400 fights per pairing, the soak test, and the README (`npx tsx scripts/readme.ts` in `client`, and the tables on marks and ultimates by hand).
-10. The character select has two rows of six, and with eleven fighters and Random both are full: **a twelfth fighter needs a new layout**. The Fighters page has one row for all faces next to "Back", and that is full too. Look at both.
-11. `scripts/play/`: the lists of names in `strip.js`, `flashes.js` and `life.js`.
+8. Sound: a voice in `voices.ts`, powers in `feats.ts`; `HITS`, `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`, and a fanfare for the victory screen in `WINS`. A test fails without it.
+9. Victory: a pose in `heroes.ts`, and a poster with a line and an act in `posters.ts`. Look at it with `npm run play -- win <id>`.
+10. Balance at 400 fights per pairing, the soak test, and the README (`npx tsx scripts/readme.ts` in `client`, and the tables on marks and ultimates by hand).
+11. The character select has two rows of six, and with eleven fighters and Random both are full: **a twelfth fighter needs a new layout**. The Fighters page has one row for all faces next to "Back", and that is full too. Look at both.
+12. `scripts/play/`: the lists of names in `strip.js`, `flashes.js` and `life.js`.
 
 ### A move
 
