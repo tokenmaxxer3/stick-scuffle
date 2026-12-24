@@ -6,10 +6,10 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `0da9a3c` (2026-12-24): the tropical look with the new map Lagoon, and Jun's ultimate drawn from scratch with the sound of its clip. Earlier the same day: Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
-- **Waiting on the branch `next`:** Arsen, the Weapon Master, the tenth fighter. Finished and tested; it goes live when the owner says "Put it live". The server has to redeploy with it, because it checks the fighters' ids.
+- **Live:** the game as of commit `26b51e4` (2026-12-24): Arsen, the Weapon Master, the tenth fighter. Earlier the same day: the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
+- **Nothing is waiting.** There is no branch `next`; make it again for the next change to the game.
 - **Next step:** the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
-- **Waiting for the owner:** whether Arsen goes live, and whether they like his name and title and that his ultimate always knocks out; all three were our choice. Three more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
+- **Waiting for the owner:** whether they like Arsen's name and title and that his ultimate always knocks out; all three were our choice. Three more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -29,7 +29,13 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-24: Arsen, the Weapon Master (on `next`)
+### 2026-12-24: "Put it live": Arsen
+
+- **Done:** `next` merged into `main` (`26b51e4`) and deleted. The page was new after one minute, the server within two.
+- **Checked on the public page:** his ultimate from the first hit to the katana in pictures, at 200 pictures per second with none late; both recordings are there; an online match, Arsen against Twine, without a desync. That match also shows that the server is new: the old one refuses a fighter it doesn't know.
+- **Not checked:** how he sounds and how he feels to play.
+
+### 2026-12-24: Arsen, the Weapon Master (live since the same day)
 
 - **Asked:** "start with weapon master. Remember to make it extremely high erffort", "make sure there is a emphasis on the different weapons. I want to be able to see that hes actually using different weapons. Especially during the ultimate, as most of the ultimates have been too quick to be able to see whats happening", "take huge inspiration (pretty much copy) and then also use the sound effects". The owner sent the whole of *Weapon Master 5* by YeonAnims.
 - **Done:**
