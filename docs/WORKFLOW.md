@@ -207,6 +207,7 @@ ffmpeg -t 19.7 -i <file> -vn -map_metadata -1 -af "volume=-7.2dB,afade=t=in:d=0.
 - In Training, the fighters start 560 apart, and not every ultimate reaches that far. Walk closer first.
 - The position of the ultimate in a fighter's `moveList` differs. Use `moveIndex.ult`.
 - `ROSTER` and `CHARACTER_IDS`, `STAGES` and `STAGE_IDS` must be in the same order.
+- The live server refuses every connection that doesn't come from the game's page (`ALLOWED_ORIGINS`), so a script in Node only gets an error, also from a healthy server. Ask it through the page: `--live` and a script that presses the buttons.
 - After a change to `shared`, restart the local server. After the desktop app has restarted, both servers are gone; start them again.
 - A `//` comment put into the middle of one of the long lines switches off the rest of that line. Put it at the end.
 - On YouTube, wait until the ad is over before you jump to a time, and don't let the video repeat: an ad then repeats forever.

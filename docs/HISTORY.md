@@ -6,8 +6,8 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `f2e7efe` (2026-12-24): Shinji's ultimate drawn from scratch with the sound of its clip, new blood, and very quick taps on the keyboard no longer get lost. Before that, on 2026-12-23: the big rework, EZ Mode, the number of breakouts, the cartoon look with stickmen, and settings in the style of the main menu. The server is unchanged since then.
-- **Waiting on the branch `next`:** Jun's ultimate drawn from scratch, with the sound of its clip; and the tropical look: the new map Lagoon, which is also the default, and all menus on a sunny beach. It goes live when the owner says "Put it live". The list of maps changed, so the server has to redeploy with it.
+- **Live:** the game as of commit `0da9a3c` (2026-12-24): the tropical look with the new map Lagoon, and Jun's ultimate drawn from scratch with the sound of its clip. Earlier the same day: Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
+- **Nothing is waiting.** There is no branch `next`; make it again for the next change to the game.
 - **Next step:** the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
@@ -28,7 +28,13 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-24: The tropical look and the Lagoon (on `next`)
+### 2026-12-24: "Put it live": the tropical look and Jun
+
+- **Done:** `next` merged into `main` (`0da9a3c`) and deleted. The page was new after 39 seconds, the server within three and a half minutes.
+- **Checked on the public page:** main menu, Settings, character select and a training fight on the Lagoon, without an error; about 200 pictures per second in the menu and in the fight; Jun's whole ultimate at 200, without a hitch; his recording and the surf really start; a new room starts on the Lagoon, which only the new server does; an online match, Jun against Twine, without a desync.
+- **Found:** a script outside the browser can't ask the live server anything, because it only lets the game's own page in. See the traps in [WORKFLOW.md](WORKFLOW.md#traps).
+
+### 2026-12-24: The tropical look and the Lagoon (live since the same day)
 
 - **Asked:** "make the game have a more tropical vibe, menus should look nice vibrant and main menu should be sunny and beautiful, also add like a nice beachside or sunny day map or something."
 - **Done:**
@@ -38,9 +44,9 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
   - **Sound:** quiet surf on the Lagoon and in the main menu, a little louder than the rain on Downpour at its peaks and softer on average; menu sounds like a wooden xylophone. The volume is now called "Sea, rain and thunder".
 - **Found on the way:** the balance check failed with Brick against Volt at 34 to 66. Over 3,500 fights it is 38 to 62, and the Lagoon is Brick's best map (47 %), so that was luck. The check now lets such a pairing fight 1,600 more and counts all of them.
 - **Checked:** every menu in pictures, also in a tall, narrow window; the main menu with the keyboard alone; the map from eight places, in high and low detail; an online match on the Lagoon without a desync; 442 tests, the build, the soak test, the balance. Drawing the Lagoon takes about as long as Undertow, in both levels of detail.
-- **Not checked:** how anything sounds, a real gamepad, Firefox, and pictures per second on the PC by itself, because a game was running on it.
+- **Not checked:** how anything sounds, a real gamepad, Firefox.
 
-### 2026-12-24: The sound of Jun's clip (on `next`)
+### 2026-12-24: The sound of Jun's clip (live since the same day)
 
 - **Asked:** the owner sent the piece from 9:25 to 9:45, for the sound of Jun's ultimate.
 - **Done:** his cutscene plays it (`client/src/audio/jun.mp3`) from second 0.2 to the end. It is the clip's whole sound, so its effects and voice replace ours. Ours stay for the hit before it, the first two tenths, which the file doesn't have, and the tear at the end, under which the clip fades out. Until the file has loaded, our score plays.
@@ -48,7 +54,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Checked:** in the real game it starts at second 0.2 and runs to 19.9 in one piece; the browser plays it in step with the clip to the millisecond; as loud as Shinji's; no jump in loudness at either end; an online match against Twine without a desync; 441 tests and the build.
 - **Not checked:** how it sounds, above all the start and the end.
 
-### 2026-12-24: Jun's ultimate from scratch (on `next`)
+### 2026-12-24: Jun's ultimate from scratch (live since the same day)
 
 - **Asked:** "do the same with jun: 9:25 to 9:45" of [Combat gods II (UNCENSORED)](https://www.youtube.com/watch?v=axyvgpBNkpg). The same as for Shinji: follow the clip closely, draw everything from scratch, and use its sound.
 - **Done:**
