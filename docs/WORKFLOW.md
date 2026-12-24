@@ -131,7 +131,8 @@ What goes wrong on YouTube:
 - After a long jump an advertisement can start (`.ad-showing`). Let it play, then draw the grid again.
 - The first grid after opening a page is often empty, because the video has no size yet. Do it again.
 - A screenshot can come out all grey: the browser hides it when it can't see what is under your grid. Show the Browser pane, load the page again, and lay the grid only over the player (`#movie_player`, `position: absolute`), not over the whole window.
-- YouTube's list of search results can't be read with JavaScript. `find` with `watch?v=` gives titles, lengths and links.
+- YouTube's list of search results can't be read with JavaScript. `find` with `watch?v=` gives titles, lengths and links; ` minute` gives a shorter list. The normal web search doesn't find videos.
+- Jumping takes up to 1.5 s per picture in high quality. `movie_player.setPlaybackQualityRange('small', 'medium')` makes 25 pictures fit into one script. Wait 2 s before the screenshot, or it shows a half-empty grid.
 - A script may run for 45 seconds. Stay below 60 pictures per call.
 - Ten tabs are the limit. Use `navigate` in a tab you no longer need.
 

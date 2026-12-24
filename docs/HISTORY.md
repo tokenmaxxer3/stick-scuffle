@@ -9,7 +9,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 - **Live:** the game as of commit `26b51e4` (2026-12-24): Arsen, the Weapon Master, the tenth fighter. Earlier the same day: the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
 - **Nothing is waiting.** There is no branch `next`; make it again for the next change to the game.
 - **Next step:** the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
-- **Waiting for the owner:** whether they like Arsen's name and title and that his ultimate always knocks out; all three were our choice. Three more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
+- **Waiting for the owner:** whether they like Arsen's name and title and that his ultimate always knocks out; all three were our choice. Also which fighter comes next: nine ideas with videos are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -28,6 +28,12 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: Six more ideas for fighters
+
+- **Asked:** "Give suggestions for new characters. Take inspiration (basically copy) of existing characters on youtube and different media".
+- **Done:** six ideas, each with a video, the seconds that matter, what would be new in the game and what to watch out for: Blot (portals, suggested first), Toll (reaper), Lucky (gambler), Swap (wrestler who changes places), Slugger (batter) and Tipsy (drunken master). They are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters), next to the three from before. Nothing was built.
+- **Not checked:** the videos were seen as 25 still pictures each, without sound. For Swap, a clip that shows more of the swapping has to be found.
 
 ### 2026-12-24: A new session gets ready
 
