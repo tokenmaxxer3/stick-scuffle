@@ -89,7 +89,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - Weapons: each one adds an ability on 5, and sword and hammer change the plain attacks into swings. The gun has 6 bullets.
 - KJ is meant as "the staple of the game". Don't rework him unless asked.
 
-## The ten fighters
+## The eleven fighters
 
 | # | Fighter | Idea | Mechanic | Ultimate |
 |---|---|---|---|---|
@@ -103,8 +103,9 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 | 7 | Jun | Dagger, open hands, clones, the red fighter from *Combat Gods II* | Clones that rush from all sides | No More Games |
 | 8 | Shinji | Sheer speed, the yellow fighter from *Combat Gods* | Every hit lands a second time half a second later | Too Late |
 | 9 | Arsen | Every weapon there is, the white fighter from *Weapon Master 5* | Another weapon for every move, thirteen in all; what hits you stays in the air around you until the greatsword drives it home | Choose Your Weapon |
+| 10 | Sen | One long sword and still water, after One from *One vs Many* | Stands still to hold his breath; the next hit then counts as a counter. Slow feet, the longest reach | One Breath |
 
-The number is the index in `ROSTER`. Only the ultimates of KJ, Jun, Shinji and Arsen knock out at any percentage. Arsen's name, his title and that his ultimate always knocks out were our choice; the owner has been told and may want them different.
+The number is the index in `ROSTER`. Only the ultimates of KJ, Jun, Shinji, Arsen and Sen knock out at any percentage. The names and titles of Arsen and Sen, and that their ultimates always knock out, were our choice; the owner has been told and may want them different.
 
 ## Videos the owner sent
 
@@ -134,7 +135,7 @@ The owner wants every new fighter to have **videos to work from**, the way KJ, J
 |---|---|---|---|---|
 | **A time fighter** | [Time Fight](https://www.youtube.com/watch?v=74d8SrJohU0) by Terkoiz | 1:16 to 1:26: fighters next to their own doubles. For an ultimate: 1:30 to 1:57, a burning figure climbs out of a turquoise portal | Going back to where you were two seconds ago | Jun already has clones: here it must be the past self |
 | **King** | [KJ's Final Ride](https://www.youtube.com/watch?v=YpPsaXARlXQ), the same video as KJ's cutscene | 3:28 and 4:22 to 4:30: gold with a dark scarf. For an ultimate: 5:08 to 5:20, charging up in purple | A rival for KJ | Volt and Shinji have lightning already |
-| **One**, being built as **Sen** (see [HISTORY.md](HISTORY.md)) | *One vs Many* by Hyun: [Prelude](https://www.youtube.com/watch?v=PvR3_9MCkGw), [the short one](https://www.youtube.com/watch?v=34NfuVCrfok) (not watched yet), [One vs Skid](https://www.youtube.com/watch?v=bgTdqbJMooY) | Prelude, 0:40 and 1:21: the blade that glows green. One vs Skid, 3:20 to 4:40: the fight | A swordsman who waits and answers with one cut | Zip has fast cuts; this one has to be slow and exact |
+| **One**, built as **Sen** (see [HISTORY.md](HISTORY.md)) | *One vs Many* by Hyun: [Prelude](https://www.youtube.com/watch?v=PvR3_9MCkGw), [the short one](https://www.youtube.com/watch?v=34NfuVCrfok) (not watched yet), [One vs Skid](https://www.youtube.com/watch?v=bgTdqbJMooY) | Prelude, 0:40 and 1:21: the blade that glows green. One vs Skid, 3:20 to 4:40: the fight | A swordsman who waits and answers with one cut | Zip has fast cuts; this one has to be slow and exact |
 
 Six more were suggested later on 2026-12-24, when the owner asked for characters to "basically copy" from YouTube and other media. Each video was looked at as 25 still pictures, without sound. The names are placeholders of ours. Copy how they fight, move and feel; names, looks and sounds are our own, as with Arsen, because the originals belong to big studios and this repo is public.
 
@@ -150,7 +151,8 @@ Six more were suggested later on 2026-12-24, when the owner asked for characters
 **How sure we are to reach [the quality bar](#the-quality-bar)** (the owner asked on 2026-12-24). KJ, Jun, Shinji and Arsen got there because each follows a first-rate stick figure animation shot by shot, and because the owner sent the sound. The cutscenes of the first six, made without one, are the ones that fell short. So the footage decides:
 
 - **Surest: One.** A whole sword fight as stick figures (One vs Skid, 3:20 to 4:40), with a character in it. The owner then said "Just his ultimate first": show the ultimate of a new fighter before the rest is built.
-  - **Who Sen is:** he waits. Nothing on him moves that doesn't have to, he never looks at whoever attacks him, and he cuts once. No rows of fast cuts (that is Zip), no second weapon (Arsen), no shouting.
+  - **Who Sen is:** he waits. Nothing on him moves that doesn't have to, he never looks at whoever attacks him, and he cuts once. No rows of fast cuts (that is Zip), no second weapon (Arsen), no shouting: his portrait never opens its mouth.
+  - **What his moves are made of:** the sword is in its sheath unless he is cutting, and goes back before the other one falls. The sheath fights too (a blow under the chin, the hook of his grab). Water shows the truth before it happens: in Reflection he cuts the picture in the pool, and the one above it bleeds.
 - **Good chance: Blot, Toll, Swap.** Great footage, but from films and anime, so every pose has to be turned into a stick figure first.
 - **Half: Lucky, Slugger, Tipsy, King.** For the first three the moves are clear, but the drawings are plain and the ultimate would be our own invention. King is the other way round: superb pictures, but only seconds of him, so the moves would be ours.
 - **Not judged:** the time fighter; his video couldn't be looked at that day.

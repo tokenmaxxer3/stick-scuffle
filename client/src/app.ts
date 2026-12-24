@@ -469,7 +469,7 @@ export class App {
         { id: 'online', label: 'Play online', hint: 'Up to four players, each at their own PC. Send your friends the room code.', run: () => this.onlineMenu() },
         { id: 'cpu', label: 'Practice against the CPU', hint: 'One to three opponents, as nasty as you like.', run: () => this.practiceSetup() },
         { id: 'training', label: 'Training', hint: 'A dummy that never gets tired. Try out combos and see every hitbox.', run: () => this.trainingSetup() },
-        { id: 'fighters', label: 'Fighters', hint: 'Meet all nine and watch every move, combo and ultimate.', run: () => this.moveList(ROSTER[Math.floor(Math.random() * ROSTER.length)].id, () => this.mainMenu()) },
+        { id: 'fighters', label: 'Fighters', hint: 'Meet them all and watch every move, combo and ultimate.', run: () => this.moveList(ROSTER[Math.floor(Math.random() * ROSTER.length)].id, () => this.mainMenu()) },
         { id: 'controls', label: 'Controls', hint: 'Every key and button, and how to change them.', run: () => this.controls() },
         { id: 'settings', label: 'Settings', hint: 'Your name, sound and picture quality.', run: () => this.settingsScreen() },
       ], () => this.brawl.dead),

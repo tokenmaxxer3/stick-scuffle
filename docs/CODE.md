@@ -73,7 +73,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `characters/*.ts` | One file per fighter: stats, body, moves, what goes into what (`links`, `flow`), mark, CPU habits, combos |
 | `characters/define.ts` | `defineCharacter` and helpers: `reach` (a grab's hitbox), `hurt` (damage inside a throw), `cutscene` (the second half of an ultimate) |
 | `characters/weapons.ts` | The abilities on 5 for sword, hammer and gun, and the gun's shot |
-| `characters/index.ts` | `ROSTER`, in the same order as `CHARACTER_IDS`. Whoever isn't finished comes last, behind `import.meta.env?.DEV`: on the local page and in the tests, but not in the build, the balance check or the soak test |
+| `characters/index.ts` | `ROSTER`, in the same order as `CHARACTER_IDS`. Whoever isn't finished comes last, behind `import.meta.env?.DEV`: then they are on the local page and in the tests, but not in the build, the balance check or the soak test. Nobody is at the moment |
 
 ### `client/src/game`, `client/src/net`
 
@@ -110,11 +110,13 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `effects.ts` | Everything events leave behind: sparks, blood, craters, impact frames, shake. Drops that land near a stain run into it and make it grow; `tread` leaves footprints when somebody walks through one |
 | `gore.ts` | Blood, smoke and torn bits as stamps. `GUSH`: four sprays of eight drawings each, `gush` steps through them; `POOL` and `SPLASH` for the ground |
 | `kj.ts`, `jun.ts`, `shinji.ts` | How these three look; their moves, portrait and cutscene share it |
-| `armory.ts` | Arsen's thirteen weapons (`Arm`): how each is painted, its colors (`HUE`, `LIGHT`), size and tip. Painted once and stamped (`drawArm`); `flatArm` is the same as a silhouette |
+| `armory.ts` | Arsen's thirteen weapons and Sen's sword and sheath (`Arm`): how each is painted, its colors (`HUE`, `LIGHT`), size and tip. Painted once and stamped (`drawArm`); `flatArm` is the same as a silhouette |
 | `arsen.ts` | Arsen's hands: which weapon each move holds and where it points (`HOLDS`), what he drops, what stays in the air around a victim (`Rack`), and the pictures on his buttons (`emblem`) |
 | `arsenal.ts` | What his weapons do beyond being swung: fire, chain lightning, blades of light, the blue shot |
 | `field.ts` | The field of snow full of weapons, for his ultimate and portrait; `planted` puts any weapon into the ground |
 | `sen.ts` | Sen's sword, sheath, ribbon, head and eyes, used on the stage, in his portrait and in his cutscene. It imports nothing from `cinema.ts` or `scenes/`, or the imports go in a circle |
+| `iai.ts` | Sen's hands: where sword and sheath point during each move (`CUTS`), and whether the sheath is at his hip. The same machinery as Arsen's (`Rack`), but he keeps what he holds |
+| `stillwater.ts` | What his moves look like (`STILLWATER`): cuts that split, splashes, the pool that really mirrors what stands over it (`pool`), the ripples under a victim, and his held breath |
 | `lake.ts` | The lake of his ultimate at four times of day, and water: `mirror` (reflects anything, in waves), `ring`, `rings`, `splash`, `bead` (one drop) |
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
@@ -202,6 +204,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 - **A dash attack** ends its run in front of the first opponent (`stops`, `stopShort`).
 - **Blocking** stops everything but grabs. Posture is the damage it can take.
 - **Marks:** moves 1 to 3 leave one, up to three; the 4 sets them off. See `Mark` in `types.ts`.
+- **Held breath:** a fighter with `breath` (Sen) fills `Fighter.breath` while standing still, one per frame. Full, the next hit that isn't inside a combo counts as a counter and uses it up; being hit empties it. The event `breath` has a `victim` when it was used, and none when it just filled up. The CPU waits for it when nobody is near.
 
 If you add a field to `Fighter` or `GameState`, set it in `newFighter` or `createGame`, and keep it a number, boolean, array or plain object. Copies for rollback and the checksum pick it up by themselves.
 
@@ -352,7 +355,7 @@ Copy the way Arsen was built (`git show 0c6a952 --stat` and the three commits af
 7. Ultimate: `SETS`, `WORLDS` and `GLOWS` in `ultimates.ts`; a hit moment in `CATCHES`; a scene in `scenes/`, registered in `cutscene.ts`.
 8. Sound: a voice in `voices.ts`, powers in `feats.ts`; `HITS`, `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`.
 9. Balance at 400 fights per pairing, the soak test, and the README (`npx tsx scripts/readme.ts` in `client`, and the tables on marks and ultimates by hand).
-10. The character select has two rows of six; Random takes up two places. An eleventh fighter fits if Random becomes one wide, a twelfth needs a new layout. The Fighters page has one row for all faces next to "Back"; look at both.
+10. The character select has two rows of six, and with eleven fighters and Random both are full: **a twelfth fighter needs a new layout**. The Fighters page has one row for all faces next to "Back", and that is full too. Look at both.
 11. `scripts/play/`: the lists of names in `strip.js`, `flashes.js` and `life.js`.
 
 ### A move

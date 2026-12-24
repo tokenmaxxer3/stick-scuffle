@@ -6,7 +6,7 @@ A stick-figure platform fighter for 2–4 players, each on their own computer, i
 
 Working on the code? Start with [CLAUDE.md](CLAUDE.md). It leads to guides for [setting up a PC](docs/SETUP.md), [the code](docs/CODE.md), [testing and going live](docs/WORKFLOW.md), [the style of the game](docs/DESIGN.md) and [what has been done so far](docs/HISTORY.md).
 
-The art is drawn in code and the sounds are synthesized in code, except for the recordings in the cutscenes of KJ, Jun, Shinji and Arsen and in Arsen's attacks. Everything is original except KJ, who comes from an animation, and Jun, Shinji and Arsen, who are modeled on some (see [Credits](#credits)).
+The art is drawn in code and the sounds are synthesized in code, except for the recordings in the cutscenes of KJ, Jun, Shinji and Arsen and in Arsen's attacks. Everything is original except KJ, who comes from an animation, and Jun, Shinji, Arsen and Sen, who are modeled on some (see [Credits](#credits)).
 
 The fights are bloody, and so are the cutscenes.
 
@@ -28,7 +28,7 @@ Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **So
 
 ## Controls
 
-Every fighter has six plain attacks and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji, a different weapon every time for Arsen. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has six plain attacks and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji, a different weapon every time for Arsen, one long sword and still water for Sen. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -59,7 +59,7 @@ A dash covers about two body lengths in a sixth of a second. You can go straight
 
 ### Combos
 
-There is no one combo that everybody does. Each fighter has routes of their own: what goes into what is different for all ten.
+There is no one combo that everybody does. Each fighter has routes of their own: what goes into what is different for each of them.
 
 1. **Get in.** A jab, a low hit, a dash attack, a dive or a well-placed 1, 2 or 3: they all start something else.
 2. **Go on.** Whatever can follow lights up in the lower left corner the moment you hit. Press it while the last hit lands, and the next one glides you to the opponent. Keys are remembered for a moment, so you can press them early.
@@ -95,6 +95,7 @@ For everybody who just wants to press 1, 2, 3, 4. Turn it on where you set up a 
 - **Parry:** tap block just before a hit. It staggers them, and your next hit is free. A shot flies back faster than it came. Holding block is safe, but it isn't a parry.
 - **Clash:** two attacks at the same time bounce off each other. Whoever is quicker after that wins the exchange.
 - **Counter:** hit somebody in the middle of their own attack, and it does a quarter more damage.
+- **Held breath (Sen only):** when he stands still for two thirds of a second, water gathers under his feet. His next hit then counts as a counter, whatever the other one was doing. Being hit takes it away.
 
 ### Marks
 
@@ -111,6 +112,7 @@ Everyone but KJ leaves something on the people they hit. The first hit of each *
 | Jun | Pressure Points | Nothing yet, until One Inch wakes them all up |
 | Shinji | Late Blows | Land by themselves half a second after the hit, unless they are blocked or dodged |
 | Arsen | Left Behind | The weapon that hit you stays in the air around you. His plain attacks leave them too, but only a weapon that isn't there yet |
+| Sen | Ripples | Each one gives him back a third of his breath when it goes off |
 
 ### Blocking and grabs
 
@@ -134,7 +136,7 @@ The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for 
 
 A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
 
-Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, you first see it happen up close on the stage, a short blow of its own for every fighter. Then the stage goes, each time in another way, and the whole match stands still for a cutscene of about twelve seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. KJ's takes 20 seconds, Jun's 17 and Shinji's 18, and whoever they catch is out, whatever their damage.
+Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, you first see it happen up close on the stage, a short blow of its own for every fighter. Then the stage goes, each time in another way, and the whole match stands still for a cutscene of about twelve seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. Those of KJ, Jun, Shinji, Arsen and Sen take between 19 and 27 seconds, and whoever they catch is out, whatever their damage.
 
 | Fighter | Ultimate | How he catches you | What happens then |
 |---|---|---|---|
@@ -148,6 +150,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 | Jun | No More Games | He and his clones run low; he grabs the first person in his way | He wins the fight for your hands, throws you and breaks your neck. No more games: he stops everything you have left, presses where it hurts, tears at you faster than the eye can follow, and puts everything he knows into two open hands. |
 | Shinji | Too Late | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, on a plain where nothing is left standing, puts everything into one fist, and turns his back. Then every punch he threw lands once more. |
 | Arsen | Choose Your Weapon | Weapons rain down around him; he hurls the trident straight ahead | In a field of snow full of weapons he shows you a longsword, daggers, chain sticks, a motorbike, a gun, a scythe and a katana, one after the other, and then the greatsword. Which one does he choose? All of them. |
+| Sen | One Breath | One flat cut from where he stands, longer than any sword | He breathes in. On a lake as still as glass you try everything you have, and he answers with a single cut. Nothing happens, until the sword clicks back into its sheath. Then he breathes out. |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
 
@@ -478,10 +481,10 @@ Combos:
 | Dash, then J | In Passing | 7.4% | 0.9 s | 2, S+J | Out of a dash: walks straight past them. The cut is behind him, and so are they. |
 | In the air: J | Eddy | 6.4% | – | 2, S+J | One slow turn with the blade held flat, all the way around him. |
 | In the air: S + J | Drop | 8% | 1 s | J, 2 | Straight down, point first, without a sound. Rings run out from where he lands. |
-| 1 | Wellspring | 4.2 + 2×1.2 + 3.6% | 2.3 s | 2, 4, S+J | Cuts the ground open under him, and the water below carries him up, with everyone who is standing in it. Gets him back to the stage. |
+| 1 | Wellspring | 4.2 + 2×1.2 + 3.6% | 2.3 s | 2, 4, S+J | Cuts the ground open under him, and the water below carries him up, with everyone who is standing in it. Nobody can touch him as it starts. Gets him back to the stage. |
 | 2 | Not There | 8% | 3.6 s | 3, 4, S+J | Whoever stood there was only water. He is already a step back, and coming. |
 | 3 | Reflection | 11.4% | 4.2 s | 1, 2, 4, W+J | Grab. Hooks them with the sheath and holds them over still water. Then he cuts what he sees in it. Goes through blocks. |
-| 4 | Horizon | 16% | 6.1 s | – | Finisher. One flat cut, as far as you can see, and everything above it slips. It stills every ripple left under them. |
+| 4 | Horizon | 17% | 6.1 s | – | Finisher. One flat cut, as far as you can see, and everything above it slips. Hardest up close. It stills every ripple left under them. |
 | 5 with the orb | One Breath | 100% | – | – | Ultimate. One cut from where he stands, longer than any sword. If it misses, that was it. Whoever it touches has as long as he can hold his breath. |
 
 Combos:
@@ -543,6 +546,8 @@ Shinji follows the yellow fighter in [Combat gods](https://www.youtube.com/watch
 
 Arsen follows the white fighter in [Weapon Master 5](https://www.youtube.com/watch?v=7Vr5-AlNF8w) by YeonAnims. His weapons, his moves and the cutscene of his ultimate are redrawn in code after that animation (`client/src/render/armory.ts`, `client/src/render/scenes/arsen.ts`). The sounds of his cutscene (`client/src/audio/arsen.mp3`) and of his attacks (`client/src/audio/arsen-moves.mp3`) are cut from it.
 
+Sen is modeled on One, the swordsman in the *One vs Many* animations by Hyun ([Prelude](https://www.youtube.com/watch?v=PvR3_9MCkGw), [One vs Skid](https://www.youtube.com/watch?v=bgTdqbJMooY)). His moves, his cutscene and all his sounds are our own, in the same spirit.
+
 ## License
 
-[MIT](LICENSE), except KJ, Jun, Shinji and Arsen as characters and the recordings `kj21.mp3`, `jun.mp3`, `shinji.mp3`, `arsen.mp3` and `arsen-moves.mp3` in `client/src/audio`, which belong to the people named above.
+[MIT](LICENSE), except KJ, Jun, Shinji, Arsen and Sen as characters and the recordings `kj21.mp3`, `jun.mp3`, `shinji.mp3`, `arsen.mp3` and `arsen-moves.mp3` in `client/src/audio`, which belong to the people named above.

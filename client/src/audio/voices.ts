@@ -1,6 +1,7 @@
 // What each fighter sounds like. Everybody is made of something else, and it is never the same thing at another pitch:
 // Ace leather and gas flames, Brick loose rock, Zip wooden clappers and silk, Volt arcs of current, Comet tuned starlight,
-// Twine wood, wire and a music box, Jun skin, bone and one knife, Shinji the air that is missing where he hit, Arsen a rack full of steel.
+// Twine wood, wire and a music box, Jun skin, bone and one knife, Shinji the air that is missing where he hit, Arsen a rack full of steel,
+// Sen water, and wood that a blade slides into.
 // `npm test` measures that they stay apart. For each: four light hits (A to D), a heavy one, the biggest one, two swings, a dash and a step.
 import { add, air, arc, backwards, body, build, drive, echo, fade, filtered, glide, gravel, grains, knock, pops, ring, rnd, room, saws, sparks, struck, swell, thump, tube, twang, whoomp, wobble, type Curve, type Modes, type Wave } from './tools';
 

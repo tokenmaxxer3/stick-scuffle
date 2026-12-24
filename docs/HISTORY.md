@@ -7,9 +7,9 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `26b51e4` (2026-12-24): Arsen, the Weapon Master, the tenth fighter. Earlier the same day: the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server is on the same commit.
-- **Waiting on `next`:** Sen, the swordsman, but only his ultimate, One Breath (`a2b9892`). His other moves, combos and hit sounds are KJ's, so he is only on the local page (`npm run dev`) and in the tests: `characters/index.ts` leaves him out of the build, and the server doesn't know him. Merging `next` as it is would change nothing for players.
-- **Next step:** the owner judges Sen's ultimate. If they like it: the rest of him, by the list in [CODE.md](CODE.md#a-fighter), where everything still borrowed says `shortcut:` or "not drawn yet". After that, the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
-- **Waiting for the owner:** whether they like Arsen's name and title and that his ultimate always knocks out; all three were our choice. The same three for Sen. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
+- **Waiting on `next`:** Sen, the swordsman, the eleventh fighter, complete: moves, combos, mechanic, sounds, portrait, ultimate. It goes live when the owner says "Put it live". The server has to redeploy with it (it does by itself), because it refuses fighters it doesn't know.
+- **Next step:** the owner plays Sen. After that, the cutscenes of Ace, Brick, Zip, Volt, Comet and Twine still have the weakness the owner named; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). It was offered to the owner, who hasn't answered yet. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
+- **Waiting for the owner:** whether they like the names and titles of Arsen and Sen, and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -20,7 +20,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 | Very quick taps on a gamepad can get lost | Browsers only tell which buttons are down right now, so a tap shorter than one slow picture is never seen. On the keyboard this is repaired |
 | A page opened before a deploy can go blank | GitHub lets browsers keep it for 10 minutes. A reload fixes it. The owner was offered an automatic reload and didn't take it up; don't offer it again |
 | Players on different versions can desync | Nothing checks the version when joining a room |
-| Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 58 % (KJ) of the picture (Arsen: 33 %, Sen: 20 %), the finishers on 15 to 29 % on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
+| Too much flashing | The ultimates still flash more than three times in a second on 24 % (Twine) to 58 % (KJ) of the picture (Arsen: 33 %, Sen: 20 %), the finishers on 15 to 29 % (Sen: 19 %) on the brightest map, which is about 7 points more than before the cartoon look: ink lines and glossy blood have more contrast, and they sweep over the picture when the camera follows somebody. On dark maps it is far less. Three is the limit of the web standard, because more can trigger seizures. The owner was offered fewer cuts and didn't take it up; don't offer it again. All numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | Nobody has played the new fighting yet | Guts, breaking out, slipping, parrying and clashing were tried by CPUs and tests only. How hard they are for a person is a guess; the numbers are at the end of `sim/constants.ts` |
 | The Lagoon moves a lot of light and dark past you | When the camera follows somebody who was launched, the finishers count 33 to 46 % in our flash counter there, against 14 to 30 % on the castle hill. The impact frames are the same; it is sand, palms and sea sliding by. Numbers in [ANIMATION.md](ANIMATION.md#flashing-the-limit) |
 | First-time hitches | The first ultimate after opening the page can stutter for a moment, while the graphics driver compiles. Undertow and Singularity take about 0.6 s to paint the first time, in the black before the versus screen; opening the character select takes about a quarter of a second. The big "KO!" (115 ms) and everything in Arsen's ultimate are painted before the fight since he came; for the other ultimates, `ahead` in their scenes would do the same (Ace has two late pictures of about 70 ms, Jun one) |
@@ -28,6 +28,19 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: The rest of Sen (on `next`, not live)
+
+- **Asked:** "Build the rest", after his ultimate. No comment on the ultimate itself, so it stayed as it was.
+- **Done:** everything that was still KJ's is his own now.
+  - **Moves:** Pommel, Scabbard, Only Now and Click (J, J, J, J); Upstream (W+J), Ankle Deep (S+J), In Passing (out of a dash), Eddy (in the air), Drop (down from the air); Wellspring (1: the water under him carries both up, and nobody can touch him as it starts), Not There (2: whoever you hit was water), Reflection (3: a grab; he cuts the picture in the pool, and the one above it bleeds), Horizon (4: one line through the whole picture, and everything above it slips).
+  - **Mechanic:** he stands still for two thirds of a second and holds his breath, seen as water under his feet. The next hit counts as a counter ("Exhale"). His mark, Ripples, gives a third of it back each.
+  - **Pictures:** the sword is only out while he cuts. The pools really mirror what stands over them. His finisher has an impact frame of its own.
+  - **Sounds:** water, and wood that a blade slides into; ten new ones.
+  - **Around him:** portrait with a thumb on the sword, his lake behind it, room for eleven on the character select (Random is as wide as the others now) and on the Fighters page. The Fighters page also shows the damage of moves with different hits correctly now ("4.2 + 2 × 1.2 + 3.6"), and the main menu no longer says "all nine".
+- **Balance:** he wins 51 % of all fights; worst pairing in the game 64 to 36, his own 62 to 38 (against Brick). On the way he beat Volt 69 to 31, because his finisher hit as hard at its far end as up close; it is hardest up close now.
+- **Checked:** 519 tests, the build, 400 fights per pairing, five minutes per fighter over a bad connection without a desync, Sen against Jun online on the local page without a desync, the ultimate again, every move in pictures (some facing left, against several opponents), all three weapons in his hands, the finisher with `--calm`, flashing (finisher 19 %, as much as Arsen's), 200 pictures per second with a full breath, also in low detail; standing and the finisher on all seven maps in low detail, facing left.
+- **Not checked:** how anything sounds; how he feels to play for a person.
 
 ### 2026-12-24: Sen's ultimate, One Breath (on `next`, not live)
 

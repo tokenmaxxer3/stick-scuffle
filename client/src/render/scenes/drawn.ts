@@ -246,7 +246,7 @@ export function mug(c: Ctx, x: number, y: number, r: number, M: Mug, boil: numbe
 }
 const L0 = (mx: number, my: number, mw: number, tilt: number, k: number): Pt => [mx + k * mw * 0.5, my + Math.abs(k) * tilt];
 
-/** An expression of whoever this is done to: the same for all nine, under whatever they wear. */
+/** An expression of whoever this is done to: the same for everybody, under whatever they wear. */
 export interface Dread {
   yaw: number; pitch: number; roll: number;
   eye: [open: number, slant: number]; // 0.1 a slit, 1 as wide as they go; and down toward the nose (1) or up (-1)

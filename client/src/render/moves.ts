@@ -4,8 +4,9 @@ import { ROSTER } from '../sim/characters';
 import { heldBy, markOn } from '../sim/sim';
 import { strung } from '../sim/combat';
 import type { Fighter, GameState, MoveDef, Projectile } from '../sim/types';
-import { ARMORY } from './armory';
+import { ARMORY, drawArm } from './armory';
 import type { Rack } from './arsen';
+import { LIME, MIST } from './sen';
 import { ARSENAL } from './arsenal';
 import { arcsOf, poke, sweep, trail } from './arcs';
 import { actor, blot, claws, crescent, cut, inkOf, rays, wave } from './cinema';
@@ -1002,7 +1003,7 @@ const POWERS: Record<string, Record<string, Power>> = {
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
 export const SPRITES: Record<string, (() => unknown)[]> = {
-  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...streams(), ...arcsOf('ace'), FIRE], kj: [], sen: [], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
+  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...streams(), ...arcsOf('ace'), FIRE], kj: [], sen: [() => drawArm(canvas(1, 1)[1], 'tachi'), () => drawArm(canvas(1, 1)[1], 'saya'), LIME, MIST], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
   zip: [...arcsOf('zip'), DUSK, GREEN], volt: [...arcsOf('volt'), ...DISCHARGE, CLOUDLET, CYAN], comet: [...arcsOf('comet'), ...STARBURST, ...streams(JETS.light), ...tufts(ELEMENT.comet), STAR, PINK, GOLD], twine: [...arcsOf('twine'), GREEN],
 };
 

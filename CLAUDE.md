@@ -22,7 +22,7 @@ You are taking over a finished, live game. This file has the rules and the daily
 
 ## What it is
 
-An online platform fighter in the browser, with stick figures, for 2 to 4 players who each sit at their own PC. Ten fighters, seven maps, weapons, ultimates with cutscenes. TypeScript and Canvas 2D without a game engine. Every client runs the same deterministic simulation (rollback netcode); the server only passes on key presses.
+An online platform fighter in the browser, with stick figures, for 2 to 4 players who each sit at their own PC. Eleven fighters, seven maps, weapons, ultimates with cutscenes. TypeScript and Canvas 2D without a game engine. Every client runs the same deterministic simulation (rollback netcode); the server only passes on key presses.
 
 ## The owner's standing rules
 
