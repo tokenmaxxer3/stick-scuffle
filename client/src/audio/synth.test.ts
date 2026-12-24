@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../sim/characters';
 import { HITS, POWERS } from './sound';
-import { SCORES } from './scores';
+import { RECORDED, scoreOf, SCORES } from './scores';
 import { RATE, rainLoop, RECIPES, type SoundName } from './synth';
 import { loudness } from './tools';
 
@@ -48,6 +48,16 @@ describe('sounds', () => {
       const times = SCORES[c.id].map(([at]) => at);
       expect(Math.min(...times), c.id).toBeGreaterThanOrEqual(-lead! / 60);
       expect(times.filter((at) => at < 0).length, c.id).toBeGreaterThan(5);
+    }
+  });
+
+  it('a recording replaces the score only as far as it goes', () => {
+    for (const [id, until] of Object.entries(RECORDED)) {
+      expect(scoreOf(id, false)).toBe(SCORES[id]); // no file: nothing changes
+      const cues = scoreOf(id, true), rest = cues.filter(([, sound]) => sound !== 'clip');
+      expect(cues.length - rest.length).toBe(1);
+      expect(rest.filter(([at]) => at >= 0 && at < until)).toEqual([]);
+      expect(rest.some(([at]) => at < 0) && rest.some(([at]) => at >= until), id).toBe(true); // the catch and the ending are ours
     }
   });
 

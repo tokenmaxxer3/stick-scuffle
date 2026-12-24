@@ -3,7 +3,7 @@ import { ROSTER } from '../sim/characters';
 import { SCENE } from '../sim/characters/kj';
 import type { SoundName } from './synth';
 
-/** [second, sound, loudness, semitones up, cut off after]. 'clip' is KJ's own recording. */
+/** [second, sound, loudness, semitones up, cut off after]. 'clip' is a recording of their own. */
 export type Cue = [at: number, sound: SoundName | 'clip', gain: number, semis?: number, len?: number];
 
 type Id = 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'jun' | 'shinji';
@@ -221,6 +221,14 @@ export const SCORES: Record<string, Cue[]> = {
     // and he has somewhere to be
     ...hit(18.75, 0.76, 'aftermath', 'slam'), ...chord(18.75, 'horn', 0.34, [4, 11, 16], 0.9), ...chord(18.75, 'strings', 0.11, [16, 19, 23, 28], 1), [18.75, 'bass', 0.56, -8], [18.78, 'quake', 0.4, -3], [18.95, 'shinjiStep', 0.36], [19.1, 'bolt', 0.24, -5], [19.3, 'shinjiStep', 0.3, -1], [19.16, 'riser', 0.2, 12, 0.2],
   ]),
+};
+
+/** Who has a recording instead of a score, and up to which second. Until the file has loaded, or if there is none (`<id>.mp3` next to this file), the score plays. */
+export const RECORDED: Record<string, number> = { shinji: 17 };
+/** What to play under a cutscene. A recording replaces everything it covers; the catch before it and what comes after it stay. */
+export const scoreOf = (id: string, recording: boolean): Cue[] => {
+  const until = RECORDED[id];
+  return recording && until ? [...SCORES[id].filter(([at]) => at < 0 || at >= until), [0, 'clip', 0.5 / 0.45, 0, until]] : SCORES[id]; // as loud as KJ's
 };
 
 /** The catch before it, timed to render/catches.ts: the same, but it counts frames and ends where the music begins. */

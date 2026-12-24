@@ -3,8 +3,12 @@ import type { SimEvent } from '../sim/types';
 import { ROSTER } from '../sim/characters';
 import { BULLET, CLONE, LATE, WEB } from '../sim/constants';
 import kj21 from './kj21.mp3';
-import { SCORES } from './scores';
+import { RECORDED, scoreOf } from './scores';
 import { everySound, RATE, TAKES, type SoundName, type Wave } from './synth';
+
+/** The recordings for cutscenes, by fighter. One that isn't there is no error: the score plays instead. */
+const FILES = import.meta.glob<string>('./*.mp3', { eager: true, query: '?url', import: 'default' });
+const RECORDINGS: Record<string, string | undefined> = { kj: kj21, ...Object.fromEntries(Object.keys(RECORDED).map((id) => [id, FILES[`./${id}.mp3`]])) };
 
 const RAIN = 0.022;
 
@@ -106,7 +110,7 @@ export class Sound {
   private sampling: AudioBufferSourceNode | undefined;
   private rainGain: GainNode | null = null;
   private raining = false;
-  private clip: AudioBuffer | null = null; // the first part of KJ's cutscene
+  private clips = new Map<string, AudioBuffer>(); // recordings for cutscenes, by fighter
   private rows = new Map<number, [n: number, frame: number]>(); // how many hits in a row each fighter has landed
   private scenes: { from: number; srcs: AudioBufferSourceNode[]; out: GainNode } | null = null;
 
@@ -149,7 +153,7 @@ export class Sound {
       limit.attack.value = 0.002;
       limit.release.value = 0.12;
       this.out.connect(limit).connect(this.ctx.destination);
-      fetch(kj21).then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).then((b) => { this.clip = b; }).catch((e) => console.warn('no sound for the cutscene', e));
+      for (const [id, url] of Object.entries(RECORDINGS)) if (url) fetch(url).then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).then((b) => { this.clips.set(id, b); }).catch((e) => console.warn('no sound for the cutscene', e));
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
@@ -208,8 +212,8 @@ export class Sound {
     const out = c.createGain(), srcs: AudioBufferSourceNode[] = [];
     out.gain.value = id === 'kj' ? 1 : 0.45; // as loud as his recording
     out.connect(this.groups.attacks);
-    for (const [starts, sound, gain, semis = 0, len] of SCORES[id]) {
-      const buffer = sound === 'clip' ? this.clip : this.take(sound, 0), rate = 2 ** (semis / 12), late = Math.max(0, at - starts);
+    for (const [starts, sound, gain, semis = 0, len] of scoreOf(id, this.clips.has(id))) {
+      const buffer = sound === 'clip' ? this.clips.get(id) : this.take(sound, 0), rate = 2 ** (semis / 12), late = Math.max(0, at - starts);
       if (!buffer || late >= Math.min(len ?? Infinity, buffer.duration / rate)) continue;
       const src = c.createBufferSource(), g = c.createGain(), when = c.currentTime + Math.max(0, starts - at);
       src.buffer = buffer;

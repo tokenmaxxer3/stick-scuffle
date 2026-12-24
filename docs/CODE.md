@@ -140,7 +140,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `maker.ts` | Runs the recipes on a thread of its own, so the picture never waits |
 | `sound.ts` | Which event plays which sound; volume groups; rain |
 | `scores.ts` | Music and noises of every cutscene and hit moment |
-| `kj21.mp3` | The one audio file, for KJ's cutscene |
+| `kj21.mp3` | The recording for KJ's cutscene. `shinji.mp3` will be the second one |
 
 ### `client/src/ui`
 
@@ -286,6 +286,8 @@ Each sound is built from the parts in `tools.ts`: `air` (filtered noise), `struc
 `sound.ts` maps events to sounds. `HITS` says which blow of which move sounds like what. `POWERS` is for moves (`'<fighter> <move>'`), `POPS` for marks going off, `BLASTS` for the last hit of ultimates. Every sound belongs to a volume group.
 
 A score in `scores.ts` is a list of cues `[second, sound, loudness, semitones, cut off after]`. Notes are the same recordings played at another pitch. The seconds count from the start of the cutscene; the hit moment before it has its own list.
+
+A fighter in `RECORDED` plays a recording instead, up to the second given there: put `<id>.mp3` next to `scores.ts`, and `scoreOf` leaves out what it covers. Without the file the score plays. How to cut one is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
 
 Tests check that every recipe can be heard, never clips and ends silent.
 

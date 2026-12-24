@@ -8,7 +8,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 - **Live:** the game as of commit `7c646de` (2026-12-23), page and server. That is the big rework, and what followed on it the same day: EZ Mode, the number of breakouts, the cartoon look with stickmen, the new blood, and settings in the style of the main menu.
 - **Waiting for "Put it live" on the branch `next`:** Shinji's ultimate drawn from scratch with a new score, the new blood, and very quick taps on the keyboard no longer get lost (`client/src/input/input.ts`). Only the page changes, not the server.
-- **Waiting for an answer:** whether the music of the clip may go into Shinji's ultimate, although repo and page are public. See the entry of 2026-12-24.
+- **Waiting for a file:** the owner wants the clip's music in Shinji's ultimate and knows that repo and page are public. The game is ready for it; the owner has to send the sound. What to do with it is in [WORKFLOW.md](WORKFLOW.md#cutting-a-recording).
 - **Next step:** the owner's reaction to Shinji's new scene. If it is what they meant, the other seven cutscenes (all but KJ's) need the same: they have the weakness the owner named. How to do it is in [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
@@ -27,6 +27,14 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-24: "Use the clip's music" (prepared on `next`)
+
+- **Asked:** the clip's music in Shinji's ultimate, after being told that anyone could then download it.
+- **Done:** his cutscene plays `client/src/audio/shinji.mp3` from its first picture to second 17, where the clip ends and our own ending begins; the hit before it and "TOO LATE." keep their synthesized sounds. As long as the file is missing, the score plays.
+- **Missing:** the file. It wasn't on the PC, and nothing was downloaded: that needs the owner's word first, and YouTube doesn't allow it.
+- **Checked:** with a file of beeps, since deleted: it starts on the first picture, and every beep sat on its shot to the millisecond. 441 tests, the build, and the score without the file.
+- **Not checked:** the music itself, and how loud it is next to the rest.
 
 ### 2026-12-24: Shinji's ultimate from scratch, and new blood (on `next`)
 
