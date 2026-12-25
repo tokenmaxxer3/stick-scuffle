@@ -116,9 +116,9 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `field.ts` | The field of snow full of weapons, for his ultimate and portrait; `planted` puts any weapon into the ground |
 | `sen.ts` | Sen's sword, sheath, ribbon, head and eyes, used on the stage, in his portrait and in his cutscene. It imports nothing from `cinema.ts` or `scenes/`, or the imports go in a circle |
 | `iai.ts` | Sen's hands: where sword and sheath point during each move (`CUTS`), and whether the sheath is at his hip. The same machinery as Arsen's (`Rack`), but he keeps what he holds |
-| `vesper.ts` | What Vesper wears and carries (`hood`, `breaker`, `casket`, `evenfall`, `rope`, `hook`) and the brushes for his dark: `gloam` (any shape, black with a torn bright edge), `dial` (the path of a clock hand), `flakes`. Imports nothing from `cinema.ts` or `scenes/` |
-| `belfry.ts` | Vesper's hands (`Belfry`, the same machinery as Arsen's `Rack`), what his moves look like (`BELFRY`), and the gauge over somebody whose stance he wears down (`worn`) |
-| `noon.ts` | The causeway, sea and clock tower of Vesper's ultimate at noon, in the evening, with a black sun and at night; `clockface`, `blackSun` |
+| `vesper.ts` | What Vesper wears and carries (`hood`, `sheath`, `evenfall` the katana, `daybreak` the short blade) and the brushes for his dark: `gloam` (any shape, black with a torn bright edge), `blackfire` (one tongue of black fire), `nightfire` (many tongues that share one edge), `dial` (the path of a blade), `flakes`. Imports nothing from `cinema.ts` or `scenes/` |
+| `nightfall.ts` | Vesper's hands (`Blades`, the same machinery as Arsen's `Rack`, with something in both), what his moves look like (`NIGHTFALL`), and the gauge over somebody whose stance he wears down (`worn`) |
+| `eclipse.ts` | The sea behind Vesper's ultimate at sunset (`DUSKFALL`) and with the sun put out (`ECLIPSE`), and that sun (`blackSun`) |
 | `stillwater.ts` | What Sen's moves look like (`STILLWATER`): cuts that split, splashes, the pool that really mirrors what stands over it (`pool`), the ripples under a victim, and his held breath |
 | `ring.ts` | The place of Ace's ultimate: a boxing ring above the clouds, by night, with its four fires, and in the morning; the same from far away and its floor from above (`MAT`); rows of clouds to fly through. The bird painted on the floor (`bird`, `feather`, `bone`) has the same feathers as his wings |
 | `lake.ts` | The lake of Sen's ultimate at four times of day, and water: `mirror` (reflects anything, in waves), `ring`, `rings`, `splash`, `bead` (one drop) |
@@ -130,7 +130,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `heroes.ts` | The large picture of each on their poster (`HEROES`), drawn like the portraits |
 | `tide.ts` | The water between two menus: `dive`, `back`, `surf`, `drop` (`drawTide`) |
 | `cinema.ts` | The toolbox for cutscenes: timing, ink, light, actors, impact frames |
-| `scenes/<fighter>.ts` | One cutscene per fighter |
+| `scenes/<fighter>.ts` | One cutscene per fighter, except Vesper, who has none |
 | `scenes/stage.ts`, `melee.ts` | Helpers for scenes with the model from the fights: camera, ground, dust, somebody's joints; an exchange of blows |
 | `scenes/drawn.ts`, `keys.ts` | For scenes drawn from scratch: bodies, faces and flames; and their key poses |
 | `scenes/near.ts`, `grips.ts` | The same from closer: figures with hands and fingers, holds in which arms cross, Jun's face; any opponent with a mood (`them`, `MAD`, `ROAR`); and their key poses |
@@ -138,7 +138,6 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `scenes/rack.ts` | Arsen's cutscene: him with anything in his hands, his scarf, his face up close, the name of a weapon on the screen (`title`), a weapon without him (`grasped`), the night in a weapon's color (`wash`) |
 | `scenes/corner.ts` | Ace in his cutscene (`scenes/ace.ts`): his face (`mien`), his headband (`tails`), him in every pose with tape and burning fists (`ace`, `ACES`), his wings (`pinions`), what his fist leaves on somebody (`brand`) |
 | `scenes/sheath.ts` | Sen in his cutscene (`scenes/sen.ts`): his poses, and him with the sword in, half out or drawn |
-| `scenes/bellman.ts` | Vesper in his cutscene (`scenes/vesper.ts`): his key drawings (`V`), and him with anything in his hands or the case standing next to him (`vesper`, `box`, `reach`) |
 | `scenes/film.ts`, `fist.ts` | The X-ray: skull, elbow, ribs, cracks; Shinji's fist up close and the blows that break the picture at the end |
 | `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |
@@ -294,6 +293,7 @@ An ultimate of the catching kind runs like this:
 1. `ult`: time stops for the others, the fighter glares (`drawCutIn`), then dashes or strikes.
 2. It catches somebody, and the move becomes `ult2`. The first `lead` frames play **on the stage** (`catches.ts`): a short blow of the fighter's own, impact frames, then the fighter's own way into the cutscene (`enter`).
 3. The cutscene (`scenes/<fighter>.ts`), on a picture of 800 × 390 and at 30 pictures a second.
+   - **An ultimate without a cutscene** (Vesper): give `cutscene(…)` in the character file a length of 0, so `lead` and `cutscene` are the same, leave out `enter` and `from` in `CATCHES`, and don't register a scene in `cutscene.ts`. Everything then happens in the catch: `me` and `foe` say where both are at every frame, `draw` paints around them, `cam` moves the camera. The victim has to be where the last `hold` of the move says when it ends. There is nothing to skip, so no vote. All of its sound is in `CATCHES` in `scores.ts`, and its entry in `SCORES` is empty.
 4. `leave`: back to the stage, with the last blow.
 
 **Skipping** (`voteToSkip` in `sim.ts`): while `starOf(s)` finds somebody in part 3, a fresh press of Jump sets the player's bit in `s.votes`. Once every fighter without `cpu` has voted, `updateFighter` runs for everybody until `SKIP.last` frames before the end, all in one step, so the match is exactly where it would be after watching (a test compares the two for every fighter). Nothing that counts by `s.frame` moves on. The first `SKIP.from` frames take no votes, because people still mash Jump to get away. No new input bit: `InputReader.read(film)` puts Jump on Space while a cutscene is on, whatever Jump is bound to. A match with CPUs needs `cpu: true` for them in `MatchConfig.players`, or it waits for their votes. The picture and the sound follow by themselves; `drawSkip` in `hud.ts` is the hint.
@@ -372,7 +372,7 @@ Copy the way Arsen was built (`git show 0c6a952 --stat` and the three commits af
 4. `render/life.ts`: every table in it (idle, fidgets, gaits, landing, guard, cheer). `render/poses.ts`: `ANIMS` for every move.
 5. Looks: `ELEMENT` colors in `powers.ts`; the outfit in `outfits.ts`, and up close in `looks.ts` or a file like `jun.ts`; an arc in `arcs.ts`; head, eyes and pose in `portrait.ts`; the place behind it in `backdrops.ts`; own skin color, if any, in `OWN_SKIN` and `OWN`.
 6. `render/moves.ts`: what each move looks like. `effects.ts`: what hits and knockouts leave behind. `renderer.ts`: colors of impact frames.
-7. Ultimate: `SETS`, `WORLDS` and `GLOWS` in `ultimates.ts`; a hit moment in `CATCHES`; a scene in `scenes/`, registered in `cutscene.ts`.
+7. Ultimate: `SETS`, `WORLDS` and `GLOWS` in `ultimates.ts`; a hit moment in `CATCHES`; a scene in `scenes/`, registered in `cutscene.ts` (or none, see [Cutscenes and hit moments](#cutscenes-and-hit-moments)).
 8. Sound: a voice in `voices.ts`, powers in `feats.ts`; `HITS`, `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`, and a fanfare for the victory screen in `WINS`. A test fails without it.
 9. Victory: a pose in `heroes.ts`, and a poster with a line and an act in `posters.ts`. Look at it with `npm run play -- win <id>`.
 10. Balance at 400 fights per pairing, the soak test, and the README (`npx tsx scripts/readme.ts` in `client`, and the tables on marks and ultimates by hand).

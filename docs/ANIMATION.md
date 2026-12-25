@@ -263,6 +263,7 @@ Black and white pictures in quick succession can trigger seizures in people with
 - Longer sequences: change the shapes, not the brightness. Three dark drawings in a row with a growing star don't flash.
 - `calm` (the computer is set to show less motion) must take out full-screen impact frames and hold those of the cutscenes still. It does. It isn't free of flicker, though: flames, bolts and flying pieces still move, and the count is 23 % for Shinji's finisher and 33 and 42 % for the ultimates of Ace and Shinji. Check with `--calm`.
 - **Neighboring shots need the same brightness.** A dark picture of 2 f between two light ones is a flash, just like an impact frame. For quick exchanges of blows, take inks that are about as bright as the scene.
+- **A bright edge that is torn anew every other frame is a strobe**, no matter how dark the shape inside is. Vesper's black fire counted 52 % that way. Holding each tear for 9 f, one edge for the whole fire instead of one for each tongue, half as many rings, and an impact frame in amber instead of cream brought it to 32 %, and the fire looks heavier (**game**).
 - **Everything that gets a new random shape** (speed lines, rays, bolts, flames) gets it at most 7 times a second: `held(t, 7)` in cutscenes, `Math.floor(time / 5)` for smaller things in fights.
 - **Camera shake flickers too**, when hard edges jump far. `jolt` in `cinema.ts` moves 15 times a second and only a little.
 - **Let impact frames lead into what follows:** dark to light before a bright picture, light to dark before a dark one.
@@ -283,7 +284,7 @@ Black and white pictures in quick succession can trigger seizures in people with
 | Shinji | 33 % | 26 % | 25 % | 29 % | 100 % | 62 % | 63 % | 66 %, redrawn 55 % |
 | Arsen | – | – | – | 20 % | – | – | – | 33 %, without cuts between weapons 28 % |
 | Sen (2026-12-24) | – | – | – | 19 % | – | – | – | 20 % |
-| Vesper (2026-12-25) | – | – | – | 15 % | – | – | – | 27 % |
+| Vesper (2026-12-25) | – | – | – | 15 % | – | – | – | 27 % with a cutscene, 32 % as a move on the stage |
 
 The finishers went up again with the cartoon look, because ink lines, blood and flames in flat tones have harder edges. That is counted on the brightest map; on Singularity the same finisher of Volt's has 3 %. What brought it down a little: scenery outlined in its own colors instead of black.
 

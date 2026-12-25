@@ -80,7 +80,7 @@ More pictures than fit into the window are cut off. For 32 of them in four colum
 
 `npm run play -- life idle,run ace,jun 150` puts single frames of what somebody does between the hits side by side (idle, run, fidget, jump, guard, cheer, stop, land; add `"" -1` to face left). `npm run play -- faces Ace,Jun angry,hurt` shows portraits in several moods.
 
-All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. The number of a map goes last: `flashes 4 all 6` counts on the Lagoon. If it says that the ultimate hit nobody, run it again.
+All of these need the local page. For one fighter alone, add the name: `flashes 5 Volt`. The number of a map goes last: `flashes 4 all 6` counts on the Lagoon. If it says that the ultimate hit nobody, run it again (it looks at the damage, so it also works for Vesper's, which is over in three seconds).
 
 **A video for the owner**, with sound: stop the clock (`app.advance = () => {}`), then for every frame `app.tick()`, `app.draw()` and hand the canvas to a `VideoEncoder` (`avc1.640028`, `avc: { format: 'annexb' }`). A script's result may be the whole film as base64. Mix the score as described [below](#sound), and let `ffmpeg` put both together. 25 seconds take about half a minute.
 

@@ -32,7 +32,7 @@ Runs slowly? Set **Detail** to low in Settings or the pause menu. Too loud? **So
 
 ## Controls
 
-Every fighter has six plain attacks and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji, a different weapon every time for Arsen, one long sword and still water for Sen, a notched blade and a bell rope for Vesper. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
+Every fighter has six plain attacks and four powers, one per number key: fire for Ace, stone and gravity for Brick, wind and shadows for Zip, lightning for Volt, starlight for Comet, living thread for Twine, bare fists for KJ, a dagger and clones for Jun, sheer speed for Shinji, a different weapon every time for Arsen, one long sword and still water for Sen, a black katana and a short blade for Vesper, both at once. Holding a weapon adds a fifth, and catching the orb turns it into an ultimate.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -101,7 +101,7 @@ For everybody who just wants to press 1, 2, 3, 4. Turn it on where you set up a 
 - **Clash:** two attacks at the same time bounce off each other. Whoever is quicker after that wins the exchange.
 - **Counter:** hit somebody in the middle of their own attack, and it does a quarter more damage.
 - **Held breath (Sen only):** when he stands still for two thirds of a second, water gathers under his feet. His next hit then counts as a counter, whatever the other one was doing. Being hit takes it away.
-- **Stance (Vesper only):** every hit he lands wears down your stance, a hit you block or parry even more, and a gauge over you shows how far it is. Left alone for a moment, you recover. When it breaks, you are on your knees for a second and a half, and his next attack is Last Bell, a blow you can't get out of.
+- **Stance (Vesper only):** every hit he lands wears down your stance, a hit you block or parry even more, and a gauge over you shows how far it is. Left alone for a moment, you recover. When it breaks, you are on your knees for a second and a half, and his next attack is Lights Out, a blow you can't get out of.
 
 ### Marks
 
@@ -159,7 +159,7 @@ Seen it before? **Space** (A on a gamepad) is a vote to skip the cutscene. Once 
 | Shinji | Too Late | He crosses the stage as one line of light and takes the first person in the way with him | He hits you faster than you can fall, on a plain where nothing is left standing, puts everything into one fist, and turns his back. Then every punch he threw lands once more. |
 | Arsen | Choose Your Weapon | Weapons rain down around him; he hurls the trident straight ahead | In a field of snow full of weapons he shows you a longsword, daggers, chain sticks, a motorbike, a gun, a scythe and a katana, one after the other, and then the greatsword. Which one does he choose? All of them. |
 | Sen | One Breath | One flat cut from where he stands, longer than any sword | He breathes in. On a lake as still as glass you try everything you have, and he answers with a single cut. Nothing happens, until the sword clicks back into its sheath. Then he breathes out. |
-| Vesper | Evenfall | A black clock hand comes down from twelve to six, right in front of him | He is on his way home, and you come after him. So he sets down the case he carries, and it gets late: the shadows swing round, the sun goes out over his sword, and one stroke makes it night. When he puts it away again, all the light comes back at once, and it takes you with it |
+| Vesper | Evenfall | The sun goes black behind him, he goes up in black fire, and then he is through you | No cutscene: it all happens on the stage, in about three seconds. Thirteen cuts from every side, each sooner than the last. One moment of silence high above you with the sword on fire. Then he comes down, and the sky opens where he cut it |
 
 The cutscenes and the hardest hits flash. If your system asks for less motion, the flashes in fights are left out and those in the cutscenes are held still and dimmed.
 
@@ -507,33 +507,33 @@ Combos:
 
 ### Vesper
 
-*The evening bell.* Stays on you until you break. Hits in quick succession wear down your stance, even through a block. Once it breaks, your next attack is the Last Bell. Weight 1.02, 2 air jumps.
+*The last light.* Two blades that never stop. Stay on them and their stance breaks, even through a block. Then finish it. Weight 1.02, 2 air jumps.
 
-**Stance:** Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Last Bell.
+**Stance:** Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Lights Out.
 
 | Press | Move | Damage | Cooldown | Goes into | What it does |
 |---|---|---|---|---|---|
-| J | Latch | 2.4% | – | J, 1, 2, 3, S+J, W+J | A short cut from the elbow. Keep pressing for the next one. |
-| J, J | Notch | 2.7% | – |  | Back again with the teeth of the blade, which catch on whatever they hold up. |
-| J, J, J | Knock | 3.2% | – |  | A knee, where the guard was a moment ago. |
-| J, J, J, J | Quarter Past | 5.6% | 1 s |  | All the way around, with the case on his back swinging after him. Throws them up. |
-| W + J | Lych Gate | 4.6% | 1.6 s | J, 2, 3 | Opens upward, from the knee to over his head, and takes both of you into the air. |
-| S + J | Doorstep | 5.4% | 1.2 s | 1, 3, W+J | Drops onto one hand and sweeps the case along the ground. Takes their feet away. |
-| Dash, then J | Late Visitor | 7% | 0.9 s | J, 2 | Out of a dash: the shoulder first, the blade right behind it. |
-| In the air: J | Swing | 6% | – | J, 2 | Turns over once like a bell, blade out. |
-| In the air: S + J | Dead Weight | 7% | 1 s | J, 1 | Swings the case under his feet and rides it down. |
-| 1 | Bell Rope | 3.6 + 3.8% | 2.3 s | 4, S+J | The hook goes up, and he goes after it, blade first. Gets him back to the stage. |
-| 2 | Stand Fast | 8% | 3.8 s | J, 3, 4 | Holds the blade up, teeth out. Whoever strikes it is caught and answered at once, and it costs them half their stance. If nobody does, he cuts anyway. |
-| 3 | Come Here | 11% | 4.3 s | 1, 4, S+J | Grab. Throws the hook on its rope, farther than anybody can reach, and pulls them in. Goes through blocks. |
-| 4 | Closing Time | 14% | 6.1 s | – | Finisher. Both hands on the case, all the way over his head, and down. The sword inside it hums. |
-| 5 with the orb | Evenfall | 100% | – | – | Ultimate. He draws the sword he carries, and its shadow falls over everybody in front of him. If it misses, he puts it away again. Whoever it falls on sees the sun go out. |
+| J | First Dark | 2.4% | – | J, 1, 2, 3, S+J, W+J | The katana, from the hip to the shoulder. Keep pressing for the next one. |
+| J, J | Splinter | 2.7% | – |  | The short blade comes back the other way, in the same breath. |
+| J, J, J | Kickstart | 3.2% | – |  | A heel in the stomach, to make room for both of them. |
+| J, J, J, J | Crossfade | 5.6% | 1 s |  | Spins once and lets both blades go through the same place. Throws them up. |
+| W + J | Skyline | 4.6% | 1.6 s | J, 2, 3 | Both blades rip upward from the ground, and take both of you into the air. |
+| S + J | Low Sun | 5.4% | 1.2 s | 1, 3, W+J | Spins on one hand with the katana flat over the ground. Takes their feet away. |
+| Dash, then J | Blackout | 7% | 0.9 s | J, 2 | Out of a dash: he is gone for a moment, and his blade is already through. |
+| In the air: J | Pinwheel | 6% | – | J, 2 | Turns over once with a blade on either side. |
+| In the air: S + J | Sundown | 7% | 1 s | J, 1 | Point down, both hands on the grip, and black fire all the way to the ground. |
+| 1 | Corona | 3.6 + 3.8% | 2.3 s | 4, S+J | Spirals upward in a ring of black fire, both blades out. Gets him back to the stage. |
+| 2 | Not Yet | 8% | 3.8 s | J, 3, 4 | Crosses his blades. Whoever strikes them is caught and answered at once, and it costs them half their stance. If nobody does, he cuts anyway. |
+| 3 | Already There | 11% | 4.3 s | 1, 4, S+J | Grab. Throws the short blade, and where it lands, he is. Goes through blocks. |
+| 4 | Dead of Night | 14% | 6.1 s | – | Finisher. The katana catches fire, black, and comes down on everything in front of him. |
+| 5 with the orb | Evenfall | 100% | – | – | Ultimate. The sun goes black, and he goes through whoever is in front of him, faster than anybody can see. Then he cuts the sky open over them. If he catches nobody, the light comes back. |
 
 Combos:
 
-- **Knock first** (6 hits): J J J 3 1 4
-- **Look who is here** (6 hits): 3 S+J W+J 2 4
-- **Off the hinges** (8 hits): W+J J J J J 3 1 4
-- In EZ Mode: **Knock first** (6 hits) J J J J 3 4; **Round the clock** (10 hits) S+J W+J J J J J 3 2 1 4
+- **Lights flicker** (6 hits): J J J 3 1 4
+- **Already behind you** (6 hits): 3 S+J W+J 2 4
+- **Long way down** (8 hits): W+J J J J J 3 1 4
+- In EZ Mode: **Lights flicker** (6 hits) J J J J 3 4; **All night long** (10 hits) S+J W+J J J J J 3 2 1 4
 
 <!-- end of fighters -->
 
