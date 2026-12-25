@@ -116,7 +116,10 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `field.ts` | The field of snow full of weapons, for his ultimate and portrait; `planted` puts any weapon into the ground |
 | `sen.ts` | Sen's sword, sheath, ribbon, head and eyes, used on the stage, in his portrait and in his cutscene. It imports nothing from `cinema.ts` or `scenes/`, or the imports go in a circle |
 | `iai.ts` | Sen's hands: where sword and sheath point during each move (`CUTS`), and whether the sheath is at his hip. The same machinery as Arsen's (`Rack`), but he keeps what he holds |
-| `stillwater.ts` | What his moves look like (`STILLWATER`): cuts that split, splashes, the pool that really mirrors what stands over it (`pool`), the ripples under a victim, and his held breath |
+| `vesper.ts` | What Vesper wears and carries (`hood`, `breaker`, `casket`, `evenfall`, `rope`, `hook`) and the brushes for his dark: `gloam` (any shape, black with a torn bright edge), `dial` (the path of a clock hand), `flakes`. Imports nothing from `cinema.ts` or `scenes/` |
+| `belfry.ts` | Vesper's hands (`Belfry`, the same machinery as Arsen's `Rack`), what his moves look like (`BELFRY`), and the gauge over somebody whose stance he wears down (`worn`) |
+| `noon.ts` | The causeway, sea and clock tower of Vesper's ultimate at noon, in the evening, with a black sun and at night; `clockface`, `blackSun` |
+| `stillwater.ts` | What Sen's moves look like (`STILLWATER`): cuts that split, splashes, the pool that really mirrors what stands over it (`pool`), the ripples under a victim, and his held breath |
 | `ring.ts` | The place of Ace's ultimate: a boxing ring above the clouds, by night, with its four fires, and in the morning; the same from far away and its floor from above (`MAT`); rows of clouds to fly through. The bird painted on the floor (`bird`, `feather`, `bone`) has the same feathers as his wings |
 | `lake.ts` | The lake of Sen's ultimate at four times of day, and water: `mirror` (reflects anything, in waves), `ring`, `rings`, `splash`, `bead` (one drop) |
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
@@ -135,6 +138,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `scenes/rack.ts` | Arsen's cutscene: him with anything in his hands, his scarf, his face up close, the name of a weapon on the screen (`title`), a weapon without him (`grasped`), the night in a weapon's color (`wash`) |
 | `scenes/corner.ts` | Ace in his cutscene (`scenes/ace.ts`): his face (`mien`), his headband (`tails`), him in every pose with tape and burning fists (`ace`, `ACES`), his wings (`pinions`), what his fist leaves on somebody (`brand`) |
 | `scenes/sheath.ts` | Sen in his cutscene (`scenes/sen.ts`): his poses, and him with the sword in, half out or drawn |
+| `scenes/bellman.ts` | Vesper in his cutscene (`scenes/vesper.ts`): his key drawings (`V`), and him with anything in his hands or the case standing next to him (`vesper`, `box`, `reach`) |
 | `scenes/film.ts`, `fist.ts` | The X-ray: skull, elbow, ribs, cracks; Shinji's fist up close and the blows that break the picture at the end |
 | `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |
@@ -213,6 +217,7 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 - **Blocking** stops everything but grabs. Posture is the damage it can take.
 - **Marks:** moves 1 to 3 leave one, up to three; the 4 sets them off. See `Mark` in `types.ts`.
 - **Held breath:** a fighter with `breath` (Sen) fills `Fighter.breath` while standing still, one per frame. Full, the next hit that isn't inside a combo counts as a counter and uses it up; being hit empties it. The event `breath` has a `victim` when it was used, and none when it just filled up. The CPU waits for it when nobody is near.
+- **Stance:** a fighter with `stance` (Vesper) wears down `Fighter.stance` of whoever he hits (`wearDown` in `combat.ts`; the numbers are `STANCE` in `constants.ts`, how much one takes is `stance.max` of the character). `stanceBy` is who did it, `stanceRest` how long it stays before it recovers. At the maximum the event `open` goes out and the victim is in `ST.BREAK`; `openTo` in `sim.ts` says whether somebody may finish them, and then any attack becomes the move marked `final` (`m4t`), which can't be shaken off. While a `final` move winds up, the camera goes closer if only two are left.
 
 If you add a field to `Fighter` or `GameState`, set it in `newFighter` or `createGame`, and keep it a number, boolean, array or plain object. Copies for rollback and the checksum pick it up by themselves.
 
@@ -371,7 +376,7 @@ Copy the way Arsen was built (`git show 0c6a952 --stat` and the three commits af
 8. Sound: a voice in `voices.ts`, powers in `feats.ts`; `HITS`, `POWERS`, `POPS`, `BLASTS` in `sound.ts`; a score and its hit moment in `scores.ts`, and a fanfare for the victory screen in `WINS`. A test fails without it.
 9. Victory: a pose in `heroes.ts`, and a poster with a line and an act in `posters.ts`. Look at it with `npm run play -- win <id>`.
 10. Balance at 400 fights per pairing, the soak test, and the README (`npx tsx scripts/readme.ts` in `client`, and the tables on marks and ultimates by hand).
-11. The character select has two rows of six, and with eleven fighters and Random both are full: **a twelfth fighter needs a new layout**. The Fighters page has one row for all faces next to "Back", and that is full too. Look at both.
+11. The character select has two rows of seven, and with twelve fighters and Random (as wide as two) both are full: **a thirteenth fighter fits only if Random gets as narrow as the others**. The Fighters page has one row for all faces next to "Back", and that is full too. Look at both.
 12. `scripts/play/`: the lists of names in `strip.js`, `flashes.js` and `life.js`.
 
 ### A move

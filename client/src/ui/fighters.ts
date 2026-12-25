@@ -57,7 +57,7 @@ export function fightersScreen(first: number, color: number, back: () => void, h
     faces.forEach((f, k) => { f.el.classList.toggle('picked', k === i); f.el.setAttribute('aria-pressed', String(k === i)); if (k === i) f.el.dataset.first = ''; else delete f.el.dataset.first; });
     who.replaceChildren(
       lettering(ch.name, 'fx-name'), h('p', { class: 'fx-title' }, ch.title), h('p', {}, ch.playstyle),
-      ch.mark ? h('p', {}, h('b', {}, ch.mark.name), ` ${markNote(ch)}`) : '',
+      ch.mark ? h('p', {}, h('b', {}, ch.mark.name), ` ${markNote(ch)}`) : ch.stance ? h('p', {}, h('b', {}, ch.stance.name), ` ${ch.stance.desc}`) : '',
       h('div', { class: 'stats' }, bar('Speed', ch.bars.speed), bar('Power', ch.bars.power), bar('Weight', ch.bars.weight), bar('Range', ch.bars.range)));
     list.replaceChildren(...groups.map((g) => h('section', { class: `fx-group ${g.entries[0].act.ez === undefined ? g.title.toLowerCase() : `combos ${g.entries[0].act.ez ? 'ez' : 'plain-combos'}`}` }, g.entries[0].act.ez === undefined ? h('h3', {}, g.title) : sets(g.entries[0].act.ez), h('div', {}, ...g.entries.map((e) => {
       const b = h('button', { class: 'nav fx-move', 'data-id': e.id, 'aria-label': `${e.name}: ${e.keys.join(', then ')}`, onclick: () => show(e), onfocus: () => show(e), onpointerenter: () => show(e) });

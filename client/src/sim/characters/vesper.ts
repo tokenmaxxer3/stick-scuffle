@@ -76,7 +76,7 @@ export default defineCharacter({
     // As final as KJ's: see ultimates.test.ts.
     ult2: cutscene('Evenfall', 'It gets dark every evening. Today it is his doing at noon.', 60, SCENE, { dmg: 100, base: 460, growth: 0, angle: 16 }),
   },
-  stance: { name: 'Stance', desc: 'Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Last Bell.', max: 36 },
+  stance: { name: 'Stance', desc: 'Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Last Bell.', max: 39 },
   flow: 2,
   links: { J: 'JWS123', W: 'J23', S: 'W13', X: 'J1', D: 'J2', 1: 'X4', 2: 'J34', 3: 'S14' },
   hooks: {},

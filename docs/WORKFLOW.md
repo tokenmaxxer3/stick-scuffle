@@ -240,6 +240,7 @@ The lists at its top say which second of the clip goes where. It turns the music
 - A canvas that isn't attached to the page may have no real size. Times measured on it mean nothing.
 - On a computer without a graphics card (a cloud session), many game frames pass between two pictures, so a script's key presses arrive late and the same keys can do different damage. That is not a desync. To compare numbers, use low detail, or run `step` in Node as the tests do.
 - Heavy scripts running next to `npm test` (the balance check, for one) can make the audio test time out after 30 s. Run it again on its own before you look for a bug; alone, everything takes 9 s.
+- Every `npm run play` starts its own Chrome on a port of its own (since 2026-12-25). Before that, two at once could share one, and each saved the other's picture.
 - Don't start more than three `npm run play` at the same moment. With four, one got stuck and never ended.
 - Downpour's lightning brightens the whole picture every 840 frames. Compare brightness and colors on another map.
 - A script that stops the clock (`app.advance = () => {}`) right after starting a match also stops the water of the menu, and it covers every picture. Wait 1.5 s first.

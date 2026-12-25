@@ -9,7 +9,8 @@ const percent = (d: string) => (d ? `${d.replaceAll(' × ', '×').replace('up to
 
 const text = ROSTER.map((ch) => {
   const [moves, attacks, , combos] = moveGroups(ch), out = [`### ${ch.name}`, '', `*${ch.title}.* ${ch.playstyle} Weight ${ch.stats.weight.toFixed(2)}, ${ch.stats.airJumps} air jump${ch.stats.airJumps === 1 ? '' : 's'}.`, ''];
-  if (ch.mark) out.push(`**${ch.mark.name}:** ${ch.mark.desc}`, '');
+  const own = ch.mark ?? ch.stance;
+  if (own) out.push(`**${own.name}:** ${own.desc}`, '');
   out.push('| Press | Move | Damage | Cooldown | Goes into | What it does |', '|---|---|---|---|---|---|');
   let press = '';
   for (let key: string | undefined = 'a1'; key; key = ch.moves[key].next) {

@@ -283,6 +283,7 @@ Black and white pictures in quick succession can trigger seizures in people with
 | Shinji | 33 % | 26 % | 25 % | 29 % | 100 % | 62 % | 63 % | 66 %, redrawn 55 % |
 | Arsen | – | – | – | 20 % | – | – | – | 33 %, without cuts between weapons 28 % |
 | Sen (2026-12-24) | – | – | – | 19 % | – | – | – | 20 % |
+| Vesper (2026-12-25) | – | – | – | 15 % | – | – | – | 27 % |
 
 The finishers went up again with the cartoon look, because ink lines, blood and flames in flat tones have harder edges. That is counted on the brightest map; on Singularity the same finisher of Volt's has 3 %. What brought it down a little: scenery outlined in its own colors instead of black.
 

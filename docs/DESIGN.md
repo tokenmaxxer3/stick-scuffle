@@ -94,7 +94,7 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 - Weapons: each one adds an ability on 5, and sword and hammer change the plain attacks into swings. The gun has 6 bullets.
 - KJ is meant as "the staple of the game". Don't rework him unless asked.
 
-## The eleven fighters
+## The twelve fighters
 
 | # | Fighter | Idea | Mechanic | Ultimate |
 |---|---|---|---|---|
@@ -109,8 +109,9 @@ A cartoon with a lot of blood. Stick figures like KJ, with round heads, limbs li
 | 8 | Shinji | Sheer speed, the yellow fighter from *Combat Gods* | Every hit lands a second time half a second later | Too Late |
 | 9 | Arsen | Every weapon there is, the white fighter from *Weapon Master 5* | Another weapon for every move, thirteen in all; what hits you stays in the air around you until the greatsword drives it home | Choose Your Weapon |
 | 10 | Sen | One long sword and still water, after One from *One vs Many* | Stands still to hold his breath; the next hit then counts as a counter. Slow feet, the longest reach | One Breath |
+| 11 | Vesper | The man who rings the evening bell, a character of our own. Bottle green, a bone-white hood with a long tail, a notched sword-breaker, and on his back a case with the hour hand of a clock in it | Only he can break a stance: hits in quick succession wear it down, also through a block; broken, they are on their knees and his next attack is Last Bell | Evenfall |
 
-The number is the index in `ROSTER`. Only the ultimates of KJ, Jun, Shinji, Arsen and Sen knock out at any percentage. The names and titles of Arsen and Sen, and that their ultimates always knock out, were our choice; the owner has been told and may want them different.
+The number is the index in `ROSTER`. Only the ultimates of KJ, Jun, Shinji, Arsen, Sen and Vesper knock out at any percentage. The names and titles of Arsen and Sen, and that their ultimates always knock out, were our choice; the owner has been told and may want them different.
 
 ## Videos the owner sent
 
@@ -127,6 +128,7 @@ Watch the part that matters when you work on these things. How to watch a video 
 | https://www.youtube.com/watch?v=sEaOdUkNUBw | *Jun No More Games*: Jun's ultimate |
 | https://www.youtube.com/watch?v=XEtHpGSSTOU | *Combat gods II*: Jun's moves (the red fighter) |
 | https://www.youtube.com/watch?v=7Vr5-AlNF8w | *Weapon Master 5* by YeonAnims: everything about Arsen. "Take huge inspiration (pretty much copy) and then also use the sound effects". The owner sent the whole file |
+| https://www.youtube.com/watch?v=mcG93FZupiA | From 0:26 to 0:39: how the effects of Vesper's ultimate should feel. What we took from it: near darkness and stillness first, a slow gathering, one long look at the face, then solid black and white shapes with hot torn edges that fill the picture, break into pieces, and leave a small warm light. What we didn't: its character, sword, wave or shots |
 | https://www.youtube.com/watch?v=PRNCg6ichcU | *Persona 5 Royal*, what comes after an All-Out Attack: inspiration for the victory screen |
 | https://www.youtube.com/watch?v=V8ffG-LDMjE | *Persona 3 Reload*, the same |
 | https://www.youtube.com/watch?v=VqJnmphV9R8 | *Persona 5 Royal*, menus: how one section turns into the next |
@@ -162,6 +164,9 @@ Six more were suggested later on 2026-12-24, when the owner asked for characters
 - **Surest: One.** A whole sword fight as stick figures (One vs Skid, 3:20 to 4:40), with a character in it. The owner then said "Just his ultimate first": show the ultimate of a new fighter before the rest is built.
   - **Who Sen is:** he waits. Nothing on him moves that doesn't have to, he never looks at whoever attacks him, and he cuts once. No rows of fast cuts (that is Zip), no second weapon (Arsen), no shouting: his portrait never opens its mouth.
   - **What his moves are made of:** the sword is in its sheath unless he is cutting, and goes back before the other one falls. The sheath fights too (a blow under the chin, the hook of his grab). Water shows the truth before it happens: in Reflection he cuts the picture in the pool, and the one above it bleeds.
+- **Vesper: a fighter from another game, asked for by name.** The owner asked for one on 2026-12-25 and then for two things in particular: an ultimate with a black sword, and a posture that breaks and allows a deathblow. Characters, names and swords of other games stay out (rule 4 in [CLAUDE.md](../CLAUDE.md)), so we said so and built a fighter of our own around those two wishes. Do the same the next time: keep what it should feel like, invent who it is.
+  - **Who Vesper is:** a craftsman at the end of a long day, not a killer. He rings the bell, he wants everybody to go home. He is never angry, he says little, and he does everything thoroughly.
+  - **What his moves are made of:** ordinary blows are steel, oak and brass, and they *ring* (double rings of light, a bell in every sound). The dark is saved up: solid black with a torn ivory edge belongs only to Last Bell and Evenfall. Everything of his follows the clock: up is twelve, down is six, and a big swing goes clockwise.
 - **Good chance: Blot, Toll, Swap.** Great footage, but from films and anime, so every pose has to be turned into a stick figure first.
 - **Half: Lucky, Slugger, Tipsy, King.** For the first three the moves are clear, but the drawings are plain and the ultimate would be our own invention. King is the other way round: superb pictures, but only seconds of him, so the moves would be ours.
 - **Not judged:** the time fighter; his video couldn't be looked at that day.
