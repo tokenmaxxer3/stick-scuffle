@@ -6,8 +6,8 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `b5bdc67` (2026-12-24): a victory screen after every match, different for each fighter, and menus that change under water. Earlier the same day: Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
-- **Waiting on `next`:** Ace's new cutscene, and skipping cutscenes by vote. Both are finished and checked, and go live when the owner says so. The owner wanted to try them on the local page first ("let me test", 2026-12-25); nothing heard yet.
+- **Live:** the game as of commit `bba142e` (2026-12-25): Ace's new cutscene, and skipping cutscenes by vote. On 2026-12-24: a victory screen after every match, different for each fighter, and menus that change under water; Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
+- **Waiting on `next`:** nothing. The branch is deleted; make a new one for the next change to the game.
 - **Next step:** the cutscenes that still have the weakness the owner named, one after the other: Brick, Zip, Volt, Comet and Twine; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). The owner started this on 2026-12-25 ("Start on cutscenes, beginning with ace"), and Ace's is done. The owner hasn't said yet what they think of the victory screens, the menus and Sen. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Waiting for the owner:** whether they like the names and titles of Arsen and Sen, the lines on the eleven victory posters ("OUT COLD.", "THE HUNT IS OVER." and so on), and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
@@ -29,12 +29,19 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-25: The owner tries out what is on `next`
+### 2026-12-25: Ace's cutscene and skipping are live
+
+- **Asked:** "Put it live", after trying it on the local page.
+- **Done:** `next` merged into `main` (`bba142e`), page deployed, `next` deleted.
+- **Checked on the public page:** a skip with Space in Training, from the hint to the blow; Ace's whole ultimate, 199 pictures per second, with one late picture of 123 ms at the hit, the known first-time hitch, while two other games ran next to it; Sen against Ace online without a desync; the server answers.
+- **Not checked there:** two players voting. The script needs a dev build to hand out an ultimate; on the local page it works.
+
+### 2026-12-25: The owner tries out what was on `next`
 
 - **Asked:** "let me test", when we asked whether to put it live.
 - **Done:** started the local page and the local server again (they had stopped with the desktop app), opened the page for the owner, and told them how to get to a cutscene. No change to the game.
 
-### 2026-12-25: Cutscenes can be skipped (on `next`)
+### 2026-12-25: Cutscenes can be skipped (live since 2026-12-25, `bba142e`)
 
 - **Asked:** "add skipping cutscenes. If all players vote yes, it gets skipped. CPU does not count only real players. keybind should be space."
 - **Done:** in the cutscene of an ultimate, Space is a vote to skip it (A on a gamepad). Once every real player has voted, it jumps to its last third of a second, and the blow and everything after it come exactly as if everybody had watched. Alone against CPUs, or in Training, one press is enough. A small hint in the corner shows the key, green once you have voted, and with several players a dot in everybody's color, full once they have voted. The README and the Controls screen say it, too.
@@ -43,7 +50,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Checked:** for all eleven fighters, that the match after a skip is the same as after watching, down to the last number; two players through the real server, one voting after the other; one player against three CPUs, in high and low detail; a pretended gamepad in Training; no jump after a skip, no late picture; the last pictures of all eleven cutscenes; the Controls screen. 539 tests, the build, balance (worst pairing 64 to 36, as before), and the soak test, which now votes too: 41 of 47 cutscenes skipped over a bad connection, no desync.
 - **Not checked:** how the music sounds when it is cut off, a real gamepad, and three or four people voting online (only in tests).
 
-### 2026-12-25: Ace's cutscene, drawn from scratch (on `next`)
+### 2026-12-25: Ace's cutscene, drawn from scratch (live since 2026-12-25, `bba142e`)
 
 - **Asked:** "Start on cutscenes, beginning with ace", and "You can also look at arsen and sen, they have good quality cutscenes."
 - **Why the old one was weak:** 12.6 seconds of beats of 0.2 s, fire in front of almost every picture, the model from the fights, a victim who did nothing, no idea and no quiet moment. Sen's and Arsen's have one place, one idea, close-ups between the wide shots, a victim who acts, and an aftermath.

@@ -175,7 +175,7 @@ Only after the owner has said "Put it live".
    git branch -d next
    ```
 
-3. Wait for the page, about a minute and a half: `gh run watch` (or `gh run list -L 1`). Without `gh`, load the page every 10 seconds until its `assets/index-*.js` contains a text that is new.
+3. Wait for the page, about a minute and a half: `gh run watch` (or `gh run list -L 1`). Without `gh` (it was missing on the owner's PC on 2026-12-25), load the page every 10 seconds until its `assets/index-*.js` contains a text that is new; `https://api.github.com/repos/tokenmaxxer3/stick-scuffle/actions/runs?per_page=1` says without signing in how the deploy is doing.
 4. The server restarts too, which ends matches being played. It answers at https://stick-scuffle-server.onrender.com/health. If you changed `shared` or `server`, ask it for something only the new version does; answering is not enough.
 5. Check that the page is the new one: its `assets/index-*.js` contains a text that is new.
 6. Play it: `npm run play -- online --live`, and what you changed, for example `npm run play -- ultimate Shinji --live`. Look at the pictures.
