@@ -70,6 +70,9 @@ export interface Fighter {
   marks: number; // left on them by `markBy`'s moves, gone after `markLeft` frames
   markBy: number;
   markLeft: number;
+  stance: number; // how far theirs is worn down by somebody with a `CharacterDef.stance`; at its `max` it is broken
+  stanceBy: number;
+  stanceRest: number; // frames until it starts to recover, or until it can be worn down again after it was broken
   breath: number; // rises while he stands still, for those who have a `CharacterDef.breath`. Full, his next hit counts as a counter hit; being hit takes it away
   kos: number;
   falls: number;
@@ -150,7 +153,7 @@ export interface GameState {
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */
 export interface SimEvent {
   id: string; // unique per (frame, fighter, what): replays during rollback are deduped by id
-  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'breath' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop' | 'puff' | 'clash' | 'parry' | 'burst' | 'windup' | 'slip' | 'tech' | 'guts';
+  kind: 'hit' | 'ko' | 'jump' | 'land' | 'turn' | 'attack' | 'dodge' | 'counter' | 'breath' | 'open' | 'armor' | 'shoot' | 'gun' | 'spawn' | 'pickup' | 'throw' | 'crate' | 'walljump' | 'block' | 'break' | 'grab' | 'blink' | 'dash' | 'orb' | 'catch' | 'ult' | 'scene' | 'blast' | 'charge' | 'pop' | 'puff' | 'clash' | 'parry' | 'burst' | 'windup' | 'slip' | 'tech' | 'guts';
   frame: number;
   slot: number;
   x: number;
@@ -160,6 +163,7 @@ export interface SimEvent {
   kb?: number;
   charge?: number; // 0..1, how far a move is charged
   marks?: number; // how many of them were set off
+  stance?: number; // 0..1, how far their stance is worn down now
   move?: string; // which of the character's moves it came from
   dx?: number; // direction for hits / KOs, how far a teleport went
   dy?: number;
@@ -236,6 +240,7 @@ export interface MoveDef {
   next?: string; // string: attacking again continues here
   duck?: number; // how much of their height is left to hit while it runs
   bounce?: number; // the attacker is thrown up this fast when it lands
+  final?: boolean; // a combo before it doesn't weaken it, and it can't be shaken off
   repeat?: number; // how often it fits into a combo, instead of once
   grab?: string; // catches instead of hitting (also through a block) and goes on with this throw
   /** A throw: [frame, forward, up] keys for where the victim is held. Its hitboxes hurt only the victim, each on its `start` frame; the last one lets go. */
@@ -261,7 +266,7 @@ export interface Body {
   thigh: number;
   shin: number;
   line: number; // stroke width
-  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj' | 'jun' | 'shinji' | 'arsen' | 'sen';
+  accessory: 'headband' | 'helmet' | 'scarf' | 'antenna' | 'spikes' | 'tophat' | 'kj' | 'jun' | 'shinji' | 'arsen' | 'sen' | 'vesper';
 }
 
 export interface CpuProfile {
@@ -309,6 +314,8 @@ export interface CharacterDef {
   mark?: Mark;
   /** Frames he has to stand still until he holds his breath (see Fighter.breath). */
   breath?: number;
+  /** What he can wear down until it breaks, and how much it takes (see Fighter.stance). */
+  stance?: { name: string; desc: string; max: number };
   /** How many of 1-3 fit into one combo. Every one after that costs guts. */
   flow: number;
   /** What a landed move can go straight on into: J the string, W and S those plus attack, X the dive, D the attack out of a dash or in the air, 1-4. This is what makes everybody's combos their own. */
@@ -319,7 +326,7 @@ export interface CharacterDef {
   combos: ComboDef[];
   /** The same for EZ Mode, where everything goes into everything. */
   ezCombos: ComboDef[];
-  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji' | 'arsen' | 'sen';
+  sound: 'ace' | 'brick' | 'zip' | 'volt' | 'comet' | 'twine' | 'kj' | 'jun' | 'shinji' | 'arsen' | 'sen' | 'vesper';
 }
 
 export interface ComboDef {

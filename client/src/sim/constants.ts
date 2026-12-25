@@ -81,6 +81,8 @@ export const RETURNED = 60; // `move` of every shot a parry has sent back: it is
 export const STOP_SHORT = 26; // how far in front of somebody a dash attack comes to a halt
 export const BURST_AFTER = 2; // hits before anybody can break out
 export const BURST = { at: 5, frames: 36, invuln: 15, r: 96, dmg: 3, base: 66, angle: 38 };
+/** Wearing down a stance (see CharacterDef.stance): what a blocked and a parried or countered hit are worth, how long it lasts, and how it breaks. */
+export const STANCE = { blocked: 1.5, caught: 15, rest: 80, regen: 0.3, open: 84, hitstop: 20, calm: 330, reach: 150 };
 /** The finisher at the end of a combo is seen coming: this many frames before it lands, and up to `DELAY` more while 4 is held. */
 export const WINDUP = 24;
 export const DELAY = 16;

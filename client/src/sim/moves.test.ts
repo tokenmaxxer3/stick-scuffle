@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
-import { PHASE, ST, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, LATE, POSTURE } from './constants';
+import { PHASE, ST, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_GRAB, LATE, POSTURE } from './constants';
 import { ROSTER } from './characters';
 import { STAGES } from './stages';
 import type { SimEvent } from './types';
@@ -345,6 +345,59 @@ describe('Sen holds his breath', () => {
     const { s, a, v } = duel(SEN, 34);
     for (let t = 0; t < 40; t++) step(s, [t === 0 ? IN_MOVES[1] : 0, t === 0 ? IN_ATTACK : 0], null);
     expect([a.percent, v.percent > 5]).toEqual([0, true]);
+  });
+});
+
+describe('Vesper breaks their stance', () => {
+  const VESPER = ROSTER.findIndex((c) => c.id === 'vesper'), max = ROSTER[VESPER].stance!.max;
+  /** He keeps pressing Attack for `t` frames, and they hold `held`. */
+  const press = (t: number, held = 0, char = VESPER, ez = false) => {
+    const { s, a, v } = duel(char, 34), ev: SimEvent[] = [];
+    s.ez = ez;
+    const go = (n: number, mine = (i: number) => (i % 8 === 0 ? IN_ATTACK : 0)) => { for (let i = 0; i < n; i++) step(s, [mine(i), held], ev); };
+    go(20, () => 0); // a guard that has just gone up parries
+    go(t);
+    return { s, a, v, ev, go, has: (kind: string) => ev.filter((e) => e.kind === kind).length };
+  };
+  it('with hits close together, and one more press is Last Bell', () => {
+    const { v, a, ev, go, has } = press(0);
+    v.stance = max - 1;
+    v.stanceBy = 0;
+    go(12);
+    expect([has('open'), v.state]).toEqual([1, ST.BREAK]);
+    const before = v.percent;
+    go(90);
+    expect(ev.filter((e) => e.kind === 'hit' && e.move === 'm4t').length).toBe(1);
+    expect(v.percent - before).toBeGreaterThan(14); // nothing takes the edge off it
+    expect([v.stance, v.stanceRest > 0, a.percent]).toEqual([0, true, 0]);
+  });
+  it('and nobody shakes Last Bell off', () => {
+    const { s, a, v } = duel(VESPER, 34);
+    Object.assign(v, { stance: max, stanceBy: 0, state: ST.BREAK, timer: 40 });
+    for (let t = 0; t < 90; t++) step(s, [t === 1 ? IN_MOVES[1] : 0, t % 2 ? IN_GRAB : 0], null);
+    expect([v.percent > 14, a.percent]).toEqual([true, 0]);
+  });
+  it('through a block faster than without one, and a whole string of attacks is not enough', () => {
+    const open = press(70), blocked = press(26, IN_BLOCK);
+    expect([open.v.stance > 8, open.has('open')]).toEqual([true, 0]);
+    expect(blocked.v.stance / blocked.has('block')).toBeGreaterThan(3);
+  });
+  it('but it comes back when he lets go of them, and they get up by themselves', () => {
+    const { v, go } = press(30), worn = v.stance;
+    go(300, () => 0);
+    expect([worn > 0, v.stance]).toEqual([true, 0]);
+    Object.assign(v, { stance: max, stanceBy: 0, state: ST.BREAK, timer: 20 });
+    go(30, () => 0);
+    expect([v.state, v.stance, v.stanceRest > 0]).toEqual([ST.IDLE, 0, true]);
+  });
+  it('catches a blow with Stand Fast, which takes a good part of it', () => {
+    const { s, a, v } = duel(VESPER, 34);
+    for (let t = 0; t < 40; t++) step(s, [t === 0 ? IN_MOVES[1] : 0, t === 0 ? IN_ATTACK : 0], null);
+    expect([a.percent, v.stance > max / 2]).toEqual([0, true]);
+  });
+  it('in EZ Mode too, and nobody else can', () => {
+    expect(press(30, 0, VESPER, true).v.stance).toBeGreaterThan(0);
+    ROSTER.forEach((c, i) => { if (i !== VESPER) expect(press(60, 0, i).v.stance).toBe(0); });
   });
 });
 

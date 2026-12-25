@@ -3,7 +3,7 @@
 // It only drives players offline (Practice vs CPU, the balance script); online it only plays out the final-KO look-ahead on a copy.
 import { ROSTER } from '../sim/characters';
 import { STAGES } from '../sim/stages';
-import { doomedBy, gunLoaded, linkOf, touchesCrate, touchesOrb } from '../sim/sim';
+import { doomedBy, gunLoaded, linkOf, openTo, touchesCrate, touchesOrb } from '../sim/sim';
 import { ST, PHASE, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT, LOW, POSTURE, BURST, BURST_AFTER, DELAY, SLIP_WINDOW, WINDUP } from '../sim/constants';
 import { strung } from '../sim/combat';
 import type { GameState, Fighter } from '../sim/types';
@@ -146,7 +146,9 @@ export class Cpu {
     if (me.state === ST.ATTACK && me.moveHit) {
       this.plan = [];
       if (me.queue.length || this.rand() > 0.02 + 0.2 * this.skill * this.skill) return 0;
-      const prey = s.fighters[me.target], cost = (n: number) => (ready(n) ? linkOf(s, me, prey, slotOf(n)) : 0);
+      const prey = s.fighters[me.target];
+      if (openTo(me, prey)) return press(0);
+      const cost = (n: number) => (ready(n) ? linkOf(s, me, prey, slotOf(n)) : 0);
       // They may be about to break out: the smart ones stop now and then, and block.
       if (prey.guts >= 1 && prey.comboCount >= BURST_AFTER && me.grounded && this.rand() < 0.12 * this.skill) return this.queue([0, 0, ...Array(16).fill(IN_BLOCK)]);
       if (ch.moveList[me.move].next && cost(0) && this.rand() < 0.6) return press(0);
@@ -157,6 +159,8 @@ export class Cpu {
       if (kill) return this.queue(Array(this.rand() < 0.45 * this.skill ? 8 + Math.floor(this.rand() * (WINDUP + DELAY)) : 2).fill(press(4)));
       return links.length ? press(links[Math.floor(this.rand() * links.length)]) : 0;
     }
+    const kneeling = s.fighters.find((f) => openTo(me, f));
+    if (kneeling && this.rand() < 0.05 + 0.3 * this.skill) return this.queue([press(0), 0]);
     if (this.plan.length) return this.plan.shift()!;
     if (me.state === ST.ATTACK || me.state === ST.JUMPSQUAT || me.state === ST.DODGE) return 0;
 

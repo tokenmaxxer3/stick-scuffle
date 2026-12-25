@@ -2,12 +2,12 @@
 import {
   MARKS, ST, LAUNCH_SCALE, HITSTUN_PER_KB, WEIGHT_EFFECT, JUGGLE_LIFT, MAX_PERCENT,
   COMBO_DMG, COMBO_KB, STALE_MULT, WEAPON_MULT, BULLET, WEB, WEB_DRAG, CLONE, CLONE_SIGHT, CLONE_STAY, LATE, LATE_GAP, STRUNG, ORB, ULT_DRAG, ULT_HITSTOP,
-  BREAKOUT, BURST, CLASH, COUNTER_MULT, GUTS_DEALT, GUTS_PARRY, GUTS_TAKEN, LIGHT_START, STAGGER_FRAMES, STEER, RETURNED, IN_DOWN, IN_LEFT, IN_RIGHT, IN_UP,
+  BREAKOUT, BURST, CLASH, COUNTER_MULT, GUTS_DEALT, GUTS_PARRY, GUTS_TAKEN, LIGHT_START, STAGGER_FRAMES, STANCE, STEER, RETURNED, IN_DOWN, IN_LEFT, IN_RIGHT, IN_UP,
 } from './constants';
 import { dir } from './dirs';
 import { ROSTER } from './characters';
 import { STAGES, platformX } from './stages';
-import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, aimAngle, catchOrb, nearbyFoe, type Emit } from './sim';
+import { isInvulnerable, moveOf, startMove, setState, endCombo, leaveGround, heldBy, breakPosture, aimAngle, catchOrb, nearbyFoe, openTo, type Emit } from './sim';
 import type { Fighter, GameState, MoveDef } from './types';
 
 interface HitParams {
@@ -142,7 +142,7 @@ export function resolveCombat(s: GameState, emit: Emit) {
       const o = s.orb;
       if (o && (cx - o.x) * (cx - o.x) + (cy - o.y) * (cy - o.y) <= (r + ORB.r) * (r + ORB.r)) catchOrb(s, a, emit);
       for (const v of s.fighters) {
-        if (v === a || a.hitMask & (1 << v.slot) || !canBeHit(v)) continue;
+        if (v === a || a.hitMask & (1 << v.slot) || !canBeHit(v) || (openTo(a, v) && ROSTER[a.char].groups[a.move] < 5)) continue; // what he is still doing doesn't knock them out of it
         const reeled = mv.leash && a.moveFrame === start && strung(s, a, v, mv.leash);
         if (!reeled && !touches(cx, cy, r, v)) continue;
         a.hitMask |= 1 << v.slot;
@@ -170,8 +170,8 @@ export function resolveCombat(s: GameState, emit: Emit) {
   }
 }
 
-function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emit: Emit) {
-  if (v.state !== ST.HITSTUN && v.state !== ST.GRABBED) endCombo(v);
+export function catchVictim(s: GameState, a: Fighter, v: Fighter, throwKey: string, emit: Emit) {
+  if (v.state !== ST.HITSTUN && v.state !== ST.GRABBED && v.state !== ST.BREAK) endCombo(v);
   for (const h of s.fighters) if (h.grab === v.slot) h.grab = -1;
   if (Math.abs(v.x - a.x) > 30) a.facing = v.x > a.x ? 1 : -1; // reeled in from behind
   startMove(s, a, throwKey, emit);
@@ -202,6 +202,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     startMove(s, v, vm.counter.strike, emit, a.slot);
     v.invuln = Math.max(v.invuln, 20);
     emit({ kind: 'counter', slot: v.slot, x: v.x, y: v.y - 40, char: v.char, tag: `${a.slot}` });
+    if (p.melee) wearDown(v, a, STANCE.caught, emit);
     return;
   }
 
@@ -220,12 +221,13 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
       v.timer = Math.floor(4 + dmg * 0.6);
       emit({ kind: 'block', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, dmg, tag: `${p.moveId}-${v.slot}` });
     }
+    wearDown(a, v, dmg * STANCE.blocked, emit);
     return;
   }
 
   const key = ROSTER[a.char].moveKeys[p.moveId % 64];
   const plain = ROSTER[a.char].groups[p.moveId % 64] === 0;
-  const comboing = v.state === ST.HITSTUN || v.state === ST.GRABBED;
+  const comboing = v.state === ST.HITSTUN || v.state === ST.GRABBED || openTo(a, v); // broken in the middle of a combo, it goes on
   // Caught in the middle of something, or right after a breakout that touched nobody.
   const caught = !s.ez && !comboing && !p.ult && p.weapon !== LATE && ((v.state === ST.ATTACK && !v.moveHit) || v.state === ST.BURST);
   // He held his breath for this one (in EZ Mode too: it is his own doing, not their mistake).
@@ -235,7 +237,7 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
     v.comboMult = s.ez ? 1 : counter || v.state === ST.BREAK ? 1.1 : plain ? LIGHT_START : 1;
   }
   const n = Math.min(v.comboCount, 63); // hits before this one
-  const tired = p.ult ? 0 : n;
+  const tired = p.ult || ROSTER[a.char].moveList[p.moveId % 64]?.final ? 0 : n;
   // A move used again in the same combo is stale, but later hits of one swing (multi-hits, launch finishers) are not.
   const stale = !(p.melee && a.moveHit) && v.comboMoves.includes(p.moveId);
   const mark = ROSTER[a.char].mark;
@@ -354,16 +356,35 @@ function applyHit(s: GameState, a: Fighter, v: Fighter, p: HitParams, emit: Emit
   v.comboMoves.push(p.moveId);
   if (v.comboCount >= 2) a.longestCombo = Math.max(a.longestCombo, v.comboCount);
 
+  if (ROSTER[a.char].groups[p.moveId % 64] < 4) wearDown(a, v, p.dmg * p.mult, emit);
+
   ROSTER[a.char].hooks.onHit?.(a, v, s, key);
   emit({
     kind: 'hit', slot: a.slot, victim: v.slot, x: p.x, y: p.y, char: a.char, move: key, dmg, kb,
-    dx: v.lvx, dy: v.lvy, heavy: kb > 90, counter: caught || undefined, weapon: p.weapon, tag: `${p.moveId}-${v.slot}`,
+    dx: v.lvx, dy: v.lvy, heavy: kb > 90, counter: caught || undefined, stance: v.stanceBy === a.slot ? v.stance / (ROSTER[a.char].stance?.max ?? 1) : undefined, weapon: p.weapon, tag: `${p.moveId}-${v.slot}`,
   });
   if (pop && mark!.chain && p.melee) for (const o of s.fighters) {
     const [cx, cy] = [o.x - v.x, o.y - v.y];
     if (o === a || o === v || a.hitMask & (1 << o.slot) || !canBeHit(o) || cx * cx + cy * cy > mark!.chain ** 2) continue;
     applyHit(s, a, o, { ...p, dmg: 5, base: 44, growth: 40, melee: false, dirX: cx < 0 ? -1 : 1, x: o.x, y: o.y - 36 }, emit);
   }
+}
+
+/** `a` lands something on `v`: a little less of their stance is left. At its end they drop to their knees, wherever they are. */
+function wearDown(a: Fighter, v: Fighter, by: number, emit: Emit) {
+  const max = ROSTER[a.char].stance?.max;
+  if (!max || (!v.stance && v.stanceRest) || (v.stanceBy === a.slot && v.stance >= max)) return;
+  v.stance = Math.min(max, (v.stanceBy === a.slot ? v.stance : 0) + by);
+  v.stanceBy = a.slot;
+  v.stanceRest = STANCE.rest;
+  if (v.stance < max) return;
+  setState(v, ST.BREAK);
+  v.move = v.chase = v.doom = v.grab = -1;
+  v.queue.length = 0;
+  v.timer = STANCE.open;
+  v.vx = v.vy = v.lvx = v.lvy = v.hitstun = 0;
+  a.hitstop = v.hitstop = STANCE.hitstop;
+  emit({ kind: 'open', slot: a.slot, victim: v.slot, x: v.x, y: v.y - 36, char: a.char, dx: a.facing, tag: `${v.slot}` });
 }
 
 /** Blocked at the last moment: whoever swung staggers, and whatever was shot flies back. */
@@ -381,6 +402,7 @@ function parry(s: GameState, a: Fighter, v: Fighter, p: Pick<HitParams, 'x' | 'y
     a.hitstop = 9;
     setState(a, ST.BREAK);
     a.timer = STAGGER_FRAMES;
+    wearDown(v, a, STANCE.caught, emit);
   }
   emit({ kind: 'parry', slot: v.slot, victim: a.slot, x: p.x, y: p.y, char: v.char, dx: -p.dirX, tag: `${p.moveId}` });
 }

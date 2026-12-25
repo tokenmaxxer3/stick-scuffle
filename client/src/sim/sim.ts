@@ -3,13 +3,13 @@
 import {
   MARKS, MAX_PERCENT, IN_LEFT, IN_RIGHT, IN_DOWN, IN_JUMP, IN_DODGE, IN_GRAB, IN_MOVES, IN_UP, IN_ATTACK, IN_BLOCK, IN_AIM, BASIC, UPTILT,
   ST, PHASE, COUNTDOWN_FRAMES, TIMER_FRAMES, BUFFER_FRAMES, MOVE_BUFFER_FRAMES, MOVE_QUEUE, STRING_FRAMES, CHASE_RANGE, CHASE_SPEED, CHASE_DRIFT, HOLD_PULL, BEHIND, JUMPSQUAT_FRAMES, LAND_LAG,
-  POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
+  STANCE, POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, TAP_FRAMES, DASH_FRAMES, DASH_DECAY, DASH_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
   CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO, ORB, ULT_FREEZE, LATE_GAP, SKIP,
   LOW, BURST, BURST_AFTER, STOP_SHORT, DELAY, EZ_QUEUE, GUTS_SLIP, PARRY_AGAIN, PARRY_FRAMES, SLIP_SPEED, SLIP_WINDOW, TECH_FRAMES, WINDUP,
 } from './constants';
-import { burstOut, earn, landLate, resolveCombat, touches, updateProjectiles, spawnProjectile } from './combat';
+import { burstOut, catchVictim, earn, landLate, resolveCombat, touches, updateProjectiles, spawnProjectile } from './combat';
 import { DEFAULT_BREAKOUTS } from '@stick/shared';
 import { STAGES, platformX, platformOffset } from './stages';
 import { ROSTER } from './characters';
@@ -71,7 +71,7 @@ export function newFighter(slot: number, char: number, color: number, x: number,
     jumpsLeft: ROSTER[char].stats.airJumps, airDodgeUsed: false, airDashUsed: false, recoveryUsed: false, wallJumpUsed: false,
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, dashCd: 0, tap: 0, invuln: 0, hitstun: 0, hitstop: 0,
     prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0, bufDash: 0,
-    comboCount: 0, comboDmg: 0, comboBy: -1, comboMult: 1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000, marks: 0, markBy: -1, markLeft: 0, breath: 0,
+    comboCount: 0, comboDmg: 0, comboBy: -1, comboMult: 1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000, marks: 0, markBy: -1, markLeft: 0, stance: 0, stanceBy: -1, stanceRest: 0, breath: 0,
     kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO, ult: false, cpu: false,
   };
 }
@@ -100,7 +100,10 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
   holdVictims(s);
   resolveCombat(s, emit);
   if (!s.fighters.some(stopsTime)) {
-    for (const f of s.fighters) wearMarks(s, f, emit);
+    for (const f of s.fighters) {
+      wearMarks(s, f, emit);
+      recover(s, f);
+    }
     updateProjectiles(s, emit);
     if (s.weapons) {
       updateCrates(s, emit);
@@ -168,6 +171,22 @@ function wearMarks(s: GameState, f: Fighter, emit: Emit) {
     s.fighters[f.markBy].damageDealt += burn * f.marks;
   }
   if (--f.markLeft <= 0) f.marks = 0;
+}
+
+/** A stance comes back once nobody has worn it down for a moment. A broken one is whole again after the deathblow, or when they are back on their feet. */
+function recover(s: GameState, f: Fighter) {
+  if (f.stance && f.stance >= (ROSTER[s.fighters[f.stanceBy].char].stance?.max ?? 0)) { // in the menu's fight whoever wore it down may have been replaced
+    if (f.state === ST.BREAK || f.state === ST.GRABBED) return;
+    f.stance = 0;
+    f.stanceRest = STANCE.calm;
+  } else if (f.stanceRest > 0) f.stanceRest--;
+  else f.stance = Math.max(0, f.stance - STANCE.regen);
+}
+
+/** Whether `v` is on their knees in front of `a`, who can end it with any attack. */
+export function openTo(a: Fighter, v: Fighter): boolean {
+  const st = ROSTER[a.char].stance;
+  return !!st && v.state === ST.BREAK && v.stanceBy === a.slot && v.stance >= st.max && Math.abs(v.x - a.x) < STANCE.reach && Math.abs(v.y - a.y) < 100;
 }
 
 export function setState(f: Fighter, state: number) {
@@ -278,7 +297,10 @@ function updateFighter(s: GameState, f: Fighter, input: number, emit: Emit) {
       break;
     case ST.BREAK:
       if (f.grounded) friction(f, st.friction);
-      if (--f.timer <= 0) setState(f, f.grounded ? ST.IDLE : ST.AIR);
+      if (--f.timer <= 0) {
+        setState(f, f.grounded ? ST.IDLE : ST.AIR);
+        endCombo(f);
+      }
       break;
     case ST.GRABBED:
       if (!s.ez && shakeOff(s, f, emit)) break;
@@ -414,7 +436,7 @@ function escape(s: GameState, f: Fighter, hx: number, emit: Emit): boolean {
 /** A grab out of nowhere can be shaken off right away with Grab. One at the end of a hit cannot. */
 function shakeOff(s: GameState, f: Fighter, emit: Emit): boolean {
   const h = f.bufGrab && f.stateFrame <= TECH_FRAMES && f.comboCount === 0 ? s.fighters.find((o) => heldBy(s, o) === f) : null;
-  if (!h || moveOf(h)!.ult) return false;
+  if (!h || moveOf(h)!.ult || moveOf(h)!.final) return false;
   f.bufGrab = 0;
   h.grab = -1;
   for (const [a, b] of [[f, h], [h, f]]) {
@@ -552,6 +574,14 @@ function tryActions(s: GameState, f: Fighter, hx: number, down: boolean, emit: E
 function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emit: Emit): boolean {
   const ch = ROSTER[f.char];
   let slot = f.queue[0];
+  const open = slot !== 4 && s.fighters.find((v) => openTo(f, v));
+  if (open) {
+    f.queue.length = 0;
+    f.stringTimer = 0;
+    faceFoe(f, open);
+    catchVictim(s, f, open, 'm4t', emit);
+    return true;
+  }
   if ((slot === UPTILT || slot === LOW) && f.cds[slot] > 0 && !(f.state === ST.ATTACK && f.moveHit)) slot = BASIC; // mashed with W or S held
   const linked = f.state === ST.ATTACK && f.moveHit;
   const basic = gunLoaded(f) ? 'shot' : f.stringTimer > 0 ? ch.moveKeys[f.stringNext] : linked ? 'a1' : f.state === ST.DASH ? 'rush' : f.grounded ? 'a1' : 'air';
@@ -586,6 +616,7 @@ function useMove(s: GameState, f: Fighter, hx: number, prey: Fighter | null, emi
 
 /** What a move that landed on `v` can go on into with this slot: 0 nothing, 1 it can, 2 for some guts. */
 export function linkOf(s: GameState, f: Fighter, v: Fighter, slot: number): number {
+  if (slot !== 4 && openTo(f, v)) return 1;
   if (s.ez) return slot !== 4 || f.weapon || f.ult ? 1 : 0;
   const ch = ROSTER[f.char], from = ch.groups[f.move];
   if (from === 4 || from === 6) return 0;
@@ -1166,7 +1197,7 @@ function checkBlastZone(s: GameState, f: Fighter, emit: Emit) {
   f.weapon = 0;
   f.ult = false;
   f.lastHitBy = -1;
-  f.marks = 0;
+  f.marks = f.stance = f.stanceRest = 0;
   endCombo(f);
 }
 

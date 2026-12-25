@@ -6,7 +6,7 @@ import { IN_ATTACK, IN_BLOCK, IN_GRAB, IN_JUMP, IN_MOVES, ORB, PHASE, SKIP, ST }
 import type { SimEvent } from './types';
 
 /** Whoever these catch is out, whatever their %. */
-const FINAL = ['kj', 'jun', 'shinji', 'arsen', 'sen'];
+const FINAL = ['kj', 'jun', 'shinji', 'arsen', 'sen', 'vesper'];
 
 function game(char = 0, weapons = false) {
   const s = createGame({ stage: 1, stocks: 3, timer: false, weapons, seed: 5, players: [{ char, color: 0 }, { char: 0, color: 1 }] });
