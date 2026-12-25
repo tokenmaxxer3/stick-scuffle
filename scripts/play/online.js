@@ -1,7 +1,7 @@
 // Two players in one page, through the real server: create a room, join it, fight for 26 seconds, and look for desyncs.
-// npm run play -- online [fighter] [fighter] [ez|skip] [--live]. With `ez` the host turns on EZ Mode. With `skip` the first one lands the ultimate and both
+// npm run play -- online [fighter] [fighter] [ez|skip] [map, by name] [--live]. With `ez` the host turns on EZ Mode. With `skip` the first one lands the ultimate and both
 // vote to skip its cutscene, one after the other (not with --live: only a dev build lets the script hand out an ultimate).
-const [one = 'Shinji', two = 'Ace', mode = ''] = args, ez = mode === 'ez', players = [];
+const [one = 'Shinji', two = 'Ace', ...more] = args, mode = more.find((a) => a === 'ez' || a === 'skip'), map = more.find((a) => a !== mode), ez = mode === 'ez', players = [];
 const base = location.pathname;
 document.body.replaceChildren();
 document.body.style.cssText = 'margin:0;display:flex;background:#000';
@@ -44,6 +44,12 @@ if (ez) {
   rows(A)[0].click();
   await wait(600);
   for (const w of players) if (!rows(w)[0].textContent.includes('On')) throw new Error('EZ Mode did not reach everybody');
+}
+if (map) {
+  const on = (w) => w.document.querySelector('.stage-card').getAttribute('aria-label') === `Stage: ${map}`;
+  for (let i = 0; i < 20 && !on(A); i++) { A.document.querySelector('.stage-card').click(); await wait(150); }
+  await wait(600);
+  for (const w of players) if (!on(w)) throw new Error(`Not everybody is on ${map}`);
 }
 await button('Ready!', A);
 await button('Ready!', B);
