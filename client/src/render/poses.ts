@@ -30,6 +30,8 @@ export const TUCK: Pose = [38, 46, 104, 58, 108, 92, 126, 104, 132];
 export const SWAY: Pose = [-46, -34, 60, 26, 84, 8, 22, 34, 46];
 /** Enough: everything thrown open at once. */
 export const ROAR: Pose = [-16, -114, 20, 112, 18, -32, 14, 30, 20];
+/** On one knee, arms down: their stance is broken, and they know what comes next. */
+export const OPENED: Pose = [26, 20, 40, 36, 30, -14, 116, 78, 92];
 export const DIZZY: Pose = [28, -14, 14, 22, 18, -18, 46, 28, 58];
 /** Taking a hit: the body gives way around the place where it lands, and whatever wasn't hit stays behind for a moment. */
 export type Bend = 'head' | 'belly' | 'lift' | 'down' | 'behind';

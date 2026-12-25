@@ -183,6 +183,7 @@ export class Renderer {
       if (v.rack) { v.rack.hold(f, m, s.phase === PHASE.OVER && s.winner === f.slot); v.fig.held = part < 0 ? v.rack.held : []; }
       if (part < 0) { v.fig.update(f.x + m.push * f.facing, f.y, f.facing, m, f.grounded, f.weapon); v.rack?.follow(s, f, v.fig, m); if (m.foot && f.grounded) { const x = v.fig.pts[m.foot === 1 ? 10 : 8].x; this.steps.push({ x, y: f.y, at: this.time, way: f.facing, hard: 1, id: ROSTER[f.char].id }); this.onStep?.(f.char, x, f.y, i); } return; }
       // The two of them do what the catch says, around the place where it happened.
+      v.rack?.hush();
       const at = part ? caught!.foe : caught!.me, { x, y, facing } = caught!.u.f;
       Object.assign(m, { pose: at.pose, rot: at.rot, turn: at.turn, limp: part ? 0.12 : 0 });
       v.fig.update(x + at.x * facing, y - at.y, f.facing, m, true);
@@ -218,6 +219,13 @@ export class Renderer {
       this.cam.x += (x - this.cam.x) * k;
       this.cam.y += (y - this.cam.y) * k;
       this.cam.zoom += (zoom - this.cam.zoom) * k;
+      return;
+    }
+    // The blow that finishes somebody: closer, if nobody else has to be seen.
+    const last = s.fighters.find((f) => f.state === ST.ATTACK && ROSTER[f.char].moveList[f.move].final), alive = s.fighters.filter((f) => f.state !== ST.DEAD && f.state !== ST.OUT);
+    if (last && !snap && alive.length === 2 && last.moveFrame <= ROSTER[last.char].moveList[last.move].startup + 6) {
+      const to = { x: (alive[0].x + alive[1].x) / 2, y: last.y - 74, zoom: 1.9 };
+      this.cam.x += (to.x - this.cam.x) * 0.12; this.cam.y += (to.y - this.cam.y) * 0.12; this.cam.zoom += (to.zoom - this.cam.zoom) * 0.12;
       return;
     }
     const ff = this.focus ? s.fighters[this.focus.slot] : null;

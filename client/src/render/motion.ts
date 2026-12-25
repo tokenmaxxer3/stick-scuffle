@@ -7,7 +7,7 @@ import type { Fighter, GameState } from '../sim/types';
 import { DASH } from './powers';
 import { AIR, BRAKE, cheerAt, GUARD, idleAt, LAND, RUN, START } from './life';
 import {
-  animOf, DIVE, DIZZY, FLINCH, FLUNG_BACK, FLUNG_FRONT, HELD, KNEEL, KNOCKED, ON_BACK, ON_FACE, ROAR, STANCE, SWAY, TUCK, TUMBLE,
+  animOf, DIVE, DIZZY, FLINCH, FLUNG_BACK, FLUNG_FRONT, HELD, KNEEL, KNOCKED, OPENED, ON_BACK, ON_FACE, ROAR, STANCE, SWAY, TUCK, TUMBLE,
   type Anim, type Bend, type Pose,
 } from './poses';
 
@@ -126,7 +126,8 @@ export class Motion {
     this.launch = 0;
     if (f.state === ST.GRABBED) {
       const holder = s.fighters.find((h) => heldBy(s, h) === f);
-      this.pose = HELD.map((a, i) => a + Math.sin(time * 0.5 + i * 1.7) * 16);
+      const done = holder?.state === ST.ATTACK && ROSTER[holder.char].moveList[holder.move].final; // there is nothing left to struggle with
+      this.pose = done ? lerpPose(this.pose, OPENED.map((a, i) => a + Math.sin(time * 0.09 + i * 0.7) * 3), 0.4) : HELD.map((a, i) => a + Math.sin(time * 0.5 + i * 1.7) * 16);
       this.limp = 0.25;
       this.mood = 'hurt';
       // Held overhead they lie flat; swung around they lean with it.
@@ -177,7 +178,8 @@ export class Motion {
         this.pose = f.timer > 0 ? lerpPose(GUARD[ch.id], SWAY, 0.35) : GUARD[ch.id];
         break;
       case ST.BREAK:
-        this.pose = DIZZY.map((a, i) => a + Math.sin(time * 0.11 + i * 0.9) * 12);
+        if (f.stance && ROSTER.some((r) => r.stance && f.stance >= r.stance.max)) this.pose = lerpPose(this.pose, OPENED.map((a, i) => a + Math.sin(time * 0.09 + i * 0.7) * 3), 0.3);
+        else this.pose = DIZZY.map((a, i) => a + Math.sin(time * 0.11 + i * 0.9) * 12);
         this.limp = 0.3;
         this.mood = 'dizzy';
         break;

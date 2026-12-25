@@ -23,7 +23,7 @@ export const TOOLS: Record<string, Hold[]> = {
   a3: [{ arm: 'breaker', keys: [[0, 40], [0.6, 70], [1, 120], [2.3, 124], [3, 40]] }],
   a4: [{ arm: 'breaker', keys: [[0, 0], [0.5, -40], [1, 14], [1.6, 62], [2.4, 70], [3, 40]] }],
   up: [{ arm: 'breaker', keys: [[0, -40], [0.6, -110], [0.86, -114], [1, 24], [1.6, 92], [2.4, 98], [3, 40]], flip: true }],
-  low: [{ arm: 'casket', keys: [[0, 176], [0.6, 182], [0.86, 184], [1, 4], [1.6, -4], [2.4, -4], [3, 60]], tilt: 0.3, from: 0.16, till: 2.7 }],
+  low: [{ arm: 'casket', keys: [[0, 176], [0.6, 172], [0.86, 170], [1, 8], [1.6, 2], [2.4, 2], [3, 60]], tilt: 0.78, from: 0.16, till: 2.7 }],
   rush: [{ arm: 'breaker', keys: [[0, 140], [0.8, 168], [1.2, 160], [1.45, 2], [2.3, -6], [3, 30]] }],
   air: [{ arm: 'breaker', keys: [[0, 60], [0.6, 84], [1, 50], [2, 50], [3, 40]] }],
   dive: [{ arm: 'casket', keys: [[0, 60], [0.4, 40], [0.86, -90], [3, -90]], both: 9, from: 0.16, till: 2.75 }],
@@ -131,11 +131,16 @@ const lastBell: Draw = (c, { fr, on, since, wind, mv, time, rack, fade }) => {
     if (wind > 0.94) twinkle(c, tx, ty - 30, 40, 0.2, '#ffffff');
     return;
   }
-  const gone = clamp01((since - 5) / 12);
-  if (gone < 1) { c.save(); c.globalAlpha *= 1 - gone ** 3; gloam(c, dial(x, y, 104, -Math.PI / 2 - 0.25, 1.15, 62 * (1 - gone), easeOut((since + 2) / 3)), 17 * (1 - 0.5 * gone), step + 3); c.restore(); }
+  const gone = clamp01((on - 3) / 14); // it stays black and gets thinner: the dark is never half there
+  if (gone < 1) { c.save(); c.globalAlpha *= 1 - gone ** 7; gloam(c, dial(x, y, 104, -Math.PI / 2 - 0.25, 1.15, 62 * (1 - gone), easeOut((since + 2) / 3)), 17 * (1 - 0.5 * gone), step + 3); c.restore(); }
   flakes(c, 62, -40, 22, 5, -0.5, 2.4, 170, 7, (since + 1) / 30);
   for (let i = 0; i < 3; i++) { const q = (since - i * 5) / 24; if (q > 0 && q < 1) { c.save(); c.globalAlpha *= 1 - q; wave(c, 50, -40, 26 + 150 * easeOut(q), 5 * (1 - q), i % 2 ? EVEN[1] : BONE); c.restore(); } }
   if (on > mv.active) glow(c, AFTERGLOW, 40, -30, 90 * fade, 0.4 * fade);
+};
+/** While it points at twelve there is no other light. */
+const twilight: Draw = (c, { on, fr, since }) => {
+  const k = on < 0 ? clamp01((fr - 12) / 14) : 1 - clamp01((since - 2) / 14);
+  if (k > 0) { c.save(); c.globalAlpha *= 0.62 * k; c.fillStyle = '#060b0a'; c.fillRect(-3000, -3000, 6000, 6000); c.restore(); }
 };
 const passing: Draw = (c, { on, fade }) => { if (on < -2 || fade <= 0) return; for (let i = 0; i < 4; i++) cut(c, -26 - 12 * i, -18 - i * 15, 0, 2.6 * fade, 1, [GREEN, BONE, '#ffffff'], 30 + 22 * hash(i)); };
 const falling: Draw = (c, { on, f, rack, fade }) => {
@@ -149,7 +154,7 @@ export const BELFRY: Record<string, Power> = {
   up: { front: all(slash(2, -46, 60, 1.6, -1.9, 26), spark(22, -96, 34)) }, low: { back: dust(48, 46), front: all((c, { on }) => { if (on >= -1 && on < 9) { c.save(); c.translate(2, -8); c.scale(1, 0.3); crescent(c, 0, 0, 74, 2.8, -0.5, 30, easeOut((on + 2) / 3), clamp01((on - 1) / 8), [BRASS[0], LINEN, '#fffbe6']); c.restore(); } }, ring(56, -8, 40, -0.3)) },
   rush: { back: passing, front: all(slash(22, -40, 46, -1.2, 1, 20), ring(40, -40, 50, 0)) }, air: { front: (c, { on, wind, fade }) => { if (wind < 1) return; const a = (on / 7) * TAU; if (fade > 0) for (const s of [0, Math.PI]) crescent(c, 4, -34, 50, a - 2.4 + s, a + s, s ? 8 : 18, 1, 1 - fade, STEEL); } }, dive: { back: falling },
   m1: { back: climb, front: lifted }, m2: { front: all(ready, slash(10, -42, 60, -1.7, 1, 28), spark(56, -40, 34)) }, m2t: { front: all(turned, ring(48, -42, 72, 0, 3, 1.1)) }, m3: { front: thrown }, m3t: { front: reeled },
-  m4: { back: hum, front: slam }, m4t: { front: lastBell },
+  m4: { back: hum, front: slam }, m4t: { back: twilight, front: lastBell },
 };
 
 // ---------- somebody's stance ----------

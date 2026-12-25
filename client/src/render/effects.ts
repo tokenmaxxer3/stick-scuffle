@@ -12,6 +12,7 @@ import { calm, CHEER_FRAMES, darken } from './paint';
 import { drawKnockout, KO_FRAMES, type Knockout } from './knockout';
 import { ANIMS, type Pose } from './poses';
 import { CYAN, FIRE, ICE, surge } from './shinji';
+import { EVEN } from './vesper';
 import { bolt, DASH, ELEMENT, GRAVITY, hash, rock, silhouette, slash, spike, twinkle } from './powers';
 import { cut } from './cinema';
 import { bead, splash, WET } from './lake';
@@ -420,6 +421,27 @@ export class Effects {
         r.kick = { x: face * -20 * k0, y: 0 };
         break;
       }
+      case 'vesper m4': {
+        const cx = x + face * 66;
+        this.crack(s, cx, y, 150, ELEMENT.vesper[1], eff);
+        for (const k of [1, 1.8]) this.add({ x: cx, y: y - 20, life: 14 * k, max: 14 * k, kind: 'ring', color: ELEMENT.vesper[k > 1 ? 1 : 2], size: 84 * k, eff });
+        chips(14, cx, y, 12);
+        this.dim = 1;
+        r.shake = Math.min(26, r.shake + 17);
+        r.kick = { x: 0, y: 12 };
+        break;
+      }
+      case 'vesper m4t': { // one stroke, and then it is evening
+        const cx = x + face * 58, cy = y - 42;
+        this.bleed(cx, cy, face > 0 ? 0.5 : Math.PI - 0.5, 1.5, 44, 22, eff);
+        this.crack(s, cx, y, 190, EVEN[1], eff);
+        this.spray(30, eff, cx, cy, face > 0 ? 0.2 : Math.PI - 0.2, 2.2, 22, (i) => ({ life: 30, max: 30, color: [EVEN[1], '#0a0f0d', '#d99a3a'][i % 3], size: 5 }));
+        for (const k of [1, 1.8, 2.8]) this.add({ x: cx, y: cy, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? ELEMENT.vesper[1] : '#ffffff', size: 90 * k, eff });
+        this.dim = 1;
+        r.shake = Math.min(28, r.shake + 22);
+        r.kick = { x: face * -18, y: 14 };
+        break;
+      }
       case 'sen up':
         this.drops(11, eff, x + face * 34, y - 70, -Math.PI / 2 + face * 0.2, 1, 12);
         break;
@@ -575,6 +597,14 @@ export class Effects {
         }
         this.add({ x: e.x, y: e.y - 36, life: 18, max: 18, kind: 'ring', color: '#ff6b6b', size: 70, eff: id });
         r.shake = Math.min(26, r.shake + 14);
+        break;
+      case 'open': // their stance is broken, and only one of them can do something about it
+        this.word('Stance broken!', e.x, e.y - 74, ELEMENT.vesper[1], id);
+        for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, v = i % 2 ? 11 : 7; this.add({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 22, max: 22, color: ELEMENT.vesper[1 + (i % 2)], size: 4.4, ang: a, eff: id }); }
+        for (const k of [1, 1.5, 2.3]) this.add({ x: e.x, y: e.y, life: 14 * k, max: 14 * k, kind: 'ring', color: k > 1 ? ELEMENT.vesper[1] : '#ffffff', size: 74 * k, eff: id });
+        this.add({ x: e.x, y: e.y - 6, life: 16, max: 16, kind: 'glint', color: '#ffffff', size: 96, eff: id });
+        this.dim = 0.8;
+        r.shake = Math.min(26, r.shake + 15);
         break;
       case 'grab':
         this.add({ x: e.x, y: e.y, life: 12, max: 12, kind: 'ring', color, size: 34, eff: id });

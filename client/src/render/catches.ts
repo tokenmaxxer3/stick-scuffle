@@ -551,7 +551,7 @@ export const CATCHES: Record<string, Catch> = {
   vesper: {
     me: () => [[1, 4, 0, DRIVE], [12, 6, 0, DRIVE], [24, 0, 0, NOONDAY], [60, 0, 0, NOONDAY]],
     foe: (gap, lift) => [[1, gap, lift, [10, 60, 110, 74, 100, -20, 20, 34, 30]], [3, gap + 8, lift, FLUNG], [12, gap + 12, lift, FLUNG], [24, gap + 6, lift, [18, 20, 40, 30, 40, -16, 60, 50, 66]], [32, gap + 4, lift, [30, 26, 40, 40, 34, -16, 116, 76, 92]], [60, gap + 4, lift, [22, 28, 40, 44, 30, -16, 116, 76, 92]]],
-    inks: [[2, both(EVEN[2], EVEN[1], '#d99a3a', EVEN[2]), both(EVEN[1], EVEN[2], '#d99a3a', EVEN[1])]],
+    inks: [[2, both(EVEN[2], EVEN[1], '#d99a3a', EVEN[2]), both(EVEN[1], EVEN[2], '#d99a3a', EVEN[1])]], // light first: it comes out of the light
     cam: ({ foe, fr }) => { const k = ease((fr - 12) / 16); return [foe.x * 0.5, lerp(48, 84, k), Math.min(lerp(2.8, 2.1, k), 1000 / (foe.x + 230))]; },
     from: 34,
     draw: (c, m, time, front) => {

@@ -157,6 +157,9 @@ export class Rack {
     this.loose.push({ arm: h.arm, x: b.x, y: b.y, vx: -f.facing * (1.6 + hash(b.x) * 1.4) + f.vx * 0.25, vy: h.arm === 'bike' ? -1 : -4.6 - hash(b.y) * 1.6, ang: -h.ang * f.facing + (f.facing < 0 ? 180 : 0), spin: -f.facing * (h.arm === 'bike' ? 3 : 17), way: f.facing, flip: !!h.flip, size: h.size ?? SIZE[h.arm], age: 0, stuck: false, floor: 0 });
   }
 
+  /** Time stands still for him and somebody else: nothing he swung before that hangs in the air. */
+  hush() { this.wakes = [[], []]; }
+
   private left: Left[][] = [[], [], [], []];
   private at0: [number, number] = [0, 0];
   private way = 1;
