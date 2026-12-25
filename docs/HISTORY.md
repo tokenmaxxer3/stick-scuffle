@@ -6,8 +6,8 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `bba142e` (2026-12-25): Ace's new cutscene, and skipping cutscenes by vote. On 2026-12-24: a victory screen after every match, different for each fighter, and menus that change under water; Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
-- **Waiting on `next`:** two new maps, Blossom and Catnap (2026-12-25). `shared` changed, so the server has to be the new version when they go live; until then, rooms on the live server refuse them.
+- **Live:** the game as of commit `e0f2dd1` (2026-12-25): two calm maps, Blossom and Catnap. Earlier the same day: Ace's new cutscene, and skipping cutscenes by vote. On 2026-12-24: a victory screen after every match, different for each fighter, and menus that change under water; Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
+- **Waiting on `next`:** nothing. The branch is deleted; make a new one for the next change to the game.
 - **Next step:** the cutscenes that still have the weakness the owner named, one after the other: Brick, Zip, Volt, Comet and Twine; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). The owner started this on 2026-12-25 ("Start on cutscenes, beginning with ace"), and Ace's is done. The owner hasn't said yet what they think of the victory screens, the menus and Sen. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Waiting for the owner:** whether they like the names and titles of Arsen and Sen, the lines on the eleven victory posters ("OUT COLD.", "THE HUNT IS OVER." and so on), and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
@@ -29,7 +29,14 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
-### 2026-12-25: Two calm maps, Blossom and Catnap (on `next`)
+### 2026-12-25: Blossom and Catnap are live
+
+- **Asked:** "Put it live".
+- **Done:** `next` merged into `main` (`e0f2dd1`), page deployed, `next` deleted.
+- **Checked on the public page:** Comet against Brick on Blossom and KJ against Volt on Catnap, online, without a desync. The host's choice of map reached the guest, so the server is the new version, too.
+- **Not checked:** what the owner and their friends think of the two maps; nobody has said anything yet.
+
+### 2026-12-25: Two calm maps, Blossom and Catnap (live since 2026-12-25, `e0f2dd1`)
 
 - **Asked:** "Add 2 new maps, make them easy on the eyes, happy and not too many platforms, generally just something nice and simple to play".
 - **Done:**
