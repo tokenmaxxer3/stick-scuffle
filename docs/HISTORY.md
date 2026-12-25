@@ -34,6 +34,7 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
 - **Asked:** "Set yourself up".
 - **Done:** went through part 2 of [SETUP.md](SETUP.md) on the owner's PC. Nothing was missing, so nothing was installed. No change to the game.
 - **Checked:** 523 tests, the build, KJ's ultimate twice (198 pictures per second; one or two late ones of 58 to 98 ms, each time at another moment, besides the one at the start), Sen against Jun online on the local page without a desync, the main menu; the live page and the server answer; pushing works. The old branch `claude/compassionate-ride-pokglz` holds nothing that isn't in `main`.
+- **Set by the owner afterwards:** ponytail on `lite` again ("/ponytail lite"), as [SETUP.md](SETUP.md#installed-on-the-pc-itself) says.
 - **Not checked:** sound. Balance and soak test were not run, because no code was touched.
 
 ### 2026-12-24: The victory screens and the water between the menus are live
