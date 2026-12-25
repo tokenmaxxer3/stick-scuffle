@@ -3,6 +3,8 @@
 // Still scenery is painted once per screen size; only what moves is drawn every frame.
 
 import { dot, gradient, hash, inked, poly, TAU, type Ctx, type Theme, type View } from './paint';
+import { BLOSSOM } from './blossom';
+import { CATNAP } from './catnap';
 import { DOWNPOUR } from './downpour';
 import { LAGOON } from './lagoon';
 import { SINGULARITY } from './singularity';
@@ -553,6 +555,8 @@ const THEMES: Theme[] = [
   UNDERTOW,
   SINGULARITY,
   LAGOON,
+  BLOSSOM,
+  CATNAP,
 ];
 
 // ---------- drawing ----------

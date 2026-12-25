@@ -16,6 +16,8 @@ import { CATCH_PARTS, catchOf, closeUpOf, drawCatch, drawEnter, hitsNow, inkOf, 
 import type { Ink, Who } from './cinema';
 import { drawCutscene, drawLeave } from './cutscene';
 import { blot, glare, rays, skeleton } from './cinema';
+import { drawTerrace } from './blossom';
+import { drawDresser } from './catnap';
 import { drawFrontRain, drawRooftop } from './downpour';
 import { drawFrontPetals, drawIsle } from './lagoon';
 import { drawFrontDebris, drawHulk } from './singularity';
@@ -56,12 +58,14 @@ export function colorOf(f: { color: number }): string {
 }
 
 /** Platform colors: a grassy hill, the festival square and a cloud terrace. Downpour draws its own. */
-/** The stages painted in a file of their own, and what passes in front of the fighters there. */
-const PLACES: Record<string, { stage: typeof drawRooftop; front: typeof drawFrontRain }> = {
+/** The stages painted in a file of their own, and what passes in front of the fighters there, if anything does. */
+const PLACES: Record<string, { stage: (c: CanvasRenderingContext2D, frame: number, t: number, low: boolean, cheer: number) => void; front?: typeof drawFrontRain }> = {
   downpour: { stage: drawRooftop, front: drawFrontRain },
   undertow: { stage: drawWreck, front: drawFrontWater },
   singularity: { stage: drawHulk, front: drawFrontDebris },
   lagoon: { stage: drawIsle, front: drawFrontPetals },
+  blossom: { stage: drawTerrace },
+  catnap: { stage: drawDresser },
 };
 const LOOKS = [
   { body: ['#d99a63', '#8a5540'], seam: 'rgba(80,40,30,0.28)', trim: '#54c95a', shine: '#b9f58a', outline: INK },
@@ -288,7 +292,7 @@ export class Renderer {
       ctx.fillRect(0, 0, this.W, this.H);
     }
     this.beginWorld();
-    if (!o.place) this.drawStage(s);
+    if (!o.place) this.drawStage(s, o.fx.cheer);
     if (u) {
       ctx.fillStyle = shade(u);
       for (const p of STAGES[s.stage].platforms) ctx.fillRect(platformX(p, s.frame) - 4, p.y - 4, p.w + 8, p.h + 8);
@@ -322,7 +326,7 @@ export class Renderer {
     if (o.debug) drawDebugWorld(ctx, s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     s.fighters.forEach((f, i) => { if (!calm && f.state === ST.ATTACK && !f.weapon && ROSTER[f.char].id === 'sen' && ROSTER[f.char].moveKeys[f.move] === 'm4') this.slip(f, paused[i]); });
-    if (!u) PLACES[STAGES[s.stage].id]?.front(ctx, this.W, this.H, this.scale, this.time);
+    if (!u) PLACES[STAGES[s.stage].id]?.front?.(ctx, this.W, this.H, this.scale, this.time);
     if (o.fx.impact && !u) { if (o.fx.impact.r) this.drawWindow(s, o.fx.impact); else this.drawImpact(s, o.fx.impact); }
     o.fx.draw(ctx, 'screen');
     o.fx.drawFlash(ctx, this.W, this.H);
@@ -417,10 +421,10 @@ export class Renderer {
     }
   }
 
-  private drawStage(s: GameState) {
+  private drawStage(s: GameState, cheer: number) {
     const ctx = this.ctx;
     const place = PLACES[STAGES[s.stage].id];
-    if (place) return place.stage(ctx, s.frame, this.time, this.low);
+    if (place) return place.stage(ctx, s.frame, this.time, this.low, cheer);
     const look = LOOKS[s.stage];
     for (const p of STAGES[s.stage].platforms) {
       const x = platformX(p, s.frame);

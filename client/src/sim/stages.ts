@@ -109,6 +109,33 @@ export const STAGES: StageDef[] = [
     crateMin: -410,
     crateMax: 410,
   },
+  {
+    id: 'blossom',
+    name: 'Blossom',
+    // A garden terrace, and the top of a pergola in the middle of it.
+    platforms: [
+      { x: -480, y: 0, w: 960, h: 520, soft: false },
+      { x: -110, y: -128, w: 220, h: 12, soft: true },
+    ],
+    blast: { l: -1300, r: 1300, t: -800, b: 750 },
+    spawns: [[-280, 0], [280, 0], [-100, 0], [100, 0]],
+    crateMin: -440,
+    crateMax: 440,
+  },
+  {
+    id: 'catnap',
+    name: 'Catnap',
+    // The top of a dresser: a pile of books at the left, a biscuit tin at the right.
+    platforms: [
+      { x: -540, y: 0, w: 1080, h: 520, soft: false },
+      { x: -392, y: -112, w: 170, h: 12, soft: true },
+      { x: 222, y: -112, w: 170, h: 12, soft: true },
+    ],
+    blast: { l: -1350, r: 1350, t: -800, b: 750 },
+    spawns: [[-300, 0], [300, 0], [-105, 0], [105, 0]],
+    crateMin: -500,
+    crateMax: 500,
+  },
 ];
 
 /** Horizontal offset of a moving platform at a frame: eased back-and-forth, no trig. */

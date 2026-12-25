@@ -164,6 +164,8 @@ The cutscenes and the hardest hits flash. If your system asks for less motion, t
 ## Maps
 
 - **Lagoon** (default): a rock with a sandy top in a sunny bay, between a volcano and the beach. A beach bar to stand on at the left, a lookout with two floors at the right.
+- **Blossom**: a garden terrace by a pond on a mild spring morning. Wide ground and one small platform, the top of a pergola. Bright and calm, with nothing to dodge.
+- **Catnap**: the top of a dresser by a sunny window, where a cat sleeps through the whole fight, or nearly. Wide ground, a pile of books at the left and a biscuit tin at the right to stand on.
 - **Downpour**: a wide rooftop over a harbor city on a stormy night, with two scaffolds and a girder that a crane swings across.
 - **Undertow**: the deck of a sunken ship in a drowned city, with a wide yard and a crow's nest above it.
 - **Singularity**: a station hanging over a black hole while a planet falls apart next to it. A short stage, with a rock drifting off either end.

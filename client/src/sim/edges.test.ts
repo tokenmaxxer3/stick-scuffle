@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, step } from './sim';
 import { PHASE, ST } from './constants';
 import { ROSTER } from './characters';
+import { STAGE_IDS } from '@stick/shared';
 import { STAGES, platformX } from './stages';
 
 describe('platform edges', () => {
@@ -30,4 +31,8 @@ describe('platform edges', () => {
       }));
     });
   });
+});
+
+it('rooms know every stage, in the same order', () => {
+  expect(STAGES.map((s) => s.id)).toEqual([...STAGE_IDS]);
 });

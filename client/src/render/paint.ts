@@ -11,6 +11,8 @@ export interface Layer {
 /** How long the scenery reacts to a KO. */
 export const CHEER_FRAMES = 260;
 export interface Theme { sky: string[]; layers: Layer[] }
+/** For a layer that has to stay in line with the stage, which is always halfway up: in a tall window it moves down with it. */
+export const level = (draw: (c: Ctx, v: View) => void) => (c: Ctx, v: View) => { const down = v.h / 2 - 360; c.save(); c.translate(0, down); draw(c, { ...v, floor: v.floor - down }); c.restore(); };
 
 export const TAU = Math.PI * 2;
 /** The computer is set to show less motion. */

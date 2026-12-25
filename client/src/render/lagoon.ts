@@ -13,8 +13,8 @@ const SHINE = halo('255,226,150'), FIRE = halo('255,150,50');
 
 // ---------- the sky ----------
 
-/** A heap of summer cloud with a flat foot: blue in its folds, white where the sun gets to it from the upper right. */
-const cumulus = (seed: number, w: number, h: number) => once(() => {
+/** A heap of summer cloud with a flat foot: blue in its folds, white where the sun gets to it from the upper right. `tones`: line, body, folds, three steps into the light, and the haze at its foot. */
+export const cumulus = (seed: number, w: number, h: number, tones = ['#5d9fdb', '#a9d0f2', '#9cc6ee', '#cbe4f8', '#f4faff', '#fffbe9', '120,180,232']) => once(() => {
   const [cv, c] = canvas(w * 1.5, h * 1.5), roll = rolls(seed), foot = h * 0.86, n = Math.round(w / 15);
   c.scale(1.5, 1.5);
   const balls = Array.from({ length: n * 2 }, (_, i) => {
@@ -24,18 +24,18 @@ const cumulus = (seed: number, w: number, h: number) => once(() => {
   const heap = (some: typeof balls, dx: number, dy: number, thin: number) => { const p = new Path2D(); for (const [x, y, r] of some) { const q = Math.max(0.5, r * (1 - thin)); p.moveTo(x + dx * r + q, y + dy * r); p.arc(x + dx * r, y + dy * r, q, 0, TAU); } return p; };
   c.beginPath(); c.rect(0, 0, w, foot); c.clip();
   const all = heap(balls, 0, 0, 0);
-  c.strokeStyle = '#5d9fdb'; c.lineWidth = 4.4; c.stroke(all);
-  c.fillStyle = '#a9d0f2'; c.fill(all);
+  c.strokeStyle = tones[0]; c.lineWidth = 4.4; c.stroke(all);
+  c.fillStyle = tones[1]; c.fill(all);
   c.save(); c.clip(all);
   // From the back to the front, each row in front of the shade of the one behind.
   for (let k = 0; k < 4; k++) {
     const row = balls.slice(Math.floor((k * balls.length) / 4), Math.floor(((k + 1) * balls.length) / 4));
-    c.fillStyle = '#9cc6ee'; c.fill(heap(row, -0.12, 0.1, -0.06));
-    c.fillStyle = '#cbe4f8'; c.fill(heap(row, 0.02, -0.03, 0.05));
-    c.fillStyle = '#f4faff'; c.fill(heap(row, 0.16, -0.2, 0.2));
-    c.fillStyle = '#fffbe9'; c.fill(heap(row, 0.28, -0.36, 0.48));
+    c.fillStyle = tones[2]; c.fill(heap(row, -0.12, 0.1, -0.06));
+    c.fillStyle = tones[3]; c.fill(heap(row, 0.02, -0.03, 0.05));
+    c.fillStyle = tones[4]; c.fill(heap(row, 0.16, -0.2, 0.2));
+    c.fillStyle = tones[5]; c.fill(heap(row, 0.28, -0.36, 0.48));
   }
-  c.fillStyle = gradient(c, foot - h * 0.24, foot, 'rgba(120,180,232,0)', 'rgba(120,180,232,0.75)'); c.fillRect(0, 0, w, h);
+  c.fillStyle = gradient(c, foot - h * 0.24, foot, `rgba(${tones[6]},0)`, `rgba(${tones[6]},0.75)`); c.fillRect(0, 0, w, h);
   c.restore();
   return cv;
 });
@@ -82,11 +82,16 @@ function swell(c: Ctx, v: View, y0: number, y1: number, rows: number, a: number,
 
 // ---------- islands ----------
 
-/** Balls of leaves, lit from the upper right. `balls` are [x, y, r]. */
-function jungle(c: Ctx, balls: number[][], [low, mid, lit]: string[], line: string, ink = 1.6) {
+/** Balls of leaves, lit from the upper right. `balls` are [x, y, r]. With `soft` they are balls of blossom, with a round edge. */
+export function jungle(c: Ctx, balls: number[][], [low, mid, lit]: string[], line: string, ink = 1.6, soft = false) {
   const heap = (dx: number, dy: number, thin: number) => {
     const p = new Path2D();
-    balls.forEach(([x, y, r], b) => { const n = Math.max(9, Math.round(r * 1.1)), q = r * (1 - thin); for (let i = 0; i <= n * 2; i++) { const a = (i / n / 2) * TAU, k = i % 2 ? 1.09 : 0.86 + 0.08 * hash(b * 7 + i); p[i ? 'lineTo' : 'moveTo'](x + dx * r + Math.cos(a) * q * k, y + dy * r + Math.sin(a) * q * k); } });
+    if (soft) balls.forEach(([x, y, r], b) => {
+      const q = r * (1 - thin), n = Math.max(7, Math.round(r * 0.42)), ball = (X: number, Y: number, R: number) => { p.moveTo(X + R, Y); p.arc(X, Y, R, 0, TAU); };
+      ball(x + dx * r, y + dy * r, q * 0.9);
+      for (let i = 0; i < n; i++) { const a = (i / n) * TAU + b; ball(x + dx * r + Math.cos(a) * q * 0.82, y + dy * r + Math.sin(a) * q * 0.82, (q * (2.1 + 0.9 * hash(b * 7 + i))) / n); }
+    });
+    else balls.forEach(([x, y, r], b) => { const n = Math.max(9, Math.round(r * 1.1)), q = r * (1 - thin); for (let i = 0; i <= n * 2; i++) { const a = (i / n / 2) * TAU, k = i % 2 ? 1.09 : 0.86 + 0.08 * hash(b * 7 + i); p[i ? 'lineTo' : 'moveTo'](x + dx * r + Math.cos(a) * q * k, y + dy * r + Math.sin(a) * q * k); } });
     return p;
   };
   const all = heap(0, 0, 0);
