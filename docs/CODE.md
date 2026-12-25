@@ -291,6 +291,8 @@ An ultimate of the catching kind runs like this:
 3. The cutscene (`scenes/<fighter>.ts`), on a picture of 800 × 390 and at 30 pictures a second.
 4. `leave`: back to the stage, with the last blow.
 
+**Skipping** (`voteToSkip` in `sim.ts`): while `starOf(s)` finds somebody in part 3, a fresh press of Jump sets the player's bit in `s.votes`. Once every fighter without `cpu` has voted, `updateFighter` runs for everybody until `SKIP.last` frames before the end, all in one step, so the match is exactly where it would be after watching (a test compares the two for every fighter). Nothing that counts by `s.frame` moves on. The first `SKIP.from` frames take no votes, because people still mash Jump to get away. No new input bit: `InputReader.read(film)` puts Jump on Space while a cutscene is on, whatever Jump is bound to. A match with CPUs needs `cpu: true` for them in `MatchConfig.players`, or it waits for their votes. The picture and the sound follow by themselves; `drawSkip` in `hud.ts` is the hint.
+
 A scene is a list of shots `[until, draw]` in seconds. Each `draw(c, t, foe, me, from)` paints one moment from the time alone. `track(t, [second, value...], ...)` moves things between keys. `strobe` and the `Ink` colors make impact frames, `actor` draws a fighter, `closeUp` a head, `bleed` blood, `say` or `lines` a spoken line.
 
 ### Drawing a cutscene from scratch

@@ -21,7 +21,7 @@
 | Something you can see | Look at it: `npm run play -- ultimate <Fighter>`, a script of your own, or the built-in browser |
 | Something drawn in every frame | Measure it at 1600 × 900 and 2560 × 1440, normal and low detail |
 
-What the tests cover: the same inputs give the same match, with and without rollbacks, for every fighter; every listed combo at different speeds and online; no endless combos; blocking, grabs, teleports, dashes, marks, weapons, the orb and ultimates; an animation for every move; every sound; the lengths of cutscenes and scores; the server's rooms and message checks.
+What the tests cover: the same inputs give the same match, with and without rollbacks, for every fighter; every listed combo at different speeds and online; no endless combos; blocking, grabs, teleports, dashes, marks, weapons, the orb and ultimates; skipping a cutscene; an animation for every move; every sound; the lengths of cutscenes and scores; the server's rooms and message checks.
 
 A new rule of the game gets a test. So does a bug, before you fix it.
 
@@ -36,10 +36,11 @@ npm run play -- ultimate Shinji
 npm run play -- ultimate KJ 24 --size=2560,1440
 npm run play -- online Jun Twine
 npm run play -- online Brick Twine ez
+npm run play -- online Sen Ace skip
 npm run play -- online --live
 ```
 
-With `ez` behind the two names, the host turns on EZ Mode, and the script checks that a guest can't. `--live` plays the public page; otherwise `npm run dev` or both previews must be running. Pictures go to `shots/` (not in git). Look at them with the Read tool.
+With `ez` behind the two names, the host turns on EZ Mode, and the script checks that a guest can't. With `skip`, the first one lands the ultimate, one player votes to skip its cutscene, then the other, and the script checks that it takes both (local page only). `--live` plays the public page; otherwise `npm run dev` or both previews must be running. Pictures go to `shots/` (not in git). Look at them with the Read tool.
 
 Write your own script for anything else, in `scripts/play/` if it is worth keeping, or anywhere on the disk by giving its path. It runs in the page as the body of an async function, with these helpers: `args`, `wait(ms)`, `await shot('name')`, `await button('text on it')`, `key('KeyD', true)`, `await press('KeyJ', 60)`. What it returns is printed. On the local page you also have `window.app`:
 
@@ -251,5 +252,6 @@ The lists at its top say which second of the clip goes where. It turns the music
 - Look at the first two seconds of an ultimate in the real game (`ultimate <Name>`), not only at the sheet of its cutscene. Arsen's last picture covered the whole hit before the film, and only the real game shows that.
 - A script that waits for the game can hang if you save a file while it runs, because the page then loads again.
 - A fighter who beats one opponent far too often usually does it with one move. Take its numbers away for a trial (`Object.assign(ROSTER[i].moves.m4, …)` in a script of your own in `client/scripts`, 300 fights per version, eight versions at once: half a minute) and see which one matters, before you make him weaker everywhere. With Sen it was the far end of his finisher against Volt. Afterwards check all pairings: a change for one opponent moves the other nine.
+- The key that closes a menu is still down when the fight goes on. Space on "Resume" skipped the cutscene behind the pause menu, until `InputReader` learned to wait for Jump and Attack to be let go (`stale`).
 - In the invisible Chrome the page has no window focus, so focus events don't fire there. `document.activeElement` still works.
 - **After many edits the dev server hands out two copies of a file**, one of them with `?t=...` behind its name. A script that prepares something in one copy and measures the other finds hitches that don't exist. Restart the dev server before you measure first-time hitches.

@@ -52,10 +52,11 @@ Every fighter has six plain attacks and four powers, one per number key: fire fo
 | Dodge (add a direction in the air); slip a finisher; break out of a combo | Shift or Q | LB |
 | Grab: catch the orb, pick up a crate you are touching, throw a held weapon, break a grab | E | Left stick click |
 | Drop through a thin platform, fall faster | S | Down |
+| Skip a cutscene: every player has to press it; CPUs don't count | Space | A |
 | Pause, move list | Esc | – |
 | Hitboxes and network stats | F1 | – |
 
-Every key and button can be changed under **Controls**.
+Every key and button can be changed under **Controls**; only skipping a cutscene is always Space.
 
 ### Dashing
 
@@ -141,6 +142,8 @@ The gun has six bullets of 5% each. Hold the arrow keys to aim (two at once for 
 A glowing orb flies over the stage about every half minute (the host can turn it off together with the weapons). Hit it, or touch it and press **E**, and you start to burn: **5** is now your ultimate. You keep it until you use it or get knocked out.
 
 Time stops for everyone else while an ultimate starts. After that they have a tenth of a second to get away. It can't be blocked, countered or interrupted, but it has to catch somebody: if it misses, it is used up. If it catches someone, you first see it happen up close on the stage, a short blow of its own for every fighter. Then the stage goes, each time in another way, and the whole match stands still for a cutscene of about twelve seconds, and the blow at the end does 45% and knocks out most fighters who already had about 50%, light ones sooner and heavy ones later. Those of KJ, Jun, Shinji, Arsen and Sen take between 19 and 27 seconds, and whoever they catch is out, whatever their damage.
+
+Seen it before? **Space** (A on a gamepad) is a vote to skip the cutscene. Once every player in the match has voted, also those who are already out, it jumps to its last moment and the blow lands as always. The dots next to the key show who has voted. CPUs and the training dummy have no vote.
 
 | Fighter | Ultimate | How he catches you | What happens then |
 |---|---|---|---|

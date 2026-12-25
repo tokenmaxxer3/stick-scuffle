@@ -7,7 +7,7 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Where things stand
 
 - **Live:** the game as of commit `b5bdc67` (2026-12-24): a victory screen after every match, different for each fighter, and menus that change under water. Earlier the same day: Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
-- **Waiting on `next`:** Ace's new cutscene, finished and checked. It goes live when the owner says so.
+- **Waiting on `next`:** Ace's new cutscene, and skipping cutscenes by vote. Both are finished and checked, and go live when the owner says so.
 - **Next step:** the cutscenes that still have the weakness the owner named, one after the other: Brick, Zip, Volt, Comet and Twine; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). The owner started this on 2026-12-25 ("Start on cutscenes, beginning with ace"), and Ace's is done. The owner hasn't said yet what they think of the victory screens, the menus and Sen. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
 - **Waiting for the owner:** whether they like the names and titles of Arsen and Sen, the lines on the eleven victory posters ("OUT COLD.", "THE HUNT IS OVER." and so on), and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
@@ -28,6 +28,15 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 ## Log
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
+
+### 2026-12-25: Cutscenes can be skipped (on `next`)
+
+- **Asked:** "add skipping cutscenes. If all players vote yes, it gets skipped. CPU does not count only real players. keybind should be space."
+- **Done:** in the cutscene of an ultimate, Space is a vote to skip it (A on a gamepad). Once every real player has voted, it jumps to its last third of a second, and the blow and everything after it come exactly as if everybody had watched. Alone against CPUs, or in Training, one press is enough. A small hint in the corner shows the key, green once you have voted, and with several players a dot in everybody's color, full once they have voted. The README and the Controls screen say it, too.
+- **Our choices:** a player who is already out of the match still has a vote, because they are watching, too. The first half second takes no votes: Space is also Jump, and whoever is being caught is still hammering it. Space stays the key for it even if Jump is moved to another one. A vote can't be taken back.
+- **Found on the way:** Space on "Resume" in the pause menu counted as a vote. Now a key that confirms something in a menu means nothing to the fight until it is let go; before, it also made you jump or attack.
+- **Checked:** for all eleven fighters, that the match after a skip is the same as after watching, down to the last number; two players through the real server, one voting after the other; one player against three CPUs, in high and low detail; a pretended gamepad in Training; no jump after a skip, no late picture; the last pictures of all eleven cutscenes; the Controls screen. 539 tests, the build, balance (worst pairing 64 to 36, as before), and the soak test, which now votes too: 41 of 47 cutscenes skipped over a bad connection, no desync.
+- **Not checked:** how the music sounds when it is cut off, a real gamepad, and three or four people voting online (only in tests).
 
 ### 2026-12-25: Ace's cutscene, drawn from scratch (on `next`)
 
