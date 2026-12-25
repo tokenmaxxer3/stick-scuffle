@@ -1,12 +1,12 @@
 // Arsen's thirteen weapons: what each looks like, and the light it fights with. Painted once, then stamped; `paintArm` paints one
 // afresh, for close-ups in the cutscene. Who holds what, when and how is in arsen.ts. Two are Sen's: his sword, and the same in its sheath (see iai.ts).
-// The last three are Vesper's (vesper.ts, belfry.ts).
+// The last three are Vesper's (vesper.ts, nightfall.ts).
 import { canvas, once, poly, TAU, type Ctx } from './paint';
 import { halo } from './downpour';
 import { EDGE, scabbard, sword } from './sen';
-import { breaker, BRASS, casket, evenfall, EVEN } from './vesper';
+import { daybreak, evenfall, EVEN } from './vesper';
 
-export type Arm = 'katana' | 'dagger' | 'trident' | 'scythe' | 'claws' | 'moon' | 'bike' | 'pistol' | 'longsword' | 'staff' | 'stick' | 'gun' | 'greatsword' | 'hat' | 'tachi' | 'saya' | 'breaker' | 'casket' | 'evenfall';
+export type Arm = 'katana' | 'dagger' | 'trident' | 'scythe' | 'claws' | 'moon' | 'bike' | 'pistol' | 'longsword' | 'staff' | 'stick' | 'gun' | 'greatsword' | 'hat' | 'tachi' | 'saya' | 'evenfall' | 'evenlit' | 'daybreak';
 
 const RES = 5, OUT = '#0d0b18';
 /**
@@ -17,7 +17,7 @@ const FRAME: Record<Arm, [number, number, number, number]> = {
   katana: [-24, -20, 104, 34], dagger: [-14, -12, 48, 24], trident: [-52, -20, 154, 40], scythe: [-54, -26, 142, 96], claws: [-20, -16, 62, 34],
   moon: [-30, -42, 58, 84], bike: [-60, -62, 126, 68], pistol: [-14, -14, 50, 36], longsword: [-34, -18, 144, 36], staff: [-80, -11, 160, 22],
   stick: [-11, -8, 46, 16], gun: [-40, -26, 150, 50], greatsword: [-40, -26, 160, 52], hat: [-22, -20, 44, 28], tachi: [-16, -12, 94, 22], saya: [-16, -12, 94, 22],
-  breaker: [-16, -11, 66, 22], casket: [-12, -12, 95, 24], evenfall: [-30, -18, 144, 36],
+  evenfall: [-28, -24, 132, 42], evenlit: [-32, -34, 148, 60], daybreak: [-22, -11, 72, 22],
 };
 /** [deep, middle, hot]: the color of what each of them leaves in the air, and of his eyes while he holds it. */
 export const HUE: Record<Arm, [string, string, string]> = {
@@ -25,12 +25,12 @@ export const HUE: Record<Arm, [string, string, string]> = {
   claws: ['#5b7896', '#cfe4f6', '#ffffff'], moon: ['#1d4fe0', '#6fb4ff', '#f2faff'], bike: ['#d81a86', '#ff7ad0', '#fff2fb'], pistol: ['#e06a10', '#ffc23a', '#fffbe0'],
   longsword: ['#4f9a10', '#b6ff2e', '#fbffe8'], staff: ['#d8400a', '#ff9a2e', '#fff3c8'], stick: ['#b01ad0', '#ff6ae6', '#fff0ff'], gun: ['#0f58d8', '#54c2ff', '#f4fcff'],
   greatsword: ['#c22c06', '#ff8a24', '#fff0c0'], hat: ['#a80d22', '#ff4a56', '#ffffff'], tachi: ['#1c246e', EDGE[1], EDGE[2]], saya: ['#10133a', '#5f7aa8', '#d3ece0'],
-  breaker: ['#2c5a48', '#a9cdbb', '#ffffff'], casket: [BRASS[0], BRASS[1], BRASS[2]], evenfall: [EVEN[0], EVEN[1], '#ffffff'],
+  evenfall: [EVEN[2], EVEN[0], EVEN[1]], evenlit: [EVEN[2], EVEN[0], '#ffffff'], daybreak: ['#7d6a3a', '#ffe2a0', '#ffffff'],
 };
 /** The same as light. */
 export const LIGHT = Object.fromEntries((Object.keys(HUE) as Arm[]).map((a) => { const n = parseInt(HUE[a][1].slice(1), 16); return [a, halo(`${n >> 16},${(n >> 8) & 255},${n & 255}`)]; })) as Record<Arm, () => HTMLCanvasElement>;
 /** How far each sticks out of the hand, and how much of it from there to the tip cuts. */
-export const TIP: Record<Arm, [number, number]> = { katana: [74, 0.55], dagger: [30, 0.6], trident: [98, 0.3], scythe: [78, 0.5], claws: [38, 0.6], moon: [26, 0.5], bike: [50, 0.4], pistol: [30, 0.3], longsword: [104, 0.6], staff: [74, 0.35], stick: [32, 0.4], gun: [104, 0.3], greatsword: [114, 0.72], hat: [16, 0.3], tachi: [71, 0.5], saya: [74, 0.3], breaker: [44, 0.75], casket: [70, 0.6], evenfall: [104, 0.8] };
+export const TIP: Record<Arm, [number, number]> = { katana: [74, 0.55], dagger: [30, 0.6], trident: [98, 0.3], scythe: [78, 0.5], claws: [38, 0.6], moon: [26, 0.5], bike: [50, 0.4], pistol: [30, 0.3], longsword: [104, 0.6], staff: [74, 0.35], stick: [32, 0.4], gun: [104, 0.3], greatsword: [114, 0.72], hat: [16, 0.3], tachi: [71, 0.5], saya: [74, 0.3], evenfall: [96, 0.62], evenlit: [100, 0.8], daybreak: [45, 0.7] };
 
 const outline = (c: Ctx, path: () => void, fill: string | CanvasGradient, w = 2.4) => { c.beginPath(); path(); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = OUT; c.lineWidth = w; c.stroke(); c.fillStyle = fill; c.fill(); };
 const down = (c: Ctx, y0: number, y1: number, ...stops: string[]) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; };
@@ -242,7 +242,7 @@ const PAINT: Record<Arm, (c: Ctx) => void> = {
     c.save(); c.beginPath(); c.rect(-40, -20, 44, 40); c.clip(); sword(c); c.restore();
   },
   saya(c) { c.translate(9, 0); sword(c, 0); c.rotate(Math.PI); scabbard(c); },
-  breaker: (c) => breaker(c), casket: (c) => casket(c), evenfall: (c) => evenfall(c),
+  evenfall: (c) => evenfall(c), evenlit: (c) => evenfall(c, { lit: 1, seed: 4 }), daybreak: (c) => daybreak(c),
 };
 
 const PICTURES = Object.fromEntries((Object.keys(PAINT) as Arm[]).map((a) => [a, once(() => {
@@ -295,7 +295,7 @@ export interface Held {
 export interface Turned { rot: number; turn: number }
 const RAD = Math.PI / 180;
 /** How big they are in a fight. */
-export const SIZE: Record<Arm, number> = { katana: 0.86, dagger: 1.05, trident: 0.84, scythe: 0.92, claws: 1, moon: 0.94, bike: 0.94, pistol: 0.9, longsword: 0.88, staff: 0.86, stick: 0.9, gun: 0.84, greatsword: 0.96, hat: 1, tachi: 0.88, saya: 0.8, breaker: 0.92, casket: 0.86, evenfall: 0.92 };
+export const SIZE: Record<Arm, number> = { katana: 0.86, dagger: 1.05, trident: 0.84, scythe: 0.92, claws: 1, moon: 0.94, bike: 0.94, pistol: 0.9, longsword: 0.88, staff: 0.86, stick: 0.9, gun: 0.84, greatsword: 0.96, hat: 1, tachi: 0.88, saya: 0.8, evenfall: 0.84, evenlit: 0.92, daybreak: 0.92 };
 
 /** Moves the canvas to where it is held: the hand at 0,0, along +x. */
 function into(c: Ctx, h: Held, p: { x: number; y: number }, way: number, t: Turned) {

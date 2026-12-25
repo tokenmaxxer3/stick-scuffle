@@ -12,7 +12,7 @@ import { canvas, poly, TAU, type Ctx } from './paint';
 import { colorsOf, head, paintFor, shadowOf } from './portrait';
 import { sword } from './sen';
 import { surge } from './shinji';
-import { breaker, casket, rope } from './vesper';
+import { nightfire, daybreak, evenfall } from './vesper';
 
 /** What of that space is in the picture: left, top, width, height. */
 export const BOX = [-420, -260, 1720, 1060] as const;
@@ -176,19 +176,18 @@ export const HEROES: Record<string, Hero> = {
       knuckles(c, k, 694, 274, 72, -0.8);
     },
   },
-  // Somebody has to ring it.
+  // The katana over his shoulder. He is not even out of breath.
   vesper: {
-    head: [324, 250, 112, -0.06], mood: 'calm',
+    head: [324, 246, 114, -0.05], mood: 'angry',
     back: (c, k) => {
-      c.save(); c.translate(470, 700); c.rotate(-2.12); c.scale(8.4, -8.4); casket(c); c.restore();
-      limb(c, k, [168, 456, 94], [40, 590, 90], [-30, 740, 78]); trunk(c, k, 0.94);
-      c.save(); c.translate(-34, 744); c.rotate(2.62); c.scale(8.6, 8.6); breaker(c); c.restore(); knuckles(c, k, -34, 744, 66, 2.2, -1);
+      nightfire(c, [[70, 700, 190, 520, 1, -40], [230, 700, 230, 660, 4, -40], [420, 700, 240, 620, 7, -40], [600, 700, 190, 470, 9, -40]], 40);
+      c.save(); c.translate(648, 452); c.rotate(-2.72); c.scale(8.2, 8.2); evenfall(c, { lit: 1, seed: 6 }); c.restore();
+      limb(c, k, [168, 456, 94], [44, 596, 90], [150, 700, 78]); trunk(c, k, 0.96);
     },
     front: (c, k) => {
-      limb(c, stuff(k.rim), [178, 420, 28], [306, 506, 30], [470, 690, 30]);
-      rope(c, [640, -330], [652, 90], 0, 0, 0, 30); rope(c, [652, 150], [560, 900], 24, 0, 0, 30);
-      limb(c, k, [486, 462, 102], [668, 420, 98], [660, 214, 78]);
-      knuckles(c, k, 654, 128, 74, -1.52);
+      limb(c, k, [486, 462, 102], [676, 610, 98], [650, 470, 78]);
+      knuckles(c, k, 648, 452, 72, -1.2);
+      c.save(); c.translate(196, 676); c.rotate(-0.42); c.scale(8, 8); daybreak(c); c.restore(); knuckles(c, k, 196, 676, 66, -0.3);
     },
   },
   // Now he may breathe.

@@ -1,5 +1,5 @@
 import { Rack } from './arsen';
-import { Belfry } from './belfry';
+import { Blades } from './nightfall';
 import { Iai } from './iai';
 import { clock } from './outfits';
 import { footfall, propsBehind, propsFront, STEP_FRAMES, twirl, type Step } from './props';
@@ -166,7 +166,7 @@ export class Renderer {
     if (caught && hitsNow(caught)) this.shake = 22;
     s.fighters.forEach((f, i) => {
       let v = this.visuals[i];
-      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char, rack: ROSTER[f.char].id === 'arsen' ? new Rack() : ROSTER[f.char].id === 'sen' ? new Iai() : ROSTER[f.char].id === 'vesper' ? new Belfry() : undefined };
+      if (!v || v.char !== f.char) v = this.visuals[i] = { fig: new Figure(ROSTER[f.char].body), motion: new Motion(), char: f.char, rack: ROSTER[f.char].id === 'arsen' ? new Rack() : ROSTER[f.char].id === 'sen' ? new Iai() : ROSTER[f.char].id === 'vesper' ? new Blades() : undefined };
       if (f.state === ST.DEAD || f.state === ST.OUT) {
         v.fig.reset(f.x, f.y);
         v.motion = new Motion();
@@ -640,7 +640,7 @@ export class Renderer {
     ctx.translate(jitter, 0);
     const el = ROSTER[f.char].id;
     const key = mv ? ROSTER[f.char].moveKeys[f.move] : '';
-    v.fig.blade = weapon ? 'sheathed' : v.rack instanceof Iai || v.rack instanceof Belfry ? v.rack.hip : bladeOf(key, f.moveFrame, v.motion.strike);
+    v.fig.blade = weapon ? 'sheathed' : v.rack instanceof Iai || v.rack instanceof Blades ? v.rack.hip : bladeOf(key, f.moveFrame, v.motion.strike);
     const rest = v.motion.stood, won = this.now?.phase === PHASE.OVER && this.now.winner === f.slot;
     v.fig.twirl = weapon ? 0 : twirl(el, rest);
     if (!weapon) propsBehind(ctx, el, f, rest, this.time);

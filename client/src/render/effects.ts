@@ -434,8 +434,8 @@ export class Effects {
       case 'vesper m4t': { // one stroke, and then it is evening
         const cx = x + face * 58, cy = y - 42;
         this.bleed(cx, cy, face > 0 ? 0.5 : Math.PI - 0.5, 1.5, 44, 22, eff);
-        this.crack(s, cx, y, 190, EVEN[1], eff);
-        this.spray(30, eff, cx, cy, face > 0 ? 0.2 : Math.PI - 0.2, 2.2, 22, (i) => ({ life: 30, max: 30, color: [EVEN[1], '#0a0f0d', '#d99a3a'][i % 3], size: 5 }));
+        this.crack(s, cx, y, 210, EVEN[0], eff);
+        this.spray(30, eff, cx, cy, face > 0 ? 0.2 : Math.PI - 0.2, 2.2, 22, (i) => ({ life: 30, max: 30, color: [EVEN[1], EVEN[2], EVEN[0]][i % 3], size: 5 }));
         for (const k of [1, 1.8, 2.8]) this.add({ x: cx, y: cy, life: 13 * k, max: 13 * k, kind: 'ring', color: k > 1 ? ELEMENT.vesper[1] : '#ffffff', size: 90 * k, eff });
         this.dim = 1;
         r.shake = Math.min(28, r.shake + 22);
@@ -502,11 +502,11 @@ export class Effects {
     const id = ROSTER[e.char].id;
     const [cx, cy] = [x + s.fighters[e.slot].facing * 60, y - 42];
     const colors = id === 'brick' ? GRAVITY : ELEMENT[id];
-    if (!['zip', 'twine', 'jun', 'shinji'].includes(id)) this.explode(s, cx, cy + 30, 230, colors, eff, id === 'ace');
+    if (!['zip', 'twine', 'jun', 'shinji', 'vesper'].includes(id)) this.explode(s, cx, cy + 30, 230, colors, eff, id === 'ace');
     else if (id === 'zip' || id === 'twine') for (let i = 0; i < 7; i++) this.add({ x: cx + (Math.random() - 0.5) * 90, y: cy + (Math.random() - 0.5) * 80, wait: i, life: 44, max: 44, kind: 'cut', color: id, size: 14, x2: 480, ang: i * 0.47 + 0.2, eff });
     if (id === 'volt') for (let i = 0; i < 4; i++) this.add({ x: cx + (i - 1.5) * 60, y: cy - 700, x2: cx, y2: cy + 30, wait: i * 3, life: 18, max: 18, kind: 'fork', size: 40, eff });
-    for (const k of [2, 3.4]) this.add({ x: cx, y: cy - 30, life: 16 * k, max: 16 * k, kind: 'ring', color: colors[2], size: 150 * k, eff });
-    this.spray(46, eff, cx, cy - 20, -Math.PI / 2, id === 'zip' ? 7 : 3, 30, (i) => ({ life: 34, max: 34, color: colors[i % 3], size: 4 + Math.random() * 5 }));
+    for (const k of id === 'vesper' ? [3.4] : [2, 3.4]) this.add({ x: cx, y: cy - 30, life: 16 * k, max: 16 * k, kind: 'ring', color: colors[2], size: 150 * k, eff });
+    if (id !== 'vesper') this.spray(46, eff, cx, cy - 20, -Math.PI / 2, id === 'zip' ? 7 : 3, 30, (i) => ({ life: 34, max: 34, color: colors[i % 3], size: 4 + Math.random() * 5 }));
     if (id === 'brick') this.spray(34, eff, cx, cy - 10, -Math.PI / 2, 2.4, 24, () => ({ kind: 'rock', life: 70, max: 70, size: 5 + Math.random() * 14 }));
     if (id === 'jun') for (let i = 0; i < 5; i++) this.add({ x: cx + (i - 2) * 46, y: cy - 20, wait: i * 2, life: 46, max: 46, kind: 'cut', color: id, size: 12, x2: 560, ang: [-0.72, 0.72, 0.04, 1.2, -1.2][i], eff });
     if (id === 'shinji') {

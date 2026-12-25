@@ -10,7 +10,7 @@ import type { Mood } from './motion';
 import { DEEP as NIGHTFALL, dusk, EDGE, GAZE, NIGHT, scabbard, stare as gleam, sword } from './sen';
 import { darken, hash, rgbOf, TAU, type Ctx } from './paint';
 import { GOLD_SHADE, GOLD_SKIN, stare } from './shinji';
-import { BONE, casket, GREEN, hood, LINEN, MOSS } from './vesper';
+import { blackfire, BONE, GREEN, hood, LINEN, MOSS, sheath } from './vesper';
 
 type P2 = [number, number];
 type Item = Body['accessory'];
@@ -38,7 +38,7 @@ export const HIDE: Record<Item, { color: string; dark: string; eyes: string }> =
   shinji: { color: GOLD_SKIN, dark: GOLD_SHADE, eyes: '#4fe3ff' },
   arsen: { color: '#f6f6fc', dark: '#a9aec9', eyes: INK }, // paper
   sen: { color: NIGHT, dark: NIGHTFALL, eyes: EDGE[1] }, // the hour before the sun is up
-  vesper: { color: GREEN, dark: MOSS, eyes: '#fff6d8' }, // a bell that has hung in the rain for a long time
+  vesper: { color: GREEN, dark: MOSS, eyes: '#ffc65a' }, // the last color the sea has before it is black
 };
 const EMBERS = halo('255,120,30'), VIOLET = halo('176,107,255'), ELECTRIC = halo('90,200,255'), ROSE = halo('255,120,190');
 
@@ -155,17 +155,23 @@ const DRESS: Partial<Record<Item, (k: Kit, stage: Stage) => void>> = {
     }
     if (k.tail.length) ribbon(c, [k.anchor, ...k.tail], 2.6, 3.4, k.flat ? k.tint : '#fbfff6', k.flat ? undefined : INK, 0, k.flat ? undefined : '#a9cfc6');
   },
-  // Vesper: the case on his back and the strap it hangs on, the rope of the bell around his waist, and the tail of his hood.
+  // Vesper: the sheath at his hip, a torn cape over one shoulder, a sash with a loose end, and a hood whose tail is on fire. Black fire.
   vesper: (k, stage) => {
-    const { c, trunk, joints: J, way, tint } = k, flat = k.flat ? tint : undefined;
+    const { c, trunk, joints: J, way, tint } = k, flat = k.flat ? tint : undefined, hip = J[2], lean = Math.atan2((J[1].x - hip.x) * way, hip.y - J[1].y);
     if (stage === 'behind') {
-      if (!k.gone) { c.save(); c.translate(J[2].x + way * 5, J[2].y + 9); c.scale(way * 0.62, 0.62); c.rotate(-2.2 + Math.atan2((J[1].x - J[2].x) * way, J[2].y - J[1].y) * 0.8); casket(c, { flat, full: !k.drawn, open: k.drawn ? 1 : 0 }); c.restore(); }
-      if (k.tail.length) ribbon(c, [k.anchor, ...k.tail], 6.4, 2.4, flat ?? BONE, k.flat ? undefined : INK, 0.8, k.flat ? undefined : LINEN);
+      if (!k.gone) { c.save(); c.translate(hip.x + way * 5, hip.y - 3); c.scale(way * 0.66, 0.66); c.rotate(-0.34 + lean * 0.6); sheath(c, flat, !k.drawn); c.restore(); }
+      const T = k.tail; if (!T.length) return;
+      const end = T[T.length - 1], [dx, dy] = [end.x - T[T.length - 3].x, end.y - T[T.length - 3].y];
+      if (!k.flat) for (const [i, w, h] of [[T.length - 1, 11, 22], [T.length - 2, 9, 15]] as const) blackfire(c, T[i].x, T[i].y + 4, w, h, clock.t, i, dx * 0.7);
+      ribbon(c, [k.anchor, ...T], 6, 1.6, flat ?? BONE, k.flat ? undefined : INK, 1, k.flat ? undefined : LINEN); void dy;
+      const s = Math.sin(clock.t * 0.11) * 2 - (T[2].x - k.anchor.x) * way * 0.12, [ax, ay] = trunk(0.02, 1.25), [bx, by] = trunk(0.1, -1.3), at = (x: number, y: number): P2 => [ax + way * (x - s), ay + y]; // the cape goes with the tail
+      piece(k, [[bx, by], [ax, ay], at(-9, 9), at(-15, 24), at(-8, 21), at(-9, 31), at(-2, 23), at(1, 27), at(3, 14)], BONE, 1.2); patch(k, [at(-9, 9), at(-15, 24), at(-8, 21), at(-9, 31), at(-4, 22), at(-3, 10)], LINEN);
     }
-    if (stage === 'frontArm' && !k.gone) piece(k, [trunk(-0.02, -1.1), trunk(0.16, -1.3), trunk(0.78, 1.0), trunk(0.6, 1.2)], tint, 0.9);
+    if (stage === 'frontArm') { const [x, y] = trunk(0.06, 0.2); piece(k, [trunk(-0.08, -1.5), trunk(-0.06, 1.5), [x + way * 6, y + 5], [x - way * 2, y + 8], [x - way * 7, y + 5]], BONE, 1.1); patch(k, [trunk(0.02, -1.3), [x + way * 1, y + 6.4], [x - way * 2, y + 7.4], [x - way * 6, y + 5]], LINEN); }
     if (stage === 'frontLeg') {
-      piece(k, [trunk(0.84, 1.35), trunk(1.02, 1.35), trunk(1.02, -1.35), trunk(0.84, -1.35)], LINEN, 1.1); line(k, 0.7, '#6f5f3c', trunk(0.93, 1.2), trunk(0.93, -1.2));
-      const [x, y] = trunk(1.1, 0.9); if (!k.flat) for (const [color, w] of [[INK, 3.4], [LINEN, 1.7]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.ellipse(x, y + 2, 3.2, 5.6, 0.2 * way, 0, TAU); c.stroke(); }
+      const [x, y] = trunk(1.04, -0.5), s = Math.sin(clock.t * 0.13) * 1.6;
+      piece(k, [[x, y], [x - way * 6, y + 9 + s], [x - way * 13, y + 13 + s], [x - way * 10, y + 16 + s], [x - way * 3, y + 13]], tint, 1);
+      piece(k, [trunk(0.82, 1.35), trunk(1.06, 1.35), trunk(1.06, -1.35), trunk(0.82, -1.35)], tint, 1.1); line(k, 0.9, tone(tint, 0.62), trunk(0.95, 1.2), trunk(0.95, -1.2));
     }
   },
   // Twine: a doll somebody sewed, with a bow tie. The strings are still on.
@@ -241,7 +247,7 @@ function look(c: Ctx, r: number, way: number, mood: Mood, e: EyeLook) {
 
 /** For a head that is seen from close by: colors of its own, light in the eyes, a mouth wide open; `wake` 0 has no eyes. */
 export interface Near { color?: string; dark?: string; big?: boolean; roar?: boolean; wake?: number; /** What a beating left on their skin, under what they wear. */ hurt?: () => void; /** What Arsen holds: his eyes have its color. */ light?: Arm }
-const IRIS: Partial<Record<Item, string>> = { headband: '#ffb02e', helmet: '#b46bff', scarf: '#1fc9a4', antenna: '#5fe4ff', spikes: '#ff7ccb', tophat: '#12b864', vesper: '#e0a63a' };
+const IRIS: Partial<Record<Item, string>> = { headband: '#ffb02e', helmet: '#b46bff', scarf: '#1fc9a4', antenna: '#5fe4ff', spikes: '#ff7ccb', tophat: '#12b864', vesper: '#fff4d0' };
 /** Their face, on a head of radius `r` around (0, 0) that looks `way`. */
 export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood, o: Near) {
   const k = { c, flat: false }, S = (...pts: P2[]): P2[] => pts.map(([x, y]) => [x * r * way, y * r]), { eyes: fill } = HIDE[item], beaten = mood === 'hurt' || mood === 'dizzy', mean = mood === 'angry', wake = o.wake ?? 1, iris = o.big ? IRIS[item] : undefined;
@@ -276,9 +282,10 @@ export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood,
     if (o.roar) return;
     stroke(0.12, ...(beaten ? [[0.02, 0.7], [0.4, 0.56], [0.86, 0.66]] : [[-0.24, 0.34], [0.08, 0.6], [0.46, 0.68], [0.92, 0.3]]) as P2[]);
     for (const [x, y] of beaten ? [[0.16, 0.64], [0.42, 0.57], [0.68, 0.6]] : [[-0.06, 0.52], [0.2, 0.65], [0.46, 0.67], [0.7, 0.5]]) stroke(0.09, [x - 0.03, y - 0.15], [x + 0.03, y + 0.15]);
-  } else if (item === 'vesper') { // he has seen everybody go home: patient, and a little tired
-    look(c, r, way, mood, { fill, iris, tall: mean ? 0.24 : 0.19, slant: mean ? 0.9 : -0.35, y: -0.02, line: INK });
-    if (o.roar) return; if (beaten) ow(); else if (mood === 'happy') stroke(0.12, [0.2, 0.56], [0.5, 0.62], [0.8, 0.46]); else stroke(0.12, [0.24, 0.6], [0.72, 0.56]);
+  } else if (item === 'vesper') { // under the hood it is night already. Only the eyes are lit
+    c.fillStyle = '#081512'; c.beginPath(); c.arc(0, 0, r * 0.97, 0, TAU); c.fill();
+    if (r > 30 || clock.lit) glow(c, EMBERS, way * r * 0.42, -r * 0.05, r * 1.15, beaten ? 0.2 : 0.55);
+    look(c, r, way, mood, { fill, iris, tall: mean ? 0.25 : 0.19, slant: mean ? 1.25 : 0.95, y: 0, line: INK });
   } else if (item === 'kj') { // a white face, and a few red lines on it
     c.fillStyle = '#f3d3cc'; c.beginPath(); c.arc(0, 0, r * 0.86, 0, TAU); c.fill();
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(way * r * 0.07, -r * 0.08, r * 0.78, 0, TAU); c.fill();

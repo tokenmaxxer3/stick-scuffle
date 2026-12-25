@@ -38,7 +38,10 @@ beforeAll(() => {
 });
 afterAll(() => { vi.unstubAllGlobals(); });
 
-it.each(ROSTER.map((c, i) => [c.id, i] as const))('the cutscene of %s can be drawn from start to end, whoever was caught', (_, char) => {
+/** Everybody but Vesper, whose ultimate stays on the stage. */
+const FILMED = ROSTER.map((c, i) => [c.id, i] as const).filter(([id]) => SCENES[id]);
+
+it.each(FILMED)('the cutscene of %s can be drawn from start to end, whoever was caught', (_, char) => {
   const { ctx } = fake(), me = { char, color: 0 };
   for (let foe = 0; foe < ROSTER.length; foe++) for (let fr = foe ? 1 + foe * 4 : 1; fr <= lengthOf(me); fr += foe ? 24 : 2) { // every picture once, and some of them for everybody
     const before = calls;
@@ -78,7 +81,7 @@ it('flow runs through its keys without stopping, never past them, and holds a ke
 });
 
 it('no shot starts after its cutscene is over', () => {
-  for (const [char, c] of ROSTER.entries()) for (const [until] of SCENES[c.id].shots.slice(0, -1)) expect(until * 60, `${c.id} ${until}`).toBeLessThan(lengthOf({ char, color: 0 }) - 20);
+  for (const [id, char] of FILMED) for (const [until] of SCENES[id]!.shots.slice(0, -1)) expect(until * 60, `${id} ${until}`).toBeLessThan(lengthOf({ char, color: 0 }) - 20);
 });
 
 it("the sound of KJ's ends when it does", () => {

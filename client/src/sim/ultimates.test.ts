@@ -120,7 +120,7 @@ describe('skipping a cutscene', () => {
   };
   const J = IN_JUMP;
 
-  it.each(ROSTER.map((c, i) => [c.id, i]))('%s: the match goes on exactly as if everybody had watched it', (_, char) => {
+  it.each(ROSTER.map((c, i) => [c.id, i] as const).filter(([, i]) => ROSTER[i].moves.ult2.cutscene! > ROSTER[i].moves.ult2.lead!))('%s: the match goes on exactly as if everybody had watched it', (_, char) => {
     const { s, a } = film(char as number), watched = structuredClone(s), { cutscene } = ROSTER[char as number].moves.ult2, first = s.frame, ev: SimEvent[] = [];
     step(s, [J, J, J, J], ev);
     expect(a.moveFrame).toBe(cutscene! - SKIP.last + 1);
@@ -165,6 +165,14 @@ describe('skipping a cutscene', () => {
     for (let t = 0; t < 3; t++) step(s, [0, 0, 0, 0], null);
     expect(s.votes).toBe(0);
   });
+});
+
+it('Evenfall has no cutscene: nobody can skip it, and it is over within three seconds', () => {
+  const char = ROSTER.findIndex((c) => c.id === 'vesper'), { s, a, v } = game(char), ev: SimEvent[] = [];
+  a.ult = true;
+  let t = 0;
+  for (; t < 400 && !ev.some((e) => e.kind === 'blast'); t++) { step(s, [t ? (t % 2 ? IN_JUMP : 0) : IN_MOVES[4], t % 2 ? IN_JUMP : 0], ev); expect(starOf(s)).toBeUndefined(); }
+  expect([v.percent > 99, t < 220, a.x]).toEqual([true, true, -60]);
 });
 
 describe("KJ's 21 Series", () => {

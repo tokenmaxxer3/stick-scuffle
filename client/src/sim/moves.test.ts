@@ -359,7 +359,7 @@ describe('Vesper breaks their stance', () => {
     go(t);
     return { s, a, v, ev, go, has: (kind: string) => ev.filter((e) => e.kind === kind).length };
   };
-  it('with hits close together, and one more press is Last Bell', () => {
+  it('with hits close together, and one more press is Lights Out', () => {
     const { v, a, ev, go, has } = press(0);
     v.stance = max - 1;
     v.stanceBy = 0;
@@ -371,7 +371,7 @@ describe('Vesper breaks their stance', () => {
     expect(v.percent - before).toBeGreaterThan(14); // nothing takes the edge off it
     expect([v.stance, v.stanceRest > 0, a.percent]).toEqual([0, true, 0]);
   });
-  it('and nobody shakes Last Bell off', () => {
+  it('and nobody shakes Lights Out off', () => {
     const { s, a, v } = duel(VESPER, 34);
     Object.assign(v, { stance: max, stanceBy: 0, state: ST.BREAK, timer: 40 });
     for (let t = 0; t < 90; t++) step(s, [t === 1 ? IN_MOVES[1] : 0, t % 2 ? IN_GRAB : 0], null);
@@ -390,7 +390,7 @@ describe('Vesper breaks their stance', () => {
     go(30, () => 0);
     expect([v.state, v.stance, v.stanceRest > 0]).toEqual([ST.IDLE, 0, true]);
   });
-  it('catches a blow with Stand Fast, which takes a good part of it', () => {
+  it('catches a blow with Not Yet, which takes a good part of it', () => {
     const { s, a, v } = duel(VESPER, 34);
     for (let t = 0; t < 40; t++) step(s, [t === 0 ? IN_MOVES[1] : 0, t === 0 ? IN_ATTACK : 0], null);
     expect([a.percent, v.stance > max / 2]).toEqual([0, true]);

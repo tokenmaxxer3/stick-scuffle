@@ -135,12 +135,11 @@ export const IDLE: Record<string, Loop> = {
     [0, [0, 0.985, -5, 0, 6, 0, 1, 5, -21, 67, 5, 14]],
     [130, [0, 0.992, -5, 0, 6, 0, -1, 4, -20, 66, 4, 15]],
   ] },
-  // Waits like somebody who has the keys: sideways, all his weight on the back foot, the blade hanging, the free hand at the strap.
-  vesper: { frames: 190, keys: [
-    [0, [-4, 0.9, -11, 0, 15, 0, -3, 7, 44, 112, 14, 26]],
-    [70, [-5, 0.925, -11, 0, 15, 0, -6, 4, 42, 116, 10, 30]],
-    [112, [-5, 0.925, -11, 0, 15, 0, -6, 6, 42, 116, 10, 30]],
-    [150, [-3, 0.88, -11, 0, 15, 0, 0, 10, 46, 110, 17, 24]],
+  // Low and wide, the katana behind him with its point on the ground, the short one before his face. He breathes with his whole back.
+  vesper: { frames: 96, keys: [
+    [0, [-2, 0.8, -19, 0, 19, 0, 17, -10, 54, 98, -36, 20]],
+    [44, [-3, 0.835, -19, 0, 19, 0, 13, -6, 50, 100, -33, 22]],
+    [62, [-3, 0.83, -19, 0, 19, 0, 14, -7, 50, 100, -33, 22]],
   ] },
 };
 
@@ -199,10 +198,10 @@ export const FIDGET: Record<string, { frames: number; keys: [number, Stand][] }[
       [40, [0, 0.985, -5, 0, 6, 0, 1, -8, -21, 67, 5, 14]], [110, [0, 0.985, -5, 0, 6, 0, 1, -9, -21, 67, 5, 14]]] },
   ],
   vesper: [
-    { frames: 140, keys: [ // looks up at the sun, a hand over his eyes: not yet
-      [22, [-5, 0.93, -11, 0, 15, 0, -12, -20, 44, 112, 116, 96]], [84, [-5, 0.935, -11, 0, 15, 0, -13, -22, 44, 112, 118, 96]], [106, [-3, 0.87, -11, 0, 15, 0, 6, 14, 46, 108, 12, 24]]] },
-    { frames: 120, keys: [ // knocks on the case. Whatever is in there, it is quiet again
-      [16, [-4, 0.92, -11, 0, 15, 0, -4, -24, -40, 88, 12, 26]], [24, [-4, 0.92, -11, 0, 15, 0, -5, -26, -52, 104, 12, 26]], [30, [-4, 0.92, -11, 0, 15, 0, -4, -26, -40, 88, 12, 26]], [36, [-4, 0.92, -11, 0, 15, 0, -5, -26, -52, 104, 12, 26]], [84, [-4, 0.925, -11, 0, 15, 0, -5, -28, -44, 92, 12, 26]]] },
+    { frames: 96, keys: [ // the flat of the katana over his shoulder, and his head to one side: is that all?
+      [14, [-4, 0.95, -13, 0, 13, 0, -4, 12, 30, 40, 40, 128]], [62, [-4, 0.955, -13, 0, 13, 0, -5, 14, 30, 42, 42, 130]], [78, [-3, 0.88, -17, 0, 17, 0, 8, 0, 44, 80, -10, 60]]] },
+    { frames: 90, keys: [ // draws one along the other, and looks at what comes off it
+      [16, [-3, 0.9, -15, 0, 15, 0, 6, 8, 74, 60, 66, 70]], [38, [-3, 0.9, -15, 0, 15, 0, 8, 10, 40, 80, 88, 40]], [60, [-3, 0.9, -15, 0, 15, 0, 6, 6, 40, 82, 90, 40]]] },
   ],
   arsen: [
     { frames: 128, keys: [ // throws a dagger up and catches it without looking, twice
@@ -269,7 +268,7 @@ const GAITS: Record<string, Gait> = {
   arsen: { stride: 188, down: 0.29, ahead: 0.46, hip: 0.94, bob: -3, lift: 11, kick: 12, lean: 17, rock: 2, nod: -10, arms: (a) => [-52 + 7 * Math.cos(a), 74, 14 - 56 * Math.cos(a), 62 - 18 * Math.cos(a)] },
   sen: { stride: 180, down: 0.33, ahead: 0.5, hip: 0.93, bob: -1.4, lift: 7, kick: 7, lean: 16, rock: 0.6, nod: -8, arms: (a) => [-21, 67, -30 - 8 * Math.cos(a), 24] }, // the upper half has not noticed that he is running
   // Long steps, bent under what he carries; one hand holds the strap, or it would get there before him.
-  vesper: { stride: 190, down: 0.3, ahead: 0.46, hip: 0.86, bob: -2.6, lift: 10, kick: 13, lean: 32, rock: 2.6, nod: -20, arms: (a) => [48 + 5 * Math.cos(a), 104, -34 - 20 * Math.cos(a), 34] },
+  vesper: { stride: 205, down: 0.27, ahead: 0.48, hip: 0.8, bob: -2.8, lift: 12, kick: 16, lean: 46, rock: 2.4, nod: -32, arms: (a) => [-62 + 7 * Math.cos(a), 22, -76 - 7 * Math.cos(a), 12] }, // both blades behind him
 };
 /** Volt does not run. He leans, and the current takes him. */
 const GLIDE = Array.from({ length: STEPS }, (_, i) => { const a = (i / STEPS) * TAU, k = Math.sin(a), j = Math.sin(a * 2); return posed(BODY.volt, [0, 1.32 + 0.02 * j, -19 - 2 * k, 19 + 2 * k, 2, 11 + 1.5 * j, 24 + 3 * k, -12, -76 + 7 * k, 22, -44 - 8 * k, 30]); });
@@ -289,7 +288,7 @@ const STROLL: Record<string, Gait> = {
   shinji: { stride: 50, down: 0.65, hip: 0.95, bob: 1.5, lift: 2.4, kick: 2, lean: 15, rock: 2, nod: 22, arms: pump(6, 11, 12, 4), limp: 0.45 },
   arsen: { stride: 70, down: 0.6, hip: 0.98, bob: 1.6, lift: 4, kick: 3, lean: 2, rock: 1, nod: -2, arms: pump(0, 20, 18, 8) },
   sen: { stride: 62, down: 0.62, hip: 0.985, bob: 1, lift: 3, kick: 3, lean: 1, rock: 0.4, nod: 4, arms: (a) => [-21, 67, 5 - 9 * Math.cos(a), 12] },
-  vesper: { stride: 66, down: 0.61, hip: 0.95, bob: 1.8, lift: 4, kick: 3, lean: 4, rock: 1.6, nod: 4, arms: (a) => [44, 112, 10 - 12 * Math.cos(a), 22] },
+  vesper: { stride: 72, down: 0.6, hip: 0.9, bob: 2, lift: 5, kick: 4, lean: 14, rock: 1.8, nod: -4, arms: (a) => [48, 104, -34 - 8 * Math.cos(a), 20] },
 };
 /** Walking, `far` pixels from where it began (at size 1), so that no foot slides. */
 export const strolling = (id: string, far: number): Pose => gaitAt(BODY[id], STROLL[id], far / STROLL[id].stride);
@@ -313,7 +312,7 @@ export const LAND = stand({
   shinji: [0, 0.48, -17, 0, 14, 0, 44, 6, -46, 40, 28, 30],
   arsen: [0, 0.42, -23, 0, 15, 0, 26, -18, -112, 14, 8, 10], // one knee, one hand on the ground
   sen: [0, 0.62, -13, 0, 12, 0, 16, -8, -26, 70, 20, 30],
-  vesper: [0, 0.48, -20, 0, 15, 0, 34, -22, 50, 104, -30, 20],
+  vesper: [0, 0.46, -24, 0, 20, 0, 40, -26, -50, 30, -60, 20],
 });
 /** Sliding to a stop, or turning around at a run. */
 export const BRAKE = stand({
@@ -328,7 +327,7 @@ export const BRAKE = stand({
   shinji: [-7, 0.66, -13, 0, 23, 0, -8, 26, -70, 40, 30, 60],
   arsen: [-8, 0.62, -12, 0, 27, 0, -14, 6, -78, 50, 104, 12],
   sen: [-5, 0.76, -10, 0, 20, 0, -8, 6, -26, 70, 14, 16],
-  vesper: [-7, 0.66, -14, 0, 25, 0, -14, 12, 40, 110, 60, 20],
+  vesper: [-7, 0.6, -14, 0, 30, 0, -18, 14, 60, 90, 70, 20],
 });
 /** Throwing themselves into it: the first steps of a run. */
 export const START = stand({
@@ -343,7 +342,7 @@ export const START = stand({
   shinji: [9, 0.62, -23, 0, 9, 9, 56, 0, 70, 80, -100, 40],
   arsen: [7, 0.7, -25, 0, 10, 9, 40, -28, -56, 74, 72, 40],
   sen: [5, 0.8, -18, 0, 9, 6, 18, -10, -26, 70, -20, 20],
-  vesper: [7, 0.7, -24, 0, 10, 8, 40, -26, 52, 100, -56, 30],
+  vesper: [8, 0.62, -30, 0, 10, 8, 52, -34, -60, 20, -80, 14],
 });
 export const GUARD = stand({
   ace: [-4, 0.82, -15, 0, 12, 0, 8, 16, 62, 116, 76, 98], // both fists before his face
@@ -357,7 +356,7 @@ export const GUARD = stand({
   shinji: [-4, 0.72, -17, 0, 12, 0, 24, 30, 88, 106, 96, 100], // makes himself small and lets it rain
   arsen: [-3, 0.7, -21, 0, 16, 0, 12, -4, -70, 60, 88, 18], // behind his shield (see arsen.ts)
   sen: [-3, 0.8, -13, 0, 12, 0, 4, 4, -20, 66, 40, 60], // the scabbard will do
-  vesper: [-5, 0.72, -20, 0, 14, 0, 2, 8, 46, 60, 58, 72], // the teeth of the blade before his face, one hand at the end of it
+  vesper: [-4, 0.72, -22, 0, 17, 0, 6, 2, 70, 66, 66, 60], // both of them, crossed before his face
 });
 /** In the air, on the way up and on the way down. Both feet are off the ground, so these are plain poses. */
 export const AIR: Record<string, [up: Pose, down: Pose]> = {
@@ -372,7 +371,7 @@ export const AIR: Record<string, [up: Pose, down: Pose]> = {
   shinji: [[30, -128, 28, -64, 48, -62, 72, 78, 124], [-10, -84, 44, 84, 40, -34, 60, 44, 68]],
   arsen: [[14, -96, 20, 128, 14, -48, 22, 68, 118], [2, -118, 22, 104, 22, -46, 74, 28, 20]], // a long step up, and down with open arms
   sen: [[6, -24, 68, -14, 20, -20, 40, 28, 60], [-4, -22, 66, 24, 24, -14, 20, 18, 26]],
-  vesper: [[10, 50, 104, 96, 40, -34, 34, 52, 104], [-6, 56, 90, 70, 34, -44, 62, 26, 24]], // the strap in one hand
+  vesper: [[14, -70, 40, -60, 20, -40, 50, 66, 118], [4, -96, 24, 100, 16, -50, 70, 30, 40]],
 };
 /** The fight is over, and this is how each of them takes it. */
 export const CHEER: Record<string, Loop> = {
@@ -387,7 +386,7 @@ export const CHEER: Record<string, Loop> = {
   shinji: { frames: 150, keys: [[0, [0, 0.94, -10, 0, 9, 0, 12, 22, -10, 14, 36, 84]], [75, [0, 0.96, -10, 0, 9, 0, 8, 26, -12, 16, 38, 88]]] }, // looks at his hand
   arsen: { frames: 150, keys: [[0, [-2, 0.985, -12, 0, 12, 0, 3, 16, 24, 44, 34, 28]], [75, [-2, 0.995, -12, 0, 12, 0, 1, 20, 24, 44, 34, 28]]] }, // both hands on the pommel of the greatsword
   sen: { frames: 200, keys: [[0, [0, 0.985, -5, 0, 6, 0, 8, 22, -21, 67, 5, 14]], [100, [0, 0.99, -5, 0, 6, 0, 6, 20, -20, 66, 4, 15]]] }, // a small bow
-  vesper: { frames: 120, keys: [[0, [0, 0.97, -8, 0, 10, 0, -10, -22, 46, 108, 166, 8]], [40, [0, 0.88, -9, 0, 11, 0, 6, 6, 46, 108, 118, 60]], [56, [0, 0.88, -9, 0, 11, 0, 6, 8, 46, 108, 116, 62]], [84, [0, 0.98, -8, 0, 10, 0, -12, -24, 46, 108, 168, 6]]] }, // rings it: that is all for today
+  vesper: { frames: 120, keys: [[0, [0, 0.86, -17, 0, 17, 0, 4, -4, 30, 60, 150, 20]], [30, [0, 0.97, -12, 0, 12, 0, -8, -20, -30, 20, 172, 6]], [70, [0, 0.98, -12, 0, 12, 0, -9, -22, -34, 22, 174, 6]], [96, [0, 0.88, -17, 0, 17, 0, 4, -4, 20, 50, 156, 18]]] },
 };
 /** Where a standing fighter is after `t` frames of it. */
 export function idleAt(id: string, t: number): Pose {

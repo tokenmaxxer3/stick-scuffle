@@ -1,6 +1,7 @@
 // The moment an ultimate catches somebody. First you see it happen, on the stage and up close: a short blow of its own for every fighter.
 // Then the stage goes, each time in another way, and the cutscene is what is behind it. Drawn from the move's frame alone, like ultimates.ts.
 import { ROSTER } from '../sim/characters';
+import { EVENFALL } from '../sim/characters/vesper';
 import { platformX, STAGES } from '../sim/stages';
 import type { Body, GameState } from '../sim/types';
 import { drawHeld, HUE, LIGHT, SIZE, type Arm, type Held } from './armory';
@@ -16,12 +17,12 @@ import { glyph, INK, puff, RAGGED } from './jun';
 import { flare, type Pt } from './kj';
 import { calm, canvas, hash, once, poly, TAU, type Ctx } from './paint';
 import { shadowOf } from './portrait';
-import { CUT, IAI, STANCE, type Pose } from './poses';
+import { CUT, IAI, LANDED, STANCE, type Pose } from './poses';
 import { ELEMENT, GRAVITY, lurker, silhouette, thread, twinkle } from './powers';
 import { boom, boulder, CRUSH, CYAN, DISCHARGE, DRAPE, FIRE, FIREBALL, FIRES, fork, GREEN, lick, PINK, pyre, ROSE, STARBURST, STORM, VIOLET, WHITE } from './sets';
 import { CYAN as BOLT, FIRE as FIST, ICE, SPARK, HEAT as WARM, surge } from './shinji';
 import { ultOf, type Ult } from './ultimates';
-import { dial, EVEN, flakes, gloam, HAND, SHADE as DIM } from './vesper';
+import { AFTERGLOW, EVEN, flakes, gloam, katana, nightfire, SHADE as DIM } from './vesper';
 
 /** Where somebody stands on that frame, forward and up from the feet of whoever caught them, and how. */
 type Beat = [frame: number, x: number, y: number, pose: Pose, rot?: number, turn?: number];
@@ -35,8 +36,9 @@ interface Catch {
   inks: [from: number, ...Ink[]][]; // impact frames, three frames each, or two if there are more than three
   cam?: (m: Moment) => [x: number, up: number, zoom: number];
   draw: (c: Ctx, m: Moment, time: number, front: boolean) => void;
-  from: number; // when the stage starts to go
-  enter: (c: Ctx, w: number, h: number, k: number, m: Moment, v: View) => void;
+  from?: number; // when the stage starts to go
+  /** What the cutscene comes in with; without it there is none, and all of it happens here. */
+  enter?: (c: Ctx, w: number, h: number, k: number, m: Moment, v: View) => void;
 }
 
 const MID = 44; // the middle of a body, above its feet
@@ -49,8 +51,17 @@ const joints = (s: Stand, w: Who, way: number): Pt[] => solvePose(s.pose, ROSTER
 const HELD: Pose = [-16, -62, 40, 88, 50, -20, 40, 40, 62], BENT: Pose = [44, 104, -10, 82, 12, 34, 24, 52, 10], REACH: Pose = [34, 78, 10, 97, 2, -56, 10, 46, 40];
 const DRIVE: Pose = [40, -104, 6, 92, 0, -78, 4, 62, 64], HANG: Pose = [-10, -24, 30, 22, 44, -10, 20, 12, 34], THROWN: Pose = [-34, -112, 20, 122, 20, -8, 30, 42, 50], FLAT: Pose = [-72, -130, 18, 150, 14, -52, 24, 70, 20];
 
-/** Vesper: it points at twelve. And whoever held their arms up against it. */
-const NOONDAY: Pose = [-6, 166, 14, 174, 4, -24, 10, 26, 16], FLUNG: Pose = [-20, -118, 24, 152, 30, -8, 28, 38, 46];
+/** Vesper: through them, across them, and what is left of them meanwhile. */
+const THROUGH: Pose = [60, -84, 10, 98, 0, -92, 2, 74, 86], ACROSS: Pose = [24, 112, 4, -84, 8, -60, 40, 70, 96], DOWNWARD: Pose = [44, -100, 14, 40, 4, 40, 96, 86, 120], SKY: Pose = [-22, 166, 14, 172, 12, -14, 40, 58, 104], FLUNG: Pose = [-20, -118, 24, 152, 30, -8, 28, 38, 46];
+/** The thirteen: when, and where he comes out of each, from the middle of whoever is in it. */
+const THIRTEEN: [fr: number, x: number, up: number, pose: Pose][] = [
+  [3, 104, -6, THROUGH], [13, -100, 22, THROUGH], [21, 78, 74, ACROSS], [28, -92, 40, DOWNWARD], [34, 96, -40, THROUGH], [39, -78, -46, ACROSS], [43, 64, 78, DOWNWARD],
+  [47, -96, 0, THROUGH], [50, 92, 6, ACROSS], [53, -56, 80, DOWNWARD], [56, 70, -58, THROUGH], [59, -80, 52, ACROSS], [62, 60, 60, DOWNWARD],
+];
+const HOVER = 84, STILL = 66, STROKE = 90, OPENS = 97; // where they hang; when it gets quiet, when it falls, and when the sky finds out
+/** How high they are by then. */
+const lifted = (fr: number) => 34 + 58 * Math.min(1, fr / 62);
+
 /** Arsen: he has let go of it, he shows what is coming, and he holds out his hand. */
 const HURL: Pose = [44, -100, 16, 94, 0, -68, 6, 60, 64], OPEN: Pose = [-10, -98, -6, 100, 6, -16, 6, 20, 14], CALL: Pose = [-8, -30, 50, 164, 8, -20, 8, 24, 20];
 /** What falls around them: [how far away, which, how it leans, 1 in front of everybody]. */
@@ -549,29 +560,57 @@ export const CATCHES: Record<string, Catch> = {
 
   // It stops in the middle of their guard, and the guard is what gives. Then it is twelve.
   vesper: {
-    me: () => [[1, 4, 0, DRIVE], [12, 6, 0, DRIVE], [24, 0, 0, NOONDAY], [60, 0, 0, NOONDAY]],
-    foe: (gap, lift) => [[1, gap, lift, [10, 60, 110, 74, 100, -20, 20, 34, 30]], [3, gap + 8, lift, FLUNG], [12, gap + 12, lift, FLUNG], [24, gap + 6, lift, [18, 20, 40, 30, 40, -16, 60, 50, 66]], [32, gap + 4, lift, [30, 26, 40, 40, 34, -16, 116, 76, 92]], [60, gap + 4, lift, [22, 28, 40, 44, 30, -16, 116, 76, 92]]],
-    inks: [[2, both(EVEN[2], EVEN[1], '#d99a3a', EVEN[2]), both(EVEN[1], EVEN[2], '#d99a3a', EVEN[1])]], // light first: it comes out of the light
-    cam: ({ foe, fr }) => { const k = ease((fr - 12) / 16); return [foe.x * 0.5, lerp(48, 84, k), Math.min(lerp(2.8, 2.1, k), 1000 / (foe.x + 230))]; },
-    from: 34,
-    draw: (c, m, time, front) => {
-      const { fr, foe, me, who } = m, x = foe.x, y = -foe.y - MID, p = joints(me, who, 1)[6], step = Math.floor(time / 3), up = ease((fr - 11) / 11), dim = after(fr, 14, 14);
-      if (!front) { veil(c, EVEN[2], 0.35 * after(fr, 2, 6) + 0.35 * dim); if (dim > 0) glow(c, DIM, p[0], p[1] - 60, 190 * dim, 0.8); cracks(c, m, x, 90, after(fr, 3, 5), EVEN[1]); return; }
-      drawHeld(c, { arm: 'evenfall', at: 6, ang: lerp(-6, 90, up) }, { x: p[0], y: p[1] }, 1, { rot: 0, turn: 0 });
-      const gone = after(fr, 4, 12);
-      if (gone < 1) { c.globalAlpha = 1 - gone; gloam(c, dial(10, -46, x + 40, -1.5, 0.5, 60 * (1 - gone), after(fr, 0, 3)), 16, step); c.globalAlpha = 1; }
-      flakes(c, x - 12, y, 20, 3, 0, 2.6, 130, 6, after(fr, 2, 26));
-      for (let i = 0; i < 2; i++) { const q = after(fr, 2 + i * 4, 16); if (q > 0 && q < 1) { c.globalAlpha = 1 - q; wave(c, x - 8, y, 14 + 120 * out(q), 6 * (1 - q), i ? '#d99a3a' : EVEN[1]); c.globalAlpha = 1; } }
-      if (fr > 22) { const [tx, ty] = [p[0], p[1] - HAND], q = Math.sin(after(fr, 22, 10) * Math.PI); twinkle(c, tx, ty, 50 * q, 0.2, '#ffffff'); }
+    me: (gap) => [[1, 0, 0, THROUGH], ...THIRTEEN.flatMap(([at, x, up, pose], i): Beat[] => {
+      const [y0, x0] = i ? [lifted(at), HOVER] : [6, gap], here = [x0 + x, Math.max(0, y0 + up), pose, 0, x < 0 ? 180 : 0] as const, until = THIRTEEN[i + 1]?.[0] ?? STILL - 2;
+      return [[at, ...here], [Math.max(at + 0.5, until - 1.5), ...here]];
+    }), [STILL, 20, 164, SKY, 0, 0], [STROKE - 1, 22, 182, SKY, 0, 0], [STROKE + 1, -36, 0, LANDED, 0, 0], [EVENFALL - 12, -36, 0, LANDED, 0, 0], [EVENFALL - 5, 0, 0, LANDED, 0, 0], [EVENFALL, 0, 0, LANDED, 0, 0]],
+    foe: (gap, lift) => [[1, gap, lift, HELD], [3, gap + 6, lift + 4, FLUNG], ...THIRTEEN.slice(1).map(([at], i): Beat => [at, HOVER + (i % 2 ? 7 : -6), lifted(at) - 8, i % 2 ? FLUNG : BENT, i % 2 ? -12 : 9]), [STILL, HOVER, 86, HANG, 0], [STROKE, HOVER, 92, HANG, 0], [STROKE + 2, HOVER, 88, FLAT, 0], [106, HOVER, 84, FLAT, 0], [117, 52, 12, BENT, 0], [EVENFALL, 52, 12, BENT, 0]],
+    inks: [[3, both('#c8720c', EVEN[2], '#7a4206', '#7a4206')], [STROKE + 1, both(EVEN[1], EVEN[2], EVEN[0], EVEN[1]), both(EVEN[0], EVEN[2], EVEN[1], EVEN[0])]],
+    cam: ({ foe, fr }) => {
+      const wide = ease((fr - STILL + 4) / 8), shut = ease((fr - STROKE) / 4), back = ease((fr - 104) / 13), z = lerp(lerp(2.1, 2.7, clamp(fr / 60)), 1.08, wide);
+      return [lerp(lerp(foe.x * 0.94, 54, wide), 46, shut), lerp(lerp(46 + foe.y * 0.92, 238, wide), lerp(104, 66, back), shut), lerp(lerp(z, 1.62, shut), 2.3, back) + (fr > STILL && fr < STROKE ? (fr - STILL) * 0.005 : 0)];
     },
-    // One hand goes all the way round, and behind it is another hour.
-    enter: (c, w, h, k, m, v) => {
-      const p = joints(m.me, m.who, 1)[6], [x, y] = v.at(p[0], -p[1]), q = ease(k / 0.9), a0 = -Math.PI / 2, a = a0 + TAU * q, far = Math.hypot(w, h) * 1.1, u = h / 390, step = calm ? 0 : Math.floor(k * 20);
-      if (k > 0.94) { c.drawImage(v.next, 0, 0); return; }
-      c.save(); c.beginPath(); c.moveTo(x, y); c.arc(x, y, far, a0, a); c.closePath(); c.clip(); c.drawImage(v.next, 0, 0); c.restore();
-      for (let i = 0; i < 12; i++) { const b = a0 + (i / 12) * TAU, near = clamp(1 - Math.abs(q * 12 - i) / 1.6); if (near <= 0) continue; const r = h * 0.36, wd = (i % 3 ? 3 : 6) * u * near; c.fillStyle = EVEN[1]; poly(c, [x + Math.cos(b) * r - Math.sin(b) * wd, y + Math.sin(b) * r + Math.cos(b) * wd], [x + Math.cos(b) * r * 1.2, y + Math.sin(b) * r * 1.2], [x + Math.cos(b) * r + Math.sin(b) * wd, y + Math.sin(b) * r - Math.cos(b) * wd]); }
-      const wide = 0.05 + 0.16 * Math.sin(Math.PI * clamp(k / 0.94)), P = (r: number, d: number): Pt => [x + Math.cos(a + d) * r, y + Math.sin(a + d) * r];
-      gloam(c, [P(10 * u, 1.5), P(far * 0.3, 0.02), P(far, 0.05), P(far, -wide), P(far * 0.3, -wide * 0.7), P(10 * u, -1.5)], 16 * u, step, undefined, 12 * u);
+    draw: (c, m, time, front) => {
+      const { fr, foe, me, who } = m, x = foe.x, y = -foe.y - MID, step = Math.floor(time / 9), i = THIRTEEN.filter(([at]) => fr >= at).length - 1, hush = fr >= STILL && fr < STROKE, open = out(after(fr, OPENS, 10)), shut = ease(after(fr, 108, 18));
+      const mid = (k: number): Pt => { const [at] = THIRTEEN[k]; return k ? [HOVER, 8 - lifted(at) - MID] : [m.foe.x, y]; }, ang = (k: number) => { const [, dx, up] = THIRTEEN[k]; return Math.atan2(-up, dx); };
+      if (!front) {
+        veil(c, EVEN[2], 0.4 * after(fr, 1, 4) + 0.22 * after(fr, STILL - 6, 10) * (1 - open));
+        if (hush) glow(c, DIM, x, y, 210, 0.7);
+        if (open > 0) { // the sky, from top to bottom, and what was behind it
+          const w = 92 * open * (1 - 0.72 * shut), X = 62, wedge = (k: number): Pt[] => [[X - w * k * 1.5, -900], [X + w * k * 1.7, -900], [X + w * k * 0.9, -260], [X + w * k * 1.1, 420], [X - w * k * 0.9, 420], [X - w * k * 1.1, -240]];
+          glow(c, AFTERGLOW, X, -90, 420 * open, 0.9 * (1 - shut * 0.5)); gloam(c, wedge(1), 46 * open, step, EVEN[0], 26); gloam(c, wedge(0.82), 34 * open, step + 5, EVEN[1], 24); gloam(c, wedge(0.5), 20 * open, step + 9, '#ffffff', 24);
+          flakes(c, X, -240, 34, 8, Math.PI / 2, 5.4, 420, 15, after(fr, OPENS, 46)); // pieces of it come down
+        }
+        cracks(c, m, 40, 190, after(fr, STROKE + 1, 4), EVEN[0]);
+        return;
+      }
+      // Every cut stays in the air, as thin as a hair, until the last one.
+      for (let k = 0; k <= i; k++) {
+        const [at] = THIRTEEN[k], n = fr - at, [px, py] = mid(k), a = ang(k), off = fr - OPENS - k * 0.8, gone = clamp(off / 10);
+        if (gone >= 1) continue;
+        if (n < 7) { const q = n / 7, L = 150, [ca, sa] = [Math.cos(a), Math.sin(a)], w = 23 * (1 - q); gloam(c, [[px - ca * L * (1 - q * 0.6), py - sa * L * (1 - q * 0.6)], [px + ca * 20 - sa * w, py + sa * 20 + ca * w], [px + ca * (L - 26), py + sa * (L - 26)], [px + ca * 20 + sa * w * 0.7, py + sa * 20 - ca * w * 0.7]], 11 * (1 - q) + 2, step); if (n < 4) twinkle(c, px, py, 34 * (1 - n / 4), a, '#ffffff'); }
+        const hair = off > 0 ? 9 * (1 - gone) : 2.4 + 0.8 * Math.sin(time * 0.3 + k); cut(c, px, py, a, hair, 1, off > 0 ? ['#ffffff'] : [EVEN[0], EVEN[1]], off > 0 ? 190 * (1 - gone * 0.4) : 96);
+        if (off > 0) flakes(c, px + Math.cos(a) * 40, py + Math.sin(a) * 40, 5, k * 7, a, 2.4, 110, 6, gone);
+      }
+      if (i >= 0 && fr < STILL) gush(c, x, y, i % 2 ? Math.PI - 0.5 : -0.5, 42, after(fr, THIRTEEN[i][0], 12), i);
+      const way = Math.cos((me.turn * Math.PI) / 180) < 0 ? -1 : 1, J = joints(me, who, way), hold = (q: Held, p: Pt) => drawHeld(c, q, { x: p[0], y: p[1] }, way, { rot: 0, turn: 0 }), quick = fr < STILL - 1;
+      if (quick) { hold({ arm: 'evenlit', at: 6, ang: i % 3 === 1 ? 196 : i % 3 === 2 ? -48 : 2 }, J[6]); hold({ arm: 'daybreak', at: 4, ang: i % 3 === 1 ? 6 : 176 }, J[4]); }
+      else if (hush) { // it grows, and everything that is left of the light goes into it
+        const k = out(after(fr, STILL, 14)), [hx, hy] = J[6], s = 0.92 + 1.5 * k, beat = fr > STROKE - 9 ? Math.sin(((fr - STROKE + 9) / 9) * Math.PI) : 0;
+        glow(c, DIM, hx, hy - 110 * k, 210 * k, 0.9); glow(c, AFTERGLOW, hx, hy - 90 * k, 110 * k, 0.7);
+        nightfire(c, Array.from({ length: 6 }, (_, q) => [hx + (q - 2.5) * 7, hy - 10 - q * 24 * k, 36, (90 + 40 * hash(q)) * k, q * 3, -22] as const), time);
+        for (let q = 0; q < 14; q++) { const p = 1 - ((time * 0.045 + q / 14) % 1), a = q * 2.4, d = 40 + 210 * p; cut(c, hx + Math.cos(a) * d, hy - 90 + Math.sin(a) * d, a, 2.6 * (1 - p) * k, 1, [EVEN[0], EVEN[1]], 22); }
+        c.save(); c.translate(hx, hy); c.rotate(-Math.PI / 2 - 0.12); c.scale(s, s); gloam(c, katana, 11, step, undefined, 5); c.restore(); hold({ arm: 'evenlit', at: 6, ang: 97 }, J[6]);
+        if (beat > 0) twinkle(c, hx + 18, hy - 96 * s, 80 * beat, 0.2, '#ffffff');
+      } else {
+        const q = clamp((fr - STROKE) / 13), w = 84 * (1 - q) ** 1.3; // there it was
+        if (w > 0.6) gloam(c, [[58, -900], [66, -900], [62 + w, -210], [66, 4 - m.floor], [56, 4 - m.floor], [62 - w * 0.6, -190]], 20 * (1 - q) + 2, step, undefined, 16);
+        nightfire(c, Array.from({ length: 8 }, (_, k) => [14 + k * 25, 6 - m.floor, 40, (150 - 14 * k) * out(after(fr, STROKE + 1, 4)) * (1 - after(fr, STROKE + 9, 16)), k * 2, 34] as const), time);
+        for (let k = 0; k < 3; k++) { const p = after(fr, STROKE + 1 + k * 4, 20); if (p > 0 && p < 1) { c.globalAlpha = 1 - p; wave(c, 50, -m.floor, 40 + 250 * out(p), 10 * (1 - p), k % 2 ? EVEN[1] : EVEN[0], 0.24); c.globalAlpha = 1; } }
+        const flick = fr > 121 ? ease(after(fr, 121, 5)) : 0; hold({ arm: 'evenlit', at: 6, ang: lerp(-34, 30, flick), size: 1.12 }, J[6]); hold({ arm: 'daybreak', at: 4, ang: 150 }, J[4]);
+        if (flick > 0) twinkle(c, J[6][0] + 60, J[6][1] - 10, 46 * Math.sin(flick * Math.PI), 0.3, '#ffffff');
+      }
+      if (fr > 100 && fr < 124) { const [hx, hy] = J[0]; glow(c, AFTERGLOW, hx + 5, hy, 24, 0.8 * Math.sin(after(fr, 100, 24) * Math.PI)); } // he looks up
     },
   },
 
@@ -662,7 +701,8 @@ export function drawCatch(c: Ctx, m: Moment, time: number, front: boolean) {
 }
 /** The stage goes, and the cutscene is there. `at` turns a place next to him into one on the screen. */
 export function drawEnter(c: Ctx, w: number, h: number, m: Moment, at: View['at'], px: number, low: boolean) {
-  const { from, enter } = CATCHES[m.u.id];
+  const { from = 0, enter } = CATCHES[m.u.id];
+  if (!enter) return;
   if (m.fr === 6) opening(w, h, m.who, m.whom, low); // painted while nothing much moves
   if (m.fr <= from) return;
   c.save();

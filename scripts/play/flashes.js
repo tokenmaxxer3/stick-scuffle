@@ -15,9 +15,9 @@ for (const name of only !== 'all' ? [only.toLowerCase()] : what === 'none' ? ['a
   for (let i = 0; i < 30; i++) app.tick();
   if (what !== 'none') key(`Digit${what}`, true);
   const last = new Float32Array(W * H).fill(-1), way = new Int8Array(W * H), turns = Array.from({ length: W * H }, () => []);
-  let share = 0, at = 0, most = 0, longest = 0, end = what === '5' ? 1800 : 90;
+  let share = 0, at = 0, most = 0, hit = false, end = what === '5' ? 1800 : 90;
   for (let n = 0; n < end; n++) {
-    app.tick(); app.draw(); longest = Math.max(longest, app.match.state.fighters[0].moveFrame);
+    app.tick(); app.draw(); hit ||= app.match.state.fighters[1].percent > 50;
     if (n === 8 && what !== 'none') key(`Digit${what}`, false);
     let from = app.renderer.canvas;
     for (const [cv, c, w, h] of steps) { c.drawImage(from, 0, 0, w, h); from = cv; }
@@ -32,9 +32,9 @@ for (const name of only !== 'all' ? [only.toLowerCase()] : what === 'none' ? ['a
       most = Math.max(most, t.length >> 1);
     }
     if (over > share) [share, at] = [over, n];
-    if (what === '5' && n > 200 && app.match.state.fighters[0].move < 0) end = Math.min(end, n + 60);
+    if (what === '5' && hit && app.match.state.fighters[0].move < 0) end = Math.min(end, n + 60);
     if (n % 120 === 0) await wait(0);
   }
-  out[name] = what === '5' && longest < 300 ? 'the ultimate hit nobody, so this counts for nothing: run it again' : `${Math.round((share / (W * H)) * 100)} % of the picture flashes more than three times in a second${share ? `, around frame ${at}` : ''}; the most in one field: ${most}`;
+  out[name] = what === '5' && !hit ? 'the ultimate hit nobody, so this counts for nothing: run it again' : `${Math.round((share / (W * H)) * 100)} % of the picture flashes more than three times in a second${share ? `, around frame ${at}` : ''}; the most in one field: ${most}`;
 }
 return out;

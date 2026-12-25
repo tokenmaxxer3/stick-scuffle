@@ -80,7 +80,7 @@ function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean)
 
 const TRAIL_STEPS = 9; // points per frame
 /** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy, how far above it]. */
-const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number, number?]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1], arsen: [1, 11, 7.6, 2, 0.05], sen: [2, 5, 5.4, -20, 0.5], vesper: [0, 5, 5.6, 16, 0.42, 11.5] };
+const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number, number?]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1], arsen: [1, 11, 7.6, 2, 0.05], sen: [2, 5, 5.4, -20, 0.5], vesper: [0, 9, 6, 15, 0.12, 11] };
 
 export class Figure {
   pts: Pt[] = [];

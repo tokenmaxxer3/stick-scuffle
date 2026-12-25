@@ -14,8 +14,6 @@ import type { Mood } from './motion';
 import { hash, poly, TAU, type Ctx } from './paint';
 import { bolt, flame, thread } from './powers';
 import { surge } from './shinji';
-import { clockface } from './noon';
-import { hourHand, rope } from './vesper';
 
 /** What an act can move around: one unit is a pixel of a fight, the winner's feet are at (0, 0), and those they have beaten lie at x > 0. */
 export interface Stage {
@@ -246,20 +244,26 @@ export const POSTERS: Record<string, Poster> = {
     },
   },
   vesper: {
-    line: ['TIME TO', 'GO HOME.'], words: 'EVENING', field: '#17463f', tone: '#1f5a50', accent: '#ffd27a', at: [350, -84, 1.1],
-    back: (c, X, Y, [hx, hy]) => { // the clock has its hand back, and the town has understood
-      disc(c, '#0c2a28', hx - 10, hy + 20, 352); clockface(c, hx - 10, hy + 10, 296, 0.02, ['#ffe9b4', '#16302e']);
-      c.save(); c.translate(hx - 10, hy + 10); c.rotate(Math.PI * 1.12); c.scale(2.3, 2.3); c.fillStyle = '#16302e'; c.beginPath(); for (const p of hourHand) c.lineTo(...p); c.fill(); c.restore();
-      for (const [col, y, s, seed] of [['#123733', 40, 1.1, 5], ['#0a2220', -6, 1.4, 31]] as const) for (let x = -X - 40, i = 0; x < X + 60; i++) { const w = (70 + 60 * hash(seed + i)) * s, h = (90 + 90 * hash(seed + i * 3)) * s, top = Y - h + y; path(c, col, [x, Y + 10], [x, top], [x + w * 0.5, top - w * 0.52], [x + w, top], [x + w, Y + 10]); if (hash(seed + i * 7) > 0.4) for (const q of [0.24, 0.6]) if (hash(seed + i * 11 + q) > 0.35) path(c, '#ffd27a', [x + w * q, top + 16], [x + w * (q + 0.16), top + 16], [x + w * (q + 0.16), top + 44], [x + w * q, top + 44]); x += w + 4; }
+    line: ['LIGHTS', 'OUT.'], words: 'EVENFALL', field: '#0b1a19', tone: '#12302c', accent: '#ffa01e', at: [350, -84, 1.14],
+    back: (c, X, Y, [hx, hy]) => { // the sun, in two halves that no longer fit
+      for (const [side, dx, dy] of [[-1, -16, 26], [1, 16, -26]] as const) {
+        c.save(); c.beginPath(); c.moveTo(hx - 190, Y + 400); c.lineTo(hx + 170, -Y - 400); c.lineTo(side * 4000, -Y - 400); c.lineTo(side * 4000, Y + 400); c.closePath(); c.clip(); c.translate(dx, dy);
+        c.fillStyle = '#ffa01e'; c.beginPath(); for (let i = 0; i < 72; i++) { const a = (i / 72) * TAU, r = i % 2 ? 366 + 130 * hash(i) ** 2 : 330; c.lineTo(hx + Math.cos(a) * r, hy + Math.sin(a) * r); } c.fill();
+        disc(c, '#fff4d0', hx, hy, 326); disc(c, '#07090c', hx, hy, 306); c.restore();
+      }
+      blaze(c, '#ffa01e', X, Y, 250, 7, 130); blaze(c, '#07090c', X, Y + 26, 250, 7, 130);
     },
-    bit: (c, i) => { const f = 5 * Math.sin(i * 2.3); path(c, i % 3 ? '#0a2220' : '#ffd27a', [-20, -8 - f], [-7, -7], [0, 0], [8, -8], [21, -4 - f], [7, -2], [0, 5], [-7, -2]); },
-    keys: [[0, [0, 0.96, -8, 0, 9, 0, -4, -10, 40, 100, 150, 20]], [16, [0, 1, -7, 0, 8, 0, -10, -26, 150, 24, 176, 6]], [26, [0, 1, -7, 0, 8, 0, -10, -26, 152, 24, 178, 6]], [33, [2, 0.72, -16, 0, 15, 0, 18, -14, 74, 80, 66, 88]], [50, [1, 0.86, -12, 0, 12, 0, 6, -20, 120, 50, 120, 50]], [66, [0, 0.96, -8, 0, 9, 0, -6, -22, 60, 90, 158, 16]], [80, [0, 0.96, -8, 0, 9, 0, -6, -24, 60, 90, 160, 16]]],
-    set: (c, X) => { disc(c, '#ffd27a', 0, -250, 240); for (let i = 0; i < 9; i++) { const x = -X + (i + hash(i)) * (X / 4), h = 60 + 90 * hash(i + 4), w = 70 + 50 * hash(i + 9); path(c, '#0f3531', [x, 40], [x, -h], [x + w / 2, -h - w * 0.55], [x + w, -h], [x + w, 40]); } },
-    act: (c, t, s) => { // one more time, for whoever is still out
-      const n = Math.max(0, t - 31), swing = n ? 0.62 * Math.sin(n * 0.17) * Math.exp(-n * 0.012) : 0;
-      c.save(); c.translate(58, -122); c.rotate(swing); c.scale(0.66, 0.66); c.fillStyle = INK; c.beginPath(); c.moveTo(-9, 0); c.bezierCurveTo(-26, 8, -17, 44, -38, 62); c.lineTo(38, 62); c.bezierCurveTo(17, 44, 26, 8, 9, 0); c.fill(); disc(c, INK, -swing * 26, 66, 8); path(c, '#ffd27a', [-14, 12], [-9, 10], [-14, 40], [-24, 56], [-29, 56], [-18, 38]); c.restore();
-      const f = s.me(), [x, y] = mid(f, HAND); rope(c, [x + 5, -190], [x, y], 0, t, 0, 1.8); rope(c, [x, y], [x + 6, -4], 5, t, 0, 1.8);
-      for (let i = 0; i < 3; i++) { const k = ((t - 33 - i * 9) / 30); if (k > 0 && k < 1) { c.strokeStyle = i % 2 ? INK : '#fff3cf'; for (const [d, w] of [[0, 5], [9, 2]]) { c.lineWidth = w * (1 - k); c.beginPath(); c.arc(58, -96, 40 + 190 * swift(k) + d, 0, TAU); c.stroke(); } } }
+    bit: (c, i) => { c.rotate(i * 1.3); path(c, '#ffa01e', [-11, 0], [0, -17], [11, 0], [0, 11]); path(c, '#07090c', [-6, 0], [0, -10], [6, 0], [0, 6]); },
+    keys: [[0, [-2, 0.8, -19, 0, 19, 0, 17, -10, 54, 98, -36, 20]], [18, [-6, 0.74, -21, 0, 20, 0, -14, 10, 150, 40, 168, 30]], [28, [-6, 0.74, -21, 0, 20, 0, -18, 12, 154, 38, 172, 30]], [32, [10, 0.6, -28, 0, 26, 0, 52, -30, -80, 20, 62, 0]], [54, [9, 0.6, -28, 0, 26, 0, 50, -28, -78, 20, 58, 2]], [74, [0, 0.95, -12, 0, 12, 0, -4, 8, -24, 30, 36, 132]], [90, [0, 0.96, -12, 0, 12, 0, -5, 9, -24, 30, 37, 133]]],
+    set: (c, X, t) => {
+      const cut0 = Math.max(0, t - 32), k = swift(Math.min(1, cut0 / 12));
+      for (const [side, d] of [[-1, -1], [1, 1]] as const) { c.save(); c.beginPath(); c.rect(side < 0 ? -X * 2 : 0, -2000, X * 2, 4000); c.clip(); c.translate(d * 34 * k, -d * 22 * k); c.fillStyle = '#ffa01e'; c.beginPath(); for (let i = 0; i < 56; i++) { const a = (i / 56) * TAU, r = i % 2 ? 272 + 90 * hash(i) ** 2 : 246; c.lineTo(Math.cos(a) * r, -290 + Math.sin(a) * r); } c.fill(); disc(c, '#fff4d0', 0, -290, 242); disc(c, '#07090c', 0, -290, 226); c.restore(); }
+      if (cut0 > 0 && cut0 < 16) path(c, '#ffffff', [0, -1200], [17 * (1 - cut0 / 16), -300], [0, 300], [-17 * (1 - cut0 / 16), -300]);
+    },
+    act: (c, t, s) => { // up; and down
+      const ang = t < 30 ? 90 + 40 * Math.min(1, t / 18) : t < 60 ? -30 : -30 + 158 * swift(Math.min(1, (t - 60) / 14));
+      s.me({ held: [{ arm: 'evenlit', at: 6, ang, size: 1.1 }, { arm: 'daybreak', at: 4, ang: t < 60 ? 150 : -40 }], blade: 'front', mood: 'angry' });
+      if (t >= 31 && t < 44) { const q = (t - 31) / 13; c.strokeStyle = '#ffa01e'; for (const [r, w] of [[1, 12], [0.8, 5]] as const) { c.lineWidth = w * (1 - q); c.beginPath(); c.ellipse(36, 0, 220 * swift(q) * r, 34 * swift(q) * r, 0, 0, TAU); c.stroke(); } }
     },
   },
   sen: {

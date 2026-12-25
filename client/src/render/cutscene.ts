@@ -11,12 +11,12 @@ import { ONE_BREATH } from './scenes/sen';
 import { KJ } from './scenes/kj';
 import { SHINJI } from './scenes/shinji';
 import { TWINE } from './scenes/twine';
-import { EVENFALL } from './scenes/vesper';
 import { VOLT } from './scenes/volt';
 import { ZIP } from './scenes/zip';
 
-export const SCENES: Record<string, Scene> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI, arsen: ARSEN, sen: ONE_BREATH, vesper: EVENFALL };
-const sceneOf = (me: Who) => SCENES[ROSTER[me.char].id];
+/** Vesper has none: his ultimate is over before one could begin (catches.ts). */
+export const SCENES: Partial<Record<string, Scene>> = { kj: KJ, ace: ACE, brick: BRICK, zip: ZIP, volt: VOLT, comet: COMET, twine: TWINE, jun: JUN, shinji: SHINJI, arsen: ARSEN, sen: ONE_BREATH };
+const sceneOf = (me: Who) => SCENES[ROSTER[me.char].id]!;
 /** How many frames the one of this fighter takes. */
 export const lengthOf = ({ char }: Who) => ROSTER[char].moves.ult2.cutscene! - ROSTER[char].moves.ult2.lead!;
 
@@ -48,6 +48,7 @@ export function drawCutscene(ctx: Ctx, w: number, h: number, fr: number, me: Who
 
 /** Pictures to draw once before the fight, small and out of sight, one at a time: whatever has to be painted for them is there when it counts. */
 export function rehearsal(me: Who, foe: Who): (() => void)[] {
+  if (!lengthOf(me)) return [];
   const [, c] = canvas(1, 1), end = lengthOf(me);
   return [1, end, ...(sceneOf(me).ahead ?? []).map((t) => Math.round(t * 60) + 1)].map((fr) => () => drawCutscene(c, W, H, fr, me, foe));
 }
@@ -73,7 +74,7 @@ export const opening = (w: number, h: number, me: Who, foe: Who, low = false) =>
 export const LEAVE = 46;
 /** The last picture leaves, each in its own way, and the fight goes on behind it. `age` counts from the blow; below 0 it only gets ready. */
 export function drawLeave(ctx: Ctx, w: number, h: number, age: number, me: Who, foe: Who, low = false) {
-  if (age > LEAVE) return;
+  if (age > LEAVE || !lengthOf(me)) return;
   const cv = last(w, h, lengthOf(me), me, foe, low);
   ctx.save();
   sceneOf(me).leave(ctx, w, h, age < 0 ? -1 : age, cv, clamp(age / LEAVE));

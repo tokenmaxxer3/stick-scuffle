@@ -17,7 +17,7 @@ import { bolt, ELEMENT, flame, GRAVITY, thread, twinkle } from './powers';
 import { boulder, STAR } from './sets';
 import { bead, WET } from './lake';
 import { LIME, ribbon, scabbard, sword } from './sen';
-import { breaker, casket, EVEN } from './vesper';
+import { nightfire, daybreak, evenfall, EVEN } from './vesper';
 import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, HEAT, SPARK, surge } from './shinji';
 
 /** What stands around Arsen, left to right. */
@@ -126,16 +126,16 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
     ribbon(c, [482, 416], 5, 1.2, [0.2, 0.05]);
     knuckles(c, k, 408, 480, 50, -0.62);
   },
-  vesper: (c, k, front) => { // the teeth of it between him and you, and on his back what he would rather not open
+  vesper: (c, k, front) => { // both of them drawn, and the black one between him and you
     if (!front) {
-      c.save(); c.translate(404, 640); c.rotate(-2.2); c.scale(7.6, -7.6); casket(c); c.restore();
-      limb(c, k, [168, 456, 92], [104, 600, 88], [150, 770, 84]); trunk(c, k, 0.92);
+      nightfire(c, [[60, 690, 180, 420, 1, -30], [220, 690, 220, 560, 4, -30], [430, 690, 230, 540, 7, -30], [610, 690, 180, 400, 9, -30]], 40);
+      limb(c, k, [168, 456, 92], [70, 600, 88], [176, 640, 74]); trunk(c, k, 0.94);
       return;
     }
-    limb(c, { color: k.rim, shade: darken(k.rim), light: tint(k.rim, 0.4), rim: k.rim }, [182, 420, 27], [300, 500, 29], [452, 660, 29]);
-    limb(c, k, [482, 462, 96], [604, 612, 92], [500, 560, 70]);
-    c.save(); c.translate(486, 520); c.rotate(-1.2); c.scale(6.8, -6.8); breaker(c); c.restore();
-    knuckles(c, k, 484, 528, 62, -0.95);
+    c.save(); c.translate(186, 640); c.rotate(-0.72); c.scale(7, 7); daybreak(c); c.restore(); knuckles(c, k, 180, 644, 58, -0.5);
+    limb(c, k, [482, 462, 98], [640, 600, 94], [540, 640, 72]);
+    c.save(); c.translate(560, 636); c.rotate(-2.36); c.scale(7.4, 7.4); evenfall(c, { lit: 0.8, seed: 3 }); c.restore();
+    knuckles(c, k, 556, 634, 64, -0.95);
   },
   shinji: (c, k, front) => { // the one fist, already lit
     if (!front) { limb(c, k, [168, 456, 100], [96, 600, 96], [140, 760, 90]); trunk(c, k, 1); return; }
@@ -300,9 +300,8 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
   } else if (id === 'sen') { // still water: whatever falls into it can be seen for a long time
     for (let i = 0; i < (back ? 5 : 0); i++) { const q = (t * 0.004 + i / 5) % 1; c.globalAlpha = (1 - q) * 0.7; c.strokeStyle = i % 2 ? mid : hot; c.lineWidth = 7 * (1 - q) + 1; c.beginPath(); c.ellipse(326, 470, 90 + 560 * q, 26 + 150 * q, 0, 0, TAU); c.stroke(); }
     for (let i = 0; i < (back ? 0 : 6 * n); i++) { const q = (t * (0.006 + 0.005 * hash(i)) + hash(i + 70)) % 1, y = 640 - 720 * q; c.globalAlpha = Math.sin(Math.PI * q); bead(c, hash(i + 90) * 660, y, 5 + 7 * hash(i + 3), i % 3 ? WET[1] : WET[2]); } // they fall up: it is the picture in the water
-  } else if (id === 'vesper') { // somewhere a bell has just been rung
-    if (back) { for (let i = 0; i < 4; i++) { const q = (t * 0.005 + i / 4) % 1; c.strokeStyle = i % 2 ? '#fff3cf' : hot; for (const [d, w] of [[0, 8], [18, 3]]) { c.globalAlpha = (1 - q) * 0.75; c.lineWidth = w * (1 - q) + 0.5; c.beginPath(); c.arc(330, 250, 130 + 420 * q + d, 0, TAU); c.stroke(); } } }
-    else for (let i = 0; i < 9 * n; i++) { const q = (t * (0.003 + 0.004 * hash(i)) + hash(i + 70)) % 1, x = hash(i + 90) * 660 + 40 * Math.sin(q * 7 + i), y = 660 - 700 * q; c.globalAlpha = Math.sin(Math.PI * q) * 0.9; c.fillStyle = i % 3 ? EVEN[1] : mid; const r = 2.5 + 4 * hash(i + 4); poly(c, [x - r, y], [x, y - r * 1.6], [x + r, y], [x, y + r * 1.6]); } // dust in the last of the light
+  } else if (id === 'vesper') {
+    if (!back) for (let i = 0; i < 10 * n; i++) { const q = (t * (0.006 + 0.007 * hash(i)) + hash(i + 70)) % 1, x = hash(i + 90) * 660 + 50 * Math.sin(q * 6 + i), y = 680 - 760 * q, r = (4 + 7 * hash(i + 4)) * (1 - q * 0.6); c.globalAlpha = Math.sin(Math.PI * q); for (const [color, m] of [[EVEN[0], 1.5], [EVEN[2], 0.85]] as const) { c.fillStyle = color; poly(c, [x - r * m, y], [x, y - r * 1.9 * m], [x + r * m, y], [x, y + r * m]); } } // ash, still burning at the edges
   } else if (back) { // KJ: nothing but ink and his own name
     c.globalAlpha = 0.9;
     c.drawImage(SPEED[Math.floor(t / 4) % 3](), -140, -170, 940, 940);
