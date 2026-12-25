@@ -39,8 +39,8 @@ Newest first. "Live" means it was put on `main` after the owner said so, and che
   - **Around him:** portrait, buttons, idle, run, guard, victory pose and poster ("TIME TO GO HOME."), about twenty sounds, CPU, combos, EZ Mode, room for twelve on the character select (two rows of seven) and the Fighters page.
 - **Our choices:** everything about who he is, all names, and that his ultimate always knocks out.
 - **Found on the way:** the trail of a swing used to hang in the air, frozen, while an ultimate caught somebody (Arsen's and Sen's too); and two `npm run play` at once could mix up their pictures.
-- **Checked:** 582 tests, the build, 400 fights per pairing (worst 64 to 36; Vesper wins 54 %, at most 59 % against one fighter), five minutes per fighter over a bad connection without a desync, two online matches through the local server, one with skipping; every move, the broken stance and Last Bell facing both ways and in low detail; the ultimate from start to end at 200 pictures per second, none late.
-- **Not checked:** nothing by ear. How it feels to have your stance broken by a person: only CPUs have fought him. The phone layout of the character select with thirteen tiles.
+- **Checked:** 582 tests, the build, 400 fights per pairing (worst 64 to 36; Vesper wins 54 %, at most 59 % against one fighter), five minutes per fighter over a bad connection without a desync, two online matches through the local server, one with skipping; every move, the broken stance and Last Bell facing both ways and in low detail; the ultimate from start to end at 200 pictures per second, none late; the character select in a wide and in an upright window.
+- **Not checked:** nothing by ear. How it feels to have your stance broken by a person: only CPUs have fought him.
 
 ### 2026-12-25: Blossom and Catnap are live
 
