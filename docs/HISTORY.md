@@ -6,10 +6,10 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 ## Where things stand
 
-- **Live:** the game as of commit `cadba31` (2026-12-25): Vesper, the twelfth fighter, with a katana, a short blade and an ultimate on the stage. Earlier the same day: two calm maps, Blossom and Catnap; Ace's new cutscene, and skipping cutscenes by vote. On 2026-12-24: a victory screen after every match, different for each fighter, and menus that change under water; Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
+- **Live:** the game as of commit `ce38a8d` (2026-12-25): Vesper, the twelfth fighter, with a katana, a short blade and an ultimate on the stage. Earlier the same day: two calm maps, Blossom and Catnap; Ace's new cutscene, and skipping cutscenes by vote. On 2026-12-24: a victory screen after every match, different for each fighter, and menus that change under water; Sen, the swordsman, the eleventh fighter; Arsen changes weapons in one flowing movement in his ultimate; the combo counter is at the left edge of the screen, with a setting; Arsen, the Weapon Master, the tropical look with the new map Lagoon, Jun's ultimate drawn from scratch with the sound of its clip, Shinji's ultimate, new blood, and very quick taps on the keyboard no longer get lost. On 2026-12-23: the big rework, EZ Mode, the number of breakouts and the cartoon look with stickmen. The server does the same as since `ef7c62e`; only one of its tests changed.
 - **Waiting on `next`:** nothing; the branch doesn't exist right now.
 - **Next step:** the cutscenes that still have the weakness the owner named, one after the other: Brick, Zip, Volt, Comet and Twine; see [CODE.md](CODE.md#drawing-a-cutscene-from-scratch). The owner started this on 2026-12-25 ("Start on cutscenes, beginning with ace"), and Ace's is done. The owner hasn't said yet what they think of the victory screens, the menus and Sen. Then what's left in [where the game falls short](ANIMATION.md#where-it-falls-short).
-- **Waiting for the owner:** whether to rename Vesper's finishing blow, because Jun has a "Lights Out" too; whether they like the second Vesper (they found the first one boring), who is a fighter of our own in place of the one they asked for by name; whether they like the names and titles of Arsen and Sen, the lines on the twelve victory posters ("OUT COLD.", "THE HUNT IS OVER." and so on), and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
+- **Waiting for the owner:** whether they like the second Vesper (they found the first one boring), who is a fighter of our own in place of the one they asked for by name; whether they like the names and titles of Arsen and Sen, the lines on the twelve victory posters ("OUT COLD.", "THE HUNT IS OVER." and so on), and that their ultimates always knock out; all of that was our choice. Eight more ideas for fighters, with videos, are in [DESIGN.md](DESIGN.md#ideas-for-new-fighters).
 - **Not reacted to yet:** the new fighting, animations, cutscenes, sounds and weapons of the rework, the two live updates before it, and EZ Mode, the cartoon look, the blood and the settings that came after it. The bodies of the rework were turned down ("these new characters aint it") and are gone.
 
 ## Open problems
@@ -29,12 +29,18 @@ Play: https://tokenmaxxer3.github.io/stick-scuffle/ · Code: https://github.com/
 
 Newest first. "Live" means it was put on `main` after the owner said so, and checked on the public page.
 
+### 2026-12-25: Vesper's finishing blow is called Last Light (live, `ce38a8d`)
+
+- **Asked:** "Rename it", after we said that Jun's second power has the same name.
+- **Done:** Vesper's finishing blow is **Last Light** in the game, the README and the guides. Jun keeps "Lights Out", and Vesper's victory poster still says "LIGHTS OUT.". Older entries below use the old name.
+- **Checked:** 581 tests, the build, the soak test and the balance (unchanged); on the public page the new name on the Fighters screen, and Vesper against Jun online without a desync.
+
 ### 2026-12-25: Vesper is live
 
 - **Asked:** "Put it live".
 - **Done:** `next` merged into `main` (`cadba31`), page and server deployed, `next` deleted.
 - **Checked on the public page:** Vesper against Jun online without a desync, so the server knows him too; his ultimate at 200 pictures per second with none late.
-- **Found on the way:** Jun's second power is called "Lights Out" as well, the same name as Vesper's finishing blow. Two different moves share a name now; the owner has been told and asked whether to rename Vesper's.
+- **Found on the way:** Jun's second power is called "Lights Out" as well, the same name as Vesper's finishing blow. Two different moves share a name now; renamed right after, see above.
 - **Not checked:** what the owner and their friends think of him, and nothing by ear.
 
 ### 2026-12-25: Vesper again, with two blades and an ultimate that is a move (live since 2026-12-25, `cadba31`)
