@@ -261,7 +261,7 @@ Black and white pictures in quick succession can trigger seizures in people with
 
 - One impact frame of three drawings, dark, light, dark, costs one to two flashes. So **no second one within a second** (**ours**).
 - Longer sequences: change the shapes, not the brightness. Three dark drawings in a row with a growing star don't flash.
-- `calm` (the computer is set to show less motion) must take out full-screen impact frames and hold those of the cutscenes still. It does. It isn't free of flicker, though: flames, bolts and flying pieces still move, and the count is 23 % for Shinji's finisher and 39 and 42 % for the ultimates of Ace and Shinji. Check with `--calm`.
+- `calm` (the computer is set to show less motion) must take out full-screen impact frames and hold those of the cutscenes still. It does. It isn't free of flicker, though: flames, bolts and flying pieces still move, and the count is 23 % for Shinji's finisher and 33 and 42 % for the ultimates of Ace and Shinji. Check with `--calm`.
 - **Neighboring shots need the same brightness.** A dark picture of 2 f between two light ones is a flash, just like an impact frame. For quick exchanges of blows, take inks that are about as bright as the scene.
 - **Everything that gets a new random shape** (speed lines, rays, bolts, flames) gets it at most 7 times a second: `held(t, 7)` in cutscenes, `Math.floor(time / 5)` for smaller things in fights.
 - **Camera shake flickers too**, when hard edges jump far. `jolt` in `cinema.ts` moves 15 times a second and only a little.
@@ -288,7 +288,7 @@ The finishers went up again with the cartoon look, because ink lines, blood and 
 
 **On the Lagoon, the default map since 2026-12-24, the finishers count 33 to 46 %** instead of the 14 to 30 % of the castle hill (map 0, which the table uses); Volt's and Zip's have 2 to 18 % on the other maps. The impact frames are the same everywhere. The rest is scenery that slides past while the camera follows somebody who was launched: bright sand, dark palms, blue sea, each in turn in the same field. That is movement and not flicker, but the count can't tell them apart. Taking the bar and the lookout away saves 11 points, softer colors on the whole rock 3 to 4, walls between the poles nothing.
 
-When nothing happens it is 0 %. What is left: for Volt it is mostly the dragon's coils, which are movement and not flicker; for Ace the flames and the way into the cutscene; for Shinji the eleven blows after "TOO LATE."; for KJ the shards at the end. The owner was offered fewer cuts in these scenes and didn't take it up; don't offer it again.
+When nothing happens it is 0 %. What is left: for Volt it is mostly the dragon's coils, which are movement and not flicker; for Ace the way into the cutscene, a curtain of fire (his new cutscene alone has 16 %); for Shinji the eleven blows after "TOO LATE."; for KJ the shards at the end. The owner was offered fewer cuts in these scenes and didn't take it up; don't offer it again.
 
 **An example of what helps:** put pictures in order from bright to dark. The five X-ray pictures of Jun's ribs jumped back and forth and gave 53 %; four of them, sorted, gave 31 % and lost nothing. Another one: Comet's constellation had an impact frame at every star, a white picture and a fade to white, all within 1.7 s: 65 %. With an impact frame at every third star, a dark picture instead of the white one and no fade it is 24 %, and it reads better.
 

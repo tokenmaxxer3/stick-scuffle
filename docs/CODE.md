@@ -117,7 +117,8 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `sen.ts` | Sen's sword, sheath, ribbon, head and eyes, used on the stage, in his portrait and in his cutscene. It imports nothing from `cinema.ts` or `scenes/`, or the imports go in a circle |
 | `iai.ts` | Sen's hands: where sword and sheath point during each move (`CUTS`), and whether the sheath is at his hip. The same machinery as Arsen's (`Rack`), but he keeps what he holds |
 | `stillwater.ts` | What his moves look like (`STILLWATER`): cuts that split, splashes, the pool that really mirrors what stands over it (`pool`), the ripples under a victim, and his held breath |
-| `lake.ts` | The lake of his ultimate at four times of day, and water: `mirror` (reflects anything, in waves), `ring`, `rings`, `splash`, `bead` (one drop) |
+| `ring.ts` | The place of Ace's ultimate: a boxing ring above the clouds, by night, with its four fires, and in the morning; the same from far away and its floor from above (`MAT`); rows of clouds to fly through. The bird painted on the floor (`bird`, `feather`, `bone`) has the same feathers as his wings |
+| `lake.ts` | The lake of Sen's ultimate at four times of day, and water: `mirror` (reflects anything, in waves), `ring`, `rings`, `splash`, `bead` (one drop) |
 | `ultimates.ts` | The orb, the glare when an ultimate starts, the world that opens behind the stage |
 | `catches.ts` | The hit on the stage before each cutscene, and the way into it |
 | `cutscene.ts` | Plays a cutscene, and leaves it |
@@ -129,9 +130,10 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `scenes/<fighter>.ts` | One cutscene per fighter |
 | `scenes/stage.ts`, `melee.ts` | Helpers for scenes with the model from the fights: camera, ground, dust, somebody's joints; an exchange of blows |
 | `scenes/drawn.ts`, `keys.ts` | For scenes drawn from scratch: bodies, faces and flames; and their key poses |
-| `scenes/near.ts`, `grips.ts` | The same from closer: figures with hands and fingers, holds in which arms cross, Jun's face; and their key poses |
+| `scenes/near.ts`, `grips.ts` | The same from closer: figures with hands and fingers, holds in which arms cross, Jun's face; any opponent with a mood (`them`, `MAD`, `ROAR`); and their key poses |
 | `scenes/land.ts` | The battlefield under Jun's and Shinji's scenes, sharp or out of focus, painted once and pushed sideways |
 | `scenes/rack.ts` | Arsen's cutscene: him with anything in his hands, his scarf, his face up close, the name of a weapon on the screen (`title`), a weapon without him (`grasped`), the night in a weapon's color (`wash`) |
+| `scenes/corner.ts` | Ace in his cutscene (`scenes/ace.ts`): his face (`mien`), his headband (`tails`), him in every pose with tape and burning fists (`ace`, `ACES`), his wings (`pinions`), what his fist leaves on somebody (`brand`) |
 | `scenes/sheath.ts` | Sen in his cutscene (`scenes/sen.ts`): his poses, and him with the sword in, half out or drawn |
 | `scenes/film.ts`, `fist.ts` | The X-ray: skull, elbow, ribs, cracks; Shinji's fist up close and the blows that break the picture at the end |
 | `dragon.ts` | The head of Volt's dragon |
@@ -293,7 +295,7 @@ A scene is a list of shots `[until, draw]` in seconds. Each `draw(c, t, foe, me,
 
 ### Drawing a cutscene from scratch
 
-The owner wants this for every cutscene, see [DESIGN.md](DESIGN.md#ultimates-and-cutscenes). `scenes/shinji.ts`, `scenes/jun.ts` and `scenes/arsen.ts` are the examples: poses and flames, hands, and things held in hands.
+The owner wants this for every cutscene, see [DESIGN.md](DESIGN.md#ultimates-and-cutscenes). `scenes/shinji.ts`, `scenes/jun.ts`, `scenes/arsen.ts`, `scenes/sen.ts` and `scenes/ace.ts` are the examples: poses and flames, hands, things held in hands, and the last two for a story of our own in a place of its own.
 
 - **Watch the source frame by frame and write a list of shots with times first**: who does what, how long each drawing is held, where the light comes from.
 - **A body** is a `Draw`: 18 numbers for neck, hip, bend, hands and feet, for somebody 100 tall who looks right. `D(...)` makes one, `keys.ts` keeps them (`ME` for who hits, `YOU` for who gets hit). `play(t, [time, pose], ...)` goes from pose to pose and holds a pose that is listed twice; `between` mixes two.

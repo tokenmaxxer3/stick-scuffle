@@ -144,7 +144,7 @@ Time stops for everyone else while an ultimate starts. After that they have a te
 
 | Fighter | Ultimate | How he catches you | What happens then |
 |---|---|---|---|
-| Ace | Firebird | A dash across half the stage as a bird of flame | He drags you through the clouds, burns out, is reborn with wings of fire and comes down on you like the sun. |
+| Ace | Firebird | A dash across half the stage as a bird of flame | A boxing ring above the clouds, at night. He gets careless, goes down, and every fire goes out but one spark. It is enough: he comes back with wings, takes the sun out of the sky, and brings it down on you. |
 | Brick | Colossus | Everything close to him, on both sides, falls toward him | He stops your punch with one hand, makes you kneel, throws you above the clouds and gets as big as the mountains. Then his fist comes down. |
 | Zip | Midnight | He appears behind the nearest fighter ahead of him | Cuts out of the dark, too many shadows, and one long silence before it all opens. |
 | Volt | Storm Dragon | One long lash of lightning straight ahead | He shocks you down to the bones, and then the dragon in the storm wakes up. |

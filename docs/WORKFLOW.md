@@ -62,7 +62,7 @@ npm run play -- strip Jun 4 10 1 100
 
 The numbers are: fighter, key (`1` to `4`, `J`, or `5` for the ultimate; also `W+J`, `S+J`, `rush` for J out of a dash, `air` and `dive` for J and S+J in the air, `JJJJ` for the whole string and `JJJJ4` for the string and the finisher), first frame, every how many frames, percent of the other fighter. Two more are optional: how much of the stage to show (300 is close, 420 normal, 1100 shows a whole flight) and the distance between the two (50; below 0 the other one stands on the left, which is how you see a move facing left). Use it before and after every change to a move.
 
-`npm run play -- flashes 4` counts how much of the picture flashes more than three times in a second, for the finishers; `5` for the ultimates (25 s), `none` for a run without any move. Why that matters is in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
+`npm run play -- flashes 4` counts how much of the picture flashes more than three times in a second, for the finishers; `5` for the ultimates (25 s, and the number is for the whole ultimate with its way into the cutscene), `none` for a run without any move. Why that matters is in [ANIMATION.md](ANIMATION.md#flashing-the-limit).
 
 A whole cutscene on one page, at even distances: fighter, from second, to second, how many pictures, columns, against whom, and `low` for low detail. The best way to judge a scene, and to find what flashes:
 
@@ -245,6 +245,8 @@ The lists at its top say which second of the clip goes where. It turns the music
 - Stop only programs you started yourself.
 - An impact frame that looks fine alone can flicker in a row of blows. Count with `flashes 5 <Fighter>` after every change to a cutscene, and with `flashes 4` after every change to the scenery: hard black lines on a bright map count too, because they sweep over the picture when the camera follows somebody who flies.
 - Before you call a move broken or fine, try it with real key presses at several distances. Dash attacks ran through anybody closer than two steps for a while; the test had only tried two distances.
+- Somebody who lies on the floor, seen from above, looks as if they stood in front of a wall. Turn the camera by 20 to 25 degrees, splay the feet, and give them a soft shadow instead of a hard one.
+- Wings of single long shapes look like claws. Three rows that overlap, each shorter and brighter than the one behind it, look like a wing (`pinions` in `scenes/corner.ts`).
 - `jolt` in `cinema.ts` with a strength below 0 zooms in, more and more. When the strength fades out by a formula, clamp it at 0.
 - Look at the first two seconds of an ultimate in the real game (`ultimate <Name>`), not only at the sheet of its cutscene. Arsen's last picture covered the whole hit before the film, and only the real game shows that.
 - A script that waits for the game can hang if you save a file while it runs, because the page then loads again.
