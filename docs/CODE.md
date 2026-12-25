@@ -139,13 +139,13 @@ The list of fighters (`CHARACTER_IDS`) and maps (`STAGE_IDS`), limits, player co
 | `dragon.ts` | The head of Volt's dragon |
 | `sets.ts` | Big scenery for ultimates: suns, a moon, a theatre, a dragon |
 | `background.ts` | The three kingdom maps, and `THEMES` for all maps |
-| `downpour.ts`, `undertow.ts`, `singularity.ts`, `lagoon.ts` | One map each. `downpour.ts` also has the noise and glow helpers everybody uses |
+| `downpour.ts`, `undertow.ts`, `singularity.ts`, `lagoon.ts`, `blossom.ts`, `catnap.ts` | One map each. `downpour.ts` also has the noise and glow helpers everybody uses, `lagoon.ts` clouds (`cumulus`) and balls of leaves or blossom (`jungle`) in any colors |
 | `brawl.ts` | The endless fight behind the main menu, on the Lagoon |
 | `intro.ts` | The versus screen |
 | `hud.ts` | Plates with damage and guts, cooldowns, what can follow a hit, the way out of a combo, combo counter (at the side, over the victim, or none: `HudInfo.combos`), clock |
 | `knockout.ts` | Column of light, broken glass, "KO!" |
 | `lettering.ts` | The heavy slanted lettering |
-| `paint.ts` | Small helpers: `canvas`, `once`, `gradient`, `hash`, `calm`; and the outlines: `INK`, `inked`, `rimmed` |
+| `paint.ts` | Small helpers: `canvas`, `once`, `gradient`, `hash`, `calm`; `level`, which keeps a map's layer in line with the stage in a tall window; and the outlines: `INK`, `inked`, `rimmed` |
 | `debug.ts` | The F1 overlay |
 
 ### `client/src/audio`
@@ -381,8 +381,11 @@ Read the checklist in [ANIMATION.md](ANIMATION.md#checklist-for-every-new-move) 
 ### A map
 
 1. `STAGE_IDS` in `shared/src/index.ts` (the server has to redeploy) and `STAGES` in `sim/stages.ts`, in the same order: platforms, blast zones far outside the picture, four spawn points, where crates fall.
-2. A file of its own in `render/` with a `Theme` (layers with a depth, `paint` once, `live` every frame), added to `THEMES` in `background.ts`. If it draws its own ground or something in front of the fighters, add it to `PLACES` in `renderer.ts`.
-3. Look at it in low detail and measure it at 1440p.
+2. A file of its own in `render/` with a `Theme` (layers with a depth, `paint` once, `live` every frame), added to `THEMES` in `background.ts`. If it draws its own ground, add it to `PLACES` in `renderer.ts`: `stage`, which also gets `cheer` (above 0 after a KO), and `front` if something passes in front of the fighters. In low detail, `stage` should only stamp one still picture.
+3. When the camera looks up, every layer moves down a little, and the first color of `sky` shows above it. Indoors, make that the color of the wall.
+4. Look at it in low detail, in a wide, a small and an upright window, and measure it at 1440p. Count the flashes with `npm run play -- flashes 4 all <number>` and keep the map in the middle of the brightness range (see [ANIMATION.md](ANIMATION.md#flashing-the-limit)).
+5. Run the balance check: a layout changes who wins (see [WORKFLOW.md](WORKFLOW.md#balance)).
+6. The README's list of maps, and an ambience in `app.ts` (`weather`) if it needs one.
 
 ### A sound
 

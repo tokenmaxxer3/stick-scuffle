@@ -37,6 +37,7 @@ npm run play -- ultimate KJ 24 --size=2560,1440
 npm run play -- online Jun Twine
 npm run play -- online Brick Twine ez
 npm run play -- online Sen Ace skip
+npm run play -- online Jun Twine Blossom
 npm run play -- online --live
 ```
 
@@ -104,6 +105,7 @@ Good for menus and for trying things by hand. Its page **stands still while the 
 
 - It passes since 2026-12-23; the worst pairing is 64 to 36. Compare the table before and after your change.
 - 100 fights are only good for a first look. 300 were once 5 points off. For a decision, use 400, and 1600 for a pairing close to the limit.
+- **A new map changes the table**, because the fights are spread over all of them. Volt against KJ was close to the limit already (36 to 64), and the first layouts of Blossom and Catnap pushed it over (34 to 66). Volt likes wide ground and little to stand on: 49 % on Flatline, 29 % on Undertow. Wider ground and smaller platforms repaired it. To find such a thing, let one pairing fight 900 times on each map (half a minute, one process per map), with the layout changed for a trial.
 - It plays without weapons and ultimates, and CPUs don't play like people. Treat it as a rough check.
 - To balance, change stats and frame data in the fighter's file. Small steps: one value, 5 to 10 percent.
 
@@ -240,6 +242,7 @@ The lists at its top say which second of the clip goes where. It turns the music
 - Heavy scripts running next to `npm test` (the balance check, for one) can make the audio test time out after 30 s. Run it again on its own before you look for a bug; alone, everything takes 9 s.
 - Don't start more than three `npm run play` at the same moment. With four, one got stuck and never ended.
 - Downpour's lightning brightens the whole picture every 840 frames. Compare brightness and colors on another map.
+- A script that stops the clock (`app.advance = () => {}`) right after starting a match also stops the water of the menu, and it covers every picture. Wait 1.5 s first.
 - `gh run list` shows a deploy only a few seconds after the push.
 - Windows writes other line endings; git's warnings about CRLF are harmless.
 - Don't open a visible test browser on the owner's screen. It has been closed by accident.
