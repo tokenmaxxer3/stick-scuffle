@@ -5,7 +5,7 @@ export const EVENFALL = 132;
 
 // Vesper: two blades and no patience. The katana cuts, the short one in his other hand opens the way for it.
 // Mechanics: the only one who can break somebody's stance (see CharacterDef.stance): hits close together wear it down, blocked ones
-// and caught ones most of all. Broken, they are on their knees, and his next attack is Lights Out. So he wants to stay on them.
+// and caught ones most of all. Broken, they are on their knees, and his next attack is Last Light. So he wants to stay on them.
 export default defineCharacter({
   id: 'vesper',
   name: 'Vesper',
@@ -65,7 +65,7 @@ export default defineCharacter({
       gravity: 0.15, noDrift: true, lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hitboxes: [{ x: 42, y: 34, r: 36, dmg: 14, base: 36, growth: 128, angle: 40 }, { x: 80, y: 26, r: 23, dmg: 10, base: 34, growth: 96, angle: 42 }] },
     // Reached with any attack once their stance is broken: see `openTo` in sim.ts.
-    m4t: { name: 'Lights Out', desc: 'Only once their stance is broken, with any attack. The short blade holds them, the katana ends it. Nobody slips out of this one.', startup: 24, active: 2, recovery: 24, heavy: true, final: true,
+    m4t: { name: 'Last Light', desc: 'Only once their stance is broken, with any attack. The short blade holds them, the katana ends it. Nobody slips out of this one.', startup: 24, active: 2, recovery: 24, heavy: true, final: true,
       gravity: 0, noDrift: true, invulnFrom: 1, invulnTo: 26, lunge: [{ frame: 1, vx: 0, vy: 0 }],
       hold: [[2, 54, 2], [6, 38, 8], [22, 40, 12], [26, 48, 6]],
       hitboxes: [{ ...hurt(25, 15), base: 44, growth: 128, angle: 34 }] },
@@ -75,7 +75,7 @@ export default defineCharacter({
     // As final as KJ's: see ultimates.test.ts. It is over before anybody would think of skipping it.
     ult2: { ...cutscene('Evenfall', 'Thirteen cuts, one heartbeat, and the sky in two.', EVENFALL, 0, { dmg: 100, base: 460, growth: 0, angle: 16 }), hold: [[EVENFALL - 20, 52, 12]] },
   },
-  stance: { name: 'Stance', desc: 'Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Lights Out.', max: 39 },
+  stance: { name: 'Stance', desc: 'Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Last Light.', max: 39 },
   flow: 2,
   links: { J: 'JWS123', W: 'J23', S: 'W13', X: 'J1', D: 'J2', 1: 'X4', 2: 'J34', 3: 'S14' },
   hooks: {},

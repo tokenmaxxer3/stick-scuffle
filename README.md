@@ -101,7 +101,7 @@ For everybody who just wants to press 1, 2, 3, 4. Turn it on where you set up a 
 - **Clash:** two attacks at the same time bounce off each other. Whoever is quicker after that wins the exchange.
 - **Counter:** hit somebody in the middle of their own attack, and it does a quarter more damage.
 - **Held breath (Sen only):** when he stands still for two thirds of a second, water gathers under his feet. His next hit then counts as a counter, whatever the other one was doing. Being hit takes it away.
-- **Stance (Vesper only):** every hit he lands wears down your stance, a hit you block or parry even more, and a gauge over you shows how far it is. Left alone for a moment, you recover. When it breaks, you are on your knees for a second and a half, and his next attack is Lights Out, a blow you can't get out of.
+- **Stance (Vesper only):** every hit he lands wears down your stance, a hit you block or parry even more, and a gauge over you shows how far it is. Left alone for a moment, you recover. When it breaks, you are on your knees for a second and a half, and his next attack is Last Light, a blow you can't get out of.
 
 ### Marks
 
@@ -509,7 +509,7 @@ Combos:
 
 *The last light.* Two blades that never stop. Stay on them and their stance breaks, even through a block. Then finish it. Weight 1.02, 2 air jumps.
 
-**Stance:** Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Lights Out.
+**Stance:** Only Vesper can break one. Everything he lands but the finisher wears it down, blocked hits even more, and it comes back once he leaves them alone. Broken, they are on their knees, and his next attack is Last Light.
 
 | Press | Move | Damage | Cooldown | Goes into | What it does |
 |---|---|---|---|---|---|
