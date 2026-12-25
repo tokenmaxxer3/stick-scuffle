@@ -79,7 +79,7 @@ export const MORNING = lake({ sky: ['#4f9fb4', '#8fcfc6', '#dcefc2', '#fff0b4'],
 export const view = (c: Ctx, img: () => HTMLCanvasElement, x = 640, z = 1, y = SHORE) => { const s = Math.max(z, 0.7), w = WIDE * s; c.drawImage(img(), W / 2 - x * s, y - SHORE * s, w, H * s); };
 
 /** The same, out of focus, for what stands close by. */
-const blurred = (img: () => HTMLCanvasElement, far = 3) => once(() => {
+export const blurred = (img: () => HTMLCanvasElement, far = 3) => once(() => {
   const [w, h] = [WIDE / 4, H / 4], [cv, c] = canvas(w, h), [two, d] = canvas(w, h); c.imageSmoothingQuality = 'high'; c.drawImage(img(), 0, 0, w, h);
   for (const [dx, dy] of [[1, 0], [0, 1], [1, 0], [0, 1]]) { d.globalAlpha = 1; d.drawImage(cv, 0, 0); let n = 1; for (let i = -far; i <= far; i++) if (i) { d.globalAlpha = 1 / ++n; d.drawImage(cv, i * dx, i * dy); } c.drawImage(two, 0, 0); }
   return cv;

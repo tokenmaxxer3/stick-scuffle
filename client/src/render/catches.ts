@@ -21,6 +21,7 @@ import { ELEMENT, GRAVITY, lurker, silhouette, thread, twinkle } from './powers'
 import { boom, boulder, CRUSH, CYAN, DISCHARGE, DRAPE, FIRE, FIREBALL, FIRES, fork, GREEN, lick, PINK, pyre, ROSE, STARBURST, STORM, VIOLET, WHITE } from './sets';
 import { CYAN as BOLT, FIRE as FIST, ICE, SPARK, HEAT as WARM, surge } from './shinji';
 import { ultOf, type Ult } from './ultimates';
+import { dial, EVEN, flakes, gloam, HAND, SHADE as DIM } from './vesper';
 
 /** Where somebody stands on that frame, forward and up from the feet of whoever caught them, and how. */
 type Beat = [frame: number, x: number, y: number, pose: Pose, rot?: number, turn?: number];
@@ -48,6 +49,8 @@ const joints = (s: Stand, w: Who, way: number): Pt[] => solvePose(s.pose, ROSTER
 const HELD: Pose = [-16, -62, 40, 88, 50, -20, 40, 40, 62], BENT: Pose = [44, 104, -10, 82, 12, 34, 24, 52, 10], REACH: Pose = [34, 78, 10, 97, 2, -56, 10, 46, 40];
 const DRIVE: Pose = [40, -104, 6, 92, 0, -78, 4, 62, 64], HANG: Pose = [-10, -24, 30, 22, 44, -10, 20, 12, 34], THROWN: Pose = [-34, -112, 20, 122, 20, -8, 30, 42, 50], FLAT: Pose = [-72, -130, 18, 150, 14, -52, 24, 70, 20];
 
+/** Vesper: it points at twelve. And whoever held their arms up against it. */
+const NOONDAY: Pose = [-6, 166, 14, 174, 4, -24, 10, 26, 16], FLUNG: Pose = [-20, -118, 24, 152, 30, -8, 28, 38, 46];
 /** Arsen: he has let go of it, he shows what is coming, and he holds out his hand. */
 const HURL: Pose = [44, -100, 16, 94, 0, -68, 6, 60, 64], OPEN: Pose = [-10, -98, -6, 100, 6, -16, 6, 20, 14], CALL: Pose = [-8, -30, 50, 164, 8, -20, 8, 24, 20];
 /** What falls around them: [how far away, which, how it leans, 1 in front of everybody]. */
@@ -541,6 +544,34 @@ export const CATCHES: Record<string, Catch> = {
       if (lit > 0) { c.globalAlpha = lit; for (const [color, th] of [['rgba(10,44,58,0.7)', 0.009], ['#f3fff9', 0.004]] as const) { c.fillStyle = color; c.beginPath(); for (let i = 0; i <= 24; i++) c.lineTo((w * i) / 24, y - h * th * (0.7 + 0.6 * Math.sin(i * 1.7 + t))); for (let i = 24; i >= 0; i--) c.lineTo((w * i) / 24, y + h * th * 0.5); c.fill(); } for (let i = 0; i < 5; i++) { const q = (k * 2.4 + hash(i)) % 1; ring(c, w * (0.1 + 0.8 * hash(i + 5)), y + (h - y) * (0.2 + 0.6 * hash(i + 9)), w * 0.13 * q, (1 - q) * lit * 0.8, h / 300); } }
       c.globalAlpha = 1;
       if (k > 0.97) c.drawImage(v.next, 0, 0);
+    },
+  },
+
+  // It stops in the middle of their guard, and the guard is what gives. Then it is twelve.
+  vesper: {
+    me: () => [[1, 4, 0, DRIVE], [12, 6, 0, DRIVE], [24, 0, 0, NOONDAY], [60, 0, 0, NOONDAY]],
+    foe: (gap, lift) => [[1, gap, lift, [10, 60, 110, 74, 100, -20, 20, 34, 30]], [3, gap + 8, lift, FLUNG], [12, gap + 12, lift, FLUNG], [24, gap + 6, lift, [18, 20, 40, 30, 40, -16, 60, 50, 66]], [32, gap + 4, lift, [30, 26, 40, 40, 34, -16, 116, 76, 92]], [60, gap + 4, lift, [22, 28, 40, 44, 30, -16, 116, 76, 92]]],
+    inks: [[2, both(EVEN[2], EVEN[1], '#d99a3a', EVEN[2]), both(EVEN[1], EVEN[2], '#d99a3a', EVEN[1])]],
+    cam: ({ foe, fr }) => { const k = ease((fr - 12) / 16); return [foe.x * 0.5, lerp(48, 84, k), Math.min(lerp(2.8, 2.1, k), 1000 / (foe.x + 230))]; },
+    from: 34,
+    draw: (c, m, time, front) => {
+      const { fr, foe, me, who } = m, x = foe.x, y = -foe.y - MID, p = joints(me, who, 1)[6], step = Math.floor(time / 3), up = ease((fr - 11) / 11), dim = after(fr, 14, 14);
+      if (!front) { veil(c, EVEN[2], 0.35 * after(fr, 2, 6) + 0.35 * dim); if (dim > 0) glow(c, DIM, p[0], p[1] - 60, 190 * dim, 0.8); cracks(c, m, x, 90, after(fr, 3, 5), EVEN[1]); return; }
+      drawHeld(c, { arm: 'evenfall', at: 6, ang: lerp(-6, 90, up) }, { x: p[0], y: p[1] }, 1, { rot: 0, turn: 0 });
+      const gone = after(fr, 4, 12);
+      if (gone < 1) { c.globalAlpha = 1 - gone; gloam(c, dial(10, -46, x + 40, -1.5, 0.5, 60 * (1 - gone), after(fr, 0, 3)), 16, step); c.globalAlpha = 1; }
+      flakes(c, x - 12, y, 20, 3, 0, 2.6, 130, 6, after(fr, 2, 26));
+      for (let i = 0; i < 2; i++) { const q = after(fr, 2 + i * 4, 16); if (q > 0 && q < 1) { c.globalAlpha = 1 - q; wave(c, x - 8, y, 14 + 120 * out(q), 6 * (1 - q), i ? '#d99a3a' : EVEN[1]); c.globalAlpha = 1; } }
+      if (fr > 22) { const [tx, ty] = [p[0], p[1] - HAND], q = Math.sin(after(fr, 22, 10) * Math.PI); twinkle(c, tx, ty, 50 * q, 0.2, '#ffffff'); }
+    },
+    // One hand goes all the way round, and behind it is another hour.
+    enter: (c, w, h, k, m, v) => {
+      const p = joints(m.me, m.who, 1)[6], [x, y] = v.at(p[0], -p[1]), q = ease(k / 0.9), a0 = -Math.PI / 2, a = a0 + TAU * q, far = Math.hypot(w, h) * 1.1, u = h / 390, step = calm ? 0 : Math.floor(k * 20);
+      if (k > 0.94) { c.drawImage(v.next, 0, 0); return; }
+      c.save(); c.beginPath(); c.moveTo(x, y); c.arc(x, y, far, a0, a); c.closePath(); c.clip(); c.drawImage(v.next, 0, 0); c.restore();
+      for (let i = 0; i < 12; i++) { const b = a0 + (i / 12) * TAU, near = clamp(1 - Math.abs(q * 12 - i) / 1.6); if (near <= 0) continue; const r = h * 0.36, wd = (i % 3 ? 3 : 6) * u * near; c.fillStyle = EVEN[1]; poly(c, [x + Math.cos(b) * r - Math.sin(b) * wd, y + Math.sin(b) * r + Math.cos(b) * wd], [x + Math.cos(b) * r * 1.2, y + Math.sin(b) * r * 1.2], [x + Math.cos(b) * r + Math.sin(b) * wd, y + Math.sin(b) * r - Math.cos(b) * wd]); }
+      const wide = 0.05 + 0.16 * Math.sin(Math.PI * clamp(k / 0.94)), P = (r: number, d: number): Pt => [x + Math.cos(a + d) * r, y + Math.sin(a + d) * r];
+      gloam(c, [P(10 * u, 1.5), P(far * 0.3, 0.02), P(far, 0.05), P(far, -wide), P(far * 0.3, -wide * 0.7), P(10 * u, -1.5)], 16 * u, step, undefined, 12 * u);
     },
   },
 

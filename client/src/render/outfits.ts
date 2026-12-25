@@ -10,6 +10,7 @@ import type { Mood } from './motion';
 import { DEEP as NIGHTFALL, dusk, EDGE, GAZE, NIGHT, scabbard, stare as gleam, sword } from './sen';
 import { darken, hash, rgbOf, TAU, type Ctx } from './paint';
 import { GOLD_SHADE, GOLD_SKIN, stare } from './shinji';
+import { BONE, casket, GREEN, hood, LINEN, MOSS } from './vesper';
 
 type P2 = [number, number];
 type Item = Body['accessory'];
@@ -18,7 +19,7 @@ export type Space = (along: number, front: number) => P2;
 export interface Rig { trunk: Space; bones: Space[]; hands: Space[] }
 /** Which part of the body has just been painted. */
 export type Stage = 'behind' | 'backArm' | 'backLeg' | 'trunk' | 'frontLeg' | 'frontArm';
-interface Kit extends Rig { c: Ctx; joints: { x: number; y: number }[]; way: number; m: number; tint: string; ink: string; flat: boolean; tail: { x: number; y: number }[]; anchor: { x: number; y: number }; /** Sen's sword is in his hand, or the sheath too. */ drawn: boolean; gone: boolean }
+interface Kit extends Rig { c: Ctx; joints: { x: number; y: number }[]; way: number; m: number; tint: string; ink: string; flat: boolean; tail: { x: number; y: number }[]; anchor: { x: number; y: number }; /** Sen's sword is in his hand, or the sheath too; the same for Vesper's and its case. */ drawn: boolean; gone: boolean }
 
 /** The clock of everything that glows, waves or burns on somebody, in frames. Whoever draws them sets it. */
 export const clock = { t: 0, /** Off while only somebody's outline is wanted: what shines has none. */ lit: true };
@@ -37,6 +38,7 @@ export const HIDE: Record<Item, { color: string; dark: string; eyes: string }> =
   shinji: { color: GOLD_SKIN, dark: GOLD_SHADE, eyes: '#4fe3ff' },
   arsen: { color: '#f6f6fc', dark: '#a9aec9', eyes: INK }, // paper
   sen: { color: NIGHT, dark: NIGHTFALL, eyes: EDGE[1] }, // the hour before the sun is up
+  vesper: { color: GREEN, dark: MOSS, eyes: '#fff6d8' }, // a bell that has hung in the rain for a long time
 };
 const EMBERS = halo('255,120,30'), VIOLET = halo('176,107,255'), ELECTRIC = halo('90,200,255'), ROSE = halo('255,120,190');
 
@@ -153,6 +155,19 @@ const DRESS: Partial<Record<Item, (k: Kit, stage: Stage) => void>> = {
     }
     if (k.tail.length) ribbon(c, [k.anchor, ...k.tail], 2.6, 3.4, k.flat ? k.tint : '#fbfff6', k.flat ? undefined : INK, 0, k.flat ? undefined : '#a9cfc6');
   },
+  // Vesper: the case on his back and the strap it hangs on, the rope of the bell around his waist, and the tail of his hood.
+  vesper: (k, stage) => {
+    const { c, trunk, joints: J, way, tint } = k, flat = k.flat ? tint : undefined;
+    if (stage === 'behind') {
+      if (!k.gone) { c.save(); c.translate(J[2].x + way * 5, J[2].y + 9); c.scale(way * 0.62, 0.62); c.rotate(-2.2 + Math.atan2((J[1].x - J[2].x) * way, J[2].y - J[1].y) * 0.8); casket(c, { flat, full: !k.drawn, open: k.drawn ? 1 : 0 }); c.restore(); }
+      if (k.tail.length) ribbon(c, [k.anchor, ...k.tail], 6.4, 2.4, flat ?? BONE, k.flat ? undefined : INK, 0.8, k.flat ? undefined : LINEN);
+    }
+    if (stage === 'frontArm' && !k.gone) piece(k, [trunk(-0.02, -1.1), trunk(0.16, -1.3), trunk(0.78, 1.0), trunk(0.6, 1.2)], tint, 0.9);
+    if (stage === 'frontLeg') {
+      piece(k, [trunk(0.84, 1.35), trunk(1.02, 1.35), trunk(1.02, -1.35), trunk(0.84, -1.35)], LINEN, 1.1); line(k, 0.7, '#6f5f3c', trunk(0.93, 1.2), trunk(0.93, -1.2));
+      const [x, y] = trunk(1.1, 0.9); if (!k.flat) for (const [color, w] of [[INK, 3.4], [LINEN, 1.7]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.ellipse(x, y + 2, 3.2, 5.6, 0.2 * way, 0, TAU); c.stroke(); }
+    }
+  },
   // Twine: a doll somebody sewed, with a bow tie. The strings are still on.
   tophat: (k, stage) => {
     const { c, trunk, bones, joints, tint, m } = k, thread = '#1f9d5a';
@@ -226,7 +241,7 @@ function look(c: Ctx, r: number, way: number, mood: Mood, e: EyeLook) {
 
 /** For a head that is seen from close by: colors of its own, light in the eyes, a mouth wide open; `wake` 0 has no eyes. */
 export interface Near { color?: string; dark?: string; big?: boolean; roar?: boolean; wake?: number; /** What a beating left on their skin, under what they wear. */ hurt?: () => void; /** What Arsen holds: his eyes have its color. */ light?: Arm }
-const IRIS: Partial<Record<Item, string>> = { headband: '#ffb02e', helmet: '#b46bff', scarf: '#1fc9a4', antenna: '#5fe4ff', spikes: '#ff7ccb', tophat: '#12b864' };
+const IRIS: Partial<Record<Item, string>> = { headband: '#ffb02e', helmet: '#b46bff', scarf: '#1fc9a4', antenna: '#5fe4ff', spikes: '#ff7ccb', tophat: '#12b864', vesper: '#e0a63a' };
 /** Their face, on a head of radius `r` around (0, 0) that looks `way`. */
 export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood, o: Near) {
   const k = { c, flat: false }, S = (...pts: P2[]): P2[] => pts.map(([x, y]) => [x * r * way, y * r]), { eyes: fill } = HIDE[item], beaten = mood === 'hurt' || mood === 'dizzy', mean = mood === 'angry', wake = o.wake ?? 1, iris = o.big ? IRIS[item] : undefined;
@@ -261,6 +276,9 @@ export function features(c: Ctx, item: Item, r: number, way: number, mood: Mood,
     if (o.roar) return;
     stroke(0.12, ...(beaten ? [[0.02, 0.7], [0.4, 0.56], [0.86, 0.66]] : [[-0.24, 0.34], [0.08, 0.6], [0.46, 0.68], [0.92, 0.3]]) as P2[]);
     for (const [x, y] of beaten ? [[0.16, 0.64], [0.42, 0.57], [0.68, 0.6]] : [[-0.06, 0.52], [0.2, 0.65], [0.46, 0.67], [0.7, 0.5]]) stroke(0.09, [x - 0.03, y - 0.15], [x + 0.03, y + 0.15]);
+  } else if (item === 'vesper') { // he has seen everybody go home: patient, and a little tired
+    look(c, r, way, mood, { fill, iris, tall: mean ? 0.24 : 0.19, slant: mean ? 0.9 : -0.35, y: -0.02, line: INK });
+    if (o.roar) return; if (beaten) ow(); else if (mood === 'happy') stroke(0.12, [0.2, 0.56], [0.5, 0.62], [0.8, 0.46]); else stroke(0.12, [0.24, 0.6], [0.72, 0.56]);
   } else if (item === 'kj') { // a white face, and a few red lines on it
     c.fillStyle = '#f3d3cc'; c.beginPath(); c.arc(0, 0, r * 0.86, 0, TAU); c.fill();
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(way * r * 0.07, -r * 0.08, r * 0.78, 0, TAU); c.fill();
@@ -299,7 +317,8 @@ function onHead(c: Ctx, item: Item, r: number, way: number, tint: string, flat: 
   } else if (item === 'spikes') {
     piece(k, S([1.02, -0.36], [1.3, -1.3], [0.62, -1.06], [0.62, -2.1], [-0.02, -1.36], [-0.56, -2.4], [-0.78, -1.3], [-1.76, -2.0], [-1.34, -0.96], [-2.2, -0.78], [-1.24, -0.34], [-1.6, 0.26], [-0.86, 0.1], [-0.56, -0.44], [0.2, -0.62]), tint, w);
     patch(k, S([0.86, -0.62], [1.08, -1.06], [0.5, -0.86], [0.46, -1.66], [-0.08, -1.08], [-0.52, -1.9], [-0.62, -1.08], [-1.34, -1.56], [-0.98, -0.82], [0.14, -0.78]), lit);
-  } else if (item === 'tophat') { // tall, and broken in the middle
+  } else if (item === 'vesper') hood(c, r, way, tint, flat);
+  else if (item === 'tophat') { // tall, and broken in the middle
     piece(k, S([-0.86, -0.6], [-0.94, -1.6], [-1.6, -2.6], [0.1, -2.98], [0.7, -1.74], [0.88, -0.6]), '#2a2438', w);
     patch(k, S([0.1, -0.7], [0.02, -1.7], [-0.5, -2.62], [0, -2.76], [0.54, -1.72], [0.72, -0.7]), '#4a4262');
     piece(k, S([-0.9, -0.66], [-0.92, -1.16], [0, -1.08], [0.84, -1.16], [0.9, -0.66]), tint, w * 0.7); patch(k, S([-0.88, -0.68], [-0.9, -0.88], [0, -0.82], [0.87, -0.88], [0.88, -0.68]), dim);

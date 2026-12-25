@@ -14,6 +14,8 @@ import { hash, poly, TAU, type Ctx } from './paint';
 import { SCENES, rehearsal } from './cutscene';
 import { crescent, cut, rays, wave } from './cinema';
 import { DAWN as LAKE, ring, rings, splash } from './lake';
+import { blackSun, DAY, ECLIPSE, NOON } from './noon';
+import { AFTERGLOW, dial, EVEN, flakes, gloam, SHADE } from './vesper';
 import { EDGE, LIME, MIST } from './sen';
 import { ASH, boulder, BOULDERS, CANYON, CHANDELIER, CYAN, DRAPE, DUST, FIRE, firebird, fork, FORKS, GOLD, GREEN, INFERNO, MIDNIGHT, MOON, NIGHT, ORBIT, picture, PINK, ROSE, RUINS, SCALES, SH, SMOKE, STAR, STORM, SUN, SW, TEMPEST, THEATRE, VIOLET, WASTES, WHITE } from './sets';
 import { EMBER, glyph, INK, puff, RAGGED, RING } from './jun';
@@ -30,7 +32,7 @@ import { DASH, ELEMENT, flame, GRAVITY, lurker, silhouette, spike, thread, twink
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (t: number) => 1 - (1 - clamp(t)) ** 3;
-const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE, jun: EMBER, shinji: SPARK, arsen: DAWN, sen: LIME };
+const GLOWS: Record<string, () => HTMLCanvasElement> = { ace: AMBER, brick: VIOLET, zip: CYAN, volt: CYAN, comet: PINK, twine: GREEN, kj: ROSE, jun: EMBER, shinji: SPARK, arsen: DAWN, sen: LIME, vesper: AFTERGLOW };
 
 export interface Ult {
   f: Fighter;
@@ -323,6 +325,24 @@ WORLDS.sen = {
     for (let i = 0; i < 4; i++) { const q = (time * 0.006 + i / 4) % 1; ring(c, (hash(i + 20) - 0.5) * hw * 1.7, 470 + 60 * i, 150 * q, 0.5 * (1 - q), 2); } // something fell in, a while ago
     const line = fr >= 52 && fr < 64 ? 1 - (fr - 52) / 12 : age >= 0 ? clamp(1 - age / 26) : 0; // and then everything has a line through it
     if (line > 0) cut(c, 0, SHORE + 4, 0, (age >= 0 ? 34 : 15) * line, 1, EDGE, hw * 1.4);
+  },
+};
+/** His road, seen from the stage: at noon, and when he has had enough of it. The sun is where twelve is, on a clock as large as the sky. */
+const roadside = (img: () => HTMLCanvasElement) => picture([DAY.sky[0], DAY.sky[0]], (c) => c.drawImage(img(), SW / 2 - 600 * (SH / 390), 56, 1200 * (SH / 390), SH));
+const LIT_ROAD = roadside(NOON), BLACK_ROAD = roadside(ECLIPSE);
+WORLDS.vesper = {
+  still: LIT_ROAD, parts: [BLACK_ROAD, AFTERGLOW, SHADE], tint: '26,22,8',
+  live: (c, hw, u, time, low) => {
+    const s = Math.max(1, (hw * 2) / SW), dark = u.mv.grab ? clamp((u.fr - 8) / 38) ** 1.6 : u.fr <= (u.mv.lead ?? 0) ? 1 : 0, y = SH - (SH - 119) * s;
+    if (dark > 0) { c.globalAlpha = dark; c.drawImage(BLACK_ROAD(), (-SW / 2) * s, SH - SH * s, SW * s, SH * s); c.globalAlpha = 1; }
+    if (dark <= 0) { glow(c, AFTERGLOW, 0, y, 520, 0.9); return; }
+    glow(c, AFTERGLOW, 0, y, 330 * s, 0.7);
+    const R = 400, cy = y + R; // the hours, and what points at the one it is
+    for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (i / 12) * TAU, lit = clamp(dark * 13 - i), w = i % 3 ? 5 : 9, [ca, sa] = [Math.cos(a), Math.sin(a)]; if (!i || lit <= 0) continue; c.globalAlpha = 0.75 * lit; c.fillStyle = EVEN[i % 3 ? 0 : 1]; poly(c, [ca * (R - 34) - sa * w, cy + sa * (R - 34) + ca * w], [ca * (R + 34) - sa * w * 0.4, cy + sa * (R + 34) + ca * w * 0.4], [ca * (R + 34) + sa * w * 0.4, cy + sa * (R + 34) - ca * w * 0.4], [ca * (R - 34) + sa * w, cy + sa * (R - 34) - ca * w]); }
+    c.globalAlpha = 1;
+    blackSun(c, 0, y, 47 * s, time / 60, dark);
+    for (let i = 0; i < (low ? 10 : 34); i++) { const q = (time * (0.004 + 0.006 * hash(i)) + hash(i + 5)) % 1, a = hash(i + 9) * TAU, d = 900 * (1 - q) ** 1.5 + 50, l = 60 * (1 - q) + 8; c.globalAlpha = dark * q * 0.8; c.fillStyle = i % 3 ? EVEN[1] : '#d99a3a'; const [px, py, ca, sa] = [Math.cos(a) * d, y + Math.sin(a) * d, Math.cos(a), Math.sin(a)]; poly(c, [px, py], [px + ca * l - sa * 1.8, py + sa * l + ca * 1.8], [px + ca * l * 1.8, py + sa * l * 1.8], [px + ca * l + sa * 1.8, py + sa * l - ca * 1.8]); } // the light goes where it is wanted
+    c.globalAlpha = 1;
   },
 };
 WORLDS.shinji = {
@@ -730,7 +750,31 @@ const breath: Set = (c, { fr, age, mv }, time, front) => {
   rings(c, 60, 2, age / 18, 520, 4, 1);
   c.globalAlpha = 1;
 };
-const SETS: Record<string, Set> = { sen: breath, arsen: armory, shinji: enough, jun: pack, ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
+/** The clock is on the ground now, and his shadow is the hand of it. */
+const twelve: Set = (c, u, time, front, gone) => {
+  const [k, on] = windup(u), step = Math.floor(time / 3);
+  if (u.mv.grab) {
+    if (on > 24) return;
+    const fade = 1 - clamp((on - 8) / 14);
+    if (!front) {
+      glow(c, SHADE, 0, -50, 200 * k * fade, 0.8); glow(c, AFTERGLOW, 6, -172, 70 * k * fade, on < 0 ? 0.8 : 0);
+      c.save(); c.scale(1, 0.24); c.globalAlpha = k * fade;
+      c.strokeStyle = EVEN[1]; c.lineWidth = 3.4; c.beginPath(); c.arc(0, 0, 150, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(k * 1.1)); c.stroke();
+      for (let i = 0; i < 12; i++) if (k * 13 > i) { const a = -Math.PI / 2 + (i / 12) * TAU, l = i % 3 ? 14 : 26; c.lineWidth = i % 3 ? 5 : 9; c.beginPath(); c.moveTo(Math.cos(a) * (142 - l), Math.sin(a) * (142 - l)); c.lineTo(Math.cos(a) * 142, Math.sin(a) * 142); c.stroke(); }
+      const a = Math.PI * (0.5 + 1.5 * k ** 2); gloam(c, [[Math.cos(a + 1.4) * 12, Math.sin(a + 1.4) * 12], [Math.cos(a - 0.12) * 104, Math.sin(a - 0.12) * 104], [Math.cos(a) * 136, Math.sin(a) * 136], [Math.cos(a + 0.12) * 104, Math.sin(a + 0.12) * 104], [Math.cos(a - 1.4) * 12, Math.sin(a - 1.4) * 12]], 6, step);
+      c.restore(); return;
+    }
+    if (on < 0) for (let i = 0; i < 10; i++) { const q = 1 - ((time * 0.03 + i / 10) % 1), a = i * 2.4, d = 24 + 130 * q, [ca, sa] = [Math.cos(a), Math.sin(a)]; c.globalAlpha = k * (1 - q); gloam(c, [[6 + ca * d, -172 + sa * d], [6 + ca * (d + 30) - 4 * sa, -172 + sa * (d + 30) + 4 * ca], [6 + ca * (d + 30) + 4 * sa, -172 + sa * (d + 30) - 4 * ca]], 3, i + step); }
+    else { c.globalAlpha = fade; gloam(c, dial(0, -48, 158, -Math.PI / 2 - 0.5, 0.62, 92 * fade, out((on + 2) / 4)), 22, step); }
+    c.globalAlpha = 1;
+    return;
+  }
+  if (!front) { glow(c, AFTERGLOW, ...HIT, 620 * out(u.age / 7) * (1 - gone), 1); return; } // and there it is again
+  c.globalAlpha = 1 - gone; gloam(c, dial(20, -46, 210 + u.age * 2, -Math.PI / 2 - 0.2, Math.PI / 2, 110 * (1 - gone), out((u.age + 2) / 4)), 26 * (1 - gone), step); c.globalAlpha = 1;
+  flakes(c, HIT[0], HIT[1], 40, 9, -0.4, 3.4, 460, 13, u.age / 46);
+  for (let i = 0; i < 3; i++) { const q = (u.age - i * 6) / 30; if (q > 0 && q < 1) { c.globalAlpha = 1 - q; wave(c, ...HIT, 40 + 380 * out(q), 9 * (1 - q), i % 2 ? '#d99a3a' : EVEN[1]); } }
+};
+const SETS: Record<string, Set> = { vesper: twelve, sen: breath, arsen: armory, shinji: enough, jun: pack, ace: blaze, brick: collapse, zip: dusk, volt: surge, comet: morning, twine: strings, kj: flex };
 /** What happens around the stage, drawn from the fighter's feet: `front` covers the fighters. */
 export function drawUlt(c: Ctx, u: Ult, time: number, front: boolean) {
   c.save();

@@ -17,6 +17,7 @@ import { bolt, ELEMENT, flame, GRAVITY, thread, twinkle } from './powers';
 import { boulder, STAR } from './sets';
 import { bead, WET } from './lake';
 import { LIME, ribbon, scabbard, sword } from './sen';
+import { breaker, casket, EVEN } from './vesper';
 import { CYAN, GOLD_LIT, GOLD_SHADE, GOLD_SKIN, HEAT, SPARK, surge } from './shinji';
 
 /** What stands around Arsen, left to right. */
@@ -35,7 +36,7 @@ export const tint = (color: string, k: number): string => (k < 0 ? darken(color,
 /** The colors behind each fighter: their element, deep to bright. */
 export const colorsOf = (char: number): readonly [string, string, string] => (ROSTER[char].id === 'brick' ? GRAVITY : ELEMENT[ROSTER[char].id]);
 export const GLOWS: Record<string, () => HTMLCanvasElement> = {
-  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER, shinji: SPARK, arsen: halo('255,60,84'), sen: halo('141,255,69'),
+  ace: AMBER, brick: halo('180,107,255'), zip: halo('53,214,180'), volt: halo('109,240,255'), comet: halo('255,120,190'), twine: halo('94,255,160'), kj: halo('255,95,126'), jun: EMBER, shinji: SPARK, arsen: halo('255,60,84'), sen: halo('141,255,69'), vesper: halo('255,214,130'),
 };
 
 /** What the beaten turn into. */
@@ -125,6 +126,17 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
     ribbon(c, [482, 416], 5, 1.2, [0.2, 0.05]);
     knuckles(c, k, 408, 480, 50, -0.62);
   },
+  vesper: (c, k, front) => { // the teeth of it between him and you, and on his back what he would rather not open
+    if (!front) {
+      c.save(); c.translate(404, 640); c.rotate(-2.2); c.scale(7.6, -7.6); casket(c); c.restore();
+      limb(c, k, [168, 456, 92], [104, 600, 88], [150, 770, 84]); trunk(c, k, 0.92);
+      return;
+    }
+    limb(c, { color: k.rim, shade: darken(k.rim), light: tint(k.rim, 0.4), rim: k.rim }, [182, 420, 27], [300, 500, 29], [452, 660, 29]);
+    limb(c, k, [482, 462, 96], [604, 612, 92], [500, 560, 70]);
+    c.save(); c.translate(486, 520); c.rotate(-1.2); c.scale(6.8, -6.8); breaker(c); c.restore();
+    knuckles(c, k, 484, 528, 62, -0.95);
+  },
   shinji: (c, k, front) => { // the one fist, already lit
     if (!front) { limb(c, k, [168, 456, 100], [96, 600, 96], [140, 760, 90]); trunk(c, k, 1); return; }
     glow(c, HEAT, 470, 500, 300, 0.9);
@@ -137,7 +149,7 @@ const BODIES: Record<string, (c: Ctx, k: Paint, front: boolean) => void> = {
 /** How far the whole body leans. */
 const LEAN: Record<string, number> = { zip: 0.05, comet: -0.03 };
 const HEADS: Record<string, [x: number, y: number, r: number, roll: number]> = {
-  ace: [330, 230, 116, 0.05], brick: [328, 236, 118, 0.03], zip: [332, 236, 112, 0.1], volt: [326, 230, 112, -0.05], comet: [328, 240, 116, 0.05], twine: [334, 262, 104, 0.12], kj: [328, 232, 116, 0.02], jun: [324, 248, 114, 0.1], shinji: [330, 236, 114, 0.1], arsen: [328, 236, 112, 0.04], sen: [326, 234, 112, 0],
+  ace: [330, 230, 116, 0.05], brick: [328, 236, 118, 0.03], zip: [332, 236, 112, 0.1], volt: [326, 230, 112, -0.05], comet: [328, 240, 116, 0.05], twine: [334, 262, 104, 0.12], kj: [328, 232, 116, 0.02], jun: [324, 248, 114, 0.1], shinji: [330, 236, 114, 0.1], arsen: [328, 236, 112, 0.04], sen: [326, 234, 112, 0], vesper: [326, 246, 110, 0.05],
 };
 
 /** All of somebody, back to front. */
@@ -288,6 +300,9 @@ export function drawElement(c: Ctx, char: number, t: number, layer: 'back' | 'fr
   } else if (id === 'sen') { // still water: whatever falls into it can be seen for a long time
     for (let i = 0; i < (back ? 5 : 0); i++) { const q = (t * 0.004 + i / 5) % 1; c.globalAlpha = (1 - q) * 0.7; c.strokeStyle = i % 2 ? mid : hot; c.lineWidth = 7 * (1 - q) + 1; c.beginPath(); c.ellipse(326, 470, 90 + 560 * q, 26 + 150 * q, 0, 0, TAU); c.stroke(); }
     for (let i = 0; i < (back ? 0 : 6 * n); i++) { const q = (t * (0.006 + 0.005 * hash(i)) + hash(i + 70)) % 1, y = 640 - 720 * q; c.globalAlpha = Math.sin(Math.PI * q); bead(c, hash(i + 90) * 660, y, 5 + 7 * hash(i + 3), i % 3 ? WET[1] : WET[2]); } // they fall up: it is the picture in the water
+  } else if (id === 'vesper') { // somewhere a bell has just been rung
+    if (back) { for (let i = 0; i < 4; i++) { const q = (t * 0.005 + i / 4) % 1; c.strokeStyle = i % 2 ? '#fff3cf' : hot; for (const [d, w] of [[0, 8], [18, 3]]) { c.globalAlpha = (1 - q) * 0.75; c.lineWidth = w * (1 - q) + 0.5; c.beginPath(); c.arc(330, 250, 130 + 420 * q + d, 0, TAU); c.stroke(); } } }
+    else for (let i = 0; i < 9 * n; i++) { const q = (t * (0.003 + 0.004 * hash(i)) + hash(i + 70)) % 1, x = hash(i + 90) * 660 + 40 * Math.sin(q * 7 + i), y = 660 - 700 * q; c.globalAlpha = Math.sin(Math.PI * q) * 0.9; c.fillStyle = i % 3 ? EVEN[1] : mid; const r = 2.5 + 4 * hash(i + 4); poly(c, [x - r, y], [x, y - r * 1.6], [x + r, y], [x, y + r * 1.6]); } // dust in the last of the light
   } else if (back) { // KJ: nothing but ink and his own name
     c.globalAlpha = 0.9;
     c.drawImage(SPEED[Math.floor(t / 4) % 3](), -140, -170, 940, 940);

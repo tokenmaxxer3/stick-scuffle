@@ -12,6 +12,7 @@ import { canvas, poly, TAU, type Ctx } from './paint';
 import { colorsOf, head, paintFor, shadowOf } from './portrait';
 import { sword } from './sen';
 import { surge } from './shinji';
+import { breaker, casket, rope } from './vesper';
 
 /** What of that space is in the picture: left, top, width, height. */
 export const BOX = [-420, -260, 1720, 1060] as const;
@@ -173,6 +174,21 @@ export const HEROES: Record<string, Hero> = {
       limb(c, k, [488, 464, 106], [622, 500, 100], [664, 326, 82]);
       c.save(); c.translate(700, 266); c.rotate(-0.28); c.scale(4.8, 4.8); drawArm(c, 'greatsword'); c.restore();
       knuckles(c, k, 694, 274, 72, -0.8);
+    },
+  },
+  // Somebody has to ring it.
+  vesper: {
+    head: [324, 250, 112, -0.06], mood: 'calm',
+    back: (c, k) => {
+      c.save(); c.translate(470, 700); c.rotate(-2.12); c.scale(8.4, -8.4); casket(c); c.restore();
+      limb(c, k, [168, 456, 94], [40, 590, 90], [-30, 740, 78]); trunk(c, k, 0.94);
+      c.save(); c.translate(-34, 744); c.rotate(2.62); c.scale(8.6, 8.6); breaker(c); c.restore(); knuckles(c, k, -34, 744, 66, 2.2, -1);
+    },
+    front: (c, k) => {
+      limb(c, stuff(k.rim), [178, 420, 28], [306, 506, 30], [470, 690, 30]);
+      rope(c, [640, -330], [652, 90], 0, 0, 0, 30); rope(c, [652, 150], [560, 900], 24, 0, 0, 30);
+      limb(c, k, [486, 462, 102], [668, 420, 98], [660, 214, 78]);
+      knuckles(c, k, 654, 128, 74, -1.52);
     },
   },
   // Now he may breathe.

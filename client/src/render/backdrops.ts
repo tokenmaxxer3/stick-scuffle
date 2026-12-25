@@ -2,6 +2,7 @@
 import { glow, halo } from './downpour';
 import { DAWN, FIELD } from './field';
 import { DAWN as LAKE, view } from './lake';
+import { EVENING } from './noon';
 import { canvas, hash, once, TAU, type Ctx } from './paint';
 import { thread } from './powers';
 import { birdOfPrey, boulder, CANYON, fork, glove, INFERNO, MIDNIGHT, MOON, NEBULA, ORBIT, RUINS, STAR, TEMPEST, THEATRE } from './sets';
@@ -22,6 +23,9 @@ const HOT = halo('255,150,50'), DUSK = halo('168,96,255'), COLD = halo('120,255,
 
 /** Sen's lake, as large as the other places. */
 const SHORE = once(() => { const [cv, c] = canvas(1280, 720); c.scale(2, 2); view(c, LAKE, 640); return cv; });
+
+/** Where Vesper rings the bell. */
+const BELL = once(() => { const [cv, c] = canvas(1280, 720); c.scale(1.85, 1.85); view(c, EVENING, 764, 1); return cv; });
 
 const PLACES: Record<string, () => HTMLCanvasElement> = {
   ace: place(INFERNO, '#ff3a10', 0.5, (c) => { // it is always right behind him
@@ -62,6 +66,11 @@ const PLACES: Record<string, () => HTMLCanvasElement> = {
     glow(c, COLD, W / 2, 300, 420, 0.3);
     for (let i = 0; i < 5; i++) { const q = (i + 0.5) / 5; c.strokeStyle = `rgba(243,255,249,${0.85 * (1 - q)})`; c.lineWidth = 6 * (1 - q) + 1; c.beginPath(); c.ellipse(W / 2, 500, 70 + 470 * q, 14 + 82 * q, 0, 0, TAU); c.stroke(); }
   }, 1.12),
+  vesper: place(BELL, '#ff8a3a', 0.4, (c) => { // the sun is as low as it gets, and right behind him
+    glow(c, HOT, W / 2 - 20, 250, 460, 0.8);
+    c.fillStyle = '#ffe3a0'; c.beginPath(); c.arc(W / 2 - 20, 246, 206, 0, TAU); c.fill(); c.fillStyle = '#fff6d6'; c.beginPath(); c.arc(W / 2 - 20, 246, 188, 0, TAU); c.fill();
+    c.fillStyle = '#5b2145'; for (let i = 0; i < 9; i++) { const x = 60 + 880 * hash(i + 3), y = 40 + 190 * hash(i + 30), s = 9 + 11 * hash(i + 9); c.beginPath(); c.moveTo(x - s * 2, y - s * 0.7); c.quadraticCurveTo(x - s * 0.7, y - s * 0.8, x, y); c.quadraticCurveTo(x + s * 0.8, y - s * 0.9, x + s * 2.1, y - s * 0.4); c.quadraticCurveTo(x + s * 0.7, y - s * 0.4, x, y + s * 0.35); c.quadraticCurveTo(x - s * 0.7, y - s * 0.35, x - s * 2, y - s * 0.7); c.fill(); }
+  }, 1.02),
   shinji: place(RUINS, '#1a9cd8', 0.75, (c) => { // where he has already been
     glow(c, COOL, W / 2 + 40, 330, 520, 0.7);
     for (let i = 0; i < 40; i++) { const y = 10 + hash(i) * 620, x = -120 + hash(i + 30) * 700, l = 260 + 560 * hash(i + 60), w = 1 + 7 * hash(i + 90) ** 3; c.globalAlpha = 0.14 + 0.4 * hash(i + 9); c.fillStyle = i % 3 ? '#9cf0ff' : '#ffd36a'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - w * 0.5); c.lineTo(x + l, y + w * 0.5); c.fill(); }

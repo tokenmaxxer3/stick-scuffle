@@ -79,8 +79,8 @@ function spinBody(pts: [number, number][], s: Shape, b: Body, grounded: boolean)
 }
 
 const TRAIL_STEPS = 9; // points per frame
-/** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy]. */
-const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1], arsen: [1, 11, 7.6, 2, 0.05], sen: [2, 5, 5.4, -20, 0.5] };
+/** Cloth that swings behind somebody: [joint it hangs on, pieces, how long each is, how far behind the joint, how heavy, how far above it]. */
+const TAILS: Partial<Record<Body['accessory'], [number, number, number, number, number, number?]>> = { headband: [0, 6, 5.5, 9, 0.12], scarf: [1, 9, 7, 3, 0.1], arsen: [1, 11, 7.6, 2, 0.05], sen: [2, 5, 5.4, -20, 0.5], vesper: [0, 5, 5.6, 16, 0.42, 11.5] };
 
 export class Figure {
   pts: Pt[] = [];
@@ -252,9 +252,9 @@ export class Figure {
   private updateTail(facing: number) {
     const cloth = TAILS[this.body.accessory];
     if (!cloth) return;
-    const [joint, n, seg, back, weight] = cloth, anchor = this.pts[joint];
+    const [joint, n, seg, back, weight, above = joint ? 0 : 3] = cloth, anchor = this.pts[joint];
     if (this.tail.length !== n) this.tail = Array.from({ length: n }, (_, i) => { const x = anchor.x - facing * (back + seg * (i + 1) * 0.94), y = anchor.y + (i + 1) * seg * (0.1 + weight); return { x, y, px: x, py: y }; }); // it hangs behind them from the start
-    this.tailAnchor = { x: anchor.x - facing * back, y: anchor.y - (joint ? 0 : 3) };
+    this.tailAnchor = { x: anchor.x - facing * back, y: anchor.y - above };
     const h = this.held.find((q) => q.arm === 'tachi' || q.arm === 'saya'); // the ribbon hangs on the end of the grip, wherever that is
     if (h) { const [x, y] = onHeld(h, this.pts[h.at], this.front, this.turnedBy, -12.5); this.tailAnchor = { x, y }; }
     let prev: { x: number; y: number } = this.tailAnchor;

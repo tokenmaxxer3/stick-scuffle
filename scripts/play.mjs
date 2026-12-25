@@ -17,7 +17,7 @@ const chrome = process.env.CHROME ?? CHROMES.find((p) => existsSync(p));
 if (!name || !chrome) { console.log(name ? 'Chrome not found: set CHROME to its path.' : 'Which script? For example: npm run play -- ultimate Shinji'); process.exit(1); }
 const file = existsSync(name) ? name : join(import.meta.dirname, 'play', `${name}.js`);
 const url = flag('url') || (flag('live') ? LIVE : 'http://localhost:5173/'), shots = join(import.meta.dirname, '..', 'shots');
-const port = 9300 + (process.pid % 600), dir = mkdtempSync(join(tmpdir(), 'stick-scuffle-'));
+const dir = mkdtempSync(join(tmpdir(), 'stick-scuffle-'));
 
 /** Put in front of every script. */
 const HELPERS = `
@@ -36,7 +36,7 @@ const key = (code, down, win = window) => win.dispatchEvent(new win.KeyboardEven
 const press = async (code, ms = 60, win = window) => { key(code, true, win); await wait(ms); key(code, false, win); };
 `;
 
-const p = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${flag('size') || '1600,900'}`, ...(flag('calm') ? ['--force-prefers-reduced-motion'] : []), '--no-first-run', '--no-default-browser-check',
+const p = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, `--window-size=${flag('size') || '1600,900'}`, ...(flag('calm') ? ['--force-prefers-reduced-motion'] : []), '--no-first-run', '--no-default-browser-check',
   '--mute-audio', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
 const wait = (n) => new Promise((r) => setTimeout(r, n));
 let code = 0;
@@ -44,7 +44,7 @@ try {
   let tab;
   for (let i = 0; i < 60 && !tab; i++) {
     await wait(250);
-    try { tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch { /* still starting */ }
+    try { const port = readFileSync(join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]; tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch { /* still starting */ }
   }
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((r) => { ws.onopen = r; });

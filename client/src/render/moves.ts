@@ -7,6 +7,8 @@ import type { Fighter, GameState, MoveDef, Projectile } from '../sim/types';
 import { ARMORY, drawArm } from './armory';
 import type { Rack } from './arsen';
 import { LIME, MIST } from './sen';
+import { BELFRY, worn } from './belfry';
+import { AFTERGLOW, SHADE } from './vesper';
 import { ARSENAL } from './arsenal';
 import { arcsOf, poke, sweep, trail } from './arcs';
 import { actor, blot, claws, crescent, cut, inkOf, rays, wave } from './cinema';
@@ -34,7 +36,7 @@ export interface Cast {
   fade: number; // 1 until it stops hitting, then down to 0
   held: Fighter | null;
   time: number;
-  rack?: Rack; // Arsen's and Sen's: where their weapons are
+  rack?: Rack; // Arsen's, Sen's and Vesper's: where their weapons are
 }
 /** Drawn at the fighter's feet with +x the way he faces, behind him and in front of him. */
 export type Power = { back?: (c: Ctx, p: Cast) => void; front?: (c: Ctx, p: Cast) => void };
@@ -957,6 +959,7 @@ const EVERYBODY: Record<string, Record<string, Power>> = {
 const POWERS: Record<string, Record<string, Power>> = {
   arsen: ARSENAL,
   sen: STILLWATER,
+  vesper: BELFRY,
   shinji: {
     a1: { back: echoes('a1', [-22, 0, 0.8], [-44, 0, 0.45]), front: straight(-45, 43, 1) }, a2: { back: echoes('a2', [-26, 0, 0.85], [-52, 0, 0.5]), front: straight(-46, 45, 1.25) },
     a3: { back: echoes('a3', [-14, -6, 0.7], [-20, 6, 0.5], [-40, 0, 0.35]), front: flurry }, a4: { back: echoes('a4', [-12, 14, 0.7], [-22, 30, 0.4]), front: wrongSide },
@@ -1003,7 +1006,7 @@ const POWERS: Record<string, Record<string, Power>> = {
 };
 /** Blasts and stars somebody's moves are made of, to be painted before the fight. */
 export const SPRITES: Record<string, (() => unknown)[]> = {
-  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...streams(), ...arcsOf('ace'), FIRE], kj: [], sen: [() => drawArm(canvas(1, 1)[1], 'tachi'), () => drawArm(canvas(1, 1)[1], 'saya'), LIME, MIST], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
+  arsen: [...ARMORY, ...FIREBALL, ...tufts(), ...walls(), ...streams(), ...arcsOf('ace'), FIRE], kj: [], sen: [() => drawArm(canvas(1, 1)[1], 'tachi'), () => drawArm(canvas(1, 1)[1], 'saya'), LIME, MIST], vesper: [...(['breaker', 'casket', 'evenfall'] as const).map((a) => () => drawArm(canvas(1, 1)[1], a)), AFTERGLOW, SHADE], shinji: [SPARK, HEAT, ...[NIGHT, BLAZE, '#ffffff', COLD, ICE].flatMap((color) => [0, 1, 2].map((n) => () => inkOf(n, color)))], jun: [RAGGED, EMBER, ...PUFF], ace: [...arcsOf('ace'), ...FIREBALL, ...tufts(), ...streams(), SUN, FIRE], brick: [...arcsOf('brick'), ...CRUSH, ...FIREBALL, ...streams(), VIOLET, ...[0, 1, 2].map((n) => () => { const [cv, c] = canvas(8, 8); boulder(c, n, 4, 4, 4, 0); return cv; })],
   zip: [...arcsOf('zip'), DUSK, GREEN], volt: [...arcsOf('volt'), ...DISCHARGE, CLOUDLET, CYAN], comet: [...arcsOf('comet'), ...STARBURST, ...streams(JETS.light), ...tufts(ELEMENT.comet), STAR, PINK, GOLD], twine: [...arcsOf('twine'), GREEN],
 };
 
@@ -1050,6 +1053,7 @@ const SWUNG = new Set(['a1', 'a2', 'a3', 'a4', 'up', 'low', 'rush', 'air', 'dive
 export function drawPowers(ctx: Ctx, s: GameState, time: number, layer: 'back' | 'front', paused: number[] = [], racks: (Rack | undefined)[] = []) {
   if (layer === 'front') for (const f of s.fighters) drawMarks(ctx, s, f, time);
   for (const f of s.fighters) {
+    if (layer === 'front' && f.stance && f.state !== ST.DEAD && f.state !== ST.OUT) { const by = ROSTER[s.fighters[f.stanceBy]?.char]?.stance; if (by && (f.stance < by.max || f.state === ST.BREAK)) worn(ctx, f, by.max, ROSTER[f.char].stats.height, time); }
     if (layer === 'front' && f.breath && f.state !== ST.DEAD && f.state !== ST.OUT) breathHeld(ctx, f, time);
     if (layer === 'back' && ROSTER[f.char].id === 'shinji' && f.state !== ST.DEAD && f.state !== ST.OUT) gaze(ctx, f);
     const leash = ROSTER[f.char].moves.m2.leash;

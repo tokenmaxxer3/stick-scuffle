@@ -57,6 +57,8 @@ export const SCORES: Record<string, Cue[]> = {
     ...softer(1.5, [...run(19.25, 0.4, 'senStep', 0.2, [0, -2, 1]), [19.3, 'koto', 0.22, 12], [19.7, 'koto', 0.2, 8], [20.1, 'koto', 0.2, 7], [20.17, 'senOut', 0.42], [20.55, 'koto', 0.24, 0], [20.55, 'bell', 0.07, 0], ...chord(19.3, 'strings', 0.04, [-24, -17], 1.7)]),
   ],
 
+  vesper: [[0, 'vesperToll', 0.4]],
+
   // D minor, taiko and brass, and four notes that are his (D, F, A, D). They go out one by one with the fires, come back with him, and in the morning they are in major.
   ace: [
     ...softer(2.1, [...chord(0, 'strings', 0.05, [-10, -3], 1.7), [0.04, 'bell', 0.08, 14], [0.42, 'bell', 0.06, 9], [0.8, 'puff', 0.22, 5], [0.98, 'land', 0.2, -3], [1.0, 'heart', 0.34]]),
@@ -319,6 +321,8 @@ const CATCHES: Record<string, Cue[]> = {
   twine: [[1, 'cable', 0.36, 5, 0.2], ...hit(1, 0.4), [1, 'stuck', 0.3], ...[10, 16, 22, 29].flatMap((fr, i): Cue[] => [[fr, 'tug', 0.3, i * 2], [fr + 1, 'bell', 0.2, [9, 12, 16, 15][i]], [fr + 1, 'koto', 0.24, [-3, 0, 4, 3][i]]]), [35, 'bell', 0.2, 9], [36, 'click', 0.4, 3], [38, 'junSwing', 0.3, -7], [45, 'land', 0.4, -5], [48, 'lightson', 0.24, -7]],
   jun: [[1, 'grab', 0.4], ...run(4, 2, 'step', 0.3, [0, 3, -2, 5, 1, 7]), ...run(4, 2, 'koto', 0.2, [-5, 2, 3, 7, 9, 10]), [4, 'pack', 0.16, -3, 0.3], [23, 'junSwing', 0.2], ...hit(25, 0.68, 'junHeavy', 'gong'), [25, 'bass', 0.5, -5], [26, 'ripple', 0.4, -5], ...run(36, 2.2, 'junSwing', 0.26, [-5, -3, 0, 2, 4])],
   sen: [[1, 'senCut', 0.5], ...hit(2, 0.5, 'splat'), [8, 'heart', 0.3], [17, 'senSheath', 0.3, 7, 10], [26, 'senClick', 0.6], [32, 'senStep', 0.34, -5], [33, 'koto', 0.24, -12], [35, 'senTide', 0.5], ...chord(36, 'strings', 0.045, [-24, -17], 22)],
+  // The lid, the ring, the light running in; twelve; and a line of shadow under them.
+  vesper: [[1, 'vesperChime', 0.3, -12], ...hit(2, 0.44, 'vesperOpen'), [14, 'vesperHum', 0.4], [26, 'heart', 0.44], [38, 'heart', 0.4], [40, 'vesperRope', 0.16, -7, 14], [50, 'vesperShut', 0.4]],
   arsen: [[1, 'arsenSwing2', 0.4], ...hit(4, 0.62, 'arsenHeavy', 'splat'), ...run(14, 4, 'arsenA', 0.26, [-5, -2, 0, 3, 5]), ...run(15, 4, 'arsenC', 0.24, [0, -3, 2, -5, 4]), [36, 'riser', 0.26, 5, 0.25], [40, 'arsenSwing', 0.3, -5]],
   shinji: [[1, 'bolt', 0.3, 0, 0.1], ...hit(2, 0.58, 'shinjiHeavy', 'splat'), ...run(10, 3, 'bolt', 0.34, [0, 4, 7, 9, 12], 7), ...run(10, 3, 'dodge', 0.24, [0, 1, 2, 3, 4]), [24, 'counter', 0.12, 11], ...hit(27, 0.62, 'splat'), ...run(27, 1.7, 'late', 0.34, [0, 2, 1, 4, 3, 5, 7]), ...run(28.7, 1.7, 'taiko', 0.3, [2, 4, 0, 5, 3]), [38, 'bolt', 0.46, -4], [39, 'riser', 0.26, 9, 0.2], [49, 'lightson', 0.3, 5]],
 };
@@ -345,6 +349,12 @@ const WINS: Record<string, Cue[]> = {
   jun: win([-5, 2], ['junBig', 'gong'], ['koto', 0.13, 0.3, [7, null, 10, 9, 7, null, 2, null, 3, 2, -2, null, -5]], [[0, 'pack', 0.14, -2, 0.5], ...run(0.3, 0.117, 'poof', 0.26, [0, 2, -2, 3]), [0.8, 'junCut', 0.4], [0.82, 'koto', 0.24, -5]], [[1.9, 'howl', 0.26]]),
   shinji: win([4, 11], ['shinjiBig', 'bolt'], ['stab', 0.09, 0.18, [16, null, 16, 19, 21, null, 23, 21, 19, null, 16, null, 14, 16, null, 28]], [[0, 'heart', 0.3], [0.13, 'shinjiDash', 0.44], [0.16, 'streak', 0.3, 7, 0.24], [0.45, 'shinjiStep', 0.2], [0.85, 'bolt', 0.2, 7], [0.9, 'land', 0.34, -2], [1.0, 'land', 0.3], [1.1, 'bolt', 0.16, 11]]),
   arsen: win([2, 9], ['arsenBig', 'slam'], ['stab', 0.13, 0.19, [2, null, 9, 14, null, 12, 9, null, 17, 16, null]], [[0.03, 'arsenSwing', 0.3], [0.05, 'bladePickup', 0.22, 5], [0.26, 'arsenSwing', 0.3, 3], [0.28, 'bladePickup', 0.22, 2], [0.49, 'arsenSwing', 0.3, -3], [0.51, 'bladePickup', 0.22, 7], [0.72, 'hammerPickup', 0.34, -3], [0.84, 'arsenHeavy', 0.44]]),
+  // The bell does it alone, and everybody goes home.
+  vesper: [
+    [0, 'vesperStep', 0.3], [0.26, 'vesperStep', 0.3, -2], [0.5, 'vesperC', 0.36, -4], [0.62, 'vesperRope', 0.2, -5, 0.3], [0.96, 'vesperSwing2', 0.3, -4], [1.1, 'riser', 0.16, -5, 0.32],
+    [1.43, 'vesperToll', 0.6], [1.43, 'taiko', 0.46, -7], ...chord(1.45, 'strings', 0.1, [-7, 0, 5], 2.8), ...run(1.95, 0.24, 'vesperChime', 0.2, [-7, null, 0, -2, -4, null, -7, null, -12]), [2.6, 'vesperToll', 0.24, 0],
+    [3.5, 'vesperShut', 0.24], ...chord(3.6, 'strings', 0.07, [-7, 0, 3, 8], 1.6), [4.0, 'vesperToll', 0.14],
+  ],
   // No fanfare: a gong, water, and a few strings.
   sen: [
     [0, 'senDrop', 0.4], [0.17, 'senSwing', 0.34], [0.27, 'senDrop', 0.3, 5], [0.57, 'senDrop', 0.34, -3], [0.74, 'koto', 0.2, 0], [0.97, 'senOut', 0.34, 0, 0.36],

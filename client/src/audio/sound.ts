@@ -69,6 +69,11 @@ export const POWERS: Record<string, [SoundName, number, number?]> = {
   'sen m2': ['senCut', 0.22, 1.3],
   'sen m3t': ['senTide', 0.34, 1.7],
   'sen m4': ['senCut', 0.4],
+  'vesper m1': ['vesperRope', 0.3, 1.25],
+  'vesper m3': ['vesperRope', 0.34],
+  'vesper m4': ['vesperHum', 0.34, 1.6],
+  'vesper m4t': ['vesperDraw', 0.4, 1.45],
+  'vesper ult': ['vesperDraw', 0.44],
   'arsen rush': ['arsenSwing2', 0.36, 0.7],
   'arsen air': ['gun', 0.42, 1.3],
   'ace ult': ['firebird', 0.32],
@@ -88,6 +93,7 @@ export const HITS: Record<string, Record<string, [SoundName, number?]>> = {
   twine: { a1: ['twineA'], a2: ['twineC'], a3: ['twineB'], up: ['twineD'], low: ['twineB', 0.8], rush: ['twineA', 0.8], air: ['twineC', 1.15], dive: ['twineD', 0.8], m4: ['twineBig'] },
   kj: {},
   sen: { a1: ['senA'], a2: ['senB'], a3: ['senC'], a4: ['senD'], up: ['senC', 1.14], low: ['senD', 1.12], rush: ['senC', 0.86], air: ['senD', 1.25], dive: ['senD', 0.82], m1: ['senD', 1.4], m2: ['senHeavy', 1.1], m3t: ['senHeavy'], m4: ['senBig', 1.1] },
+  vesper: { a1: ['vesperA'], a2: ['vesperB'], a3: ['vesperC'], a4: ['vesperD'], up: ['vesperB', 1.18], low: ['vesperC', 0.8], rush: ['vesperC', 1.2], air: ['vesperB', 0.84], dive: ['vesperD', 0.8], m1: ['vesperA', 1.2], m2: ['vesperHeavy', 1.15], m2t: ['vesperHeavy', 1.3], m3t: ['vesperD', 0.9], m4: ['vesperBig', 1.1], m4t: ['vesperToll'] },
   jun: { a1: ['junA'], a2: ['junD'], a3: ['junC'], a4: ['junB'], up: ['junD', 1.15], low: ['junC', 0.86], rush: ['junCut', 1.1], air: ['junC', 1.12], dive: ['junCut', 0.9], m1: ['junCut'], m2t: ['slice'], m4: ['junBig'] }, // in the dark, all you hear is the blade
   shinji: { a1: ['shinjiA'], a2: ['shinjiB'], a3: ['shinjiA', 1.15], a4: ['shinjiC'], up: ['shinjiD'], low: ['shinjiC', 1.15], rush: ['shinjiD', 0.86], air: ['shinjiB', 1.12], dive: ['shinjiC', 0.86], m4: ['shinjiBig'] },
   arsen: { a1: ['arsenA'], a2: ['arsenB'], a3: ['arsenC'], a4: ['arsenA', 0.82], up: ['arsenB', 0.8], low: ['arsenC', 0.84], rush: ['arsenD', 0.8], air: ['arsenB', 1.2], dive: ['arsenA', 0.72], m1: ['arsenC', 1.15], m2t: ['arsenD'], m4: ['arsenBig'] },
@@ -98,9 +104,9 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 const TUNED = /^(comet|star|gather|nova|newstar|spark|brim|charge|weave|puppets)/;
 
 /** What marks sound like when the finisher sets them off. */
-const POPS: Record<string, SoundName> = { ace: 'fireball', brick: 'slam', zip: 'cuts', volt: 'skybolt', comet: 'starfall', twine: 'cradle', jun: 'ripple', shinji: 'late', arsen: 'arsenA', sen: 'senD' };
+const POPS: Record<string, SoundName> = { ace: 'fireball', brick: 'slam', zip: 'cuts', volt: 'skybolt', comet: 'starfall', twine: 'cradle', jun: 'ripple', shinji: 'late', arsen: 'arsenA', sen: 'senD', vesper: 'vesperD' };
 /** The last hit of each ultimate. */
-const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex', jun: 'gameover', shinji: 'aftermath', arsen: 'arsenBig', sen: 'senBig' };
+const BLASTS: Record<string, SoundName> = { ace: 'sunburst', brick: 'slam', zip: 'bloom', volt: 'skybolt', comet: 'newstar', twine: 'shears', kj: 'flex', jun: 'gameover', shinji: 'aftermath', arsen: 'arsenBig', sen: 'senBig', vesper: 'vesperFall' };
 
 /** The sounds with a volume of their own, and one of each to hear while setting it. */
 export const GROUPS = {
@@ -308,9 +314,10 @@ export class Sound {
         else {
           const [last, at] = this.rows.get(e.slot) ?? [-1, 0], n = e.frame - at < 50 && e.frame >= at ? last + 1 : 0, own = HITS[id][e.move ?? ''];
           this.rows.set(e.slot, [n, e.frame]);
-          const [name, rate = 1]: [SoundName, number?] = own && (power <= 0.5 || /Big|Heavy|Cut|slice/.test(own[0])) ? own : voice === 'kj' ? [power > 0.5 ? 'kjHeavy' : 'kj'] : [power > 0.5 ? `${voice}Heavy` : `${voice}${(['A', 'C', 'B', 'D'] as const)[n % 4]}`];
+          const [name, rate = 1]: [SoundName, number?] = own && (power <= 0.5 || /Big|Heavy|Cut|slice|Toll/.test(own[0])) ? own : voice === 'kj' ? [power > 0.5 ? 'kjHeavy' : 'kj'] : [power > 0.5 ? `${voice}Heavy` : `${voice}${(['A', 'C', 'B', 'D'] as const)[n % 4]}`];
           both(name, voice === 'zip' ? gain * 0.8 : gain, voice === 'comet' && power <= 0.5 ? 2 ** (SCALE[Math.min(n, SCALE.length - 1)] / 12) : rate); // Zip's hits come in bunches
         }
+        if (e.stance !== undefined && e.stance < 1) go('vesperChime', 0.05 + 0.13 * e.stance, 0.75 + 0.75 * e.stance); // higher and higher, until it gives
         if (e.counter) go('punish', (e.dmg ?? 0) >= 6 ? 0.4 : 0.18);
         if (power > 0.35 && e.weapon !== BULLET) go('splat', 0.25 * power);
         break;
@@ -336,6 +343,7 @@ export class Sound {
       case 'charge': e.charge! < 1 ? go('charge', 0.12 + 0.12 * e.charge!, 0.8 + e.charge!) : go('brim', 0.3); break;
       case 'block': go('block', 0.35); break;
       case 'break': go('break', 1); break;
+      case 'open': go('vesperOpen', 0.5); break;
       case 'armor': go('armor', 0.5); break;
       case 'counter': go('counter', 0.6); break;
       case 'grab': both('grab', 0.45); if (e.move === 'm2t' && voice === 'jun') go('dark', 0.45); break;

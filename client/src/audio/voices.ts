@@ -1,7 +1,7 @@
 // What each fighter sounds like. Everybody is made of something else, and it is never the same thing at another pitch:
 // Ace leather and gas flames, Brick loose rock, Zip wooden clappers and silk, Volt arcs of current, Comet tuned starlight,
 // Twine wood, wire and a music box, Jun skin, bone and one knife, Shinji the air that is missing where he hit, Arsen a rack full of steel,
-// Sen water, and wood that a blade slides into.
+// Sen water, and wood that a blade slides into, Vesper oak, iron and a bell.
 // `npm test` measures that they stay apart. For each: four light hits (A to D), a heavy one, the biggest one, two swings, a dash and a step.
 import { add, air, arc, backwards, body, build, drive, echo, fade, filtered, glide, gravel, grains, knock, pops, ring, rnd, room, saws, sparks, struck, swell, thump, tube, twang, whoomp, wobble, type Curve, type Modes, type Wave } from './tools';
 
@@ -18,6 +18,10 @@ const SKIN: Modes = [[340, 0.5, 0.012], [980, 1, 0.006], [1720, 0.9, 0.0045], [2
 const BLADE: Modes = [[1310, 1, 0.2], [2087, 0.8, 0.24], [3390, 0.7, 0.15], [5230, 0.4, 0.09]];
 const SHORT: Modes = [[2470, 1, 0.03], [3880, 0.8, 0.022], [5410, 0.5, 0.014]];
 const ANVIL: Modes = [[204, 0.9, 0.13], [577, 1, 0.3], [1093, 0.8, 0.24], [1874, 0.6, 0.15], [3210, 0.35, 0.08]];
+/** A bell of `f`: what hums under the note, the note, and a third in it that is a little sad. `long` how long it goes on. */
+const bell = (f: number, g: number, long: number): Curve => struck(([[0.5, 0.7, 1.4], [1, 1, 1], [1.19, 0.62, 0.72], [1.5, 0.34, 0.5], [2, 0.8, 0.44], [2.52, 0.26, 0.26], [3.01, 0.3, 0.2], [4.1, 0.2, 0.11], [5.4, 0.12, 0.07]] as const).map(([m, a, tau]) => [m * f, a * g, tau * long]));
+const OAK: Modes = [[142, 1, 0.036], [233, 0.9, 0.027], [371, 0.6, 0.018], [640, 0.42, 0.01], [1080, 0.2, 0.006]];
+const IRON: Modes = [[1720, 1, 0.016], [2630, 0.8, 0.012], [3940, 0.45, 0.008]];
 const POLE: Modes = [[287, 1, 0.045], [612, 0.7, 0.03], [1490, 0.35, 0.014]];
 const TINE: Modes = [[1, 1, 0.5], [6.27, 0.3, 0.05], [17.5, 0.1, 0.012]];
 /** Comet never plays a wrong note: whatever happens, it is on this scale. */
@@ -190,6 +194,28 @@ export const VOICES = {
     add(w, 0, air('high', 1500, 0.7, fade(2.8, 0.008))); add(w, 0, air('band', glide(9000, 1200, 0.05), 1.6, fade(2.4, 0.06))); add(w, 0, thump(glide(170, 29, 0.06), fade(1.4, 0.3))); drive(w, 1.9);
     add(w, 0.03, air('low', glide(5200, 420, 0.22), 0.8, swell(1.7, 1.5, 0.08))); for (let i = 0; i < 70; i++) bubble(w, 0.18 + 1.5 * Math.random() ** 1.3, rnd(300, 1900), rnd(0.04, 0.17), rnd(0.012, 0.035)); add(w, 0.01, struck([[3388, 0.12, 0.6], [5230, 0.07, 0.4]])); room(w, 1.6, 0.2, 0.3);
   }),
+
+  // ---------- Vesper: an oak door, iron teeth, a rope, and what hangs at the end of it ----------
+
+  vesperA: () => build(0.24, (w) => { add(w, 0, knock(IRON, 0.0005, 0.4, 0.8, 0.8)); add(w, 0.028, knock(OAK, 0.0022, 0.5, 1.5, 1.2)); add(w, 0.03, knock(IRON, 0.0006, 0.4, 0.6, 0.7)); }), // a latch: up, and home
+  vesperB: () => build(0.34, (w) => { for (let i = 0; i < 5; i++) add(w, 0.004 + i * 0.024, knock(IRON, 0.0004, 0.35, 1.32 - i * 0.1, 1 - i * 0.14)); add(w, 0, air('band', glide(5200, 1900, 0.06), 2.6, fade(0.7, 0.06))); }), // the teeth, one after the other
+  vesperC: () => build(0.36, (w) => { add(w, 0, knock(OAK, 0.0034, 0.55, 0.92, 1.9)); add(w, 0.004, body(air('low', 900, 0.8, fade(0.9, 0.02)), OAK, 0.9)); add(w, 0, thump(glide(150, 74, 0.02), fade(0.6, 0.05))); room(w, 0.5, 0.14, 0.2); }), // knuckles on a door
+  vesperD: () => build(0.7, (w) => { add(w, 0, knock(OAK, 0.003, 0.5, 0.74, 1.1)); add(w, 0.003, bell(523, 0.34, 0.16)); add(w, 0.003, air('high', 4200, 0.8, fade(0.5, 0.004))); }), // a bell with a hand on it
+  vesperHeavy: () => build(1.6, (w) => { add(w, 0, knock(OAK, 0.005, 0.6, 0.6, 2.2)); add(w, 0, thump(glide(118, 42, 0.04), fade(1.2, 0.18))); add(w, 0.004, knock(IRON, 0.0005, 0.4, 0.7, 0.8)); drive(w, 1.4); add(w, 0.006, bell(294, 0.34, 0.5)); room(w, 0.9, 0.16, 0.25); }),
+  vesperBig: () => build(3, (w) => { add(w, 0, knock(OAK, 0.007, 0.8, 0.44, 2.4)); add(w, 0, thump(glide(92, 27, 0.06), fade(1.7, 0.36))); add(w, 0, air('low', glide(5200, 220, 0.05), 0.8, fade(1.5, 0.06))); drive(w, 1.7); add(w, 0.008, bell(147, 0.5, 1)); room(w, 1.6, 0.24, 0.3); }), // it was never empty
+  vesperSwing: () => build(0.16, (w) => { add(w, 0, air('band', glide(3100, 1300, 0.05), 2, swell(0.9, 0.15, 0.3))); }),
+  vesperSwing2: () => build(0.42, (w) => { add(w, 0, air('low', (t) => 260 + 900 * swell(1, 0.36, 0.5)(t), 1.3, swell(1.3, 0.38, 0.5))); add(w, 0.05, body(air('low', 300, 1, (t) => 0.4 * swell(1, 0.2, 0.4)(t) * (0.4 + 0.6 * Math.abs(Math.sin(t * 160)))), OAK, 0.7)); }), // it creaks on its strap
+  vesperDash: () => build(0.38, (w) => { add(w, 0, silk(0.28, 420, 1500, 0.9, 24)); add(w, 0.012, knock(OAK, 0.003, 0.4, 1.1, 0.5)); add(w, 0.05, bell(1047, 0.05, 0.1)); }),
+  vesperStep: () => build(0.16, (w) => { add(w, 0, knock([[118, 1, 0.017], [262, 0.5, 0.01]], 0.005, 0.7)); add(w, 0.012, bell(1568, 0.018, 0.05)); }), // a small one always rings along
+
+  vesperToll: () => build(4.6, (w) => { add(w, 0, knock(IRON, 0.0009, 0.4, 0.34, 1)); add(w, 0, thump(glide(96, 49, 0.03), fade(1, 0.3))); add(w, 0.002, bell(98, 0.62, 2)); add(w, 0.002, bell(98.7, 0.3, 1.8)); room(w, 2.4, 0.3, 0.35); }), // the evening bell. It beats against itself
+  vesperChime: () => build(0.5, (w) => { add(w, 0, bell(784, 0.5, 0.17)); add(w, 0, knock(IRON, 0.0004, 0.3, 1.2, 0.3)); }), // how far it still is
+  vesperOpen: () => build(2.4, (w) => { add(w, 0, air('high', 2600, 0.8, fade(1.6, 0.012))); for (let i = 0; i < 7; i++) add(w, 0.012 * i + 0.02 * Math.random(), knock(IRON, 0.0004, 0.5, rnd(0.6, 1.8), 0.9 - i * 0.09)); add(w, 0, thump(glide(150, 38, 0.05), fade(1.3, 0.2))); drive(w, 1.5); add(w, 0.02, bell(196, 0.6, 0.8)); room(w, 1.6, 0.25, 0.25); }), // it gives
+  vesperRope: () => build(0.7, (w) => { for (let i = 0; i < 3; i++) add(w, i * 0.09, air('band', glide(900, 1700, 0.05), 2.4, swell(0.6 + 0.2 * i, 0.12, 0.5))); add(w, 0.26, silk(0.34, 2300, 800, 0.9, 38)); add(w, 0.28, struck(SHORT.map(([f, g, tau]) => [f * 0.8, g * 0.2, tau * 2]))); }), // around, around, and out
+  vesperHum: () => build(1.1, (w) => { const f = wobble(7, 0.3), g = swell(1, 1.05, 0.75); for (const [n, a] of [[73.4, 0.5], [74.6, 0.5], [146.8, 0.3], [220, 0.16]]) add(w, 0, ring(() => n, 1.004, (t) => 0.9 * g(t), (t) => a * g(t) * f(t))); add(w, 0, body(air('low', 260, 1, (t) => 0.5 * g(t) * f(t)), OAK, 0.8)); }), // something in there wants out
+  vesperDraw: () => build(1.3, (w) => { add(w, 0, knock(OAK, 0.004, 0.5, 0.8, 1.2)); add(w, 0.03, body(air('low', 420, 1, (t) => 0.8 * swell(1, 0.5, 0.5)(t) * (0.3 + 0.7 * Math.abs(Math.sin(t * t * 220)))), OAK, 0.8)); add(w, 0.2, air('band', (t) => 5200 - 3600 * Math.min(1, t / 0.9), 2.2, (t) => (t < 0.95 ? 1.3 * (t / 0.95) ** 2.2 : 0))); add(w, 0.2, thump(glide(60, 34, 0.3), swell(1, 0.95, 0.85))); }), // the lid, and then the light runs into it
+  vesperFall: () => build(3.6, (w) => { add(w, 0, air('high', 1300, 0.7, fade(2.4, 0.01))); add(w, 0, air('low', glide(8200, 120, 0.09), 0.9, fade(3, 0.12))); add(w, 0, thump(glide(130, 25, 0.07), fade(2.2, 0.5))); drive(w, 2.1); add(w, 0.03, air('low', glide(2600, 90, 0.5), 0.8, swell(1.3, 2.4, 0.06))); add(w, 0.02, bell(73.4, 0.6, 1.8)); room(w, 2.2, 0.3, 0.35); }), // it goes dark all the way through
+  vesperShut: () => build(1.4, (w) => { add(w, 0, knock(OAK, 0.005, 0.6, 0.62, 2)); add(w, 0.05, knock(IRON, 0.0006, 0.4, 0.62, 0.8)); add(w, 0.074, knock(IRON, 0.0006, 0.4, 0.5, 0.6)); add(w, 0, thump(glide(120, 58, 0.03), fade(0.8, 0.08))); room(w, 1.2, 0.3, 0.3); }),
 
   // ---------- KJ keeps the sounds he has; these are only the ones that were missing ----------
 

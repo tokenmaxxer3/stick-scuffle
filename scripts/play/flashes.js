@@ -1,7 +1,7 @@
 // Counts how often the picture flashes, for the limit in docs/ANIMATION.md: at most three flashes in any second.
 // npm run play -- flashes [4 | 5 | none] [fighter | all] [map, 0 to 8]     4: the finisher, at 100 %. 5: the ultimate. none: nothing happens, to compare with.
 // A flash is there and back again: two opposite changes of at least 10 % relative luminance, the darker side below 80 %. The picture is counted in 32 x 18 fields.
-const [what = '4', only = 'all', map = '0'] = args, NAMES = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji', 'arsen', 'sen'], [W, H] = [32, 18];
+const [what = '4', only = 'all', map = '0'] = args, NAMES = ['ace', 'brick', 'zip', 'volt', 'comet', 'twine', 'kj', 'jun', 'shinji', 'arsen', 'sen', 'vesper'], [W, H] = [32, 18];
 const lin = Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
 // Smaller in three steps: in one, only a few pixels of each field would count.
 const steps = [[512, 288], [128, 72], [W, H]].map(([w, h]) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d', { willReadFrequently: w === W }); c.imageSmoothingQuality = 'high'; return [cv, c, w, h]; });
