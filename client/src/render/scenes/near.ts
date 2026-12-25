@@ -1,7 +1,7 @@
 // Close enough to have hands: figures for the shots in between, waist up or whole, whose fingers take hold of somebody; and Jun's own face.
 // A figure is a `Draw` with two hands added to it, so all of it still blends from one key drawing into the next.
 import { ROSTER } from '../../sim/characters';
-import { lerp, mix, type Who } from '../cinema';
+import { held as every, lerp, mix, type Who } from '../cinema';
 import { glow, halo } from '../downpour';
 import { AMBER, CREAM, EMBER, INK, SHADE, SKIN } from '../jun';
 import { blob, ink, tube, type Pt } from '../kj';
@@ -135,6 +135,12 @@ export function prey(w: Who, M: Partial<Dread>, boil = 0, wounds = 0): Flesh {
   const item = ROSTER[w.char].body.accessory, h = item === 'jun' ? ASHEN : HIDE[item], near: Tone = { color: h.color, shade: mix(h.color, h.dark, 0.62), light: mix(h.color, '#ffffff', 0.42), line: '#150d22' }, far: Tone = { color: mix(h.color, h.dark, 0.62), shade: h.dark, light: mix(h.color, h.dark, 0.2), line: '#150d22' };
   return { near, far, head: (c) => { c.scale(1 / 40, 1 / 40); dread(c, w, 0, 0, 40, { ...DREAD, yaw: 26, ...M }, boil, 0, wounds, h); } };
 }
+/** That one at (x, y), `t` the time for the way their face is drawn. */
+export const them = (c: Ctx, d: Draw, x: number, y: number, s: number, way: number, w: Who, M: Partial<Dread> = {}, t = 0, o: Way & { wounds?: number } = {}) => man(c, d, x, y, s, way, prey(w, M, every(t, 5), o.wounds ?? 0.2), o);
+/** Out for blood, and at the top of their voice. */
+export const MAD: Partial<Dread> = { eye: [0.42, 0.9], mouth: [0, 0.5, 0.42, 0.12, 0.05], teeth: 1 }, ROAR: Partial<Dread> = { eye: [0.5, 1], mouth: [0.02, 0.5, 0.52, 0.42, 0.05], teeth: 0.7 };
+/** The mouth of somebody drawn by `man`. */
+export const mouthOf = (d: Draw, x: number, y: number, s: number, way: number): Pt => [x + (d[0] + 13) * s * way, y - (d[1] + 9) * s];
 /** Somebody who is nothing but one color. */
 export const cutout = (w: Who, color: string): Flesh => ({ near: one(color), far: one(color), flat: color, head: (c) => { const item = ROSTER[w.char].body.accessory; behindHead(c, item, 1, 1, color, true); drawHead(c, item, 1, 1, color, true, 'calm'); } });
 

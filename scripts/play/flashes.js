@@ -15,7 +15,7 @@ for (const name of only !== 'all' ? [only.toLowerCase()] : what === 'none' ? ['a
   for (let i = 0; i < 30; i++) app.tick();
   if (what !== 'none') key(`Digit${what}`, true);
   const last = new Float32Array(W * H).fill(-1), way = new Int8Array(W * H), turns = Array.from({ length: W * H }, () => []);
-  let share = 0, at = 0, most = 0, longest = 0, end = what === '5' ? 1500 : 90;
+  let share = 0, at = 0, most = 0, longest = 0, end = what === '5' ? 1800 : 90;
   for (let n = 0; n < end; n++) {
     app.tick(); app.draw(); longest = Math.max(longest, app.match.state.fighters[0].moveFrame);
     if (n === 8 && what !== 'none') key(`Digit${what}`, false);

@@ -60,7 +60,7 @@ export default defineCharacter({
       ult: true, invulnFrom: 1, invulnTo: 80, gravity: 0, noDrift: true, grab: 'ult2',
       lunge: [{ frame: 1, vx: 0, vy: 0 }, { frame: 52, vx: 26, vy: 0 }, { frame: 68, vx: 7, vy: 0 }],
       hitboxes: [reach(24, 44, 42)] },
-    ult2: cutscene('Firebird', 'Up to the sun and down with it.', 48, 754, { base: 40, growth: 104, angle: 52 }),
+    ult2: cutscene('Firebird', 'Up to the sun and down with it.', 48, 1506, { base: 40, growth: 104, angle: 52 }),
   },
   flow: 2,
   links: { J: 'JWS1234', W: 'JX1234', S: 'JW123', X: 'JW12', D: 'JWS123', 1: 'JX234', 2: 'S134', 3: 'W124' },

@@ -8,15 +8,13 @@ import { bead, DAWN, DAWN_SOFT, HELD, HELD_SOFT, mirror, MORNING, RED, REEDS, ri
 import { calm, hash, TAU, type Ctx } from '../paint';
 import { between, mimic, play, type Draw, type Dread } from './drawn';
 import { YOU } from './keys';
-import { blade, claw, cutout, fist, hand, loose, man, N, open, piece, prey, type Way } from './near';
+import { blade, claw, cutout, fist, hand, loose, MAD, man, mouthOf, N, open, piece, ROAR, them } from './near';
 import { breath, DEEP, EDGE, gaze, INKY, LIME, RIM, ribbon, scabbard, sword, type Gaze } from '../sen';
 import { foe as F, near, SEN, sen, type Him } from './sheath';
 import { look } from './stage';
 
 /** Where they stand in the wide shots. */
 const FL = 300, SOFT = halo('214,244,230');
-const them = (c: Ctx, d: Draw, x: number, y: number, s: number, way: number, w: Who, M: Partial<Dread> = {}, t = 0, o: Way & { wounds?: number } = {}) => man(c, d, x, y, s, way, prey(w, M, held(t, 5), o.wounds ?? 0.2), o);
-const MAD: Partial<Dread> = { eye: [0.42, 0.9], mouth: [0, 0.5, 0.42, 0.12, 0.05], teeth: 1 }, ROAR: Partial<Dread> = { eye: [0.5, 1], mouth: [0.02, 0.5, 0.52, 0.42, 0.05], teeth: 0.7 };
 /** Their key drawings that aren't in keys.ts. */
 const WIND = N([-10, 74], [-2, 46], -0.1, 0.3, [-26, 54, -1], fist(), [8, 58, -1], fist(), [12, 32, 1.5], [-6, 0, 0.7]);
 const HIGH = N([18, 72], [0, 45], 0.1, 0.1, [6, 54, -1.2], fist(), [54, 74, 0], fist(), [20, 0, 1], [-28, 0, 0.4]);
@@ -37,8 +35,6 @@ const RUN = [T.run1, T.run2, T.run3, F(T.run2)], run = (x: number): Draw => { co
 const steps = (c: Ctx, u: number, y: number, s: number, list: number[][], colors?: readonly string[]) => { for (const [at, x, w, lean = 0] of list) { rings(c, x, y, u - at, w * 1.3 * s, 3); if (w > 30) splash(c, x, y + 1, w * s, (u - at) / 0.55, at * 90, lean, colors); } };
 /** Out of breath already. */
 const pant = (c: Ctx, x: number, y: number, way: number, u: number, r: number, every = 0.5, a = 0.45) => { for (let i = 0; i < 9; i++) breath(c, x, y, way > 0 ? -0.1 : Math.PI + 0.1, r, (u - i * every) / 0.8, i, a); };
-/** The head of somebody drawn by `man`. */
-const mouthOf = (d: Draw, x: number, y: number, s: number, way: number): Pt => [x + (d[0] + 13) * s * way, y - (d[1] + 9) * s];
 const reeds = (c: Ctx, x: number, y: number, s: number, t: number, flip = 1) => { c.save(); c.translate(x, y); c.scale(s * flip, s); c.rotate(0.012 * Math.sin(t * 0.9)); c.drawImage(REEDS(), 0, -300, 300, 300); c.restore(); };
 /** Light through mist, over everything. */
 const mist = (c: Ctx, color: string, a: number) => { if (a <= 0) return; const was = c.globalAlpha; c.globalAlpha = was * a; c.fillStyle = color; c.fillRect(-W, -H, W * 3, H * 3); c.globalAlpha = was; };

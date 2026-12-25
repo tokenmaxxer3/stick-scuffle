@@ -27,8 +27,8 @@ function gear(d: Draw, o: Him) {
   const inHand = o.ang !== undefined, p = frame(D).p1, b = inHand ? o.ang! : a + 180, guard: Pt = inHand ? [p[0] + Math.cos(b * RAD) * 9, p[1] + Math.sin(b * RAD) * 9] : along(pull);
   return { D, mouth, a, b, guard, end: [guard[0] - Math.cos(b * RAD) * HILT, guard[1] - Math.sin(b * RAD) * HILT] as Pt };
 }
-/** From his own units to the picture. */
-const onto = ([px, py]: Pt, x: number, y: number, s: number, way: number, rot = 0): Pt => { const a = px * s * way, b = (45 - py) * s; return [x + a * Math.cos(rot) - b * Math.sin(rot), y - 45 * s + a * Math.sin(rot) + b * Math.cos(rot)]; };
+/** From somebody's own units to the picture. */
+export const onto = ([px, py]: Pt, x: number, y: number, s: number, way: number, rot = 0): Pt => { const a = px * s * way, b = (45 - py) * s; return [x + a * Math.cos(rot) - b * Math.sin(rot), y - 45 * s + a * Math.sin(rot) + b * Math.cos(rot)]; };
 /** Him at (x, y), `s` pixels to a unit, 100 units tall, like `man`. */
 export function sen(c: Ctx, d: Draw, x: number, y: number, s: number, way: number, o: Him = {}) {
   const { rot = 0, flat, time = 0, wind = [0, 0] } = o, g = gear(d, o), inHand = o.ang !== undefined;
