@@ -364,6 +364,22 @@ function drawWayOut(ctx: Ctx, r: Renderer, s: GameState, f: Fighter | undefined,
   keycap(ctx, key, left, base, w, h, now ? '#c8ff7a' : '#ffd23f', INK);
   placard(ctx, text, left + w + 11 * u, base - h * 0.2, size, { fill: ['#ffffff', now ? '#c8ff7a' : '#ffd23f'] });
 }
+/** In the corner of a cutscene: the key that skips it, and with several players a dot for each, full once they have voted. */
+export function drawSkip(ctx: Ctx, r: Renderer, s: GameState, me: number) {
+  const u = r.scale, voters = s.fighters.filter((f) => !f.cpu), voted = (f: Fighter) => !!(s.votes & (1 << f.slot)), mine = voted(s.fighters[me]);
+  const dots = voters.length > 1 ? voters.length * 17 * u : 0, x = r.W - 156 * u - dots, y = r.H - 18 * u;
+  ctx.save();
+  keycap(ctx, 'Space', x, y, 66 * u, 23 * u, mine ? '#c8ff7a' : '#ffffff', INK);
+  placard(ctx, 'Skip', x + 82 * u, y - 4 * u, 18 * u, { fill: mine ? '#c8ff7a' : '#ffffff' });
+  if (dots) voters.forEach((f, i) => {
+    ctx.beginPath();
+    ctx.arc(x + (144 + i * 17) * u, y - 11 * u, 5.5 * u, 0, TAU);
+    ctx.lineWidth = 6 * u; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = voted(f) ? colorOf(f) : INK; ctx.fill();
+    ctx.lineWidth = 2 * u; ctx.strokeStyle = colorOf(f); ctx.stroke();
+  });
+  ctx.restore();
+}
 const widths = new Map<string, number>();
 function letterWidth(c: Ctx, s: string, size: number) {
   const key = `${s} ${size}`;

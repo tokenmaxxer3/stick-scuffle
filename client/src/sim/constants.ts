@@ -150,6 +150,8 @@ export const WEAPON_MULT = [
 /** The orb that grants an ultimate. */
 export const ORB = { first: 14 * FPS, every: 32 * FPS, life: 24 * FPS, r: 24, accel: 0.17, drag: 0.97 };
 export const ULT_FREEZE = 50; // frames everyone else is frozen while an ultimate winds up
+/** Skipping a cutscene: votes count from this many frames into it (until then people still mash Jump to get away), and a skipped one goes on this many before its end. */
+export const SKIP = { from: 30, last: 20 };
 export const ULT_HITSTOP = 14; // its last hit; the others don't stop anyone
 export const ULT_DRAG = 0.24; // how much of the way to a hitbox's `to` a victim is thrown per hit
 export const GUN = 3;

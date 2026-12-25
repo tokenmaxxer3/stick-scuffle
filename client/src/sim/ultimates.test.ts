@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, step } from './sim';
+import { createGame, starOf, step } from './sim';
 import { ROSTER } from './characters';
 import { STAGES } from './stages';
-import { IN_ATTACK, IN_BLOCK, IN_GRAB, IN_MOVES, ORB, PHASE, ST } from './constants';
+import { IN_ATTACK, IN_BLOCK, IN_GRAB, IN_JUMP, IN_MOVES, ORB, PHASE, SKIP, ST } from './constants';
 import type { SimEvent } from './types';
 
 /** Whoever these catch is out, whatever their %. */
@@ -103,6 +103,67 @@ describe.each(ROSTER.map((c, i) => [c.moves.ult.name, c.id, i] as const))('%s', 
     const { a, v, ev } = use(1200, 0);
     expect(ev.some((e) => e.kind === 'scene' || e.kind === 'grab')).toBe(false);
     expect([a.ult, v.percent]).toEqual([false, 0]);
+  });
+});
+
+describe('skipping a cutscene', () => {
+  /** The first frame of `char`'s cutscene that takes votes. Three more are there: who of the four is a CPU is up to `cpus`. */
+  const film = (char: number, cpus: number[] = []) => {
+    const s = createGame({ stage: 1, stocks: 3, timer: true, weapons: true, seed: 5, players: [char, 0, 1, 2].map((c, i) => ({ char: c, color: i, cpu: cpus.includes(i) })) });
+    s.phase = PHASE.PLAY;
+    const [a, v, c, d] = s.fighters;
+    Object.assign(a, { x: -60, facing: 1, ult: true });
+    v.x = 60; c.x = 420; d.x = -420;
+    for (let t = 0; t < 200 && !starOf(s); t++) step(s, [t ? 0 : IN_MOVES[4], 0, 0, 0], null);
+    while (a.moveFrame < ROSTER[char].moves.ult2.lead! + SKIP.from) step(s, [0, 0, 0, 0], null);
+    return { s, a, v };
+  };
+  const J = IN_JUMP;
+
+  it.each(ROSTER.map((c, i) => [c.id, i]))('%s: the match goes on exactly as if everybody had watched it', (_, char) => {
+    const { s, a } = film(char as number), watched = structuredClone(s), { cutscene } = ROSTER[char as number].moves.ult2, first = s.frame, ev: SimEvent[] = [];
+    step(s, [J, J, J, J], ev);
+    expect(a.moveFrame).toBe(cutscene! - SKIP.last + 1);
+    while (watched.fighters[0].moveFrame < a.moveFrame) step(watched, [0, 0, 0, 0], null);
+    const late = watched.frame - s.frame;
+    expect(late).toBeGreaterThan(500);
+    for (let t = 0; t < 200; t++) { step(s, [0, 0, 0, 0], ev); step(watched, [0, 0, 0, 0], null); }
+    expect([s.frame - first, ev.filter((e) => e.kind === 'blast').length, ev.filter((e) => e.kind === 'jump').length]).toEqual([201, 1, 0]);
+    const seen = (g: typeof s, by: number) => ({ ...g, frame: g.frame - by, nextOrb: g.nextOrb - by, nextCrate: g.nextCrate && g.nextCrate - by, fighters: g.fighters.map((f) => ({ ...f, lastHitFrame: f.lastHitFrame - by })) });
+    expect(seen(s, 0)).toEqual(seen(watched, late));
+  });
+
+  it('takes a vote from every player, also from one who is out of the match, but from no CPU', () => {
+    const { s, a } = film(0, [2]), from = a.moveFrame;
+    s.fighters[3].state = ST.OUT;
+    step(s, [J, 0, J, 0], null);
+    step(s, [0, J, 0, 0], null);
+    step(s, [J, J, 0, 0], null); // the same two again
+    expect([s.votes, a.moveFrame]).toEqual([0b0011, from + 3]);
+    step(s, [0, 0, 0, J], null);
+    expect(a.moveFrame).toBeGreaterThan(from + 500);
+  });
+
+  it('counts no key that was held all along or pressed too early, and never happens with CPUs alone', () => {
+    const { s, a } = film(0, [1, 2, 3]), from = a.moveFrame;
+    a.prevInput = J;
+    for (let t = 0; t < 20; t++) step(s, [J, 0, 0, 0], null);
+    a.moveFrame = ROSTER[0].moves.ult2.lead! + 2;
+    step(s, [0, 0, 0, 0], null);
+    step(s, [J, 0, 0, 0], null);
+    expect(s.votes).toBe(0);
+    const all = film(0, [0, 1, 2, 3]);
+    step(all.s, [J, J, J, J], null);
+    expect([all.s.votes, all.a.moveFrame]).toEqual([0, from + 1]);
+  });
+
+  it('forgets the votes when the cutscene is over', () => {
+    const { s, a } = film(0);
+    step(s, [J, 0, 0, 0], null);
+    expect(s.votes).toBe(1);
+    a.moveFrame = ROSTER[0].moves.ult2.cutscene!;
+    for (let t = 0; t < 3; t++) step(s, [0, 0, 0, 0], null);
+    expect(s.votes).toBe(0);
   });
 });
 

@@ -3,7 +3,7 @@ import { Iai } from './iai';
 import { clock } from './outfits';
 import { footfall, propsBehind, propsFront, STEP_FRAMES, twirl, type Step } from './props';
 import { COLORS } from '@stick/shared';
-import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, CLONE, GUN, IN_AIM, ORB, SLIP_WINDOW, ULT_FREEZE, WINDUP } from '../sim/constants';
+import { ST, PHASE, COUNTDOWN_FRAMES, READY_FRAMES, CRATE_SIZE, POSTURE, BULLET, WEB, CLONE, GUN, IN_AIM, ORB, SKIP, SLIP_WINDOW, ULT_FREEZE, WINDUP } from '../sim/constants';
 import { aimAngle, doomedBy, gunLoaded, untilBlow } from '../sim/sim';
 import { dir } from '../sim/dirs';
 import { ROSTER } from '../sim/characters';
@@ -29,7 +29,7 @@ import { aura, ELEMENT, thread, twinkle, web } from './powers';
 import { drawCharged, drawCutIn, drawOrb, drawUlt, drawWorld, prepare, shade, ultOf } from './ultimates';
 import { calm, darken, hash, INK } from './paint';
 import { beats, drawIntro } from './intro';
-import { drawHud, HudState, type HudInfo } from './hud';
+import { drawHud, drawSkip, HudState, type HudInfo } from './hud';
 import { drawDebugText, drawDebugWorld, type NetDebug } from './debug';
 
 export interface DrawOpts {
@@ -276,6 +276,7 @@ export class Renderer {
     if (u && scene && !caught && u.fr <= scene) { // nothing else is on screen until it is over
       if (u.fr > scene - 15) drawLeave(ctx, this.W, this.H, -1, u.f, this.foe, this.low); // nothing moves now, so there is time
       drawCutscene(ctx, this.W, this.H, Math.max(1, u.fr - lead), u.f, this.foe, this.low);
+      if (o.hud && u.fr >= lead + SKIP.from) drawSkip(ctx, this, s, o.hud.me);
       if (o.debug) drawDebugText(ctx, this, s, o.debug.net, o.debug.adv);
       return;
     }

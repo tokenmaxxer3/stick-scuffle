@@ -1,6 +1,7 @@
 // Two players in one page, through the real server: create a room, join it, fight for 26 seconds, and look for desyncs.
-// npm run play -- online [fighter] [fighter] [ez] [--live]. With `ez` the host turns on EZ Mode.
-const [one = 'Shinji', two = 'Ace', ez = ''] = args, players = [];
+// npm run play -- online [fighter] [fighter] [ez|skip] [--live]. With `ez` the host turns on EZ Mode. With `skip` the first one lands the ultimate and both
+// vote to skip its cutscene, one after the other (not with --live: only a dev build lets the script hand out an ultimate).
+const [one = 'Shinji', two = 'Ace', mode = ''] = args, ez = mode === 'ez', players = [];
 const base = location.pathname;
 document.body.replaceChildren();
 document.body.style.cssText = 'margin:0;display:flex;background:#000';
@@ -53,7 +54,36 @@ await wait(1700);
 await shot('online-intro');
 await wait(3600);
 
-const end = performance.now() + 26000, MOVES = ['KeyJ', 'KeyJ', 'KeyJ', 'Digit3', 'Digit4', 'Digit1', 'Digit2', 'KeyF', 'Space'];
+if (mode === 'skip') {
+  const [a, b] = players.map((w) => w.app.online.session), at = Math.max(a.frame, b.frame) + 60, { ROSTER } = await import(`${base}src/sim/characters/index.ts`), { cutscene, lead } = ROSTER[a.state.fighters[0].char].moves.ult2;
+  for (const x of [a, b]) { // the same on both sides on the same frame, also when that is replayed
+    const simulate = x.simulate.bind(x);
+    x.simulate = (f, ...more) => {
+      const [p, q] = x.state.fighters;
+      if (f === at) { Object.assign(p, { x: -60, facing: 1, ult: true }); Object.assign(q, { x: 60, facing: -1 }); }
+      return simulate(f, ...more);
+    };
+  }
+  const on = () => [a, b].map((x) => x.state.fighters[0].moveFrame), votes = () => [a, b].map((x) => x.state.votes).join();
+  await wait(1300);
+  await press('Digit5', 80, A);
+  for (let i = 0; i < 100 && Math.min(...on()) < lead + 90; i++) await wait(50);
+  await shot('skip-0');
+  await press('Space', 90, A);
+  await wait(700);
+  await shot('skip-1');
+  const one = votes(), still = Math.max(...on());
+  await press('Space', 90, B);
+  const t0 = performance.now();
+  while (Math.min(...on()) < cutscene - 30 && performance.now() - t0 < 5000) await wait(5);
+  const took = Math.round(performance.now() - t0);
+  await shot('skip-2');
+  if (one !== '1,1' || still > lead + 400 || took > 1000) throw new Error(`Not skipped: votes ${one}, frame ${still} of ${cutscene}, ${took} ms`);
+  await wait(500);
+  await shot('skip-3');
+  await wait(3000);
+}
+const end = performance.now() + (mode === 'skip' ? 8000 : 26000), MOVES = ['KeyJ', 'KeyJ', 'KeyJ', 'Digit3', 'Digit4', 'Digit1', 'Digit2', 'KeyF', 'Space'];
 const play = async (w, toward, away, seed) => {
   for (let i = seed; performance.now() < end; i++) {
     await press(i % 4 ? toward : away, 180 + ((i * 37) % 160), w);

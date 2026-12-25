@@ -78,6 +78,7 @@ export interface Fighter {
   weapon: number; // 0 none, 1 sword, 2 hammer, 3 gun
   ammo: number; // bullets left, only used while holding the gun
   ult: boolean; // caught the orb: 5 is the ultimate until it is used
+  cpu: boolean; // has no say in skipping a cutscene
 }
 
 export interface Projectile {
@@ -143,6 +144,7 @@ export interface GameState {
   orb: Orb | null;
   nextOrb: number;
   nextId: number;
+  votes: number; // who wants to skip the cutscene that is on, one bit per slot
 }
 
 /** Things that happened during a step, for sound and visuals. Never fed back into the sim. */

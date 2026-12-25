@@ -98,6 +98,7 @@ export class App {
   settings = loadSettings();
   sound = new Sound();
   private countdownStep = -1;
+  private read = () => this.input.read(!!this.match && filming(this.match.state));
   private introAt = 0; // how much of the versus screen has been heard
   match: Controller | null = null;
   brawl = new Brawl();
@@ -218,8 +219,8 @@ export class App {
       this.weather(this.brawl.state, []);
       return;
     }
-    if (this.paused && m.pausable) return;
     this.input.enabled = !this.ui.open;
+    if (this.paused && m.pausable) return void this.input.read();
     const events = m.tick();
     for (const id of m.cancelled?.() ?? []) this.fx.cancel(id);
     for (const e of events) this.fx.handle(e, m.state, this.renderer);
@@ -333,7 +334,7 @@ export class App {
     document.body.append(c2);
     this.renderer.resize();
     this.renderer2 = new Renderer(c2);
-    const cfg = { stage: 0, stocks: 3, timer: false, weapons: false, seed: (Math.random() * 2 ** 31) | 0, players: [{ char: 0, color: 0 }, { char: 0, color: 1 }] };
+    const cfg = { stage: 0, stocks: 3, timer: false, weapons: false, seed: (Math.random() * 2 ** 31) | 0, players: [{ char: 0, color: 0 }, { char: 0, color: 1, cpu: true }] };
     let sa: RollbackSession | null = null;
     let sb: RollbackSession | null = null;
     const toB = new FakeLink(lag, jitter, (msg) => sb?.receive(msg, 0));
@@ -343,7 +344,7 @@ export class App {
     const bot = simpleBot();
     const ping = () => [lag * 2, lag * 2];
     const names = ['P1 (keys)', 'P2 (bot)'];
-    const a = new RollbackController(sa, names, 0, () => this.input.read(), ping);
+    const a = new RollbackController(sa, names, 0, this.read, ping);
     const b = new RollbackController(sb, names, 1, () => bot(sb!.state, 1), ping);
     this.debug = true;
     this.startMatch(new LoopbackPair(a, b));
@@ -652,7 +653,7 @@ export class App {
     const session = new RollbackSession(createGame(cfg), players.length, local, this.settings.inputDelay, (msg) => this.conn.send(msg));
     const pings = () => players.map((p) => (p.slot === this.mySlot ? this.conn.rtt : (this.lobby?.players.find((x) => x.slot === p.slot)?.ping ?? null)));
     this.online = { players, session };
-    this.startMatch(new RollbackController(session, players.map((p) => p.name), local, () => this.input.read(), pings));
+    this.startMatch(new RollbackController(session, players.map((p) => p.name), local, this.read, pings));
   }
 
   private finish: Finish | null = null;
@@ -777,9 +778,9 @@ export class App {
     const seed = (Math.random() * 2 ** 31) | 0;
     const cfg: MatchConfig = {
       stage: p.stage, stocks: p.stocks, timer: p.timer, weapons: p.weapons, ez: p.ez, breakouts: p.breakouts, seed,
-      players: [p.me, ...p.cpus.map((c) => c.char)].map((c, i) => ({ char: pick(c), color: i })),
+      players: [p.me, ...p.cpus.map((c) => c.char)].map((c, i) => ({ char: pick(c), color: i, cpu: i > 0 })),
     };
-    const sources: InputSource[] = [() => this.input.read(), ...p.cpus.map((c, k) => new Cpu(k + 1, c.level, seed + k + 1).input)];
+    const sources: InputSource[] = [this.read, ...p.cpus.map((c, k) => new Cpu(k + 1, c.level, seed + k + 1).input)];
     const names = [this.settings.name || 'You', ...p.cpus.map((c, k) => `CPU ${k + 1}`)];
     this.startMatch(new OfflineController(new LocalMatch(cfg, sources), names));
     this.practicing = true;
@@ -827,10 +828,10 @@ export class App {
   startTraining(me: number, dummy: number, stage: number) {
     const sparring = new Cpu(1, 1, 11);
     const sources: InputSource[] = [
-      () => this.input.read(),
+      this.read,
       (s) => (this.training?.mode === 'block' ? IN_BLOCK : this.training?.mode === 'fight back' ? sparring.input(s) : this.training?.mode === 'jump' && s.frame % 70 === 0 ? IN_JUMP : 0),
     ];
-    const lm = new LocalMatch({ stage, stocks: 0, timer: false, weapons: false, ...this.sparring, seed: 7, players: [{ char: me, color: 0 }, { char: dummy, color: 1 }] }, sources);
+    const lm = new LocalMatch({ stage, stocks: 0, timer: false, weapons: false, ...this.sparring, seed: 7, players: [{ char: me, color: 0 }, { char: dummy, color: 1, cpu: true }] }, sources);
     lm.state.phase = PHASE.PLAY;
     this.startMatch(new OfflineController(lm, [this.settings.name || 'You', 'Dummy']));
     this.openTraining();
@@ -975,7 +976,7 @@ export class App {
         rows: [
           h('p', {}, 'Pick a key, then press the new one. Esc cancels.'),
           h('div', { class: 'binds-all' }, list(ACTIONS.slice(0, half)), list(ACTIONS.slice(half))),
-          h('p', {}, 'The left stick always moves and the right stick always aims the gun. Move 1 also gets you back to the stage. Blocking wears down your posture; when it runs out you are helpless for a moment. Hitting the glowing orb, or grabbing it, turns 5 into your ultimate. F1 shows hitboxes and frame data.'),
+          h('p', {}, 'The left stick always moves and the right stick always aims the gun. Move 1 also gets you back to the stage. In a cutscene Space (A on a gamepad) is a vote to skip it; once every player has voted, it is over. Blocking wears down your posture; when it runs out you are helpless for a moment. Hitting the glowing orb, or grabbing it, turns 5 into your ultimate. F1 shows hitboxes and frame data.'),
         ],
         actions: [{ label: 'Back', run: back }, { label: 'Reset to defaults', color: coral, run: () => {
           this.input.bindings = structuredClone(DEFAULT_BINDINGS);

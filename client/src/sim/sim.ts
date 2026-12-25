@@ -6,7 +6,7 @@ import {
   POSTURE, POSTURE_DRAIN, POSTURE_REGEN, BLOCK_DROP, BREAK_FRAMES, DROP_HOLD_FRAMES, DROP_FRAMES, DODGE_INVULN_FROM, DODGE_INVULN_TO, SPOT_DODGE_FRAMES,
   AIR_DODGE_FRAMES, AIR_DODGE_SPEED, DODGE_COOLDOWN, TAP_FRAMES, DASH_FRAMES, DASH_DECAY, DASH_COOLDOWN, WALL_JUMP_VX, RESPAWN_WAIT, RESPAWN_INVULN,
   RESPAWN_HEIGHT, LAUNCH_DECAY, KO_CREDIT_FRAMES, SQRT1_2, WEAPON_MULT, HITSTUN_GRAVITY,
-  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO, ORB, ULT_FREEZE, LATE_GAP,
+  CRATE_EVERY, MAX_CRATES, CRATE_LIFE, CRATE_SIZE, CRATE_DROP_Y, THROW, GUN, AMMO, ORB, ULT_FREEZE, LATE_GAP, SKIP,
   LOW, BURST, BURST_AFTER, STOP_SHORT, DELAY, EZ_QUEUE, GUTS_SLIP, PARRY_AGAIN, PARRY_FRAMES, SLIP_SPEED, SLIP_WINDOW, TECH_FRAMES, WINDUP,
 } from './constants';
 import { burstOut, earn, landLate, resolveCombat, touches, updateProjectiles, spawnProjectile } from './combat';
@@ -24,7 +24,7 @@ export interface MatchConfig {
   ez?: boolean;
   breakouts?: number;
   seed: number;
-  players: { char: number; color: number }[];
+  players: { char: number; color: number; cpu?: boolean }[];
 }
 
 export type Emit = (e: Omit<SimEvent, 'id' | 'frame'> & { tag: string }) => void;
@@ -52,10 +52,11 @@ export function createGame(cfg: MatchConfig): GameState {
     orb: null,
     nextOrb: COUNTDOWN_FRAMES + ORB.first,
     nextId: 1,
+    votes: 0,
   };
   cfg.players.forEach((p, i) => {
     const [x, y] = stage.spawns[i % stage.spawns.length];
-    s.fighters.push(newFighter(i, p.char, p.color, x, y, cfg.stocks, s.breakouts));
+    s.fighters.push({ ...newFighter(i, p.char, p.color, x, y, cfg.stocks, s.breakouts), cpu: !!p.cpu });
   });
   return s;
 }
@@ -71,7 +72,7 @@ export function newFighter(slot: number, char: number, color: number, x: number,
     wallDir: 0, fastFall: false, dropTimer: 0, downHeld: 0, dodgeCd: 0, dashCd: 0, tap: 0, invuln: 0, hitstun: 0, hitstop: 0,
     prevInput: 0, bufJump: 0, bufMove: 0, queue: [], stringNext: -1, stringTimer: 0, bufGrab: 0, bufDodge: 0, bufDash: 0,
     comboCount: 0, comboDmg: 0, comboBy: -1, comboMult: 1, comboMoves: [], lastHitBy: -1, lastHitFrame: -1000, marks: 0, markBy: -1, markLeft: 0, breath: 0,
-    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO, ult: false,
+    kos: 0, falls: 0, damageDealt: 0, longestCombo: 0, weapon: 0, ammo: AMMO, ult: false, cpu: false,
   };
 }
 
@@ -91,6 +92,9 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
     return;
   }
 
+  const star = starOf(s);
+  if (star) voteToSkip(s, star, inputs, emit);
+  else s.votes = 0;
   carryOnMovingPlatforms(s);
   for (const f of s.fighters) updateFighter(s, f, inputs[f.slot] ?? 0, emit);
   holdVictims(s);
@@ -107,7 +111,10 @@ export function step(s: GameState, inputs: readonly number[], events: SimEvent[]
     s.nextOrb++;
     if (s.nextCrate) s.nextCrate++;
     s.timeLeft++;
-    for (const f of s.fighters) f.lastHitFrame++;
+    for (const f of s.fighters) {
+      f.lastHitFrame++;
+      if (star) f.bufJump = 0; // it was a vote
+    }
   }
   for (const f of s.fighters) checkBlastZone(s, f, emit);
   checkEnd(s);
@@ -125,6 +132,18 @@ export function moveOf(f: Fighter): MoveDef | null {
 
 /** Winding up an ultimate, or in its cutscene: everything else in the match stands still. */
 export const stopsTime = (f: Fighter) => f.state === ST.ATTACK && !!moveOf(f)!.ult && f.moveFrame <= (moveOf(f)!.cutscene ?? ULT_FREEZE);
+
+/** Whose cutscene fills the screen right now. */
+export const starOf = (s: GameState) => s.fighters.find((f) => stopsTime(f) && moveOf(f)!.cutscene && f.moveFrame > moveOf(f)!.lead!);
+
+/** Pressing Jump during a cutscene is a vote to skip it. Once every player but the CPUs has, the rest of it runs through at once, so the match is where it would be after watching it. */
+function voteToSkip(s: GameState, star: Fighter, inputs: readonly number[], emit: Emit) {
+  const { lead, cutscene } = moveOf(star)!, voters = s.fighters.filter((f) => !f.cpu);
+  if (star.moveFrame < lead! + SKIP.from) return;
+  for (const f of voters) if ((inputs[f.slot] ?? 0) & ~f.prevInput & IN_JUMP) s.votes |= 1 << f.slot;
+  if (!s.votes || voters.some((f) => !(s.votes & (1 << f.slot)))) return;
+  for (let n = cutscene! - SKIP.last - star.moveFrame; n > 0; n--) for (const f of s.fighters) updateFighter(s, f, f.prevInput, emit);
+}
 
 export function isInvulnerable(f: Fighter): boolean {
   if (f.invuln > 0 || f.state === ST.DEAD || f.state === ST.OUT) return true;

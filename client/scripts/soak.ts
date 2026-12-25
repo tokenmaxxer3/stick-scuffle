@@ -1,7 +1,8 @@
 // Network soak: two rollback clients played by hard CPUs over a fake link with 100 ms one-way lag
 // and ±30 ms jitter, for 5 minutes of game time per character. Fails on any desync.
 // Usage: npm run soak [minutes]
-import { createGame, step, type MatchConfig } from '../src/sim/sim';
+import { createGame, starOf, step, type MatchConfig } from '../src/sim/sim';
+import { IN_JUMP } from '../src/sim/constants';
 import { checksum } from '../src/sim/checksum';
 import { ROSTER } from '../src/sim/characters';
 import { STAGES } from '../src/sim/stages';
@@ -46,18 +47,21 @@ for (let c = 0; c < ROSTER.length; c++) {
       const q = queue.shift()!;
       sessions[q.to].receive(q.msg, q.from);
     }
-    sessions.forEach((x, i) => x.tick(cpus[i].input(x.state)));
+    // Now and then each of them has seen enough of a cutscene, so that some are skipped and some are not.
+    sessions.forEach((x, i) => x.tick(cpus[i].input(x.state) | (starOf(x.state) && (tick + i * 200) % 900 < 3 ? IN_JUMP : 0)));
     tick++;
   }
   // Every client agrees at every exchanged checksum, and with a plain replay of the confirmed inputs.
   const len = Math.min(sessions[0].confirmed, sessions[1].confirmed) + 1;
   const plain = createGame(cfg);
   const plainChecks = new Map<number, number>();
-  let hits = 0;
+  let hits = 0, scenes = 0, skipped = 0;
   for (let f = 0; f < len; f++) {
-    const ev: { kind: string }[] = [];
+    const ev: { kind: string }[] = [], at = starOf(plain)?.moveFrame;
     step(plain, [sessions[0].inputs[0][f], sessions[0].inputs[1][f]], ev as never);
     hits += ev.filter((e) => e.kind === 'hit').length;
+    scenes += ev.filter((e) => e.kind === 'scene').length;
+    if (at && (starOf(plain)?.moveFrame ?? 0) > at + 1) skipped++;
     if (f % CHECK_EVERY === 0 && f > 0) plainChecks.set(f, checksum(plain));
   }
   let compared = 0, mismatches = 0;
@@ -71,7 +75,7 @@ for (let c = 0; c < ROSTER.length; c++) {
   failed ||= !ok;
   const st = sessions.map((x) => x.stats);
   console.log(
-    `${ROSTER[c].name.padEnd(5)} vs ${ROSTER[opp].name.padEnd(5)} ${(len / 3600).toFixed(1)} min, ${hits} hits, ` +
+    `${ROSTER[c].name.padEnd(5)} vs ${ROSTER[opp].name.padEnd(5)} ${(len / 3600).toFixed(1)} min, ${hits} hits, ${skipped} of ${scenes} cutscenes skipped, ` +
     `${compared} checksums compared, ${mismatches} mismatches, desync ${desync.length ? desync.join(',') : 'none'}, ` +
     `rollback max ${Math.max(st[0].rollbackMax, st[1].rollbackMax)}, stalls ${st[0].stalls + st[1].stalls}, skips ${st[0].skips + st[1].skips} ` +
     `(${((performance.now() - t0) / 1000).toFixed(1)} s) ${ok ? 'ok' : 'FAILED'}`,

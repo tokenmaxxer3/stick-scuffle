@@ -9,7 +9,7 @@ export const ACTION_BITS: Record<Action, number> = {
   aimLeft: IN_AIM[0], aimRight: IN_AIM[1], aimUp: IN_AIM[2], aimDown: IN_AIM[3],
 };
 export const ACTION_LABELS: Record<Action, string> = {
-  left: 'Left (tap twice to dash)', right: 'Right (tap twice to dash)', up: 'Up (with attack: launcher)', down: 'Down, fall faster (with attack: low hit, or dive in the air)', jump: 'Jump', attack: 'Attack, fire the gun',
+  left: 'Left (tap twice to dash)', right: 'Right (tap twice to dash)', up: 'Up (with attack: launcher)', down: 'Down, fall faster (with attack: low hit, or dive in the air)', jump: 'Jump (Space also skips cutscenes)', attack: 'Attack, fire the gun',
   m1: 'Move 1', m2: 'Move 2', m3: 'Move 3', m4: 'Move 4: the finisher (hold to delay it)', m5: 'Weapon ability or ultimate', block: 'Block (hold it, or tap to parry)', dodge: 'Dodge, slip a finisher, break out of a combo', grab: 'Grab; catch the orb, pick up or throw a weapon',
   aimLeft: 'Aim gun left', aimRight: 'Aim gun right', aimUp: 'Aim gun up', aimDown: 'Aim gun down',
 };
@@ -75,6 +75,7 @@ export class InputReader {
   bindings = loadBindings();
   private down = new Set<string>();
   private taps = new Map<string, number>(); // keys pressed since the last look, and when: one may be up again by then
+  private stale = 0; // what confirmed something in a menu means nothing to the fight until it is let go
   enabled = true;
 
   constructor() {
@@ -92,11 +93,12 @@ export class InputReader {
     return ACTIONS.some((a) => this.bindings.keys[a].includes(code));
   }
 
-  read(): number {
-    if (!this.enabled) return 0;
+  /** While a cutscene is on (`film`), Jump is the vote to skip it, and that is always Space. */
+  read(film = false): number {
+    if (!this.enabled) { this.stale = IN_JUMP | IN_ATTACK; return 0; }
     let bits = 0;
     const now = performance.now(), hit = (c: string) => this.down.has(c) || now - (this.taps.get(c) ?? -Infinity) < TAP_WAITS;
-    for (const a of ACTIONS) if (this.bindings.keys[a].some(hit)) bits |= ACTION_BITS[a];
+    for (const a of ACTIONS) if ((film && a === 'jump' ? ['Space'] : this.bindings.keys[a]).some(hit)) bits |= ACTION_BITS[a];
     this.taps.clear();
     for (const pad of navigator.getGamepads?.() ?? []) {
       if (!pad) continue;
@@ -113,7 +115,8 @@ export class InputReader {
     }
     // Opposite directions cancel out.
     if ((bits & (IN_LEFT | IN_RIGHT)) === (IN_LEFT | IN_RIGHT)) bits &= ~(IN_LEFT | IN_RIGHT);
-    return bits;
+    this.stale &= bits;
+    return bits & ~this.stale;
   }
 }
 

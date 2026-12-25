@@ -19,7 +19,7 @@ function play(a: number, b: number, n: number): Result {
   const swap = n % 2 === 1; // alternate sides
   const chars = swap ? [b, a] : [a, b];
   const seed = 1000 + n * 7919 + a * 131 + b * 17;
-  const s = createGame({ stage: Math.floor(n / 2) % STAGES.length, stocks: 3, timer: false, weapons: false, seed, players: chars.map((c, i) => ({ char: c, color: i })) });
+  const s = createGame({ stage: Math.floor(n / 2) % STAGES.length, stocks: 3, timer: false, weapons: false, seed, players: chars.map((c, i) => ({ char: c, color: i, cpu: true })) });
   const cpus = [new Cpu(0, 2, seed * 2 + 1), new Cpu(1, 2, seed * 2 + 2)];
   while (s.phase !== PHASE.OVER && s.frame < MAX_FRAMES) step(s, [cpus[0].input(s), cpus[1].input(s)], null);
   if (s.phase === PHASE.OVER) return { winner: s.winner >= 0 ? chars[s.winner] : -1, frames: s.frame, timeout: false };

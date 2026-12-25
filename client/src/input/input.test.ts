@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { IN_ATTACK, IN_JUMP, IN_MOVES, IN_UP } from '../sim/constants';
+import { IN_ATTACK, IN_JUMP, IN_MOVES, IN_RIGHT, IN_UP } from '../sim/constants';
 import { InputReader } from './input';
 
 let input: InputReader, page: EventTarget;
@@ -48,4 +48,29 @@ it('an old tap, one from a menu and one from before the window lost focus are fo
   expect(input.read()).toBe(0);
   tap('Space');
   expect(input.read()).toBe(IN_JUMP);
+});
+
+it('a key held since it confirmed something in a menu counts from its next press on, a direction at once', () => {
+  input.enabled = false;
+  key('keydown', 'KeyD');
+  key('keydown', 'Space');
+  input.read();
+  input.enabled = true;
+  expect([input.read(true), input.read()]).toEqual([IN_RIGHT, IN_RIGHT]);
+  key('keyup', 'Space');
+  input.read();
+  key('keydown', 'Space');
+  expect(input.read(true)).toBe(IN_RIGHT | IN_JUMP);
+});
+
+it('in a cutscene Space is the vote, whatever Jump is on', () => {
+  input.bindings.keys.jump = ['KeyK'];
+  tap('Space');
+  expect(input.read(true)).toBe(IN_JUMP);
+  tap('KeyK');
+  expect(input.read(true)).toBe(0);
+  tap('KeyK');
+  expect(input.read()).toBe(IN_JUMP);
+  tap('Space');
+  expect(input.read()).toBe(0);
 });

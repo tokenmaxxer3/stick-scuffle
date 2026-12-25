@@ -5,6 +5,7 @@ import { ST, ULT_FREEZE, ULT_HITSTOP } from '../sim/constants';
 import { drawHeld, HUE, LIGHT, type Arm } from './armory';
 import { DAWN, FIELD, FROST, planted, snowfall } from './field';
 import { ROSTER } from '../sim/characters';
+import { starOf } from '../sim/sim';
 import type { Fighter, GameState, MoveDef } from '../sim/types';
 import { AMBER, canvas, glow, NEAR_RAIN, once, rain } from './downpour';
 import { stamp } from './effects';
@@ -75,10 +76,7 @@ export function ultOf(s: GameState): Ult | null {
 }
 
 /** True while a cutscene fills the whole picture. */
-export function filming(s: GameState): boolean {
-  const u = ultOf(s);
-  return !!u?.mv.cutscene && u.fr > u.mv.lead! && u.fr <= u.mv.cutscene;
-}
+export const filming = (s: GameState) => !!starOf(s);
 
 /** Paints what the fighters in this match will need ahead of time, one piece at a time. */
 export function prepare(s: GameState, more: Record<string, (() => unknown)[]>) {
